@@ -56,7 +56,7 @@ The intended application customization points are abstract methods, especially f
 
 ```mermaid
 flowchart TD
-    A["Application provides services"] --> B["PageInitializer creates rules,<br/>sets container identifier, and creates manager"]
+    A["Application provides services"] --> B["PageInitializer creates rules and manager"]
     B --> C["DomPageInitializer installs jivs-dom"]
     C --> D["Load initial values"]
     D --> E["Preliminary validation<br/>Page ready for the user"]
@@ -69,22 +69,14 @@ Direct composition without a workflow class:
 ```ts
 const services = createJivsServices('en-US');          // includes configureJivsDom()
 const rules = new PersonFormRules(services);
-const config = rules.configure();
-config.containerIdentifier = '#PersonForm'; // alternatively, set builder.containerIdentifier in PersonFormRules.
-const vhm = new ValueHostsManager(config);
+const vhm = new ValueHostsManager(rules.configure());
 
 FormInstaller.install(vhm, new SimpleDomElementCollector());
 
 new ModelReader(vhm, getPerson()).read();              // or EditorReader, FormReader, DictionaryReader
 ```
 
-`IValueHostsManagerConfigBuilder` exposes `containerIdentifier`, so a rules class can set the selector while building the configuration. Direct composition can set it on the returned config, as above. Rules configurations are cached; this design assumes the selector remains the same for each cached rules configuration.
-
-> Earlier brainstorming; the resolution following this note supersedes its open alternatives.
->
-> PETER'S NOTE: I'm not sure the builder is the best place to expect the user to set this up. The direct subclass of ValueHostsBase is often designed for the model, not DOM. The user needs to supply IAdaptModelRulesToForm to focus it into a form. Will they look for builder.containerIdentifier? Doubt it. So I think making containerIdentifier an abstract member of PageInitializer is needed, or its implemented to throw when config.containerIdentifier hasn't been assigned. Yet, we now default it to 'FORM'. So why throw at all? My point is to ensure the user makes a decision about containerIdentifier. Maybe giving it the default of 'FORM' is wrong and there should be no value, ensuring it throws, but right now valuehostsmanager.getContainerIdentifier() falls back to document.body if not supplied. Ugh! Perhaps its an abstract member in PageInitializer that can return null to mean use document.body, but otherwise we force a selector pattern.
-
-**Resolution:** See Q09, “Container identifier source and fallback,” under Decisions recorded.
+When needed, set `builder.containerIdentifier` in the `PersonFormRules` subclass to select the form's container.
 
 Workflow-class sketch:
 
@@ -114,10 +106,6 @@ class PersonPageInitializer extends DomPageInitializer<TSource>
     {
         return new PersonFormCollector();   // example overrides SimpleDomElementCollector
     }
-    protected override get containerIdentifier(): string | null
-    {
-        return '#personForm';
-    }
 }
 
 const jivsServices = createJivsServices('en-US', 'client'); // this should target a single global possibly during app startup if in a single page app. Its around for one purpose: creating ValueHostsManager. After that point, vhm.services is exposed
@@ -136,7 +124,7 @@ form.data['vhm'] = personVhm;   // syntax needs review
 
 ### Documentation
 
-`PageInitializer` is an abstract workflow base class in jivs-engine. Its constructor receives the configured services. Its public `execute()` creates and returns a `ValueHostsManager`; abstract or overridable steps supply the application rules, a Model when needed, and a submission object when configured. It also requires a `containerIdentifier` getter returning `string | null`. After configuring the rules, it uses that value only if `config.containerIdentifier` is `undefined`, normalizing `null` to `undefined`; a builder-supplied selector takes precedence. If a submission object is created, initialization attaches it through `vhm.submitter`. `DomPageInitializer` (a sketch for a jivs-dom subclass) adds `FormInstaller` and initial editor reading. The exact division of extension points remains to be designed.
+`PageInitializer` is an abstract workflow base class in jivs-engine. Its constructor receives the configured services. Its public `execute()` creates and returns a `ValueHostsManager`; abstract or overridable steps supply the application rules, a Model when needed, and a submission object when configured. If a submission object is created, initialization attaches it through `vhm.submitter`. `DomPageInitializer` (a sketch for a jivs-dom subclass) adds `FormInstaller` and initial editor reading. The exact division of extension points remains to be designed.
 
 The existing direct DOM composition is:
 
@@ -170,7 +158,7 @@ A Reader loads the initial values and runs preliminary validation when it finish
 | --- | --- |
 | Jivs services | Supplies already-configured services, including jivs-dom configuration. |
 | ValueHost rules | Implements the rules creation step. |
-| Container selection | Implements the required `containerIdentifier` getter; a builder-supplied config value takes precedence, and `null` explicitly selects the existing `document.body` fallback. |
+| Container selection | Sets `builder.containerIdentifier` in the rules subclass when a specific container is needed. |
 | Model / initial values | Supplies the initial Model or chooses another Reader and value source. |
 | DOM discovery | Supplies an `IElementCollector`; `SimpleDomElementCollector` is the common default. |
 | DOM installation | Uses the direct `FormInstaller.install()` path when it needs lower-level control over installer options. |
@@ -187,7 +175,8 @@ The server generates the page's HTML, including the form and its editors. HTML f
 
 This is the DOM-specific Page Initialization workflow with no captured state. It extends the same `PageInitializer` class shape as W01 rather than introducing a separate startup function.
 
-The base class for these pages will be ServerPageInitializer already expecting the source data of IElementRegistry, however, we actually create that inside of FormInstaller.initialize(), so it doesn't take an source parameter in the constructor. Instead, it just needs the root node of HTML containing editors for ElementsCollector to search. It should use the ServerPageValuesReader by default.
+The base class for these pages will be `ServerPageInitializerBase` already expecting the source data of `IElementRegistry`, however, we actually create that inside of FormInstaller.initialize(), so it doesn't take an source parameter in the constructor. It will depend on ValueHostsManagerConfig.containerIdentifier being setup or a single form tag present.
+It should use the `ServerPageValuesReader` by default.
 
 ### Diagram
 
@@ -197,6 +186,36 @@ flowchart TD
     B --> C["Create manager, install jivs-dom"]
     C --> D["Read values from editors<br/>Preliminary validation"]
     D --> E["Application retains a named manager reference"]
+```
+
+Workflow-class sketch:
+
+```ts
+class PersonServerPageInitializer extends ServerPageInitializerBase<TSource>
+{
+    constructor(jivsServices: IJivsServices)
+    {
+        super(jivsServices, {});
+    }
+    protected createRules(): IValueHostRules
+    {
+        return new PersonFormRules(this.services);
+    }
+
+    protected createSubmission(): ISubmitter | null
+    {
+        return new PersonSubmitter();
+    }
+
+    protected override createElementCollector(): IElementCollector
+    {
+        return new PersonFormCollector();   // example overrides SimpleDomElementCollector
+    }
+}
+
+const jivsServices = createJivsServices('en-US', 'client'); // this should target a single global possibly during app startup if in a single page app. Its around for one purpose: creating ValueHostsManager. After that point, vhm.services is exposed
+
+const personVhm = new PersonServerPageInitializer(jivsServices).execute();
 ```
 
 ### Mock code
@@ -210,11 +229,10 @@ Server-rendered page, here Razor:
 </form>
 
 <script type="module">
-    import { PersonServerPageInitializer, personServices }
+    import { PersonServerPageInitializer, jivsServices }
         from "/scripts/person-form.js";
 
-    const root = document.querySelector("#personForm")!;
-    const personVhm = new PersonServerPageInitializer(personServices, root).execute();
+    const personVhm = new PersonServerPageInitializer(jivsServices).execute();
 </script>
 ```
 
@@ -226,7 +244,7 @@ Server-rendered page, here Razor:
 | --- | --- |
 | Services | Required application-supplied Jivs services, already configured for jivs-dom; startup does not create defaults. |
 | Rules | Application implementation creates the form's rules using the configured services. |
-| Container | `PageInitializer.containerIdentifier` supplies the value only when the rules builder leaves `ValueHostsManagerConfig.containerIdentifier` undefined. Returning `null` leaves it undefined, so the unchanged jivs-dom resolver uses `document.body`; an unresolved selector also falls back to `document.body` with a warning. No `'FORM'` selector is added automatically. |
+| Container | Sets `builder.containerIdentifier` in the rules subclass when a specific container is needed. |
 | Collector | Application may provide an `IElementCollector`; `SimpleDomElementCollector` is the common default. |
 | Initial values | Reads editor values with `EditorReader`; applications can override the initialization step or use the direct composition in W01. |
 | Manager reference | Application retains the returned manager under a form-specific name, separate from managers for other forms. |
@@ -240,6 +258,15 @@ The sequence is: resolve the container; build rules and manager; install jivs-do
 ### Intro
 
 The user submitted the form, or the server regenerated the page for another reason. The returned page contains new editors, and the application needs the previous Jivs state restored. When the server also has validation issues, they are shown. This is the same DOM-specific Page Initialization workflow as W02, with captured state and optionally server issues supplied to the initializer.
+
+For the restored page, we'll subclass ServerPageInitializerBase into RestoredPageInitializerBase. It introduces the ability to deal with capturedState via the hidden input '_jivsCapturedState' and server issues via the hidden input '_jivsServerIssues'.
+
+It needs to create those hidden inputs as immediate children of the form tag. It needs the user to embed strings with its values into the constructor of RestoredPageInitializerBase.
+Since it has to deal with server issues, it needs to get an IExternalIssueConverter class involved because its responsible for converting them into IssueFound objects. Thus its abstract class has an abstract method to create its implementation.
+
+> PETER'S NOTE: I think that we don't need the _jivsServerIssues hidden field anymore. It was a way to pass server data back to the client, but we decided to take control of creating hidden fields. That resulted in the emitted script containing the same string, so it doesn't need to get into the hidden field. We'll have to review to confirm, but expect to revise the Submission_planning doc too.
+> The hidden input for captured State is actually only there for the next HTTP Post to fill in with the latest. ServerPageInitializerBase will create the field with an empty value. The class we create for http post submission will handle updating it.
+> We have to decide on a name. YOu've been going with _ReturnedPagesInitializerBase_ and me _RestoredPagesInitializerBase_.  I like both.
 
 ### Diagram
 
@@ -256,6 +283,36 @@ flowchart TD
     G --> I
     H --> I
 ```
+Workflow-class sketch:
+
+```ts
+class PersonRestoredPageInitializer extends RestoredPageInitializerBase<TSource>
+{
+    constructor(jivsServices: IJivsServices, capturedState: any, serverIssues: string | null)
+    {
+        super(jivsServices, capturedState, serverIssues);
+    }
+
+    protected createRules(): IValueHostRules
+    {
+        return new PersonFormRules(this.services);
+    }
+
+    protected createSubmission(): ISubmitter | null
+    {
+        return new PersonSubmitter();
+    }
+
+    protected override createElementCollector(): IElementCollector
+    {
+        return new PersonFormCollector();   // example overrides SimpleDomElementCollector
+    }
+    protected createExternalIssuesConverter(): IExternalIssuesConverter
+    {
+        return new MyBusinessApiIssuesConverter();  // often one for an API
+    }
+}
+```
 
 ### Mock code
 
@@ -263,15 +320,14 @@ Jivs server. The server issues are treated as a Jivs Validation Payload:
 
 ```cshtml
 <script type="module">
-    import { PersonReturnedPageInitializer, personServices }
+    import { jivsServices } from '/scripts/my_jivs_globals.js';
+    import { PersonRestoredPageInitializer }
         from "/scripts/person-form.js";
 
-    const form = document.querySelector<HTMLFormElement>("#personForm")!;
     const capturedState = @Html.Raw(JsonSerializer.Serialize(Model.CapturedState ?? ""));
     const serverIssues = @Html.Raw(JsonSerializer.Serialize(Model.ServerIssues ?? ""));
-    const personVhm = new PersonReturnedPageInitializer(
-        personServices,
-        form,
+    const personVhm = new PersonRestoredPageInitializer(
+        jivsServices,
         capturedState,
         serverIssues
     ).execute();
@@ -282,15 +338,14 @@ Non-Jivs server:
 
 ```php
 <script type="module">
-    import { PersonReturnedPageInitializer, personServices }
+    import { jivsServices } from '/scripts/my_jivs_globals.js';    
+    import { PersonReturnedPageInitializer }
         from "/scripts/person-form.js";
 
-    const form = document.querySelector<HTMLFormElement>("#personForm")!;
     const capturedState = <?= json_encode($capturedState ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
     const serverIssues = <?= json_encode($serverIssues ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
     const personVhm = new PersonReturnedPageInitializer(
-        personServices,
-        form,
+        jivsServices,
         capturedState,
         serverIssues
     ).execute();
@@ -313,6 +368,8 @@ The class and `execute()` method are the same as W02. Returned-page data is supp
 | Behaviors | Captured manager behaviors take precedence over rules/defaults, except that an explicit active culture overrides captured culture. |
 | Manager reference | Application retains the returned manager under a form-specific name, separate from managers for other forms. |
 
+> PETER'S NOTES: I think we abandoned supplying Behaviors. They are internally round-tripped in capturedState (planned). As for active Culture ID, it may need to be an optional parameter on the constructor.
+
 Restoring the state gives each field its previous value, text, and validation state without firing callbacks. `FormInstaller` draws that state into the DOM. `ServerPageValuesReader` then reads every editor: a field whose text and enabled state are unchanged keeps its captured state, a changed field is reset and validated preliminarily, and the application's validation callbacks are notified. Captured behaviors, including the culture, are intended to come back from captured state; this requires the planned captured-state extension.
 
 ### Customization points
@@ -327,11 +384,44 @@ Restoring the state gives each field its previous value, text, and validation st
 
 ---
 
+## Submission workflows intro
+All submission workflows implement ISubmitter and most are implemented off of SubmitterBase, which has all of the workflow steps to implement Client API submission. When adapted to submitting to the server generated page, its steps up to the http post are close to the same as with Client API submission, but nothing to follow because the server pages injects the RestoredPageInitializerBase subclass to handle that.
+
+As a result, there may be the following:
+- ISubmitter - expresses the workflow simply as an execute() or submit() function. 
+- SubmitterBase - implements the generic workflow up to the http post.
+- ResultHandlingSubmitterBase - extends SubmitterBase to extend the workflow with steps that take the API result (we need a better name)
+- ApiSubmitterBase - extends ResultHandlingSubmitterBase to be shaped for a model that uses an API call. Its likely very similar to ResultHandlingSubmitterBase, but ensures that ResultHandlingSubmitterBase is more generalized of a workflow.
+- HttpFormSubmitterBase - extends SubmitterBase to work with an http post with form data where the server generates a fresh page
+- NodeJsSubmitterBase - extends ResultHandlingSubmitterBase to support a node.js server side workflow
+
+### Broad steps of submission workflows
+- ValueHostsManager.validate() - Stop here if doNotSave, knowing it already updated the UI with validation state changes
+- Business validation - Optional. Include validation beyond ValueHostsManager. Stop here if doNotSave. Errors found are passed to addExternalValueHosts with IExternalIssuesConverter. Jivs workflows involves a model created from ValueHostsManager using ModelWriter. 
+- Submit/Save - Submit represents a client-side implementation. Save is the server side implementation.
+- Evaluate the result of submit/save
+    - Client API response
+        - Exception caught - logs and may inject a boilerplate error message into ValueHostsManager. Expects the existing page to be retained
+        - Http error code - logs and may inject a boilerplate error message into ValueHostsManager. Expects the existing page to be retained
+        - Validation errors reported - injects those messages into ValueHostsManager. Expects the existing page to be retained
+        - Success - entirely driven by the application's needs. Often it changes the routed page or refreshes the form with a fresh model.
+    - Server side resolution
+        - Exception caught or other services error captured - logs and may inject a boilerplate error message into list to return to client
+        - Validation errors reported - injects those messages into list to return to client
+        - Success - return success to the client, with no error messages supplied
+
+### SubmitterBase notes
+- Before submit, acts defensively in case values within ValueHostsManager change during an async operation. It compares ValueHost.changeCounter values before and after. Restarts the process a limited number of times.
+- Business validation errors are likely not IssueFound objects. It needs an IExternalIssuesConverter on this step, and its likely different from any written to process the external issues returned by the server, because the shape of errors locally vs API often differs. Thus, we must expect two separate ExternalIssuesConverters, for this and Client API Response: Validation errors reported.
+
+
 ## W04 — Client API submission, Jivs server (A01)
 
 ### Intro
 
 The page stays loaded. When the user saves, Jivs validates the form, optionally runs business validation on a Model, sends the data to an API, and shows the result. The server uses Jivs, so validation problems arrive as a Jivs Validation Payload that the client restores into the manager.
+
+It implements the ApiSubmitterBase class.
 
 ### Diagram
 
@@ -355,10 +445,6 @@ flowchart TD
 ```ts
 class PersonSubmitter extends ApiSubmitterBase<Person>
 {
-    protected createModel(): Person
-    {
-        return {};
-    }
 
     protected async submitModel(model: Person): Promise<void>
     {
@@ -387,6 +473,9 @@ class PersonSubmitter extends ApiSubmitterBase<Person>
 personVhm.submitter = new PersonSubmitter();
 saveButton.addEventListener('click', () => void personVhm.submitter!.submit());
 ```
+
+> PETER'S NOTES: submitModel isn't correct. There is a workflow with it only handling the API call itself, returning an http response. The result is handled by the caller, passing it along to companion methods for injecting errors, detecting http error codes, and catching errors thrown by the operation.
+See JivsClientSubmitBase in jivs-DOM_Helpers.ts.
 
 Public outcomes are enum members, not strings:
 
@@ -550,8 +639,7 @@ class PersonPostPageInitializer extends PersonReturnedPageInitializer
 }
 
 const personVhm = new PersonPostPageInitializer(
-    personServices,
-    form,
+    jivsServices,
     capturedState,
     serverIssues
 ).execute();
@@ -630,7 +718,7 @@ API request:
 ```ts
 app.post('/api/person', async (req, res) => {
     const result = await processSubmission(
-        personServices,
+        jivsServices,
         services => new PersonFormRules(services),
         { dictionary: req.body },
         {
@@ -658,7 +746,7 @@ Posted form:
 ```ts
 app.post('/person', async (req, res) => {
     const result = await processSubmission(
-        personServices,
+        jivsServices,
         services => new PersonFormRules(services),
         { formData: req.body },
         { capturedState: req.body._jivsCapturedState, operation: savePerson });
@@ -721,21 +809,6 @@ enum ServerSubmissionStatus
 
 **Peter's decision:** Overload `ValueHostsManager.addExternalIssuesFound()`. One overload accepts `IssueFound[]`; another accepts an array of application errors and a companion `externalIssueConverter: IExternalIssueConverter`. This puts Jivs-defined conversion and behaviors close to Jivs while allowing distinct converters for server errors, client business errors, and special cases. The exact overload signature and how the converter composes with existing locality/options parameters remain open.
 
-### Q09 — Container identifier source and fallback
-
-**Peter's decision:** Leave `JivsDomServices.resolveContainerElement()` unchanged. `PageInitializer` requires a `containerIdentifier` getter returning `string | null`; after rules configuration, the workflow uses it only if `ValueHostsManagerConfig.containerIdentifier` is still `undefined`. A builder-supplied value takes precedence. Normalize `null` to `undefined` so the existing config type remains unchanged and the resolver retains its `document.body` fallback. Do not add a `'FORM'` selector automatically.
-
-The workflow updates the cached config directly; the selector is expected to remain stable for a given rules configuration.
-
-> PETER'S NOTE: Still not happy with this. Its awkward to have this both in builder and PageInitializer. It belongs in builder because so do all other ValueHostsManagerConfig properties. 
-My concern is that the user will overlook setting it and get it wrong. So I think I have a solution:
-1. JivsDomServices.resolveContainerElement will change to use 'FORM' if containerIdentifier is empty, null, or undefined. If there are multiple results, throw with directions to setup containerElement. If there are 0 results, throw with directions to setup containerElement, probably mentioning the current value didn't work.
-2. Now we can depend on the builder.containerIdentifier because the user will get 'FORM' if they forget. That will result in 0, 1, or 2 matches. Each is likely to deliver the right impact. The user knows after the first workflow run that they have problems.
-
-### Q12 — Keep rules-config caching
-
-**Peter's decision:** Do not disable rules-config caching when the workflow supplies the fallback container identifier. The workflow updates the cached config directly, and the selector is expected to remain stable for that rules configuration.
-
 ## Current question
 
 ### Q07 — Supplying per-page inputs to the initialization class
@@ -754,7 +827,108 @@ These are carried into the sketches as working directions. Items called out as c
 - Put `ISubmitter` / `SubmitterBase` in jivs-engine because the manager owns the attached submitter property. Keep page initialization as a standalone workflow class, not an interface-attached object. API/native-post and server-page integrations may specialize it in jivs-dom.
 - Show direct Jivs composition as well as workflow-assisted code so developers understand both how to achieve the goal and what the helper contributes. Include a customization-points table for every workflow.
 - Treat operational and other non-validation failures as application-owned black boxes in workflow diagrams.
-- Require the application to make a container choice through the rules builder or the `PageInitializer.containerIdentifier` getter. Keep the existing jivs-dom resolution behavior: use the configured selector when it resolves, otherwise fall back to `document.body` (logging a warning for an unresolved selector).
 - Show the application retaining each `ValueHostsManager` under its own form-specific reference; Jivs does not provide a form-to-manager registry.
 - Use enum members for public status and outcome values rather than strings.
 - Consider whether public function names should use a `jivs` / `jivs.` prefix.
+
+---
+
+## Review: proposed changes and actions
+
+These are review items, not changes to the workflows or settled answers. The T numbers below are local to this review; similarly numbered items in other planning documents are separate.
+
+### T01 — Initializer inputs and ownership (W01–W03)
+
+**Proposed:** Initializers receive configured services and obtain rules and a submitter through customization steps. W01 also needs an initial-value source; W02 obtains its element registry during installation rather than receiving it as source data.
+
+**Action:** Reconcile the constructor and `execute()` examples with the source each workflow actually needs. In W01 the sketch requires `source` but its call omits it; W02 says no source is required but passes `{}` to `super` and retains `TSource`. Show service creation as application setup and the initializer as consuming those services. Resolve Q07 for the remaining per-page inputs without reintroducing a container argument that W02 no longer needs.
+
+### T02 — Initializer installation flexibility (W01)
+
+**Proposed:** The workflow class may use the longer `FormInstaller` sequence for flexibility, while direct composition retains `FormInstaller.install()`.
+
+**Action:** Compare the long and convenience paths and describe the overridable installation steps and options that a workflow actually needs. Keep `install()` in the direct example; do not assume the longer form is necessary until its additional flexibility is identified.
+
+### T03 — Reinitializing replaced DOM (W01)
+
+**Proposed:** Add a client-rendered form-reinitialization workflow for replacing editors while retaining the existing manager, likely without a wrapper class.
+
+**Action:** Add a separate workflow with the usual intro, diagram, direct code, and documentation, based on [Replacing Part of the DOM](./Jivs-DOM_Implementation_Design.md#replacing-part-of-the-dom). Show reinstalling, the appropriate Reader/source and `onlyReplacedEditors` filter when needed, and `valuesInitialized()` without calling it twice when a Reader does so. Move reinitialization-specific filter discussion out of the W01 initialization guidance. Update the workflow table and its out-of-scope statement.
+
+### T04 — Retaining a manager on the form (W01)
+
+**Proposed:** An application could associate the manager with its form so descendants can find it.
+
+**Action:** Discuss an application-owned, type-safe association and lookup before replacing the illustrative `form.data` sketch. Preserve the decision that Jivs does not provide a form-to-manager registry; consider whether this example belongs in the workflow at all.
+
+### T05 — Initial server-page initializer (W02)
+
+**Proposed:** `ServerPageInitializerBase` creates the registry during installation, obtains the container through manager configuration, and defaults to `ServerPageValuesReader`.
+
+**Action:** Align the class sketch, diagram, Reader descriptions, and constructor documentation with that proposal. Order manager creation before container resolution and installation. Check the Reader's first-load behavior as well as restoration before describing one Reader for both paths.
+
+### T06 — Restored-page subclass and naming (W03)
+
+**Proposed:** A restored-page initializer specializes `ServerPageInitializerBase` and receives captured state and server issues from the generated page.
+
+**Action:** Discuss **Restored** versus **Returned** before choosing a single base and application-class name. Revise both server examples, the class sketch, W06 references, and the documentation to show the subclass relationship and the agreed constructor inputs consistently. Decide how an empty captured state relates to W02 versus W03 rather than assuming both sections use the same class.
+
+### T07 — Hidden fields and server handoff (W02, W03, W06)
+
+**Proposed:** Remove `_jivsServerIssues` if the server passes issues through the generated script. Create `_jivsCapturedState` initially empty as an immediate form child, then populate it just before a native post.
+
+**Action:** Trace initial load, post, server return, restored load, and the next post to confirm who creates, fills, and transports each value; check existing-field handling and whether a form is always required. Retain safe script serialization. Then update the affected workflow sketches and, if confirmed, reconcile [Submission_planning.md](./Submission_planning.md) with the new transport direction.
+
+### T08 — Restored server issues and converters (W03)
+
+**Proposed:** A restored-page initializer supplies an external issue converter for non-Jivs server errors.
+
+**Action:** Show both paths: a Jivs validation payload uses `fromValidationPayload()`, while other server errors use the proposed `addExternalIssuesFound()` overload and the application's converter. Discuss whether a converter factory must be abstract for every restored-page initializer or is only needed for non-Jivs errors; align its name and serialized-versus-decoded input with Q06.
+
+### T09 — Restored behaviors and culture (W03)
+
+**Proposed:** Behaviors round-trip inside captured state, rather than being supplied separately; an active-culture override may be an optional constructor input.
+
+**Action:** Remove any implication that callers supply a separate Behaviors argument, while retaining the planned captured-state extension. Discuss the optional culture input and its precedence before settling the constructor and examples; distinguish the already-described precedence from the still-open API shape.
+
+### T10 — Submission workflow hierarchy (submission intro, W04–W07)
+
+**Proposed:** Share pre-submission work in `SubmitterBase`, extend it for result handling and API submission, specialize native form posts separately, and consider a Node.js submitter based on result handling.
+
+**Action:** Start with the concrete responsibilities and extension points of `JivsClientSubmitBase`, then map them onto the proposed hierarchy and package ownership. Discuss whether separate result-handling and API bases earn their extra layer, and whether server-side result handling really shares enough with client HTTP responses to inherit it. Align the overview, names, diagrams, and examples only after those boundaries are clear.
+
+### T11 — API request and result orchestration (W04–W05)
+
+**Proposed:** The application hook performs the API call and returns a response; the workflow handles the response through companion methods rather than putting the entire workflow in `submitModel()`.
+
+**Action:** Rebuild W04 and W05 from the starter helper's sequence: validate, create/write the Model, run business validation, call `saveModel`, handle a thrown request failure, classify HTTP failure, handle server issues, and invoke success using the returned Model or submitted Model. Show the starter's `SaveModelResponse` as prior art, not a mandatory raw HTTP response or final contract. Preserve planned async validation, outcomes, and retries rather than copying the helper unchanged.
+
+### T12 — External business and server errors (submission intro, W04–W07)
+
+**Proposed:** Business-validation errors and server errors can have different shapes and therefore need separate converters.
+
+**Action:** Show where each converter is supplied and when its issues are locally or externally determined, including the native-post and server-side paths where applicable. Keep Q06's two manager overloads distinct, use the same converter naming throughout, and preserve the decision that non-blocking warnings do not automatically stop submission.
+
+### T13 — Freshness, concurrency, and outcomes (submission intro, W04–W06)
+
+**Proposed:** Compare ValueHost change counters across asynchronous pre-submission work and retry a limited number of times.
+
+**Action:** Reconcile the sketches with the planning decisions: whole-manager validation, bounded retries before handoff, one active attempt, explicit blocked/in-progress outcomes, and rejection plus notification for exhausted retries or unexpected pre-submission failures. Show where checks occur and avoid implying an in-flight request can be undone or retried merely because values subsequently change.
+
+### T14 — Non-validation failure handling (submission intro, W04–W07)
+
+**Proposed:** Request exceptions, HTTP failures, and server-side failures may be logged and may produce a user-facing Jivs issue; application-specific handling remains important.
+
+**Action:** Discuss the boundary between reusable failure hooks, optional boilerplate messages, and application policy. Keep diagrams' non-validation outcomes concise, but distinguish request failures from HTTP and validation responses in the API workflow. Reconcile this with the existing planning decisions that require logging and a user-facing issue for unexpected pre-submission failures and retry exhaustion.
+
+### T15 — Native form submission (W06)
+
+**Proposed:** An HTTP form submitter shares pre-submission steps but hands off to the browser; it does not process the returned page as an API response.
+
+**Action:** Adapt W06 to the agreed hierarchy and names. Keep the existing event-binding and `requestSubmit()` behavior, including the one-attempt guard and submitter control, and show that a Model is unnecessary when business validation is absent. Align captured-state field creation and population with T07 and the restored initializer with T06.
+
+### T16 — Node.js server workflow (W07)
+
+**Proposed:** A server-side workflow validates independently, runs optional business validation and the save operation, then prepares a response; `NodeJsSubmitterBase` is a possible specialization.
+
+**Action:** Revisit the current `processSubmission()` examples alongside the proposed class, rather than assuming either is final. Discuss which responsibilities can be shared with client submission and which are server-specific, including request decoding, independent validation, payload creation, returning captured state unchanged for a page response, and framework-owned response generation. Cover both API and form-post examples.
