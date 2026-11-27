@@ -364,7 +364,9 @@ The user submitted the form, or the server regenerated the page for another reas
 
 The server returns the captured state unchanged and supplies it, along with any server issues, to the `RestoredPageInitializerBase` constructor. The inherited initializer prepares an empty `_jivsCapturedState` input for the next post; it does not use that input to receive the state being restored. Server issues are passed to the constructor, not placed in a `_jivsServerIssues` hidden input.
 
-For non-Jivs server issues, the initializer needs an application-provided `IExternalIssueConverter` to convert them into `IssueFound` objects. The converter creation hook remains to be designed (T08).
+The restored initializer is used whether or not the server reports issues. Its application subclass must implement the abstract `createExternalIssueConverter()` hook to provide an `IExternalIssueConverter` for the server's error format; the initializer uses it when issues are supplied.
+
+For a future Node.js server using Jivs, see the [W09 variation](#w09--server-generated-restored-page-jivs-server).
 
 ### Diagram
 
@@ -375,10 +377,8 @@ flowchart TD
     C --> D["Install jivs-dom"]
     D --> E["Reconcile regenerated editors<br/>Unchanged values keep their state"]
     E --> F{"Server issues supplied?"}
-    F -- Jivs payload --> G["Restore payload"]
-    F -- Other system --> H["Provide external issues to Jivs"]
+    F -- Yes --> H["Convert and apply external issues"]
     F -- None --> I["Page ready"]
-    G --> I
     H --> I
 ```
 Workflow-class sketch:
@@ -405,16 +405,17 @@ class PersonRestoredPageInitializer extends RestoredPageInitializerBase
     {
         return new PersonFormCollector();   // example overrides SimpleDomElementCollector
     }
-    protected createExternalIssuesConverter(): IExternalIssuesConverter
+    protected createExternalIssueConverter(): IExternalIssueConverter
     {
         return new MyBusinessApiIssuesConverter();  // often one for an API
     }
 }
 ```
+While most of the time, we make objects specific to Person, in the case of error handling, the syntax is probably uniform amongst all models. Thus this example provides a Converter reflecting a common syntax.
 
 ### Mock code
 
-Jivs server. The server issues are treated as a Jivs Validation Payload:
+ASP.NET server-generated page:
 
 ```cshtml
 <script type="module">
@@ -432,7 +433,7 @@ Jivs server. The server issues are treated as a Jivs Validation Payload:
 </script>
 ```
 
-Non-Jivs server:
+PHP server-generated page:
 
 ```php
 <script type="module">
@@ -450,7 +451,7 @@ Non-Jivs server:
 </script>
 ```
 
-For a non-Jivs server, `PersonRestoredPageInitializer` uses the application's `IExternalIssueConverter` when applying the serialized server errors. For a Jivs server payload it uses `fromValidationPayload()` instead.
+When the server supplies issues, the initializer passes the serialized server errors and the application's converter to the proposed `addExternalIssuesFound()` overload, with `determinedLocally: false`. When no issues are supplied, it does not apply server issues. The converter handles the server's error format and conversion failures throw.
 
 The server encodes each complete string as a JavaScript literal that is safe in an inline `<script>`. Do not insert raw values or use HTML-attribute encoding.
 
@@ -461,7 +462,7 @@ The server encodes each complete string as a JavaScript literal that is safe in 
 | Customization point | Description |
 | --- | --- |
 | Captured state | Required opaque string from `_jivsCapturedState`, returned unchanged. An empty string or a non-empty value that cannot be restored throws; it does not select initial load. Use W02 for an initial page. |
-| Server issues | The serialized validation result for the page. A Jivs Validation Payload follows the manager's payload path. Other server errors are converted using the configured external issue converter. Empty issues do not by themselves mean the save succeeded. |
+| Server issues | The serialized validation result for the page. When supplied, it is converted using the application's external issue converter and added as externally determined. Empty issues do not by themselves mean the save succeeded. |
 | Active culture | Optional application override. Precedence: explicit culture, captured culture, rules culture, culture-service default. |
 | Behaviors | Captured manager behaviors take precedence over rules/defaults, except that an explicit active culture overrides captured culture. |
 
@@ -474,10 +475,18 @@ Restoring the state gives each field its previous value, text, and validation st
 | Point | How the application customizes it |
 | --- | --- |
 | Captured state | Server returns the exact opaque state posted in `_jivsCapturedState`. |
-| Server validation format | Jivs payload handling or an application-provided `IExternalIssueConverter`. |
+| Server validation format | The subclass supplies an `IExternalIssueConverter` for the server's error format. |
 | Culture | Supply an application-managed culture override when required; otherwise use captured/rules/default precedence. |
 | Rules and collector | Same as W02; the returned page can use application-specific implementations. |
 | Transport | Server safely serializes strings for the generated script; transport encoding is application-owned. |
+
+---
+
+## W09 — Server-generated restored page: Jivs server
+
+A Node.js server using Jivs can generate a restored page with a Jivs Validation Payload as its server-issues string. A variation of `RestoredPageInitializerBase` would restore the page as in W03, but apply that payload using `fromValidationPayload()` instead of an external issue converter.
+
+This workflow is identified for future design, not included in the current W03 implementation. Its relationship to W03's required converter hook remains to be designed. The existing direction for choosing the payload's HTML encoder is recorded in [Submission planning Q27](./Submission_planning.md#q27--jivs-payload-on-server-page-startup).
 
 ---
 
@@ -671,11 +680,11 @@ personVhm.submitter = new PersonSubmitter();
 `ValueHostsManager.addExternalIssuesFound()` is proposed to have overloads:
 
 1. Accept an array of `IssueFound` objects, preserving the existing use case.
-2. Accept any array of application errors plus a companion `externalIssueConverter: IExternalIssueConverter`, which converts them to Jivs issues and applies the converter's message handling, including HTML encoding. Conceptually:
+2. Accept serialized application errors, an array, or an object, plus a companion `externalIssueConverter: IExternalIssueConverter`, which converts them to Jivs issues and applies the converter's message handling, including HTML encoding. Conceptually:
 
    ```ts
    addExternalIssuesFound(
-       externalErrors: unknown[],
+       externalErrors: string | unknown[] | object,
        externalIssueConverter: IExternalIssueConverter,
        determinedLocally: boolean,
        options?: ValidateOptions
@@ -906,7 +915,7 @@ enum ServerSubmissionStatus
 
 ### Q06 — External issue conversion at the manager boundary
 
-**Peter's decision:** Overload `ValueHostsManager.addExternalIssuesFound()`. One overload accepts `IssueFound[]`; another accepts an array of application errors and a companion `externalIssueConverter: IExternalIssueConverter`. This puts Jivs-defined conversion and behaviors close to Jivs while allowing distinct converters for server errors, client business errors, and special cases. The exact overload signature and how the converter composes with existing locality/options parameters remain open.
+**Peter's decision:** Overload `ValueHostsManager.addExternalIssuesFound()`. One overload accepts `IssueFound[]`; another accepts serialized application errors, an array, or an object, and a companion `externalIssueConverter: IExternalIssueConverter`. This puts Jivs-defined conversion and behaviors close to Jivs while allowing distinct converters for server errors, client business errors, and special cases. The exact overload signature and how the converter composes with existing locality/options parameters remain open.
 
 ### Q13 — Initial-value source and Reader
 
@@ -938,7 +947,7 @@ These are carried into the sketches as working directions. Items called out as c
 
 ## Review: proposed changes and actions
 
-These are review items, not changes to the workflows or settled answers. The T numbers below are local to this review; similarly numbered items in other planning documents are separate.
+These are review items, not changes to the workflows or settled answers. Record resolved decisions in the relevant workflow or planning text so they survive removal of this review section. The T numbers below are local to this review; similarly numbered items in other planning documents are separate.
 
 ### T01 — Initializer inputs and ownership (W01–W03)
 
@@ -986,7 +995,7 @@ These are review items, not changes to the workflows or settled answers. The T n
 
 **Proposed:** A restored-page initializer supplies an external issue converter for non-Jivs server errors.
 
-**Action:** Show both paths: a Jivs validation payload uses `fromValidationPayload()`, while other server errors use the proposed `addExternalIssuesFound()` overload and the application's converter. Discuss whether a converter factory must be abstract for every restored-page initializer or is only needed for non-Jivs errors; align its name and serialized-versus-decoded input with Q06.
+**Resolved:** W03 restores a server-generated page, not an API response. Its application subclass must provide an `IExternalIssueConverter` for server issues, even though a particular restored page may have no issues. When supplied, the serialized issues are passed to the proposed `addExternalIssuesFound()` overload with the converter and `determinedLocally: false`. Q06's converter overload accepts serialized strings, arrays, and objects. W09 identifies a future restored-page variation for a Node.js server using Jivs.
 
 ### T09 — Restored behaviors and culture (W03)
 
