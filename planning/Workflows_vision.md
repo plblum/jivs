@@ -275,18 +275,20 @@ The server generates the page's HTML, including the form and its editors. HTML f
 
 This is the DOM-specific Page Initialization workflow with no captured state. It extends the same `PageInitializerBase` class shape as W01 rather than introducing a separate startup function.
 
-The base class for these pages will be `ServerPageInitializerBase`. It obtains the `IElementRegistry` during form installation. It will depend on `ValueHostsManagerConfig.containerIdentifier` being setup or a single form tag present.
-It should use the `ServerPageValuesReader` by default.
+The base class for these pages will be `ServerPageInitializerBase`. It obtains the `IElementRegistry` during form installation. The container is resolved using `ValueHostsManagerConfig.containerIdentifier` or the default single form. It uses `ServerPageValuesReader` by default; on an initial page without captured state, the Reader loads the editor values and broadcasts the resulting preliminary validation state.
 
 ### Diagram
 
 ```mermaid
 flowchart TD
-    A["Server renders form HTML<br/>and includes client setup"] --> B["Page executes DomPageInitializerBase"]
-    B --> C["Create manager, install jivs-dom"]
-    C --> D["Read values from editors<br/>Preliminary validation"]
-    D --> E["Application retains a named manager reference"]
+    A["Server renders form HTML<br/>and includes client setup"] --> B["Page executes ServerPageInitializerBase"]
+    B --> C["Create rules and manager"]
+    C --> D["Resolve container and install jivs-dom"]
+    D --> E["ServerPageValuesReader reads editors<br/>Preliminary validation and state broadcast"]
+    E --> F["Page ready for the user"]
 ```
+
+### Mock code
 
 Workflow-class sketch:
 
@@ -318,8 +320,6 @@ const jivsServices = createJivsServices('en-US', 'client'); // this should targe
 const personVhm = new PersonServerPageInitializer(jivsServices).execute();
 ```
 
-### Mock code
-
 Server-rendered page, here Razor:
 
 ```cshtml
@@ -338,7 +338,7 @@ Server-rendered page, here Razor:
 
 ### Documentation
 
-`PersonServerPageInitializer` represents the proposed jivs-dom page-initialization subclass. Its required application dependency is configured Jivs services; it locates the form using the manager's container configuration and may accept additional required dependencies in its constructor. `execute()` returns the initialized `ValueHostsManager`. The exact constructor and how the form is supplied are open; a separate startup function is not assumed.
+`PersonServerPageInitializer` represents an application subclass of the proposed jivs-dom `ServerPageInitializerBase`. Its constructor receives configured Jivs services; it does not need an editor-value source or a container element. Form installation resolves the container using the manager's configuration and obtains the element registry. `execute()` returns the initialized `ValueHostsManager`; a separate startup function is not assumed.
 
 | Customization point | Description |
 | --- | --- |
@@ -346,10 +346,9 @@ Server-rendered page, here Razor:
 | Rules | Application implementation creates the form's rules using the configured services. |
 | Container | Sets `builder.containerIdentifier` in the rules subclass when a specific container is needed. |
 | Collector | Application may provide an `IElementCollector`; `SimpleDomElementCollector` is the common default. |
-| Initial values | Reads editor values with `EditorReader`; applications can override the initialization step or use the direct composition in W01. |
-| Manager reference | Application retains the returned manager under a form-specific name, separate from managers for other forms. |
+| Initial values | Uses `ServerPageValuesReader` to read editor values, run preliminary validation, and broadcast validation state. Applications can override the initialization step. |
 
-The sequence is: resolve the container; build rules and manager; install jivs-dom with the collector; read the editors with `EditorReader`; create the reserved hidden inputs (`_jivsCapturedState`, `_jivsServerIssues`) in the form when absent. Other manager behaviors are not separate startup parameters.
+The sequence is: build rules and the manager; resolve the container and install jivs-dom with the collector; read the editors with `ServerPageValuesReader`. Handling of reserved hidden inputs remains under discussion (T07). Other manager behaviors are not separate startup parameters.
 
 ---
 
@@ -357,7 +356,7 @@ The sequence is: resolve the container; build rules and manager; install jivs-do
 
 ### Intro
 
-The user submitted the form, or the server regenerated the page for another reason. The returned page contains new editors, and the application needs the previous Jivs state restored. When the server also has validation issues, they are shown. This is the same DOM-specific Page Initialization workflow as W02, with captured state and optionally server issues supplied to the initializer.
+The user submitted the form, or the server regenerated the page for another reason. The returned page contains new editors, and the application needs the previous Jivs state restored. When the server also has validation issues, they are shown. `RestoredPageInitializerBase` specializes the W02 `ServerPageInitializerBase`, adding the captured state and optional server issues needed for restoration.
 
 For the restored page, we'll subclass ServerPageInitializerBase into RestoredPageInitializerBase. It introduces the ability to deal with capturedState via the hidden input '_jivsCapturedState' and server issues via the hidden input '_jivsServerIssues'.
 
@@ -366,7 +365,6 @@ Since it has to deal with server issues, it needs to get an IExternalIssueConver
 
 > PETER'S NOTE: I think that we don't need the _jivsServerIssues hidden field anymore. It was a way to pass server data back to the client, but we decided to take control of creating hidden fields. That resulted in the emitted script containing the same string, so it doesn't need to get into the hidden field. We'll have to review to confirm, but expect to revise the Submission_planning doc too.
 > The hidden input for captured State is actually only there for the next HTTP Post to fill in with the latest. ServerPageInitializerBase will create the field with an empty value. The class we create for http post submission will handle updating it.
-> We have to decide on a name. YOu've been going with _ReturnedPagesInitializerBase_ and me _RestoredPagesInitializerBase_.  I like both.
 
 ### Diagram
 
@@ -388,7 +386,7 @@ Workflow-class sketch:
 ```ts
 class PersonRestoredPageInitializer extends RestoredPageInitializerBase
 {
-    constructor(jivsServices: IJivsServices, capturedState: any, serverIssues: string | null)
+    constructor(jivsServices: IJivsServices, capturedState: string, serverIssues: string | null)
     {
         super(jivsServices, capturedState, serverIssues);
     }
@@ -439,12 +437,12 @@ Non-Jivs server:
 ```php
 <script type="module">
     import { jivsServices } from '/scripts/my_jivs_globals.js';    
-    import { PersonReturnedPageInitializer }
+    import { PersonRestoredPageInitializer }
         from "/scripts/person-form.js";
 
     const capturedState = <?= json_encode($capturedState ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
     const serverIssues = <?= json_encode($serverIssues ?? '', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
-    const personVhm = new PersonReturnedPageInitializer(
+    const personVhm = new PersonRestoredPageInitializer(
         jivsServices,
         capturedState,
         serverIssues
@@ -452,21 +450,20 @@ Non-Jivs server:
 </script>
 ```
 
-For a non-Jivs server, `PersonReturnedPageInitializer` uses the application's `IExternalIssueConverter` when applying the serialized server errors. For a Jivs server payload it uses `fromValidationPayload()` instead.
+For a non-Jivs server, `PersonRestoredPageInitializer` uses the application's `IExternalIssueConverter` when applying the serialized server errors. For a Jivs server payload it uses `fromValidationPayload()` instead.
 
 The server encodes each complete string as a JavaScript literal that is safe in an inline `<script>`. Do not insert raw values or use HTML-attribute encoding.
 
 ### Documentation
 
-The class and `execute()` method are the same as W02. Returned-page data is supplied to the initializer before `execute()`; whether these are constructor inputs, properties, or abstract methods remains open.
+`RestoredPageInitializerBase` extends W02's `ServerPageInitializerBase` and uses the same `execute()` workflow, adding restoration of the captured state and application of any server issues. Its constructor receives the configured services, a captured-state string, and server issues. Other inputs, such as an active-culture override, remain to be designed.
 
 | Customization point | Description |
 | --- | --- |
-| Captured state | The opaque string from `_jivsCapturedState`, returned unchanged. Non-empty selects restoration; empty selects initial load. A non-empty value that cannot be restored throws. The server cannot signal an accidental omission, so omitting both returned values looks like an initial load. |
+| Captured state | Required opaque string from `_jivsCapturedState`, returned unchanged. An empty string or a non-empty value that cannot be restored throws; it does not select initial load. Use W02 for an initial page. |
 | Server issues | The serialized validation result for the page. A Jivs Validation Payload follows the manager's payload path. Other server errors are converted using the configured external issue converter. Empty issues do not by themselves mean the save succeeded. |
 | Active culture | Optional application override. Precedence: explicit culture, captured culture, rules culture, culture-service default. |
 | Behaviors | Captured manager behaviors take precedence over rules/defaults, except that an explicit active culture overrides captured culture. |
-| Manager reference | Application retains the returned manager under a form-specific name, separate from managers for other forms. |
 
 > PETER'S NOTES: I think we abandoned supplying Behaviors. They are internally round-tripped in capturedState (planned). As for active Culture ID, it may need to be an optional parameter on the constructor.
 
@@ -730,7 +727,7 @@ flowchart TD
 ```
 
 ```ts
-class PersonPostPageInitializer extends PersonReturnedPageInitializer
+class PersonPostPageInitializer extends PersonRestoredPageInitializer
 {
     protected createSubmission(): ISubmitter
     {
@@ -744,6 +741,8 @@ const personVhm = new PersonPostPageInitializer(
     serverIssues
 ).execute();
 ```
+
+This example initializes a restored page. An initial page uses a `ServerPageInitializerBase` subclass instead.
 
 With business validation:
 
@@ -917,7 +916,7 @@ enum ServerSubmissionStatus
 
 ### Q07 — Supplying per-page inputs to the initialization class
 
-The page-initialization base class takes configured services in its constructor and exposes `execute()`. Q13 establishes that subclasses accept any initial-value source they need and determine the Reader; the base has no generic source parameter for now. How should the remaining per-page inputs, such as captured state, server issues, and an active-culture override, be supplied? The class should avoid callback functions nested in options, and the server-page specialization needs to add `capturedState` while reusing the base manager-construction method.
+The page-initialization base class takes configured services in its constructor and exposes `execute()`. Q13 establishes that subclasses accept any initial-value source they need and determine the Reader; the base has no generic source parameter for now. T06 places captured state and server issues in the restored-page constructor. How should remaining per-page inputs, such as an active-culture override, be supplied? The class should avoid callback functions nested in options, and the server-page specialization needs to add `capturedState` while reusing the base manager-construction method.
 
 
 ---
@@ -969,13 +968,13 @@ These are review items, not changes to the workflows or settled answers. The T n
 
 **Proposed:** `ServerPageInitializerBase` creates the registry during installation, obtains the container through manager configuration, and defaults to `ServerPageValuesReader`.
 
-**Action:** Align the class sketch, diagram, Reader descriptions, and constructor documentation with that proposal. Order manager creation before container resolution and installation. Check the Reader's first-load behavior as well as restoration before describing one Reader for both paths.
+**Resolved:** W02 uses `ServerPageValuesReader` by default and shows manager creation before container resolution and installation. The existing Reader supports initial pages without captured state as well as restored pages; W02 requires configured services but no editor-value source or container element in the constructor.
 
 ### T06 — Restored-page subclass and naming (W03)
 
 **Proposed:** A restored-page initializer specializes `ServerPageInitializerBase` and receives captured state and server issues from the generated page.
 
-**Action:** Discuss **Restored** versus **Returned** before choosing a single base and application-class name. Revise both server examples, the class sketch, W06 references, and the documentation to show the subclass relationship and the agreed constructor inputs consistently. Decide how an empty captured state relates to W02 versus W03 rather than assuming both sections use the same class.
+**Resolved:** Use `RestoredPageInitializerBase` and `PersonRestoredPageInitializer`. The restored-page base extends `ServerPageInitializerBase` and receives configured services, the captured-state string, and server issues. An empty captured-state string throws rather than selecting initial load; initial pages use W02's server-page initializer. A non-empty state that cannot be restored also throws.
 
 ### T07 — Hidden fields and server handoff (W02, W03, W06)
 

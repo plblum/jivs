@@ -530,6 +530,8 @@ The shared page-startup assistance needs to cover both initial page load and a p
 
 For the newer page-initializer direction, including separate overridable DOM installation and dispatcher-attachment steps, see [Workflows Vision](./Workflows_vision.md#w01--page-initialization-client-rendered-page). The `startServerPage()` sketches below are earlier planning and still need reconciliation with that vision.
 
+The newer [restored-page direction](./Workflows_vision.md#w03--page-initialization-server-generated-restored-page) uses a separate `RestoredPageInitializerBase` and throws on an empty captured-state string. Initial pages use `ServerPageInitializerBase`; this supersedes the earlier single-startup proposal below that treated empty state as initial load.
+
 Still to discuss:
 
 - What shared startup assistance Jivs supplies.
