@@ -547,10 +547,7 @@ Still to discuss:
 - How application-specific rules and the element collector are supplied to startup code (Q06).
 
 The application generally supplies its own `ValueHostRulesBase` subclass. Startup must be able to construct or otherwise obtain the configured rules. It also needs an element collector: `SimpleDomElementCollector` is a common provided implementation, while an application may supply its own. The user-defined rules and any custom collector must be available to the client-side startup code; generating generic boilerplate alone does not identify or import them.
-
-The earlier `startServerPage()` configuration includes `containerIdentifier` and an optional `activeCultureId`, rather than a general manager-options object or a `behaviors` parameter. In the newer initializer direction, the rules configure the manager's container; the form is that container or its closest form ancestor.
-
-**Behaviors across a round trip:** `behaviors.activeCultureId` affects parsing, formatting, and validation messages and may change during the manager's lifetime. The current manager's `captureState()` does not preserve behaviors. Update `ValueHostsManager` instance state and captured state to retain all current behaviors (Q57). Restore captured behavior values in preference to rules-configured values and defaults. Startup must establish the effective culture before reading regenerated editors: an explicitly supplied `startServerPage()` `activeCultureId` overrides the captured culture; otherwise use the captured culture, rules-configured culture, or culture service default, in that order (Q09). Older captured states without behaviors fall back to the rules or defaults.
+Expecting the ValueHostsManager to include its behaviors property into instanceState. They should be preserved in the round trip. Currently, behaviors is not retained in instanceState. The idea is that behaviors holds changable settings of ValueHostsManager, and a round trip should retain them.
 
 ### Proposed `startServerPage()` responsibilities
 
@@ -567,7 +564,6 @@ The proposed `startServerPage()` is a convenience wrapper around a worker class.
 | `capturedState` | Optional opaque string supplied by the page: empty or omitted for initial load; non-empty to restore a returned page. It is not a request to parse or modify the opaque state in application code. |
 | `serverIssues` | Optional serialized server issues supplied by the page. The current restored initializer passes this string to its application-supplied converter (Q07). A future Jivs-payload variation is separate. |
 | `issueConverter` | Earlier illustrative converter parameter. The current restored initializer requires its application subclass to provide the converter through `createExternalIssueConverter()`; a Jivs-supplied converter base class and interface are planned (Q07). |
-| `activeCultureId` | Optional culture supplied by an application that manages culture independently. It overrides the captured culture; when omitted, use the captured culture, rules-configured culture, or service default (Q09). Other behaviors are not startup parameters. |
 
 The application supplies the services instance already configured for jivs-dom before the rules, manager, and installer use it (Q56). `startServerPage()` returns the resulting manager for use throughout the form's lifecycle (Q59). The native-post binding API and the exact way to select the server-issue handler also remain design work. The native-post wiring direction is described in Q36; API submission does not require an HTML form (Q01).
 
@@ -786,7 +782,7 @@ The earlier direction used empty `capturedState` for initial load and non-empty 
 
 How should a server-generated page retain or establish the appropriate `behaviors.activeCultureId` across a post and returned-page restoration? Consider the current captured-state limitation and precedence if the application supplies a different culture.
 
-**Peter's decision:** Update captured state to retain the active culture. It must be established before startup reads editor values. Use this precedence: explicit `startServerPage()` `activeCultureId`, captured culture, rules-configured culture, and culture service default. Older captured states without a culture fall back to the rules-configured culture or service default. Q57 extends state retention to all behaviors.
+**Peter's decision, updated:** Moving ValueHostsManager.behaviors into instance state to ensure it is retained in the round trip. That includes all properties of behaviors.
 
 ### Q10 — Business warnings during submission
 
@@ -1244,7 +1240,7 @@ How should `startServerPage()` obtain the configured Jivs services needed by the
 
 How should manager behaviors be retained across a server-page round trip, and what should startup allow the application to override?
 
-**Peter's decision:** `ValueHostsManager` retains all its behavior properties in instance state, including in captured state for restoration. `startServerPage()` has no `behaviors` parameter; it offers only `activeCultureId` for applications that retain their own culture. Captured behavior values take precedence over rules and defaults; the explicitly supplied startup culture is the exception and overrides captured culture (Q09). When captured values are absent, use rules values and then defaults.
+**Peter's decision, updated:** `ValueHostsManager` retains all its behavior properties in instance state, including in captured state for restoration. 
 
 The current manager constructor fills some behavior defaults, so restoration must distinguish captured values from defaults and preserve compatibility with older states without behaviors. The exact state shape and merge implementation remain for design.
 

@@ -24,6 +24,8 @@ Sources: [Jivs-DOM_Implementation_Design.md](./Jivs-DOM_Implementation_Design.md
 | W06 | Native form-post submission (A03) | jivs-dom native-post integration |
 | W07 | Node.js server processing (V04, V05, R03) | Server-side workflow assistance (shape undecided) |
 | W08 | Form reinitialization: client-rendered page | Direct `FormInstaller` / Reader or Writer composition; possible `DomChangedInitializerBase` |
+| W09 | Server-generated restored page: Jivs server | Future restored-page variation using a Jivs Validation Payload |
+| W10 | Client API submission: outer workflow | Proposed workflows around the application's API call |
 
 Round Trip (a non-save server operation that regenerates the page) is W03 with no `serverIssues`; it does not need its own section. W08 covers Elements Changed: replacing part of the DOM while retaining the existing manager.
 
@@ -457,16 +459,12 @@ The server encodes each complete string as a JavaScript literal that is safe in 
 
 ### Documentation
 
-`RestoredPageInitializerBase` extends W02's `ServerPageInitializerBase` and uses the same `execute()` workflow, adding restoration of the captured state and application of any server issues. Its constructor receives the configured services, a captured-state string, and server issues. Other inputs, such as an active-culture override, remain to be designed.
+`RestoredPageInitializerBase` extends W02's `ServerPageInitializerBase` and uses the same `execute()` workflow, adding restoration of the captured state and application of any server issues. Its constructor receives the configured services, a captured-state string, and server issues.
 
 | Customization point | Description |
 | --- | --- |
 | Captured state | Required opaque string from `_jivsCapturedState`, returned unchanged. An empty string or a non-empty value that cannot be restored throws; it does not select initial load. Use W02 for an initial page. |
 | Server issues | The serialized validation result for the page. When supplied, it is converted using the application's external issue converter and added as externally determined. Empty issues do not by themselves mean the save succeeded. |
-| Active culture | Optional application override. Precedence: explicit culture, captured culture, rules culture, culture-service default. |
-| Behaviors | Captured manager behaviors take precedence over rules/defaults, except that an explicit active culture overrides captured culture. |
-
-> PETER'S NOTES: I think we abandoned supplying Behaviors. They are internally round-tripped in capturedState (planned). As for active Culture ID, it may need to be an optional parameter on the constructor.
 
 Restoring the state gives each field its previous value, text, and validation state without firing callbacks. `FormInstaller` draws that state into the DOM. `ServerPageValuesReader` then reads every editor: a field whose text and enabled state are unchanged keeps its captured state, a changed field is reset and validated preliminarily, and the application's validation callbacks are notified. Captured behaviors, including the culture, are intended to come back from captured state; this requires the planned captured-state extension.
 
@@ -476,7 +474,6 @@ Restoring the state gives each field its previous value, text, and validation st
 | --- | --- |
 | Captured state | Server returns the exact opaque state posted in `_jivsCapturedState`. |
 | Server validation format | The subclass supplies an `IExternalIssueConverter` for the server's error format. |
-| Culture | Supply an application-managed culture override when required; otherwise use captured/rules/default precedence. |
 | Rules and collector | Same as W02; the returned page can use application-specific implementations. |
 | Transport | Server safely serializes strings for the generated script; transport encoding is application-owned. |
 
@@ -520,6 +517,84 @@ As a result, there may be the following:
 - Before submit, acts defensively in case values within ValueHostsManager change during an async operation. It compares ValueHost.changeCounter values before and after. Restarts the process a limited number of times.
 - Business validation errors are likely not IssueFound objects. It needs an IExternalIssuesConverter on this step, and its likely different from any written to process the external issues returned by the server, because the shape of errors locally vs API often differs. Thus, we must expect two separate ExternalIssuesConverters, for this and Client API Response: Validation errors reported.
 
+---
+
+## W10 — Client API submission: outer workflow
+
+### Intro
+Submission is a process that uses ValueHostsManager.validate() and the user's additional and optional business validation of the model to determine if the data can be sent to an API call. Part of the job is to create a validated Model object that the user can save. On the client side, we expect the server to do its own validation and save if successful. It will return a state of success or failure with a list of errors in its own format through a response.
+
+It employs an implementation of the `ISubmitter` interface to insert jivs related processing around the API call. 
+```ts
+interface ISubmitter
+{
+    // before API call
+    tryResolveValidatedModel(): Promise<SubmissionState>;
+    // after API call with its response
+    applyResponse(submissionState: SubmissionState, response: any): void;
+    // in a catch block
+    applyError(submissionState: SubmissionState, error: Error): void;
+    // in a finally block
+    finish(submissionState: SubmissionState)
+}
+```
+
+We provide base classes of `ISubmitter` that know how to implement specific workflows underneath. The user must have:
+- subclassed a base Submitter class
+- implemented abstract methods designed to ensure they supply their specific solutions, each often requiring another class to be created
+- sometimes override methods
+- plugged their Submitter into ValueHostsManager, typically done within IPageInitializer that has a createSubmitter method.
+
+> There really are a lot of possible steps to get this setup! The user is creating class after class and plugging in parts without necessarily a good knowledge of the shape of jivs objects. Our attempt to hand-hold them with abstract methods may help with the shape of those objects, but this is still real work.
+
+
+```mermaid
+flowchart TD
+    A["Start submission"] --> B["Resolve validated model workflow"]
+    B --> C{"Saving allowed?"}
+    C -- No --> D["Return without calling the API"]
+    C -- Yes --> E["Application calls its API"]
+    E -- Response --> F["Jivs response workflow"]
+    E -- Request throws --> G["Jivs applies the request failure"]
+    G --> I["Finish the attempt"]
+    F --> H["Finish the attempt"]
+```
+
+```ts
+const submitter = vhm.submitter;
+const submissionState = await submitter.tryResolveValidatedModel();  // will never throw
+if (submissionState.doNotSave) // is true when inProgress is true
+    return;
+try {
+    const response = await APIcall(submissionState.model);
+    await submitter.applyResponse(submissionState, response);    // will never throw
+    if (!submissionState.doNotSave)
+    {
+        // success!! take your success action
+        return;
+    }
+    // doNotSave = true has already updated the UI with new validation state
+}
+catch (error) {
+    await submitter.applyError(submissionState, error);
+}
+finally {
+    submitter.finish(submissionState);
+}
+```
+
+The outer workflow coordinates existing workflows rather than exposing every internal step:
+
+1. **Before the API call:** `tryResolveValidatedModel()` represents [R01 — Client Pre-Submission](./Submission_planning.md#r01--client-pre-submission). It validates the whole manager, prepares a Model when needed, and runs optional business validation. It applies business issues and permits non-blocking warnings. It also checks for changed values during asynchronous work and retries stale preparation within the planned limit.
+2. **Application API call:** If `submissionState.doNotSave` is true, the caller returns without invoking the API. Otherwise, the application makes its own request without needing a non-throwing wrapper.
+3. **After the API call:** `applyResponse()` represents the Jivs-facing response parts of [R02 — API Submission Result Handling](./Submission_planning.md#r02--api-submission-result-handling). It interprets the response using the application contract and applies server validation issues to the current manager. A Jivs Validation Payload and another server's errors follow their respective payload and converter paths. The application retains its success behavior. If the API call throws, `applyError()` reports the failure to Jivs using the user-facing message configured in Jivs global settings and logs the technical error. A returned HTTP failure remains a response-handling concern.
+4. **Cleanup:** `finish()` releases the guard for the attempt identified by `submissionState`, including when the API call throws. A concurrent caller receives a state with `doNotSave` true and cannot release the active attempt's guard. If preparation returns `doNotSave` after acquiring the guard, it releases that guard before returning; the caller does not invoke `finish()` on that path.
+
+The sketch proposes that `tryResolveValidatedModel()` and `applyResponse()` do not throw. Unexpected failures still need explicit reporting; their outcomes and the mechanism for reporting them remain to be designed. This differs from the earlier planning direction that unexpected pre-submission failures reject and must be reconciled before formal design.
+
+The workflow keeps the application's API call visible and avoids requiring the caller to spell out Jivs validation and response-processing steps. Native form posts and server-side processing have different handoffs and will be considered in their own workflows.
+
+---
 
 ## W04 — Client API submission, Jivs server (A01)
 
@@ -925,7 +1000,7 @@ enum ServerSubmissionStatus
 
 ### Q07 — Supplying per-page inputs to the initialization class
 
-The page-initialization base class takes configured services in its constructor and exposes `execute()`. Q13 establishes that subclasses accept any initial-value source they need and determine the Reader; the base has no generic source parameter for now. T06 places captured state and server issues in the restored-page constructor. How should remaining per-page inputs, such as an active-culture override, be supplied? The class should avoid callback functions nested in options, and the server-page specialization needs to add `capturedState` while reusing the base manager-construction method.
+The page-initialization base class takes configured services in its constructor and exposes `execute()`. Q13 establishes that subclasses accept any initial-value source they need and determine the Reader; the base has no generic source parameter for now. T06 places captured state and server issues in the restored-page constructor. How should any other per-page inputs be supplied? The class should avoid callback functions nested in options, and the server-page specialization needs to add `capturedState` while reusing the base manager-construction method.
 
 
 ---
@@ -1001,13 +1076,15 @@ These are review items, not changes to the workflows or settled answers. Record 
 
 **Proposed:** Behaviors round-trip inside captured state, rather than being supplied separately; an active-culture override may be an optional constructor input.
 
-**Action:** Remove any implication that callers supply a separate Behaviors argument, while retaining the planned captured-state extension. Discuss the optional culture input and its precedence before settling the constructor and examples; distinguish the already-described precedence from the still-open API shape.
+**Resolved:** Behaviors, including active culture, round-trip in captured state through the planned extension; the standard initializer has no separate behaviors or culture-override parameter. The captured culture is established before reading editors. Older states without it use the rules culture, then the culture-service default. Applications with unusual requirements may customize initialization.
 
 ### T10 — Submission workflow hierarchy (submission intro, W04–W07)
 
 **Proposed:** Share pre-submission work in `SubmitterBase`, extend it for result handling and API submission, specialize native form posts separately, and consider a Node.js submitter based on result handling.
 
-**Action:** Start with the concrete responsibilities and extension points of `JivsClientSubmitBase`, then map them onto the proposed hierarchy and package ownership. Discuss whether separate result-handling and API bases earn their extra layer, and whether server-side result handling really shares enough with client HTTP responses to inherit it. Align the overview, names, diagrams, and examples only after those boundaries are clear.
+**Action:** (OBSOLETE) Start with the concrete responsibilities and extension points of `JivsClientSubmitBase`, then map them onto the proposed hierarchy and package ownership. Discuss whether separate result-handling and API bases earn their extra layer, and whether server-side result handling really shares enough with client HTTP responses to inherit it. Align the overview, names, diagrams, and examples only after those boundaries are clear.
+
+The [W10 direction](#w10--client-api-submission-outer-workflow) supersedes this action plan.
 
 ### T11 — API request and result orchestration (W04–W05)
 
