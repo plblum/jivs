@@ -1061,6 +1061,26 @@ This replaces the earlier separate `registerSubmitter` proposal and the earlier 
 
 A broader form-lifecycle orchestration object remains exploratory, not a decision to merge submission with startup or introduce a common startup API. Property assignment avoids a separate registration API that might complicate a later orchestration approach.
 
+#### Proposed DOM container-to-manager lookup
+
+Application code working with an element may need to find its form's `ValueHostsManager` without retaining a separate reference. Consider adding these methods to `IJivsDomServices`:
+
+```ts
+attachToContainer(valueHostsManager: IValueHostsManager): void;
+getValueHostsManager(element: Element): IValueHostsManager | undefined;
+```
+
+`attachToContainer()` would associate the manager with its configured DOM container, using `resolveContainerElement()` to locate it. The container need not be a `<form>`. `getValueHostsManager()` would look for the nearest associated container, starting with the supplied element and walking its ancestors; it would return `undefined` if none is found. The storage mechanism is an implementation detail of jivs-dom, not an application-owned element property or a global registry of open managers.
+
+The association provides a way to discover the manager from the DOM; its submitter remains available through `vhm.submitter` as described above. Existing application-owned references and direct composition remain valid; API submission does not require an HTML form.
+
+The following details remain for design:
+
+- When attachment occurs, including whether page initialization or `FormInstaller` performs it and how direct composition opts in.
+- How to handle competing managers attached to the same container and repeated attachment of the same manager.
+- How the association is removed or updated on manager disposal, container replacement, or reinitialization, so lookup does not return a stale manager.
+- Whether nearest-ancestor lookup is appropriate for nested containers and any supported DOM boundaries.
+
 ### Q43 — Preventing competing submitter instances
 
 Should an application be able to call `submit()` on an instance other than the one attached to its `ValueHostsManager`?

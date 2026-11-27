@@ -23,8 +23,9 @@ Sources: [Jivs-DOM_Implementation_Design.md](./Jivs-DOM_Implementation_Design.md
 | W05 | Client API submission, non-Jivs server (A02) | `SubmitterBase` variation with external issue handling |
 | W06 | Native form-post submission (A03) | jivs-dom native-post integration |
 | W07 | Node.js server processing (V04, V05, R03) | Server-side workflow assistance (shape undecided) |
+| W08 | Form reinitialization: client-rendered page | Direct `FormInstaller` / Reader or Writer composition; possible `DomChangedInitializerBase` |
 
-Round Trip (a non-save server operation that regenerates the page) is W03 with no `serverIssues`; it does not need its own section. Elements Changed (replacing part of the DOM on an existing manager) is out of scope here.
+Round Trip (a non-save server operation that regenerates the page) is W03 with no `serverIssues`; it does not need its own section. W08 covers Elements Changed: replacing part of the DOM while retaining the existing manager.
 
 ## Proposed object ownership
 
@@ -32,6 +33,7 @@ Round Trip (a non-save server operation that regenerates the page) is W03 with n
 | --- | --- | --- |
 | `PageInitializerBase` base class | jivs-engine | Abstract workflow object. Receives services, executes initialization, and returns a `ValueHostsManager`. It does not need an interface because it is not attached to another object. |
 | `DomPageInitializerBase` subclass | jivs-dom | Extends the engine workflow with `FormInstaller`, element collection, and editor initialization. Server-page initialization is a variation of this workflow. |
+| `DomChangedInitializerBase` | jivs-dom | Possible workflow object for reinstalling elements and initializing their values on an existing manager. Its API and concrete variants remain to be designed. |
 | `ISubmitter` / `SubmitterBase` | jivs-engine | The manager owns the attached submitter through its `submitter` property. |
 | API / native-post submission behavior | jivs-dom or application code | The manager-level submission contract is in the engine; HTTP and browser form-post integration may be supplied by jivs-dom. |
 | Node.js server processing | Undecided | Keep separate from client DOM workflow and ensure non-Node.js servers remain supported through their own request/response code. |
@@ -46,7 +48,7 @@ The application is responsible for handling errors thrown from within any PageIn
 
 ### Intro
 
-The application builds its page on the client, or serves static HTML. Jivs connects the form's editors and presentation to a `ValueHostsManager` and loads initial values from a model, dictionary, form data, or the editors themselves. Every other workflow starts from this one.
+The application builds its page on the client, or serves static HTML. Jivs connects the form's editors and presentation to a `ValueHostsManager` and loads initial values from a model, dictionary, form data, or the editors themselves.
 
 The workflow vision is an abstract `PageInitializerBase` class in jivs-engine, responsible for steps through creating the manager. A jivs-dom subclass adds element collection, installation, and editor initialization. The ordinary client page is the baseline workflow; server-generated-page initialization specializes it. The base class has no need for the submitter-style interface/manager attachment pattern.
 
@@ -115,13 +117,6 @@ const personVhm = new PersonPageInitializer(jivsServices, getPerson()).execute()
 
 The application keeps the returned manager in its own code under a name that identifies the form. If a page has separate forms, keep separate references, such as `personVhm` and `addressVhm`. Jivs does not provide a form-to-manager registry.
 
-A clever approach. Make the form has a property holding VHM so any children can find it.
-```ts
-const personVhm = new PersonPageInitializer(jivsServices, getPerson()).execute();
-let form = document.querySelector('FORM');
-form.data['vhm'] = personVhm;   // syntax needs review
-```
-
 ### Documentation
 
 `PageInitializerBase` is an abstract workflow base class in jivs-engine. Its constructor receives the configured services, and its public `execute()` creates and returns a `ValueHostsManager`. Abstract methods supply the application rules and, when configured, a submission object; initialization attaches the latter through `vhm.submitter`. A subclass accepts any initial-value source it needs and determines the Reader; the base constructor does not require a source. The `createReader` signature shown above is a sketch. `DomPageInitializerBase` (a sketch for a jivs-dom subclass) adds `FormInstaller` and initial editor reading. The exact division of extension points remains to be designed.
@@ -151,12 +146,7 @@ A Reader loads the initial values and runs preliminary validation when it finish
 | --- | --- |
 | `valueHostsManager` | Required. |
 | source | Required for `ModelReader` (the model), `DictionaryReader` (the dictionary), and `FormReader` (the form data). `EditorReader` has no source. |
-| `options.filter` | Optional. Skips fields the function rejects, such as `onlyReplacedEditors`. |
 | `options.disableFormatter`, `options.skipValueChangedCallback` | Optional, default `false`. Stop the Reader from also updating the editors. |
-
-> PETER's NOTE: filter really targets form reinitialization (replacing editors but not ValueHostsManager) and onlyReplaceEditors further targets one use case. So while filter is present, we don't really document it for page initialization.
-
-> But this calls out that there is another workflow! Form reinitialization - Client: rendered page. Its just the jivs-dom part of the page initialization with specific guidance on Readers and options. Details are in "Replacing Part of the DOM" from Jivs-DOM_Implementation_Design.md. We must account for this in this document. However, I think it likely that its a workflow without a containing object, because its simplistic and adding a wrapper makes it more complex.
 
 ### Customization points
 
@@ -170,6 +160,110 @@ A Reader loads the initial values and runs preliminary validation when it finish
 | DOM installation | Overrides the initializer's installer or dispatcher-attachment steps when customization is needed; direct composition can use the static convenience method. |
 | Model and submission | Overrides the corresponding abstract steps when the workflow needs a Model or submitter. |
 | Manager reference | Retains the returned manager in application-owned code under a form-specific name, distinct from references for other forms. |
+
+---
+
+## W08 — Form reinitialization: Client-rendered page
+
+### Intro
+
+The application replaces part of an existing page -- DOM tree changes especially editors, while keeping the same `ValueHostsManager`. It may replace 1 for 1, remove some, and add some, with the only requirement that ValueHostsManager has ValueHosts for all possible editors.
+Jivs-dom aligns those editors with jivs-dom structures and values within the manager. The application chooses whether the new editors, the manager, or another data source holds the values to use.
+
+This workflow can use existing Jivs facilities directly. A workflow class is also under consideration to package the common steps and configure a Reader or Writer for the chosen value source.
+
+A key goal is to avoid unnecessarily reinstalling or reinitializing untouched editors:
+- `EditorInstaller` skips an editor when its `IJivsElement.jivsEditorAdapterDefinition` is already assigned.
+- `EditorReader` with the `onlyReplacedEditors` filter skips fields whose text-value adapter elements were not reinstalled.
+
+This is not a guarantee that untouched HTML never changes. Installation can reapply dynamic ARIA, and `valuesInitialized()` recalculates calculated fields and can republish their values to untouched editors. The filter operates on fields, not individual editors: when a field has multiple editors, a replaced editor can cause the field to pass the filter, while `EditorReader` reads its first editor.
+
+The user determines the source of values to initialize in the editors and ValueHosts. A proposed `DomChangedInitializerBase` would coordinate reinstallation and expose a customization point for the Reader or Writer. For example, an editor-reading variant could configure `EditorReader` with `options.filter = onlyReplacedEditors`. The workflow must ensure `valuesInitialized()` runs once, accounting for whether the chosen Reader calls it.
+
+Concrete variants such as `EditorReaderDomChangedInitializer`, and similar variants for other Readers or Writers, may be useful when they simplify common cases. Their number, signatures, and extension points remain to be designed.
+
+`DomChangedInitializerBase` inherits from `DomPageInitializerBase`.
+
+### Diagram
+
+```mermaid
+flowchart TD
+    A["Application replaces part of the DOM"] --> B["Install jivs-dom structures where there are new elements"]
+    B --> C["Read or write values for the replacement"]
+    C --> D["Finish value initialization<br/>Preliminary validation"]
+    D --> E["Page ready for the user"]
+```
+
+### Mock code
+
+Direct composition without a workflow class:
+
+When the new editors contain the values to use:
+
+```ts
+// The application has replaced part of the form; personVhm is the existing manager.
+FormInstaller.install(personVhm, new SimpleDomElementCollector());
+new EditorReader(personVhm, { filter: onlyReplacedEditors }).read();
+```
+
+When the manager already contains the values that the new editors should display:
+
+```ts
+FormInstaller.install(personVhm, new SimpleDomElementCollector());
+new EditorWriter(personVhm, { filter: onlyReplacedEditors }).write();
+personVhm.valuesInitialized();
+```
+
+Workflow-class sketch, when the new editors contain the values to use:
+
+```ts
+class PersonDomChangedInitializer extends EditorReaderDomChangedInitializer
+{
+    constructor(valueHostsManager: IValueHostsManager)
+    {
+        super(valueHostsManager);
+    }
+
+    protected override createElementCollector(): IElementCollector
+    {
+        return new PersonFormCollector();
+    }
+}
+
+// The application has replaced part of the form; reuse its existing manager.
+new PersonDomChangedInitializer(personVhm).execute();
+```
+
+In this sketch, `EditorReaderDomChangedInitializer` configures `EditorReader` with `onlyReplacedEditors`; the Reader completes value initialization. Its constructor and extension points are proposed. Although `DomChangedInitializerBase` extends `DomPageInitializerBase`, reinitialization must use the supplied manager rather than create another one or replace its submitter. How the inherited initialization steps support that remains to be designed.
+
+### Documentation
+
+`FormInstaller.install(valueHostsManager, collector, useTextValue?, useNativeValue?)` recollects the container's elements and installs the replacements; it reuses already-installed elements. The parameters are described in W01.
+
+`EditorReader(valueHostsManager, options?)` reads editor values into the manager. `EditorWriter(valueHostsManager, options?)` writes manager values into editors. A `ModelReader`, `DictionaryReader`, or `FormReader` can instead initialize values from its corresponding source.
+
+The proposed `DomChangedInitializerBase` would receive the existing manager and coordinate these same steps. How callers provide the collector and choose a Reader or Writer remains open.
+
+| Parameter / option | Description |
+| --- | --- |
+| `valueHostsManager` | Required. The existing manager, retained across the DOM change. |
+| Reader source | Required for `ModelReader`, `DictionaryReader`, and `FormReader`; not needed for `EditorReader` or `EditorWriter`. |
+| `options.filter` | Optional. Supply `onlyReplacedEditors` to select fields whose editors were installed in the latest `FormInstaller` run. Fields without text-value adapter elements also pass the filter so Readers that align enabled state can process them. |
+| `options.initializingValues` | Reader option, default `true`. Calls `valuesInitialized()` after reading. Set it to `false` when the application will finish initialization separately. |
+
+With the default Reader option, do not call `valuesInitialized()` again. After using an `EditorWriter`, or after setting field values directly with `{ reset: true }`, call it explicitly once initialization is complete. It recalculates calculated fields and runs preliminary validation.
+
+### Customization points
+
+| Point | How the application customizes it |
+| --- | --- |
+| Replacement | Chooses and updates the DOM fragment before reinstalling Jivs. |
+| Collector | Supplies the collector appropriate for the container, such as `SimpleDomElementCollector`. |
+| Value source | Uses editors, retained manager values, a Model, dictionary, form data, or explicit field assignments. This drives the Reader or Writer choice. |
+| Fields to initialize | Supplies `onlyReplacedEditors` or another filter when only selected fields should be read or written. |
+| Workflow assistance | Can compose the existing facilities directly; a customizable `DomChangedInitializerBase` and convenience variants are under consideration. |
+
+See [Replacing Part of the DOM](./Jivs-DOM_Implementation_Design.md#replacing-part-of-the-dom) for the installation and filtering details.
 
 ---
 
@@ -863,13 +957,13 @@ These are review items, not changes to the workflows or settled answers. The T n
 
 **Proposed:** Add a client-rendered form-reinitialization workflow for replacing editors while retaining the existing manager, likely without a wrapper class.
 
-**Action:** Add a separate workflow with the usual intro, diagram, direct code, and documentation, based on [Replacing Part of the DOM](./Jivs-DOM_Implementation_Design.md#replacing-part-of-the-dom). Show reinstalling, the appropriate Reader/source and `onlyReplacedEditors` filter when needed, and `valuesInitialized()` without calling it twice when a Reader does so. Move reinitialization-specific filter discussion out of the W01 initialization guidance. Update the workflow table and its out-of-scope statement.
+**Resolved:** W08 covers form reinitialization through direct `FormInstaller` and Reader or Writer composition. It documents value-source choices, the replacement filter, and when to call `valuesInitialized()`; W01 no longer presents the filter as initial-page guidance. A `DomChangedInitializerBase` and concrete convenience variants are now under consideration; their API remains open.
 
 ### T04 — Retaining a manager on the form (W01)
 
 **Proposed:** An application could associate the manager with its form so descendants can find it.
 
-**Action:** Discuss an application-owned, type-safe association and lookup before replacing the illustrative `form.data` sketch. Preserve the decision that Jivs does not provide a form-to-manager registry; consider whether this example belongs in the workflow at all.
+**Resolved:** See [Submission_Planning](./Submission_planning.md#proposed-dom-container-to-manager-lookup)
 
 ### T05 — Initial server-page initializer (W02)
 
