@@ -7,7 +7,7 @@ Sources: [Jivs-DOM_Implementation_Design.md](./Jivs-DOM_Implementation_Design.md
 ## Conventions in this document
 
 - **Page Initialization** is the Jivs workflow that creates and prepares a `ValueHostsManager` for a page, including both initial setup and restoration. It is not limited to a browser `load` event.
-- **`PageInitializer`** is the noun-form name for the abstract class that orchestrates this workflow. DOM and server-page variants specialize it.
+- **`PageInitializerBase`** is the abstract class that orchestrates this workflow. DOM and server-page variants specialize it.
 - Sketches assume `import`s from the Jivs packages and an application bundle that exports the app's `services`, rules classes, collectors, and converters.
 - `PersonFormRules`, `PersonSubmitter`, and similar names are application classes. All names and signatures in this vision are sketches; existing facilities are identified where relevant.
 - Each workflow calls out its customization points. The examples should also make clear how an application can compose existing Jivs facilities directly instead of adopting the workflow helper.
@@ -16,9 +16,9 @@ Sources: [Jivs-DOM_Implementation_Design.md](./Jivs-DOM_Implementation_Design.md
 
 | # | Workflow | Main Jivs entry point |
 | --- | --- | --- |
-| W01 | Page Initialization: client-rendered page | `PageInitializer` base workflow and direct `FormInstaller` / Reader composition |
-| W02 | Page Initialization: server-generated initial page | DOM-specific `PageInitializer` variation |
-| W03 | Page Initialization: server-generated restored page | DOM-specific `PageInitializer` variation with captured state |
+| W01 | Page Initialization: client-rendered page | `PageInitializerBase` base workflow and direct `FormInstaller` / Reader composition |
+| W02 | Page Initialization: server-generated initial page | DOM-specific `PageInitializerBase` variation |
+| W03 | Page Initialization: server-generated restored page | DOM-specific `PageInitializerBase` variation with captured state |
 | W04 | Client API submission, Jivs server (A01) | `SubmitterBase` variation |
 | W05 | Client API submission, non-Jivs server (A02) | `SubmitterBase` variation with external issue handling |
 | W06 | Native form-post submission (A03) | jivs-dom native-post integration |
@@ -30,13 +30,13 @@ Round Trip (a non-save server operation that regenerates the page) is W03 with n
 
 | Object / responsibility | Proposed package | Notes |
 | --- | --- | --- |
-| `PageInitializer` base class | jivs-engine | Abstract workflow object. Receives services, executes initialization, and returns a `ValueHostsManager`. It does not need an interface because it is not attached to another object. |
-| `DomPageInitializer` subclass | jivs-dom | Extends the engine workflow with `FormInstaller`, element collection, and editor initialization. Server-page initialization is a variation of this workflow. |
+| `PageInitializerBase` base class | jivs-engine | Abstract workflow object. Receives services, executes initialization, and returns a `ValueHostsManager`. It does not need an interface because it is not attached to another object. |
+| `DomPageInitializerBase` subclass | jivs-dom | Extends the engine workflow with `FormInstaller`, element collection, and editor initialization. Server-page initialization is a variation of this workflow. |
 | `ISubmitter` / `SubmitterBase` | jivs-engine | The manager owns the attached submitter through its `submitter` property. |
 | API / native-post submission behavior | jivs-dom or application code | The manager-level submission contract is in the engine; HTTP and browser form-post integration may be supplied by jivs-dom. |
 | Node.js server processing | Undecided | Keep separate from client DOM workflow and ensure non-Node.js servers remain supported through their own request/response code. |
 
-The `PageInitializer` object should expose abstract customization steps for creating rules, a Model when needed, and a submission object when configured. Whether Model/submission creation belongs directly to `PageInitializer` or to a composed submitter remains to be resolved.
+`PageInitializerBase` receives configured services in its constructor and exposes abstract methods for creating rules and a submission object when configured. The base constructor does not take a generic initial-value source. A subclass that needs a source accepts it in its own constructor and determines which Reader to use. Whether Model creation belongs directly to `PageInitializerBase` or to a composed submitter remains to be resolved.
 
 The application is responsible for handling errors thrown from within any PageInitializer and Submitter classes.
 
@@ -48,7 +48,7 @@ The application is responsible for handling errors thrown from within any PageIn
 
 The application builds its page on the client, or serves static HTML. Jivs connects the form's editors and presentation to a `ValueHostsManager` and loads initial values from a model, dictionary, form data, or the editors themselves. Every other workflow starts from this one.
 
-The workflow vision is an abstract `PageInitializer` base class in jivs-engine, responsible for steps through creating the manager. A jivs-dom subclass adds element collection, installation, and editor initialization. The ordinary client page is the baseline workflow; server-generated-page initialization specializes it. The base class has no need for the submitter-style interface/manager attachment pattern.
+The workflow vision is an abstract `PageInitializerBase` class in jivs-engine, responsible for steps through creating the manager. A jivs-dom subclass adds element collection, installation, and editor initialization. The ordinary client page is the baseline workflow; server-generated-page initialization specializes it. The base class has no need for the submitter-style interface/manager attachment pattern.
 
 The intended application customization points are abstract methods, especially for creating the rules, Model when needed, and submission object when configured. Their ownership between page initialization and submission is not settled.
 
@@ -56,8 +56,8 @@ The intended application customization points are abstract methods, especially f
 
 ```mermaid
 flowchart TD
-    A["Application provides services"] --> B["PageInitializer creates rules and manager"]
-    B --> C["DomPageInitializer installs jivs-dom"]
+    A["Application provides services"] --> B["PageInitializerBase creates rules and manager"]
+    B --> C["DomPageInitializerBase installs jivs-dom"]
     C --> D["Load initial values"]
     D --> E["Preliminary validation<br/>Page ready for the user"]
 ```
@@ -81,16 +81,11 @@ When needed, set `builder.containerIdentifier` in the `PersonFormRules` subclass
 Workflow-class sketch:
 
 ```ts
-class PersonPageInitializer extends DomPageInitializer<TSource>
+class PersonPageInitializer extends DomPageInitializerBase
 {
-    // Parameters reflect data really external to the workflow
-    // Source may be less obvious, but we need it available by the time
-    // this work flow executes.
-    // The default reader is ModelReader. So if the TSource is something else,
-    // override createReader.
-    constructor(jivsServices: IJivsServices, source: TSource)
+    constructor(jivsServices: IJivsServices, private readonly person: Person)
     {
-        super(jivsServices, source);
+        super(jivsServices);
     }
     protected createRules(): IValueHostRules
     {
@@ -102,6 +97,11 @@ class PersonPageInitializer extends DomPageInitializer<TSource>
         return new PersonSubmitter();
     }
 
+    protected override createReader(vhm: IValueHostsManager): IReader
+    {
+        return new ModelReader(vhm, this.person);
+    }
+
     protected override createElementCollector(): IElementCollector
     {
         return new PersonFormCollector();   // example overrides SimpleDomElementCollector
@@ -110,34 +110,40 @@ class PersonPageInitializer extends DomPageInitializer<TSource>
 
 const jivsServices = createJivsServices('en-US', 'client'); // this should target a single global possibly during app startup if in a single page app. Its around for one purpose: creating ValueHostsManager. After that point, vhm.services is exposed
 
-const personVhm = new PersonPageInitializer(jivsServices).execute();
+const personVhm = new PersonPageInitializer(jivsServices, getPerson()).execute();
 ```
 
 The application keeps the returned manager in its own code under a name that identifies the form. If a page has separate forms, keep separate references, such as `personVhm` and `addressVhm`. Jivs does not provide a form-to-manager registry.
 
 A clever approach. Make the form has a property holding VHM so any children can find it.
 ```ts
-const personVhm = new PersonPageInitializer(jivsServices).execute();
+const personVhm = new PersonPageInitializer(jivsServices, getPerson()).execute();
 let form = document.querySelector('FORM');
 form.data['vhm'] = personVhm;   // syntax needs review
 ```
 
 ### Documentation
 
-`PageInitializer` is an abstract workflow base class in jivs-engine. Its constructor receives the configured services. Its public `execute()` creates and returns a `ValueHostsManager`; abstract or overridable steps supply the application rules, a Model when needed, and a submission object when configured. If a submission object is created, initialization attaches it through `vhm.submitter`. `DomPageInitializer` (a sketch for a jivs-dom subclass) adds `FormInstaller` and initial editor reading. The exact division of extension points remains to be designed.
+`PageInitializerBase` is an abstract workflow base class in jivs-engine. Its constructor receives the configured services, and its public `execute()` creates and returns a `ValueHostsManager`. Abstract methods supply the application rules and, when configured, a submission object; initialization attaches the latter through `vhm.submitter`. A subclass accepts any initial-value source it needs and determines the Reader; the base constructor does not require a source. The `createReader` signature shown above is a sketch. `DomPageInitializerBase` (a sketch for a jivs-dom subclass) adds `FormInstaller` and initial editor reading. The exact division of extension points remains to be designed.
+
+`DomPageInitializerBase` uses the longer installation sequence: create and run a `FormInstaller`, then attach the dispatchers. These are separate overridable steps so a subclass can customize the installer or dispatcher attachment. Exact method signatures remain to be designed. The default sequence is equivalent to:
+
+```ts
+const installer = new FormInstaller(vhm, collector);
+installer.install();
+vhm.services.domServices.dispatchers.attach(vhm, true, false);
+```
 
 The existing direct DOM composition is:
 
-`FormInstaller.install(valueHostsManager, collector, options?)` installs editors and presentations, then attaches the dispatchers. It returns nothing.
+`FormInstaller.install(valueHostsManager, collector, useTextValue?, useNativeValue?)` installs editors and presentations, then attaches the dispatchers. It returns nothing.
 
 | Parameter | Description |
 | --- | --- |
 | `valueHostsManager` | Required. The manager created from the rules. |
 | `collector` | Required. The `IElementCollector` that finds the page's elements, such as `SimpleDomElementCollector`. |
-| `options.attachTextValueDispatcher` | Optional, default `true`. Sends Text Values from the manager into the editors. |
-| `options.attachNativeValueDispatcher` | Optional, default `false`. Sends native values from the manager into the editors. |
-
-> PETER's NOTE: Our PageInitializer class may implement the long form of using FormInstaller.install, which was designed to make the process look simpler at the expense of flexibility. We still want FormInstaller.install shape for when we have the user write it out, such as in form reinitialization.
+| `useTextValue` | Optional, default `true`. Attaches the dispatcher that sends Text Values from the manager into the editors. |
+| `useNativeValue` | Optional, default `false`. Attaches the dispatcher that sends native values from the manager into the editors. |
 
 A Reader loads the initial values and runs preliminary validation when it finishes.
 
@@ -159,9 +165,9 @@ A Reader loads the initial values and runs preliminary validation when it finish
 | Jivs services | Supplies already-configured services, including jivs-dom configuration. |
 | ValueHost rules | Implements the rules creation step. |
 | Container selection | Sets `builder.containerIdentifier` in the rules subclass when a specific container is needed. |
-| Model / initial values | Supplies the initial Model or chooses another Reader and value source. |
+| Model / initial values | A subclass accepts any required source in its own constructor and determines the Reader. |
 | DOM discovery | Supplies an `IElementCollector`; `SimpleDomElementCollector` is the common default. |
-| DOM installation | Uses the direct `FormInstaller.install()` path when it needs lower-level control over installer options. |
+| DOM installation | Overrides the initializer's installer or dispatcher-attachment steps when customization is needed; direct composition can use the static convenience method. |
 | Model and submission | Overrides the corresponding abstract steps when the workflow needs a Model or submitter. |
 | Manager reference | Retains the returned manager in application-owned code under a form-specific name, distinct from references for other forms. |
 
@@ -173,16 +179,16 @@ A Reader loads the initial values and runs preliminary validation when it finish
 
 The server generates the page's HTML, including the form and its editors. HTML form controls are expected to have their values already seeded. The application delivers client setup code that connects Jivs to that form. On the first load the editors are the source of the values, and no state or issues have been returned from the server.
 
-This is the DOM-specific Page Initialization workflow with no captured state. It extends the same `PageInitializer` class shape as W01 rather than introducing a separate startup function.
+This is the DOM-specific Page Initialization workflow with no captured state. It extends the same `PageInitializerBase` class shape as W01 rather than introducing a separate startup function.
 
-The base class for these pages will be `ServerPageInitializerBase` already expecting the source data of `IElementRegistry`, however, we actually create that inside of FormInstaller.initialize(), so it doesn't take an source parameter in the constructor. It will depend on ValueHostsManagerConfig.containerIdentifier being setup or a single form tag present.
+The base class for these pages will be `ServerPageInitializerBase`. It obtains the `IElementRegistry` during form installation. It will depend on `ValueHostsManagerConfig.containerIdentifier` being setup or a single form tag present.
 It should use the `ServerPageValuesReader` by default.
 
 ### Diagram
 
 ```mermaid
 flowchart TD
-    A["Server renders form HTML<br/>and includes client setup"] --> B["Page executes DomPageInitializer"]
+    A["Server renders form HTML<br/>and includes client setup"] --> B["Page executes DomPageInitializerBase"]
     B --> C["Create manager, install jivs-dom"]
     C --> D["Read values from editors<br/>Preliminary validation"]
     D --> E["Application retains a named manager reference"]
@@ -191,11 +197,11 @@ flowchart TD
 Workflow-class sketch:
 
 ```ts
-class PersonServerPageInitializer extends ServerPageInitializerBase<TSource>
+class PersonServerPageInitializer extends ServerPageInitializerBase
 {
     constructor(jivsServices: IJivsServices)
     {
-        super(jivsServices, {});
+        super(jivsServices);
     }
     protected createRules(): IValueHostRules
     {
@@ -286,7 +292,7 @@ flowchart TD
 Workflow-class sketch:
 
 ```ts
-class PersonRestoredPageInitializer extends RestoredPageInitializerBase<TSource>
+class PersonRestoredPageInitializer extends RestoredPageInitializerBase
 {
     constructor(jivsServices: IJivsServices, capturedState: any, serverIssues: string | null)
     {
@@ -809,11 +815,15 @@ enum ServerSubmissionStatus
 
 **Peter's decision:** Overload `ValueHostsManager.addExternalIssuesFound()`. One overload accepts `IssueFound[]`; another accepts an array of application errors and a companion `externalIssueConverter: IExternalIssueConverter`. This puts Jivs-defined conversion and behaviors close to Jivs while allowing distinct converters for server errors, client business errors, and special cases. The exact overload signature and how the converter composes with existing locality/options parameters remain open.
 
+### Q13 — Initial-value source and Reader
+
+**Peter's direction:** For now, keep a generic source parameter out of the base initializer constructor. A subclass that needs a source can accept it in its own constructor; the subclass determines which Reader to use. Configured services still come through the base constructor, while abstract methods supply rules and a submitter when configured.
+
 ## Current question
 
 ### Q07 — Supplying per-page inputs to the initialization class
 
-The page-initialization base class takes configured services in its constructor and exposes `execute()`. How should a concrete page workflow provide per-page data such as the form/container, captured state, server issues, and an active-culture override: through a derived-class constructor, overridable methods, or another mechanism? The class should avoid callback functions nested in options, and the server-page specialization needs to add `capturedState` while reusing the base manager-construction method.
+The page-initialization base class takes configured services in its constructor and exposes `execute()`. Q13 establishes that subclasses accept any initial-value source they need and determine the Reader; the base has no generic source parameter for now. How should the remaining per-page inputs, such as captured state, server issues, and an active-culture override, be supplied? The class should avoid callback functions nested in options, and the server-page specialization needs to add `capturedState` while reusing the base manager-construction method.
 
 
 ---
@@ -821,8 +831,8 @@ The page-initialization base class takes configured services in its constructor 
 
 These are carried into the sketches as working directions. Items called out as considerations still need discussion.
 
-- Use an abstract page-initialization base class with configured services in its constructor and an `execute()` method that returns the manager. Prefer abstract customization methods over callback functions nested in options objects. In particular, expose points for creating the rules, Model when needed, and submission object.
-- Wrap `new ValueHostsManager(config)` in an overridable method that accepts the complete manager configuration. A server-page specialization can add `capturedState` without duplicating manager construction. Apply the same overridable-step idea to `FormInstaller.install()` options.
+- Use an abstract page-initialization base class with configured services in its constructor and an `execute()` method that returns the manager. Use abstract methods for rules and submission-object creation. A subclass accepts any initial-value source it needs and determines the Reader; the base constructor has no generic source parameter for now. Prefer abstract customization methods over callback functions nested in options objects.
+- Wrap `new ValueHostsManager(config)` in an overridable method that accepts the complete manager configuration. A server-page specialization can add `capturedState` without duplicating manager construction. `DomPageInitializerBase` separately exposes overridable installation and dispatcher-attachment steps.
 - Treat client-only startup as the baseline workflow; server-generated-page startup specializes it. Place engine-level initialization through manager creation in jivs-engine, then extend it with DOM installation and editor initialization in jivs-dom.
 - Put `ISubmitter` / `SubmitterBase` in jivs-engine because the manager owns the attached submitter property. Keep page initialization as a standalone workflow class, not an interface-attached object. API/native-post and server-page integrations may specialize it in jivs-dom.
 - Show direct Jivs composition as well as workflow-assisted code so developers understand both how to achieve the goal and what the helper contributes. Include a customization-points table for every workflow.
@@ -841,13 +851,13 @@ These are review items, not changes to the workflows or settled answers. The T n
 
 **Proposed:** Initializers receive configured services and obtain rules and a submitter through customization steps. W01 also needs an initial-value source; W02 obtains its element registry during installation rather than receiving it as source data.
 
-**Action:** Reconcile the constructor and `execute()` examples with the source each workflow actually needs. In W01 the sketch requires `source` but its call omits it; W02 says no source is required but passes `{}` to `super` and retains `TSource`. Show service creation as application setup and the initializer as consuming those services. Resolve Q07 for the remaining per-page inputs without reintroducing a container argument that W02 no longer needs.
+**Resolved:** Configured services go through the base constructor; abstract methods supply rules and a submitter when configured. For now, the base has no generic source parameter: a subclass accepts a source in its own constructor only when it needs one and determines the Reader (Q13). W01 shows a Model source; W02 obtains its element registry during installation and takes no source argument. Q07 remains open for other per-page inputs.
 
 ### T02 — Initializer installation flexibility (W01)
 
 **Proposed:** The workflow class may use the longer `FormInstaller` sequence for flexibility, while direct composition retains `FormInstaller.install()`.
 
-**Action:** Compare the long and convenience paths and describe the overridable installation steps and options that a workflow actually needs. Keep `install()` in the direct example; do not assume the longer form is necessary until its additional flexibility is identified.
+**Resolved:** `DomPageInitializerBase` uses separate overridable steps for creating and running the installer and for attaching dispatchers. Direct composition retains the static `FormInstaller.install()` convenience method. Exact extension-point signatures remain to be designed.
 
 ### T03 — Reinitializing replaced DOM (W01)
 

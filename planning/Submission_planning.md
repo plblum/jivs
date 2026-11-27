@@ -528,6 +528,8 @@ When modeling native-post wiring, consider how a grouped submit-button presentat
 
 The shared page-startup assistance needs to cover both initial page load and a page returned after server validation fails. Initial load reads editor values. A validation return restores submitted state and reconciles the regenerated editors: unchanged values retain their restored state, while server-changed values are read and reset for preliminary validation. Server issues are applied after reconciliation.
 
+For the newer page-initializer direction, including separate overridable DOM installation and dispatcher-attachment steps, see [Workflows Vision](./Workflows_vision.md#w01--page-initialization-client-rendered-page). The `startServerPage()` sketches below are earlier planning and still need reconciliation with that vision.
+
 Still to discuss:
 
 - What shared startup assistance Jivs supplies.
