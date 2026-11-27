@@ -277,13 +277,17 @@ This is the DOM-specific Page Initialization workflow with no captured state. It
 
 The base class for these pages will be `ServerPageInitializerBase`. It obtains the `IElementRegistry` during form installation. The container is resolved using `ValueHostsManagerConfig.containerIdentifier` or the default single form. It uses `ServerPageValuesReader` by default; on an initial page without captured state, the Reader loads the editor values and broadcasts the resulting preliminary validation state.
 
+`ServerPageInitializerBase` expects an HTML form for native HTTP posting. If the resolved container is a form, use it; otherwise use the container's `closest('form')`. Throw if no form is found. The resolved container remains the root for element collection, even when the form is an ancestor.
+
+The initializer creates the reserved `_jivsCapturedState` hidden input as an immediate child of the form when absent, or reuses the existing input, and initializes it to an empty value. Native-post submission fills it with the current captured state immediately before posting.
+
 ### Diagram
 
 ```mermaid
 flowchart TD
     A["Server renders form HTML<br/>and includes client setup"] --> B["Page executes ServerPageInitializerBase"]
     B --> C["Create rules and manager"]
-    C --> D["Resolve container and install jivs-dom"]
+    C --> D["Resolve container and form<br/>Install jivs-dom"]
     D --> E["ServerPageValuesReader reads editors<br/>Preliminary validation and state broadcast"]
     E --> F["Page ready for the user"]
 ```
@@ -344,11 +348,11 @@ Server-rendered page, here Razor:
 | --- | --- |
 | Services | Required application-supplied Jivs services, already configured for jivs-dom; startup does not create defaults. |
 | Rules | Application implementation creates the form's rules using the configured services. |
-| Container | Sets `builder.containerIdentifier` in the rules subclass when a specific container is needed. |
+| Container and form | Sets `builder.containerIdentifier` in the rules subclass when a specific container is needed. The resolved container must be a form or have a form ancestor. |
 | Collector | Application may provide an `IElementCollector`; `SimpleDomElementCollector` is the common default. |
 | Initial values | Uses `ServerPageValuesReader` to read editor values, run preliminary validation, and broadcast validation state. Applications can override the initialization step. |
 
-The sequence is: build rules and the manager; resolve the container and install jivs-dom with the collector; read the editors with `ServerPageValuesReader`. Handling of reserved hidden inputs remains under discussion (T07). Other manager behaviors are not separate startup parameters.
+The sequence is: build rules and the manager; resolve the container and its form; install jivs-dom within the container; read the editors with `ServerPageValuesReader`; prepare the empty captured-state input. Other manager behaviors are not separate startup parameters.
 
 ---
 
@@ -358,13 +362,9 @@ The sequence is: build rules and the manager; resolve the container and install 
 
 The user submitted the form, or the server regenerated the page for another reason. The returned page contains new editors, and the application needs the previous Jivs state restored. When the server also has validation issues, they are shown. `RestoredPageInitializerBase` specializes the W02 `ServerPageInitializerBase`, adding the captured state and optional server issues needed for restoration.
 
-For the restored page, we'll subclass ServerPageInitializerBase into RestoredPageInitializerBase. It introduces the ability to deal with capturedState via the hidden input '_jivsCapturedState' and server issues via the hidden input '_jivsServerIssues'.
+The server returns the captured state unchanged and supplies it, along with any server issues, to the `RestoredPageInitializerBase` constructor. The inherited initializer prepares an empty `_jivsCapturedState` input for the next post; it does not use that input to receive the state being restored. Server issues are passed to the constructor, not placed in a `_jivsServerIssues` hidden input.
 
-It needs to create those hidden inputs as immediate children of the form tag. It needs the user to embed strings with its values into the constructor of RestoredPageInitializerBase.
-Since it has to deal with server issues, it needs to get an IExternalIssueConverter class involved because its responsible for converting them into IssueFound objects. Thus its abstract class has an abstract method to create its implementation.
-
-> PETER'S NOTE: I think that we don't need the _jivsServerIssues hidden field anymore. It was a way to pass server data back to the client, but we decided to take control of creating hidden fields. That resulted in the emitted script containing the same string, so it doesn't need to get into the hidden field. We'll have to review to confirm, but expect to revise the Submission_planning doc too.
-> The hidden input for captured State is actually only there for the next HTTP Post to fill in with the latest. ServerPageInitializerBase will create the field with an empty value. The class we create for http post submission will handle updating it.
+For non-Jivs server issues, the initializer needs an application-provided `IExternalIssueConverter` to convert them into `IssueFound` objects. The converter creation hook remains to be designed (T08).
 
 ### Diagram
 
@@ -771,7 +771,7 @@ class PersonNativeSubmitter extends NativeFormSubmitter<Person>
 | Manager lookup | Uses the same manager-owned `submitter` property as API submission. |
 | Non-validation failures | Application-owned; details remain outside this workflow sketch. |
 
-The workflow validates the whole manager whichever button, or no button, started the post. It captures state into `_jivsCapturedState` immediately before resuming the post, holds the one-attempt guard through `requestSubmit()`, and then releases it, because the browser does not report the server response. The application must make sure editor changes reach Jivs before submission. Calling `form.submit()` directly bypasses the binding.
+The workflow validates the whole manager whichever button, or no button, started the post. It captures state into the `_jivsCapturedState` input prepared by page initialization immediately before resuming the post, holds the one-attempt guard through `requestSubmit()`, and then releases it, because the browser does not report the server response. The application must make sure editor changes reach Jivs before submission. Calling `form.submit()` directly bypasses the binding.
 
 ### Customization points
 
@@ -980,7 +980,7 @@ These are review items, not changes to the workflows or settled answers. The T n
 
 **Proposed:** Remove `_jivsServerIssues` if the server passes issues through the generated script. Create `_jivsCapturedState` initially empty as an immediate form child, then populate it just before a native post.
 
-**Action:** Trace initial load, post, server return, restored load, and the next post to confirm who creates, fills, and transports each value; check existing-field handling and whether a form is always required. Retain safe script serialization. Then update the affected workflow sketches and, if confirmed, reconcile [Submission_planning.md](./Submission_planning.md) with the new transport direction.
+**Resolved:** `ServerPageInitializerBase` expects a native HTTP form: use the resolved container if it is a form, otherwise use its closest form ancestor, and throw if none exists. It creates `_jivsCapturedState` as an immediate form child when absent or reuses the existing input, initializing it empty. Native submission fills it with the latest state before posting. The server returns that state unchanged to the restored initializer, whose inherited setup prepares an empty input for the next post. Server issues are supplied to the restored initializer rather than a `_jivsServerIssues` hidden input. Per-page strings must be safely serialized for their delivery to client code.
 
 ### T08 — Restored server issues and converters (W03)
 

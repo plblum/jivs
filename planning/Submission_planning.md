@@ -532,6 +532,10 @@ For the newer page-initializer direction, including separate overridable DOM ins
 
 The newer [restored-page direction](./Workflows_vision.md#w03--page-initialization-server-generated-restored-page) uses a separate `RestoredPageInitializerBase` and throws on an empty captured-state string. Initial pages use `ServerPageInitializerBase`; this supersedes the earlier single-startup proposal below that treated empty state as initial load.
 
+`ServerPageInitializerBase`, including its restored-page subclass, expects an HTML form for native HTTP posting. Resolve the manager's configured container using jivs-dom; if it is a form, use it, otherwise use `closest('form')` on the container. Throw if no form is found. The original container remains the root for element collection. This supersedes the earlier requirement below that the container itself must be a form.
+
+For transport, `ServerPageInitializerBase` prepares an empty `_jivsCapturedState` hidden input in that form, and native-post submission fills it with the latest state immediately before posting. The server returns the posted state unchanged and supplies it to `RestoredPageInitializerBase`, along with any server issues. Server issues do not use a `_jivsServerIssues` hidden input. See the [server-page workflow vision](./Workflows_vision.md#w02--page-initialization-server-generated-initial-page).
+
 Still to discuss:
 
 - What shared startup assistance Jivs supplies.
@@ -540,7 +544,7 @@ Still to discuss:
 
 The application generally supplies its own `ValueHostRulesBase` subclass. Startup must be able to construct or otherwise obtain the configured rules. It also needs an element collector: `SimpleDomElementCollector` is a common provided implementation, while an application may supply its own. The user-defined rules and any custom collector must be available to the client-side startup code; generating generic boilerplate alone does not identify or import them.
 
-The emerging `startServerPage()` configuration includes `containerIdentifier` and an optional `activeCultureId`, rather than a general manager-options object or a `behaviors` parameter. Startup supplies the identifier to `ValueHostsManagerConfig`; for this workflow it must identify the form used for the post.
+The earlier `startServerPage()` configuration includes `containerIdentifier` and an optional `activeCultureId`, rather than a general manager-options object or a `behaviors` parameter. In the newer initializer direction, the rules configure the manager's container; the form is that container or its closest form ancestor.
 
 **Behaviors across a round trip:** `behaviors.activeCultureId` affects parsing, formatting, and validation messages and may change during the manager's lifetime. The current manager's `captureState()` does not preserve behaviors. Update `ValueHostsManager` instance state and captured state to retain all current behaviors (Q57). Restore captured behavior values in preference to rules-configured values and defaults. Startup must establish the effective culture before reading regenerated editors: an explicitly supplied `startServerPage()` `activeCultureId` overrides the captured culture; otherwise use the captured culture, rules-configured culture, or culture service default, in that order (Q09). Older captured states without behaviors fall back to the rules or defaults.
 
@@ -552,7 +556,7 @@ The proposed `startServerPage()` is a convenience wrapper around a worker class.
 
 | Parameter | Intended role |
 | --- | --- |
-| `containerIdentifier` | Required selector copied to `ValueHostsManagerConfig`. It must resolve to the actual `<form>` so a captured-state input inside it participates in the post. Fail explicitly if the selector is absent, invalid, does not resolve, or does not select a form; do not silently fall back to `document.body`. |
+| `containerIdentifier` | Earlier illustrative startup parameter; the newer initializer uses the manager's configured container. The resolved container must be a form or have a form ancestor for the native post. |
 | `services` | Required application-supplied Jivs services instance, already configured for jivs-dom (Q56). |
 | `createRules` | Required application-supplied factory that receives configured Jivs services and creates the form's rules. It makes the application's rules class and any dependencies available to client startup. |
 | `collector` | Illustrative optional application-selected `IElementCollector`. `SimpleDomElementCollector` is a possible default; custom collectors remain supported. The parameter's exact form is open. |
@@ -563,31 +567,31 @@ The proposed `startServerPage()` is a convenience wrapper around a worker class.
 
 The application supplies the services instance already configured for jivs-dom before the rules, manager, and installer use it (Q56). `startServerPage()` returns the resulting manager for use throughout the form's lifecycle (Q59). The native-post binding API and the exact way to select the server-issue handler also remain design work. The native-post wiring direction is described in Q36; API submission does not require an HTML form (Q01).
 
-The intended startup sequence is:
+The newer initializer sequence is:
 
-1. Use the application-supplied Jivs services to create the application rules and configuration. Validate `containerIdentifier` against the actual form and supply it to the configuration.
-2. Select initial or restoration setup using `capturedState`: empty means initial; non-empty means restore. Restore captured behaviors when available and apply the optional `activeCultureId` override before initializing editors (Q09 and Q57). Non-empty malformed state must be reported, not silently treated as an initial page.
-3. Create the `ValueHostsManager`, install jivs-dom with the selected collector, and initialize editor values. For a restored page, `ServerPageValuesReader` reconciles server-rendered changes while preserving unchanged values and their validation state.
-4. Create the two hidden inputs in the form when absent, or reuse existing inputs and overwrite their values from the startup parameters. Apply returned server issues after the manager and presentation are ready (Q08).
+1. Use application-supplied Jivs services to create the rules, configuration, and `ValueHostsManager`. For a restored page, restore captured state and behaviors when available and establish the effective culture before reading editors (Q09 and Q57). Empty or malformed captured state must be reported.
+2. Resolve the manager's configured container and its form, then install jivs-dom with the selected collector.
+3. Initialize editor values with `ServerPageValuesReader`. For a restored page it reconciles server-rendered changes while preserving unchanged values and their validation state.
+4. Create `_jivsCapturedState` as an immediate child of the form when absent, or reuse the existing input; initialize it empty for the next post. Apply any returned server issues supplied to the restored initializer after the manager and presentation are ready.
 
-The existing [Page Save guide](../docs/Learning_Jivs/Server_Pages/Server_pages_workflow_page_save.md) describes server-rendered hidden inputs. The direction above instead has `startServerPage()` create them, with the server supplying returned values to its call. The guide will need to be updated once the design is settled.
+The existing [Page Save guide](../docs/Learning_Jivs/Server_Pages/Server_pages_workflow_page_save.md) describes server-rendered hidden inputs. The direction above instead has the initializer prepare the captured-state input and the server supply returned values to the restored initializer. The guide will need to be updated once the design is settled.
 
 ### Server-page transport inputs
 
-- `_jivsCapturedState` is a named hidden input inside the form. It starts empty on initial load. Immediately before a save post, submission code assigns `vhm.captureState()`. On validation failure, the server returns that same opaque string to the replacement page's `startServerPage()` call.
-- `_jivsServerIssues` holds the serialized validation information for the returned page: either a Jivs Validation Payload or errors from another validation system. The application-specific converter handles the latter.
+- `_jivsCapturedState` is a named hidden input inside the form. Page initialization creates it as an immediate form child when absent or reuses the existing input, and initializes it empty. Immediately before a native post, submission code assigns `vhm.captureState()`. The server returns that exact opaque string to the restored initializer when restoration is needed.
+- Server issues are supplied to the restored initializer, not stored in a `_jivsServerIssues` hidden input. They may be a Jivs Validation Payload or serialized errors from another validation system; the application-specific converter handles the latter.
 
-The server must independently validate the posted form data; captured state is for client restoration, not a substitute for server validation. Creating the inputs alone does not populate captured state at post time. The native-post submission workflow does that immediately before posting; its planned jivs-dom event binding is described in Q36.
+The server must independently validate the posted form data; captured state is for client restoration, not a substitute for server validation. Creating the input alone does not populate captured state at post time. The native-post submission workflow does that immediately before posting; its planned jivs-dom event binding is described in Q36.
 
-An empty or omitted captured-state value selects initial setup. A non-empty value selects restoration. Startup trusts the server's contract: if the server accidentally omits both returned values, the client cannot distinguish that from an initial load. Document this limitation rather than adding a separate marker.
+Initial pages use `ServerPageInitializerBase`; restored pages use `RestoredPageInitializerBase` with a non-empty captured-state string. Empty or malformed captured state throws instead of silently selecting initial setup.
 
-When the server determines there are no validation errors, it chooses how to prepare the resulting page and may provide captured state or omit it. Providing it restores state; omitting it selects initial setup. Empty server issues do not by themselves imply save success.
+When the server determines there are no validation errors, it chooses the resulting page and whether it is an initial or restored page. Empty server issues do not by themselves imply save success.
 
-The reserved input names belong to this workflow. Startup reuses existing inputs and sets their values from its parameters, or creates them if absent. Do not add defensive duplicate-name or input-type checks; the application is responsible for using the reserved names appropriately.
+The `_jivsCapturedState` input name belongs to this workflow. Do not add defensive duplicate-name or input-type checks; the application is responsible for using the reserved name appropriately.
 
 ### Server-generated startup examples
 
-These are illustrative calls to the proposed API, not existing exports. The application bundle at `/scripts/person-form.js` must export `startServerPage`, its configured `personServices`, `PersonFormRules`, and `PersonServerIssueConverter`; module and bundle configuration is application-owned. These examples use a non-Jivs server, so the converter represents application-specific error handling (Q07).
+These are earlier illustrative calls to `startServerPage()`, not existing exports or the newer separate initializer API. The application bundle at `/scripts/person-form.js` must export `startServerPage`, its configured `personServices`, `PersonFormRules`, and `PersonServerIssueConverter`; module and bundle configuration is application-owned. These examples use a non-Jivs server, so the converter represents application-specific error handling (Q07).
 
 On initial load the server supplies empty strings. After validation failure it supplies the posted captured-state string unchanged and its server issues as a **serialized string**. The server must encode each complete string as a JavaScript literal safe inside an HTML `<script>` element. Do not insert raw values, use HTML attribute encoding as JavaScript escaping, or apply HTML escaping to the resulting JavaScript literal.
 
@@ -647,7 +651,7 @@ For a Jivs server payload, startup uses `fromValidationPayload()` instead of req
 
 ### Shared conversion of external validation errors
 
-For a non-Jivs server, A02 and A03 both need to convert application-specific server errors to `IssueFound[]`. A02 may receive already-decoded errors in an API response; A03 first receives serialized errors in `_jivsServerIssues`. Application business validation can also produce errors requiring conversion. The application's error format determines how decoding and mapping work.
+For a non-Jivs server, A02 and A03 both need to convert application-specific server errors to `IssueFound[]`. A02 may receive already-decoded errors in an API response; A03 supplies serialized errors to the restored initializer. Application business validation can also produce errors requiring conversion. The application's error format determines how decoding and mapping work.
 
 The planned `IExternalIssueConverter` interface exposes one operation, `convert`, which accepts a string, array, or object along with an `IValueHostsManager` and returns `IssueFound[]`. The manager supplies the active culture and Jivs services. A02 and business validation can pass decoded data; `startServerPage()` supplies the serialized string. Input messages must be plain text, not already HTML-encoded. Converters, including custom implementations, are responsible for encoding output messages for client HTML presentation and leaving them plain text for server use (Q66). The application-specific converter can be tested independently of the DOM, using a manager.
 
@@ -764,9 +768,11 @@ What responsibilities and extension points should the shared converter base clas
 
 ### Q08 — Selecting server-page startup mode
 
-The current direction uses empty `capturedState` for initial load and non-empty `capturedState` for restoration. How should startup handle missing, inconsistent, or invalid inputs, including existing hidden inputs and a return where the server accidentally omitted both values?
+The earlier direction used empty `capturedState` for initial load and non-empty `capturedState` for restoration. How should startup handle missing, inconsistent, or invalid inputs, including existing hidden inputs and a return where the server accidentally omitted both values?
 
-**Peter's decision:** Use captured state to select the mode and trust the server contract; document that an accidental omission of both returned values cannot be detected. Reuse existing hidden inputs and overwrite their values from startup parameters, or create them when absent. Do not add defensive duplicate-name or input-type checks. When there are no server validation errors, the server chooses the resulting page and may provide captured state for restoration or omit it for initial setup.
+**Earlier decision:** Use captured state to select the mode and trust the server contract; document that an accidental omission of both returned values cannot be detected. Reuse existing hidden inputs and overwrite their values from startup parameters, or create them when absent. Do not add defensive duplicate-name or input-type checks. When there are no server validation errors, the server chooses the resulting page and may provide captured state for restoration or omit it for initial setup.
+
+**Updated direction:** Initial and restored pages use separate initializer classes; the restored initializer throws on empty or malformed captured state. The initializer prepares an empty `_jivsCapturedState` input for the next post, reusing it when present; server issues are passed to the restored initializer instead of a hidden input. The application remains responsible for correct use of the reserved input name.
 
 ### Q09 — Retaining active culture
 
