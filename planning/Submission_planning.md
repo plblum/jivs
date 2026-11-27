@@ -7,9 +7,9 @@ This document records the initial understanding of the client-side submission wo
 The goal is to describe the purpose of each action and its stop conditions clearly enough to compare a future implementation against the intended workflow. This is an initial planning document, not a coding guide; the questions at the end record both decisions and items still open for Peter's review.
 
 ## Developer's decision to use this
-Existing apps already have a workflow for page submission. We are providing another one, wrapped in our own class. Ours exists because submission workflow always contains validation -> submit -> report errors back into the validation UI, which places Jivs front and center.
+Existing apps already have submission workflows. Jivs should accompany those workflows rather than take ownership of them: prepare and validate the Model from the `ValueHostsManager`, and help present validation-related server results and general failure messages.
 
-We don't want the user to think our class is required, but want to entice them to use it, especially if creating a new app. Our developer docs must still preserve education on developing with Jivs inside of the existing workflow.
+The application owns the API call, response contract, success action, other failure handling, and diagnostic logging. The Jivs response workflow performs its checks using application-supplied response knowledge; the outer workflow does not need to spell out those checks. Developer documentation should show how Jivs fits into the existing process without requiring the application to move its API and success logic into a Jivs workflow class. See [W10 in Workflows Vision](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
 
 ## Lifecycle and Jivs assistance
 
@@ -44,10 +44,10 @@ A01 and A02 expand the existing V01 client API variation; V04 describes Node.js 
 | --- | --- | --- | --- |
 | Form preparation | Manager configuration and initialization; DOM presentation facilities; editor reconciliation in the [starter helpers](../starter_code/jivs-DOM_helpers.ts). | Shared setup or restoration assistance where existing facilities leave a gap. | Rules, initial data, page markup, and delivery of client setup. |
 | User interactions | ValueHost and DOM integration facilities; starter editor-event helpers and SimpleDom presentation. | Reuse existing integration; identify any submission-specific gaps. | Application-specific editors, interaction, and presentation choices. |
-| Client submission | Async manager validation, `ModelWriter`, and the starter API submission classes. | Reusable pre-submission orchestration for API calls and native form posts, including issue handling; jivs-dom native-post event wiring (Q36). | Business rules, preparation, and communication; applications may use their own submission triggering and wiring. API submission does not require an HTML form (Q01). |
+| Client submission | Async manager validation, `ModelWriter`, and the starter API submission classes. | Reusable pre-submission validation and Model resolution for API calls; native form-post integration remains to be revisited (Q36). | Business rules, submission triggering, request construction, and communication. API submission does not require an HTML form (Q01). |
 | Server processing | Jivs validation and payload APIs are available on Node.js; the [server-side guidance](../docs/Learning_Jivs/Understanding_Server_Side_Validation.md) also covers non-Jivs servers. | Node.js helpers for request preparation, validation, and response preparation. | Server framework, authoritative validation where not supplied by Jivs, business rules, and the operation. Non-Node.js servers do not use a Node.js package. |
 | Server-to-client handoff | Jivs validation payload and captured-state APIs; the server-pages guide describes transporting state and issues. | Assistance with payloads and transport conventions for API responses or returned pages. | Response contract, server-generated HTML and transport encoding, and operational-failure policy. |
-| Client follows result | `fromValidationPayload()`, external-issue APIs, and captured-state restoration; starter API result handlers. | Reusable API-result handling and returned-page restoration assistance. | Error conversion for other systems, setup delivery, success behavior, and application-specific failure handling. |
+| Client follows result | `fromValidationPayload()`, external-issue APIs, and captured-state restoration; starter API result handlers. | Examine the response using application-supplied rules, apply validation records or a general failure issue, and assist with returned-page restoration. | Response-specific knowledge, converters for other systems, setup delivery, success behavior, failure handling, and diagnostic logging. |
 
 These are responsibilities to investigate, not a decision to replace an application's page generation or to require a helper. Existing starter code is prior art, not necessarily a shipped package API. The server-pages guide remains the source for Round Trip and Elements Changed workflows unless submission planning identifies a shared need.
 
@@ -72,10 +72,10 @@ flowchart TD
     SERVER["Node.js server: candidate R03 orchestration<br/>Existing Jivs: validate; app checks and operates when permitted"]
     OUTCOME["Server outcome"]
     SUCCESS_RESPONSE["App prepares success response"]
-    CLIENT_SUCCESS["Existing page: candidate R02 result handling<br/>App handles success"]
+    CLIENT_SUCCESS["Response workflow applies app rules<br/>App handles success"]
     DONE["End: Submission Succeeded"]
     PAYLOAD["Existing Jivs: prepare validation payload<br/>App returns validation response"]
-    APPLY["Existing page: candidate R02 result handling<br/>Existing Jivs: restore payload"]
+    APPLY["Response workflow identifies validation payload<br/>Jivs restores it"]
     CORRECT["End: Server Validation Blocked; User Can Correct"]
 
     START --> SETUP --> EDIT --> PRE --> READY
@@ -83,14 +83,15 @@ flowchart TD
     OUTCOME -- Success --> SUCCESS_RESPONSE --> CLIENT_SUCCESS --> DONE
     READY -- No --> BLOCKED["Exit: Client Submission Stopped"]
     OUTCOME -- Validation blocked --> PAYLOAD --> APPLY --> CORRECT
-    SEND -- Request failure --> FAILURE["Exit: Operational Failure"]
-    OUTCOME -- Operational failure --> FAILURE
+    SEND -- Request failure --> REPORT_FAILURE["Jivs applies general failure issue"]
+    OUTCOME -- Operational failure --> REPORT_FAILURE
+    REPORT_FAILURE --> FAILURE["Exit: Operational Failure"]
 
     classDef exit fill:#f3f3f3,stroke:#999,color:#333
     class BLOCKED,PAYLOAD,APPLY,CORRECT,FAILURE exit
 ```
 
-Server validation is independent of client validation. Jivs server validation issues can be returned as a payload; business issues can be included using the server's Jivs payload facilities. Handling ambiguous responses and operational failures remains open (T04).
+Server validation is independent of client validation. Jivs server validation issues can be returned as a payload; business issues can be included using the server's Jivs payload facilities. The response workflow uses the application's contract. Handling ambiguous responses and validation responses surfaced as thrown errors remains to be designed (T04).
 
 #### A02 — Client API with a non-Jivs server
 
@@ -105,11 +106,11 @@ flowchart TD
     SERVER["Non-Jivs server prepares and validates data<br/>App runs business checks and operation"]
     OUTCOME["Server outcome"]
     SUCCESS_RESPONSE["App prepares success response"]
-    CLIENT_SUCCESS["Existing page: candidate R02 result handling<br/>App handles success"]
+    CLIENT_SUCCESS["Response workflow applies app rules<br/>App handles success"]
     DONE["End: Submission Succeeded"]
     ERRORS["App returns server validation errors"]
-    CONVERT["App converts errors to Jivs issues"]
-    APPLY["Candidate R02 result handling<br/>Existing Jivs: add external issues"]
+    CONVERT["Response workflow identifies validation errors<br/>using app rules and converter"]
+    APPLY["Jivs converts and adds external issues"]
     CORRECT["End: Server Validation Blocked; User Can Correct"]
 
     START --> SETUP --> EDIT --> PRE --> READY
@@ -117,14 +118,15 @@ flowchart TD
     OUTCOME -- Success --> SUCCESS_RESPONSE --> CLIENT_SUCCESS --> DONE
     READY -- No --> BLOCKED["Exit: Client Submission Stopped"]
     OUTCOME -- Validation blocked --> ERRORS --> CONVERT --> APPLY --> CORRECT
-    SEND -- Request failure --> FAILURE["Exit: Operational Failure"]
-    OUTCOME -- Operational failure --> FAILURE
+    SEND -- Request failure --> REPORT_FAILURE["Jivs applies general failure issue"]
+    OUTCOME -- Operational failure --> REPORT_FAILURE
+    REPORT_FAILURE --> FAILURE["Exit: Operational Failure"]
 
     classDef exit fill:#f3f3f3,stroke:#999,color:#333
     class BLOCKED,ERRORS,CONVERT,APPLY,CORRECT,FAILURE exit
 ```
 
-The server controls its validation and response format. The application's conversion supplies the Jivs issue shapes; candidate R02 result handling can orchestrate their import.
+The server controls its validation and response format. The application supplies response-specific knowledge and a converter; the Jivs response workflow identifies the records and orchestrates conversion and import.
 
 #### A03 — Server-generated page submission
 
@@ -168,13 +170,13 @@ The request's form data is used for server validation and the operation; capture
 
 ## Workflow overview
 
-The submission class orchestrates the sequence and decides when processing must stop. Application-specific behavior remains supplied by subclasses or other application code: model creation, business validation, communication, failure presentation, server-error mapping, and success behavior.
+For the current companion direction, Jivs validates and resolves the API Model from the manager and applies validation-related server results or a general failure issue. The application owns the API call, response contract, success action, and diagnostic logging; the Jivs response workflow performs its checks using application-supplied knowledge. The shared submitter coordinates its guard across the application's call, as sketched in [W10](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
 
-The following sequence describes the starter helper's API-oriented path. The planning notes and questions below identify variations that it does not yet cover.
+The following sequence describes the **earlier starter helper's** API-oriented path, not the current companion API. Its hooks and application-owned call remain useful prior art; its full orchestration and success handling are not prescribed for the new direction.
 
 1. **Start submission.** The application invokes the submission operation. The starter helper does not attach a DOM submit event; some surrounding application code must call it. The planned jivs-dom native-post binding can provide event wiring separately (Q36).
 
-    The planned `submit()` operation is asynchronous and encapsulates the workflow. It resolves with an explicit outcome for validation blocking or an overlapping attempt, and rejects for unexpected failures or exhausted retries (Q51, Q54, Q55). It calls and awaits manager validation without a separate check for already-running validation (Q18).
+    The earlier plan proposed an asynchronous `submit()` that encapsulates the workflow and rejects for unexpected failures or exhausted retries (Q51, Q54, Q55). W10 instead sketches a non-throwing pre-submission operation around the application's API call; failure outcomes remain to be reconciled. It still calls and awaits manager validation without a separate check for already-running validation (Q18).
 2. **Validate the form with Jivs.** Call `ValueHostsManager.validate()` to validate the current form state and update validation presentation through the manager's callbacks. If `ValidationState.doNotSave` is true, stop without building or sending a model.
 
     By design, the client-side validate() call will cause the UI to refresh all validation state changed elements, whether field or form. That is handled by jivs-dom intercepting the `ValueHostsManager.onValidationState` and `onValueHostValidationState` callbacks.
@@ -251,7 +253,7 @@ flowchart TD
 
 #### Client API submission: happy path
 
-This focused path consolidates all unsuccessful request outcomes into one departure. [R01](#r01--client-pre-submission) and [R02](#r02--api-submission-result-handling) expand the client steps. Preparation does not imply that a Model is required for every workflow.
+This focused path consolidates all unsuccessful request outcomes into one departure. [R01](#r01--client-pre-submission) and [R02](#r02--api-submission-result-handling) expand the client steps. The application owns the API request, response contract, and success action; the response workflow applies the application's rules. Preparation does not imply that a Model is required for every workflow.
 
 ```mermaid
 flowchart TD
@@ -366,7 +368,7 @@ When a replacement page returns validation issues and restores Jivs state, conti
 
 ### R01 — Client Pre-Submission
 
-This workflow covers the client steps before handing off submission, including paths that stop the attempt. V01 and V02 reuse it. The Jivs submitter validates and checks the entire manager, not a validation group (Q62). Business validation is optional; when it runs, the orchestration prepares a Model using `ModelWriter` (T01). The business-validation hook is to be async (Q02).
+This workflow covers the client steps before handing off submission, including paths that stop the attempt. V01 and V02 reuse its validation concepts; the native-post integration remains to be revisited. The Jivs submitter validates and checks the entire manager, not a validation group (Q62). For the client API workflow it resolves the Model from the manager using `ModelWriter`, so the application can send the validated data. Business validation is optional and its hook is to be async (Q02).
 
 ```mermaid
 flowchart TD
@@ -393,24 +395,24 @@ flowchart TD
     class JIVS_EXIT,BUSINESS_EXIT,FAILURE exit
 ```
 
-Jivs validation waits for participating host completions. A failed or obsolete manager call currently returns a blocking state; Q15 plans to distinguish these outcomes. Submission calls and awaits `validate()` without a separate pre-check for already-running validation (Q18). The business-validation hook returns application errors; orchestration uses `IExternalIssueConverter` to convert them (Q11). Business issues are added to Jivs, and submission continues when the resulting validation state permits saving, including when it contains non-blocking warnings (Q10). The starter helper currently stops for any returned issue. The planned workflow retries stale pre-submission work (Q13 and Q14) and reports unexpected failures through a Jivs issue before rejecting (Q53 and Q54); details remain for design.
+Jivs validation waits for participating host completions. A failed or obsolete manager call currently returns a blocking state; Q15 plans to distinguish these outcomes. Submission calls and awaits manager `validate()` without a separate pre-check for already-running validation (Q18). The business-validation hook returns application errors; orchestration uses `IExternalIssueConverter` to convert them (Q11). Business issues are added to Jivs, and submission continues when the resulting validation state permits saving, including when it contains non-blocking warnings (Q10). The starter helper currently stops for any returned issue. The planned workflow retries stale pre-submission work (Q13 and Q14). W10 sketches a non-throwing preparation result; its treatment of unexpected failures and retry exhaustion must be reconciled with Q53–Q55.
 
 ### R02 — API Submission Result Handling
 
-This workflow handles an API submission on the existing page, including a request that does not return a response. It expands the consolidated **Submission Failure** departure in the V01 happy path. Response classification, including validation returned with a non-success status and unexpected or empty responses, remains open (Q03 and Q05).
+This workflow covers Jivs assistance after an API submission on the existing page. The application supplies its response contract and owns success and other failure behavior. The Jivs response workflow uses that contract to identify validation records or another failure. A non-success HTTP status can carry validation records; handling such a response when the HTTP client throws remains to be designed. Exact Jivs inputs and result shapes remain for design.
 
 ```mermaid
 flowchart TD
     START["Start: API Submission Result"]
-    CLASSIFY["Classify request outcome<br/>using the application contract"]
+    CLASSIFY["Response workflow applies<br/>application-supplied rules"]
     OUTCOME["Outcome"]
     SUCCESS["Run success behavior"]
     DONE["End: Submission Succeeded"]
-    VALIDATION["Apply server validation issues to Jivs"]
+    VALIDATION["Jivs applies identified server validation issues"]
     VALIDATION_EXIT["End: Server Validation Blocked"]
-    OPERATIONAL["Handle operational failure"]
+    OPERATIONAL["Jivs adds one general failure issue"]
     OPERATIONAL_EXIT["End: Submission Failed"]
-    UNEXPECTED["Handle unexpected or ambiguous result"]
+    UNEXPECTED["App handles unexpected or ambiguous result"]
     UNEXPECTED_EXIT["End: Submission Result Unresolved"]
 
     START --> CLASSIFY --> OUTCOME
@@ -423,7 +425,7 @@ flowchart TD
     class VALIDATION,VALIDATION_EXIT,OPERATIONAL,OPERATIONAL_EXIT,UNEXPECTED,UNEXPECTED_EXIT exit
 ```
 
-Jivs server payloads are restored through `fromValidationPayload()`; errors from another validation system are converted and added as externally determined issues. Encoding directions are recorded in Q04, Q24, and Q66; remaining usage-setting details are in Q25. The design must distinguish request and operational failures from validation issues, while considering the Validation Summary as a possible way to notify the user of an operational failure.
+Jivs server payloads are restored through `fromValidationPayload()`; errors from another validation system are converted and added as externally determined issues. For another failure, Jivs adds one issue using the message configured in global settings and records an Info entry that reporting occurred. Jivs does not log the technical details; the application owns diagnostic logging. Encoding directions are recorded in Q04, Q24, and Q66; remaining usage-setting details are in Q25. Success is determined using the application's response contract, not simply by the absence of Jivs issues.
 
 ### R03 — Node.js Server Processing
 
@@ -474,10 +476,10 @@ The client uses Jivs validation as its gate before submission, but it does not r
 ## Further planning notes
 
 - **Async operations.** The business-validation hook is to be async (Q02), so submission must await it before sending. `saveModel()` already returns a promise in the starter helper. `ValueHostsManager.validate()` awaits participating validation work; submission calls it without a separate pre-check for already-running validation (Q18). Q15 plans to distinguish obsolete runs from unexpected failures.
-- **Submission outcomes.** The planned `submit()` resolves with explicit outcomes for a validation-blocked or already-running attempt (Q51 and Q54). Unexpected pre-submission failures and exhausted retries reject after the agreed user notification; unexpected failures are logged (Q52–Q55). Exact result and error shapes remain for design; API response handling remains deferred.
+- **Submission outcomes.** W10 sketches a non-throwing preparation result, with `doNotSave` covering a blocked or already-running attempt. Reconcile unexpected pre-submission failures and retry exhaustion with the earlier rejection decisions (Q52–Q55); exact result and error shapes remain for design.
 - **Server pages.** Separate classes are likely to be needed for the client post and client refresh sides. The post path may not need a Model and sends captured Jivs state with the form. A returned page creates and restores its own manager before applying server issues; see [Server Pages Workflow: Page Save](../docs/Learning_Jivs/Server_Pages/Server_pages_workflow_page_save.md).
 - **Business-validation warnings.** Warnings are intended to be non-blocking, consistent with the `doNotSave` check after Jivs validation. The starter helper instead stops whenever business validation returns any issues, so that behavior needs revision. For external issues, Jivs defaults warning `doNotSave` to false but honors an explicitly assigned value. Warnings are best associated with field-level issues where possible: a warning discovered during submission may be lost to the user if the process continues successfully, unless another blocking issue keeps the user on the form.
-- **Response handling.** The handling of empty or ambiguous responses, including a Jivs validation payload containing an empty issue list, remains to be determined.
+- **Response handling.** The response workflow applies application-supplied rules and Jivs presents validation records or a general failure issue; the application handles success. Handling empty or ambiguous responses, including a Jivs validation payload containing an empty issue list, remains application-contract-specific.
 
 ## Topics still to decide
 
@@ -734,6 +736,8 @@ When looking at the code in Jivs-dom_helpers.ts, it offers three interceptors th
 
 Review: `handleHttpFailure()` can let a validation response continue to `handleServerIssues()`. If the HTTP library throws for a non-success status, however, `saveModel()` must distinguish and return the validation response; otherwise the helper sends the exception to `handleConnectionFailure()`.
 
+**Updated direction:** The response workflow checks returned responses using application-supplied knowledge, then applies validation records or a general failure issue. How an HTTP client that throws a validation response fits this workflow remains to be designed.
+
 ### Q04 — Jivs payload encoding
 
 The helper restores a Jivs payload without an encoder, while the server-side guide describes passing an encoder when validation messages will be displayed as HTML. How should the client submission API make that option available?
@@ -754,7 +758,7 @@ The current HTML formatter preserves either message verbatim. Handling external 
 
 The base helper proceeds to success if neither failure hook stops processing and no server validation is found. The response contract or subclass behavior therefore needs to define how unexpected or ambiguous responses are rejected. Where should that responsibility live?
 
-TBD
+**Updated direction:** The response workflow uses the application's contract to distinguish success from unexpected or ambiguous responses; the application owns the success action. The absence of Jivs validation issues does not by itself establish success.
 
 ### Q06 — Supplying application-specific startup dependencies
 
@@ -1218,17 +1222,23 @@ Should unexpected failures during pre-submission also stop the attempt and use t
 
 **Peter's decision:** Yes. Stop the attempt and add the shared Jivs failure issue for the Validation Summary. Log technical details rather than showing them to the user. This does not change Q29: the writer's logged missing-destination failures continue without stopping submission.
 
+**Logging scope to reconcile:** The newer Info-only logging direction applies when Jivs reports application-identified API failures; the application owns those technical diagnostics. Whether it also changes this earlier pre-submission failure decision remains open.
+
 ### Q54 — Reporting a validation-blocked attempt to the caller
 
 When client or business validation blocks submission, should `submit()` return an explicit blocked outcome to its caller, in addition to presenting the validation issues through Jivs?
 
 **Peter's decision:** `submit()` will be asynchronous. Resolve with an explicit blocked outcome for ordinary validation errors; reject for unexpected failures, using an `Error` or another object containing details. Unexpected failures are logged and their user-oriented message delivered to the UI before rejection (Q53). Retry exhaustion also rejects (Q55); the already-in-progress outcome is addressed separately in Q51. Exact result and error shapes remain for design.
 
+**Newer direction:** W10 sketches a non-throwing `tryResolveValidatedModel()` and a submission state whose `doNotSave` includes blocked and already-in-progress cases. How unexpected preparation failures are reported without rejection remains to be reconciled with the earlier decision.
+
 ### Q55 — Reporting exhausted retries to the caller
 
 Should exhaustion of the pre-submission retry limit resolve with a distinct outcome or reject the `submit()` promise?
 
 **Peter's decision:** Reject with details about retry exhaustion. The shared Jivs failure issue is shown in the Validation Summary as decided in Q52.
+
+**Newer direction:** Reconcile this earlier rejection decision with W10's non-throwing preparation sketch. Retry exhaustion must still be reported to the user; its result details remain for design.
 
 ### Q56 — Services for server-page startup
 
