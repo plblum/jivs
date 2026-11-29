@@ -440,6 +440,12 @@ Jivs server payloads are restored through `fromValidationPayload()`; errors from
 
 This candidate reusable workflow is shared by V04 and V05 after request-specific preparation. It does not prescribe a server package or replace independent server validation. The operation itself may also discover validation issues or fail operationally.
 
+W07 sketches a Node.js server companion created separately for each request. It receives the request Model in its constructor; request-specific application data can likewise be stored on that instance for its extension points. Unlike the shared client Submitter, it does not need a `context?: unknown` argument to `tryResolveValidatedModel()`. Do not share or reuse a server Submission between requests, including on a single Node.js thread where asynchronous operations can overlap.
+
+The desired companion includes `addOperationIssues()` for errors returned by the application's operation and `toValidationPayload()` for preparing the Jivs payload. Adding operation issues must preserve earlier business issues, including non-blocking warnings. The current manager `addExternalIssuesFound()` replaces earlier external issues, so the aggregation and exact signatures remain for design. The application owns the operation and response.
+
+For form-text requests, the caller prepares a Model before constructing the Submission. How to return invalid text or other Model-conversion failures as validation results remains for design, distinct from unexpected operational failures. The proposed Submission also offers optional `dispose()` to release its manager after all needed issues and payloads have been prepared. Automatic cleanup, repeated disposal, and behavior after disposal remain for design.
+
 ```mermaid
 flowchart TD
     START["Start: Prepared Server Values"]

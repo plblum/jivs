@@ -26,6 +26,7 @@ Sources: [Jivs-DOM_Implementation_Design.md](./Jivs-DOM_Implementation_Design.md
 | W08 | Form reinitialization: client-rendered page | Direct `FormInstaller` / Reader or Writer composition; possible `DomChangedInitializerBase` |
 | W09 | Server-generated restored page: Jivs server | Future restored-page variation using a Jivs Validation Payload |
 | W10 | Client API submission: outer workflow | Proposed workflows around the application's API call |
+| W11 | General server processing | Application-owned validation, operation, and response |
 
 Round Trip (a non-save server operation that regenerates the page) is W03 with no `serverIssues`; it does not need its own section. W08 covers Elements Changed: replacing part of the DOM while retaining the existing manager.
 
@@ -1016,119 +1017,272 @@ flowchart TD
 
 ---
 
-## W07 — Node.js server processing
+## W11 — General server processing
 
 ### Intro
 
-The server receives an API request (W04) or a posted form (W06), independently validates it with Jivs, optionally runs business validation, performs the operation when permitted, and prepares the response. It does not trust the client's validation. Non-Node.js servers are not covered by a Jivs package; they follow the server-side guidance and send errors in their own format (W05).
+Every server independently validates a submission, regardless of what the client validated. The application owns the request, validation system, business operation, and response. This workflow applies to API requests and native form posts, whether or not the server uses Jivs.
+
+For a server that does not use Jivs, the application builds or adapts these steps using its own framework and validation tools. A client using Jivs can still present the server's validation errors through the converter path in W05 or restored-page workflow in W03.
 
 ### Diagram
 
 ```mermaid
 flowchart TD
-    A["Request received"] --> B["Prepare values<br/>(JSON or posted form)"]
-    B --> C["Server validation with Jivs"]
+    A["Receive request"] --> B["Decode and prepare submitted values"]
+    B --> C["Independently validate model property values"]
     C --> D{"Saving allowed?"}
-    D -- No --> X["Validation result"]
-    D -- Yes --> E["Optional business validation"]
+    D -- No --> V["Prepare validation response"]
+    D -- Yes --> E["Run application business checks if needed"]
     E --> F{"Saving allowed?"}
-    F -- No --> X
-    F -- Yes --> G["Perform operation"]
+    F -- No --> V
+    F -- Yes --> G["Application performs operation"]
     G --> H{"Operation outcome"}
-    H -- Success --> I["Success response"]
-    H -- Validation issues --> X
-    H -- Other failure --> J["Application-owned failure handling"]
-    X --> K["Response: Jivs payload<br/>or page with captured state"]
+    H -- Success --> S["Application prepares success response"]
+    H -- Blocking validation issues --> V
+    H -- Other failure --> X["Application handles operational failure"]
+    B -- Failure --> X
+    C -- Failure --> X
+    E -- Failure --> X
 ```
 
 ### Mock code
 
-API request:
+```text
+on request:
+    prepare submitted values
+    validate values independently
+    if validation blocks saving: return the application's validation response
+    run application business checks
+    if business checks block saving: return the application's validation response
+    perform the application's operation
+    if the operation found blocking validation issues: return the application's validation response
+    return the application's success response
 
-```ts
-app.post('/api/person', async (req, res) => {
-    const result = await processSubmission(
-        jivsServices,
-        services => new PersonFormRules(services),
-        { dictionary: req.body },
-        {
-            modelFactory: () => ({} as Person),
-            businessValidator: async model => await checkPerson(model),
-            operation: async model => { await savePerson(model); }
-        });
-
-    switch (result.status) {
-        case ServerSubmissionStatus.Succeeded:
-            res.status(200).json({});
-            break;
-        case ServerSubmissionStatus.ValidationBlocked:
-            res.status(422).send(result.validationPayload);
-            break;
-        case ServerSubmissionStatus.OtherFailure:
-            handleApplicationFailure(result);
-            break;
-    }
-});
-```
-
-Posted form:
-
-```ts
-app.post('/person', async (req, res) => {
-    const result = await processSubmission(
-        jivsServices,
-        services => new PersonFormRules(services),
-        { formData: req.body },
-        { capturedState: req.body._jivsCapturedState, operation: savePerson });
-
-    if (result.status === ServerSubmissionStatus.ValidationBlocked)
-        return res.render('person', {
-            capturedState: result.capturedState,
-            serverIssues: result.validationPayload
-        });
-    res.redirect('/person/saved');
-});
+operational failures follow the application's error handling
 ```
 
 ### Documentation
 
-`processSubmission(services, createRules, source, options?)` is one possible server-side wrapper, not yet a decided API. It returns `Promise<ServerSubmissionResult>`. Failure details remain application-owned and are not expanded here.
+The server's own rules and services are authoritative; client validation is not a security or integrity boundary. Business checks and the operation may discover validation issues after value validation. Non-blocking warnings need not prevent the operation; how they are communicated is part of the application contract.
 
-| Parameter | Description |
+For an API, the application returns success, validation, or operational-failure information in its own response format. For a server-generated page, it decides what page and setup to return. When restoring a page, captured state is transported unchanged and is not a substitute for validating the submitted values. Server-specific transport and safe serialization remain application responsibilities.
+
+### Customization points
+
+| Point | How the application customizes it |
 | --- | --- |
-| `services` | Required. Jivs services configured for server use. |
-| `createRules` | Required. Factory for the same rules the client uses. |
-| `source` | Required. The request data: `{ dictionary }` for JSON, or `{ formData }` for a posted form. A matching Reader loads it. |
-| `options.capturedState` | Optional. The client's captured state, returned unchanged in the result for a page response. It is not a substitute for server validation. |
-| `options.modelFactory` | Optional. Creates the Model for business validation or the operation. |
-| `options.businessValidator` | Optional. Same contract as the client's; errors are converted with `options.businessIssueConverter`. |
-| `options.operation` | Optional. Performs the work once validation permits it. A thrown error is an operational failure; the function can also return issues. |
+| Request and values | Decodes the request and prepares values using its own framework and data model. |
+| Validation | Supplies independent server value validation and business checks. |
+| Operation | Performs the application operation and identifies any validation issues it discovers. |
+| Response | Chooses the API contract or generated page, including issue and captured-state transport. |
+| Operational failures | Handles and logs failures according to application policy. |
 
-| Result property | Description |
-| --- | --- |
-| `status` | A `ServerSubmissionStatus` enum member such as `Succeeded` or `ValidationBlocked`. |
-| `validationPayload` | A string from `toValidationPayload()`, present when validation is blocked. |
-| `capturedState` | The submitted captured state, returned unchanged when supplied. |
+---
 
-The response contract, including status codes and the safe encoding of values placed in a generated page, is the application's.
+## W07 — Node.js server processing
+
+### Intro
+
+This is the Node.js/Jivs variation of W11. Jivs helps prepare and validate request values and serialize validation issues. The application retains its request handler, business checks, operation, response, and operational-failure handling.
+
+The intended Node.js companion workflow will assist with the Jivs portions; its public API and extension points remain to be designed. The direct-API example below shows the intended boundaries without assuming that API.
+
+The server creates its own manager for the request and validates independently. Shared Model rules can be used on both client and server, with form-specific rules added on the client.
+
+Jivs supplies NodeJsServerSubmissionBase, which wraps up the workflow and includes extension points like which Reader moves the data from the request into ValueHostsManager. It really is similar to SubmitterBase, with the tryResolveValidatedModel. It remains up to the developer to shape their response, so that it can reflect the validation payload for any issues found on the server side.
+
+### Diagram
+
+```mermaid
+flowchart TD
+    A["Application receives request"] --> B["ValueHostsManager assigned request values"]
+    B --> C["ValueHostsManager.validate()"]
+    C --> D{"Saving allowed?"}
+    D -- No --> X["Jivs prepares validation payload"]
+    D -- Yes --> E["Application business validation"]
+    E --> F{"Saving allowed?"}
+    F -- No --> X
+    F -- Yes --> G["Application performs operation"]
+    G --> H{"Operation outcome"}
+    H -- Success --> I["Application prepares success response"]
+    H -- Blocking validation issues --> X
+    H -- Other failure --> J["Application handles operational failure"]
+    X --> K["Application prepares validation response"]
+```
+
+### Mock code
+
+This API example uses the response contract illustrated in W04: HTTP 200 with an `outcome`, and a Jivs Validation Payload in `validationPayload` for a validation-blocked response. Its business-result types and response contract are application-specific.
 
 ```ts
-enum ServerSubmissionStatus
+app.post('/api/person', async (req, res, next) => {
+    try {
+        const person = resolveRequestModel(req); // user function to take req.body -> model instance
+        const rules = new PersonModelRules(serverJivsServices);
+        const vhm = new ValueHostsManager(rules.configure());
+        new ModelReader(vhm, person).read();
+
+        const validationState = await vhm.validate();
+        if (validationState.doNotSave)
+        {
+            return res.status(200).json({
+                outcome: 'validation-blocked',
+                validationPayload: vhm.toValidationPayload(null)
+            });     
+        }
+
+        let issues: IssueFound[] | null = null;
+// not sure we need to recreate person. Its only getting validated. ValueHostsManager is not the SSOT for the model in this case
+//        const person = new Person();
+//        new ModelWriter(vhm, person).write();
+        const businessResult = await checkPerson(person);
+        if (businessResult.issues === null)
+        {
+            const saveResult = await savePerson(person);
+            if (saveResult.issues !== null)
+            {
+                issues = [];
+                issues.push(...toIssuesFound(saveResult.issues));
+            }
+        }
+        else
+        {
+            issues = [];
+            issues.push(...toIssuesFound(businessResult.issues));
+        }
+        
+
+        if (issues === null)
+            return res.status(200).json({ outcome: 'success' });
+
+        return res.status(200).json({
+            outcome: 'validation-blocked',
+            validationPayload: vhm.toValidationPayload(issues)
+        });        
+    }
+    catch (error) {
+        next(error); // application's operational-failure handling
+    }
+});
+```
+
+`checkPerson()`, `savePerson()`, `toIssuesFound()`, the response format, and the framework's error handler are application code. This simple example treats any returned business or save issues as blocking; it does not demonstrate non-blocking warnings. `serverJivsServices` must be configured for server usage.
+
+### Proposed Node.js companion
+
+The proposed public interface exposes the operations the application needs around its own server operation:
+
+```ts
+interface INodeJsServerSubmission<TModel>
 {
-    Succeeded,
-    ValidationBlocked,
-    OtherFailure
+    readonly model: TModel;
+    readonly doNotSave: boolean;
+    tryResolveValidatedModel(): Promise<void>;
+    addOperationIssues(errors: string | unknown[] | object): void;
+    toValidationPayload(): string;
+    dispose(): void;
 }
 ```
+
+Calling `dispose()` is optional; it releases the submission's manager and its resources when the application is finished with them. It must not be called before operation issues have been applied and any needed payload has been created. Automatic cleanup and its timing, repeated disposal, and behavior of operations after disposal remain for design; the sketch does not assume garbage collection promptly releases active resources.
+
+The following sketch shows how a proposed `NodeJsServerSubmissionBase` implementing this interface could replace the Jivs preparation and issue-conversion steps above. The interface, class, hooks, and public method signatures are design proposals, not existing APIs.
+
+```ts
+class PersonServerSubmission extends NodeJsServerSubmissionBase<Person>
+{
+    constructor(jivsServices: IJivsServices, model: Person)
+    {
+        super(jivsServices, model);
+    }
+
+    protected createRules(): PersonModelRules
+    {
+        return new PersonModelRules(this.jivsServices);
+    }
+
+    protected createReader(vhm: IValueHostsManager): IReader
+    {
+        return new ModelReader(vhm, this.model);
+    }
+
+    protected async validateBusinessModel(): Promise<PersonBusinessError[] | null>
+    {
+        return (await checkPerson(this.model)).issues;
+    }
+
+    protected createBusinessIssueConverter(): IExternalIssueConverter
+    {
+        return new PersonBusinessIssueConverter();
+    }
+
+    protected createOperationIssueConverter(): IExternalIssueConverter
+    {
+        return new PersonSaveIssueConverter();
+    }
+}
+
+app.post('/api/person', async (req, res, next) => {
+    try {
+        const person = resolveRequestModel(req);
+        const submission = new PersonServerSubmission(serverJivsServices, person);  // assume serverJivsServices is a global or created nearby with createJivsServices('en-US', 'server')
+        await submission.tryResolveValidatedModel();
+
+        if (!submission.doNotSave) {
+            const saveResult = await savePerson(submission.model);  // expected to handle thrown errors that get reported as Issues
+            if (saveResult.issues !== null)
+                submission.addOperationIssues(saveResult.issues);
+        }
+
+        if (submission.doNotSave) {
+            return res.status(200).json({
+                outcome: 'validation-blocked',
+                validationPayload: submission.toValidationPayload()
+            });
+        }
+
+        return res.status(200).json({ outcome: 'success' });
+    }
+    catch (error) {
+        next(error); // application's operational-failure handling
+    }
+});
+```
+
+In this proposal, `tryResolveValidatedModel()` creates and populates the request's manager, validates it, and applies any business issues using the business converter. `addOperationIssues()` converts the operation's returned errors with the separate operation converter and updates the attempt's blocking state. `toValidationPayload()` packages Jivs and converted application issues for the application to place in its response. These two public methods are part of the desired direction; their exact signatures remain to be designed.
+
+Adding operation issues must preserve earlier business issues, including non-blocking warnings. The current manager `addExternalIssuesFound()` replaces earlier external issues, so the companion cannot simply invoke it again with only the new operation issues. How the companion aggregates and applies them remains for design.
+
+**Create a new server Submission instance for each request; do not share or reuse it between requests.** Its Model, manager, validation, and issues are request-specific. Even on a single Node.js thread, requests can overlap while asynchronous validation or application work is in progress.
+
+When extension points need request-specific application data, pass it to the subclass constructor and store it on that instance, as this example does with `person`. Unlike the shared client Submitter in W10, this request-scoped instance does not need a `context?: unknown` parameter on `tryResolveValidatedModel()`. Do not store request-specific data on shared services.
+
+The application remains responsible for ensuring the submitted Model and its business rules are appropriate for the operation. For form-text input, the caller is responsible for converting it into a Model before constructing the submission. How invalid text or other Model-conversion failures become a validation response, rather than an operational failure, remains for design; unexpected failures still follow the application's error handling.
+
+The server's issue handling should honor non-blocking warnings, including when operation issues are added after business issues. This example's success response does not return warnings; the application must choose a response contract that carries them if it wants the client to see them. Expected, communicable save issues are returned by `savePerson()`; unexpected failures follow the application's error handler.
+
+### Documentation
+
+The first example uses existing Jivs manager, Reader, validation, and payload APIs directly. `ModelReader` reads decoded native values. The application may use other value-preparation and Model-construction approaches.
+
+`toValidationPayload()` returns an opaque string combining the manager's validation issues with supplied application `IssueFound` objects. Business and operation errors can be converted at the application boundary without making business logic depend on Jivs. The application chooses where to put the payload; Jivs does not prescribe a response envelope or HTTP status.
+
+For a server-generated page, the application handles the form post and response itself. When restoration is needed, it returns the submitted captured state unchanged and supplies the returned page's setup and server issues, with safe serialization. W03 describes restoring external server issues; W09 identifies the future Jivs-payload restoration variation.
+
+The proposed Node.js companion's API and relationship to the client Submitter are open. It must not require the application to place its operation or response construction inside a Jivs callback.
 
 ### Customization points
 
 | Point | How the application customizes it |
 | --- | --- |
 | Request data | Supplies decoded API data or posted form values through the appropriate Reader. |
-| Rules | Uses server-appropriate rules/services and independently validates the request. |
-| Business validation and operation | Keeps application business checks and the actual operation application-owned. |
-| Response | Chooses API payload or generated-page response and its transport encoding. |
+| Request context | Passes request-specific data to the subclass constructor and stores it on the per-request instance for its extension points. |
+| Rules and services | Configures server-use services and independently validates with appropriate Model rules. |
+| Model | Supplies the request Model to the submission constructor; the Reader and business checks use that Model. |
+| Business validation | Supplies optional business checks and a converter for their errors. |
+| Operation issues | Owns the operation and supplies a separate converter for its returned validation issues. |
+| Response | Chooses where the opaque payload goes in an API response or how page restoration data is transported. |
 | Non-validation failures | Application framework/policy handles them; this workflow does not prescribe presentation. |
 
 ---
