@@ -36,9 +36,9 @@ All three approaches need an end-to-end view across these six parts, while shari
 
 - **A01 — Client API with Jivs on a Node.js server.** The existing page handles the response, including a Jivs Validation Payload.
 - **A02 — Client API with a non-Jivs server.** The existing page handles the response and converts the server's validation errors for Jivs.
-- **A03 — Server-generated page submission.** The client posts the form; on validation failure the server returns HTML and client setup for a replacement page. The server may use Jivs or another validation system.
+- **A03 — Server-generated page submission.** The client posts the form; on validation failure the server returns HTML and client setup for a replacement page. The current scope covers client preparation for native posts and restoration from a non-Jivs server. Node.js native form-post support and Jivs-payload restoration are deferred.
 
-A01 and A02 expand the existing V01 client API variation; V04 describes Node.js API processing when applicable. A03 covers V02 and its V03 continuation; V05 describes the Node.js form-data server variation when applicable. Request format, server technology, validation system, and page lifecycle remain independent choices.
+A01 and A02 expand the existing V01 client API variation; V04 describes Node.js API processing when applicable. A03 covers V02 and its V03 continuation. V05 describes form-data variations, but its Node.js native form-post branch is deferred. Request format, server technology, validation system, and page lifecycle remain independent choices.
 
 ### Assistance at each lifecycle stage
 
@@ -85,7 +85,9 @@ flowchart TD
     OUTCOME -- Success --> SUCCESS_RESPONSE --> CLIENT_SUCCESS --> DONE
     READY -- No --> BLOCKED["Exit: Client Submission Stopped"]
     OUTCOME -- Validation blocked --> PAYLOAD --> APPLY --> CORRECT
-    SEND -- Request failure --> REPORT_FAILURE["Jivs applies general failure issue"]
+    SEND -- Request throws --> ERROR["Error workflow checks for a response"]
+    ERROR -- Validation response --> APPLY
+    ERROR -- Other failure --> REPORT_FAILURE["Jivs applies general failure issue"]
     OUTCOME -- Operational failure --> REPORT_FAILURE
     REPORT_FAILURE --> FAILURE["Exit: Operational Failure"]
 
@@ -93,7 +95,7 @@ flowchart TD
     class BLOCKED,PAYLOAD,APPLY,CORRECT,FAILURE exit
 ```
 
-Server validation is independent of client validation. Jivs server validation issues can be returned as a payload; business issues can be included using the server's Jivs payload facilities. The response workflow uses the application's contract. Handling ambiguous responses and validation responses surfaced as thrown errors remains to be designed (T04).
+Server validation is independent of client validation. Jivs server validation issues can be returned as a payload; business issues can be included using the server's Jivs payload facilities. The response workflow uses the application's contract. W10 proposes extracting responses from thrown HTTP-client errors and applying the same response rules; exact hooks and handling of ambiguous responses remain for design (T04).
 
 #### A02 — Client API with a non-Jivs server
 
@@ -120,7 +122,9 @@ flowchart TD
     OUTCOME -- Success --> SUCCESS_RESPONSE --> CLIENT_SUCCESS --> DONE
     READY -- No --> BLOCKED["Exit: Client Submission Stopped"]
     OUTCOME -- Validation blocked --> ERRORS --> CONVERT --> APPLY --> CORRECT
-    SEND -- Request failure --> REPORT_FAILURE["Jivs applies general failure issue"]
+    SEND -- Request throws --> ERROR["Error workflow checks for a response"]
+    ERROR -- Validation response --> CONVERT
+    ERROR -- Other failure --> REPORT_FAILURE["Jivs applies general failure issue"]
     OUTCOME -- Operational failure --> REPORT_FAILURE
     REPORT_FAILURE --> FAILURE["Exit: Operational Failure"]
 
@@ -144,7 +148,7 @@ flowchart TD
     READY["Ready to submit?"]
     CAPTURE["Existing Jivs: capture state<br/>App puts state into form"]
     POST["App posts form"]
-    SERVER["Server prepares and validates posted data<br/>and performs operation when permitted<br/>Candidate R03 if using Node.js"]
+    SERVER["Server prepares and validates posted data<br/>and performs operation when permitted"]
     OUTCOME["Server outcome"]
     SUCCESS["App supplies success response"]
     DONE["End: Server Save Succeeded"]
@@ -207,7 +211,7 @@ These named variations identify the different client and server lifecycles:
 2. **V02 — Client posting a form and receiving a server-generated page.** The current page validates and posts; a replacement page may restore the submitted state and server issues.
 3. **V03 — Server-generated page containing restoration setup.** The server prepares a returned page and its client restores state and applies server issues. This is a continuation of V02, not a separate request lifecycle.
 4. **V04 — Node.js server handling an API request.** The server prepares and validates the data, performs the operation, and prepares an API response.
-5. **V05 — Node.js server handling posted form data.** The server prepares and validates the data before the operation, then returns an API response or generates a replacement page according to the response contract.
+5. **V05 — Node.js server handling form data.** Form data can be sent to an API or by a native form post. The API case follows V04 and needs documentation; Node.js native form-post support, including a replacement page with a Jivs payload, is deferred.
 
 Request encoding (JSON or form data), client page lifecycle (existing or replaced), server validation system (Jivs or another), and response format are separate choices. A form-data request handled by the existing page belongs to V01; it does not inherently imply a page reload or a particular server technology.
 
@@ -354,6 +358,8 @@ The API response contract determines how success, validation issues, and operati
 
 ### V05 — Node.js server handling posted form data
 
+This diagram distinguishes possible lifecycles, not a commitment to implement both. A form-data API request follows the API workflow; document its application-owned request preparation. Node.js native form posts and Jivs-payload restoration on a returned page are deferred.
+
 ```mermaid
 flowchart TD
     START["Start: Form Data Received"]
@@ -371,7 +377,7 @@ flowchart TD
     class PAGE exit
 ```
 
-When a replacement page returns validation issues and restores Jivs state, continue with V03. A form-data API response instead belongs to the existing-page lifecycle in V01.
+The deferred replacement-page branch would continue with V03 when it restores state. A form-data API response belongs to the existing-page lifecycle in V01.
 
 ## Reusable workflows
 
@@ -408,7 +414,7 @@ Jivs validation waits for participating host completions. A failed or obsolete m
 
 ### R02 — API Submission Result Handling
 
-This workflow covers Jivs assistance after an API submission on the existing page. The application passes the response or thrown error to the same attempt's `applyResponse()` or `applyError()`, then calls its `finish()`. The application supplies its response contract and owns success and other failure behavior. The Jivs response workflow uses that contract to identify validation records or another failure. A non-success HTTP status can carry validation records; handling such a response when the HTTP client throws remains to be designed. Exact Jivs inputs and result shapes remain for design.
+This workflow covers Jivs assistance after an API submission on the existing page. The application passes the response or thrown error to the same attempt's `applyResponse()` or `applyError()`, then calls its `finish()`. The application supplies its response contract and owns success and other failure behavior. The Jivs response workflow uses that contract to identify validation records or another failure. A non-success HTTP status can carry validation records; when the HTTP client throws, W10 proposes an application-specific hook to extract its response and use the same response rules. A thrown error cannot become success merely because the extracted response passes those checks. Exact Jivs inputs and result shapes remain for design.
 
 ```mermaid
 flowchart TD
@@ -421,24 +427,22 @@ flowchart TD
     VALIDATION_EXIT["End: Server Validation Blocked"]
     OPERATIONAL["Jivs adds one general failure issue"]
     OPERATIONAL_EXIT["End: Submission Failed"]
-    UNEXPECTED["App handles unexpected or ambiguous result"]
-    UNEXPECTED_EXIT["End: Submission Result Unresolved"]
 
     START --> CLASSIFY --> OUTCOME
     OUTCOME -- Success --> SUCCESS --> DONE
     OUTCOME -- Server validation --> VALIDATION --> VALIDATION_EXIT
     OUTCOME -- Request or operational failure --> OPERATIONAL --> OPERATIONAL_EXIT
-    OUTCOME -- Unexpected or ambiguous --> UNEXPECTED --> UNEXPECTED_EXIT
+    OUTCOME -- Unexpected or ambiguous --> OPERATIONAL
 
     classDef exit fill:#f3f3f3,stroke:#999,color:#333
-    class VALIDATION,VALIDATION_EXIT,OPERATIONAL,OPERATIONAL_EXIT,UNEXPECTED,UNEXPECTED_EXIT exit
+    class VALIDATION,VALIDATION_EXIT,OPERATIONAL,OPERATIONAL_EXIT exit
 ```
 
 Jivs server payloads are restored through `fromValidationPayload()`; errors from another validation system are converted and added as externally determined issues. For another failure, Jivs adds one issue using the message configured in global settings and records an Info entry that reporting occurred. Jivs does not log the technical details; the application owns diagnostic logging. Encoding directions are recorded in Q04, Q24, and Q66; remaining usage-setting details are in Q25. Success is determined using the application's response contract, not simply by the absence of Jivs issues.
 
 ### R03 — Node.js Server Processing
 
-This candidate reusable workflow is shared by V04 and V05 after request-specific preparation. It does not prescribe a server package or replace independent server validation. The operation itself may also discover validation issues or fail operationally.
+This candidate reusable workflow supports V04 and a form-data API request after request-specific preparation. The V05 native form-post branch is deferred. It does not prescribe a server package or replace independent server validation. The operation itself may also discover validation issues or fail operationally.
 
 W07 sketches a Node.js server companion created separately for each request. It receives the request Model in its constructor; request-specific application data can likewise be stored on that instance for its extension points. Unlike the shared client Submitter, it does not need a `context?: unknown` argument to `tryResolveValidatedModel()`. Do not share or reuse a server Submission between requests, including on a single Node.js thread where asynchronous operations can overlap.
 
@@ -474,7 +478,7 @@ flowchart TD
     class ISSUES,FAILURE exit
 ```
 
-V04 and V05 prepare the response appropriate to each outcome. The existing [server-side guidance](../docs/Learning_Jivs/Understanding_Server_Side_Validation.md) should remain useful for applications that cannot use a Node.js server package and should be reviewed where the design exposes flaws.
+The application prepares the API response appropriate to each outcome. The existing [server-side guidance](../docs/Learning_Jivs/Understanding_Server_Side_Validation.md) should remain useful for applications that cannot use a Node.js server package and should be reviewed where the design exposes flaws.
 
 ## Relationship to the current guide and helper
 
@@ -510,7 +514,7 @@ Existing questions Q01-Q66 retain their numbers; the next new question is Q67.
 
 ### Review findings to discuss
 
-These are issues or gaps identified in the planning review; resolutions are recorded with their topics. API response classification remains deferred.
+These are issues or gaps identified in the planning review; resolutions are recorded with their topics. API response handling follows the newer W10 direction; its exact APIs remain for design.
 
 - **T07 — Grouped submission and model-level issues (resolved for the Jivs submitter).** Q21 treats an ungrouped ValueHost as matching any requested group when clearing external issues, but the current grouped `doNotSave` calculation uses `groupCheck()`, which does not match an ungrouped ValueHost to a named group. 
 
@@ -751,7 +755,7 @@ When looking at the code in Jivs-dom_helpers.ts, it offers three interceptors th
 
 Review: `handleHttpFailure()` can let a validation response continue to `handleServerIssues()`. If the HTTP library throws for a non-success status, however, `saveModel()` must distinguish and return the validation response; otherwise the helper sends the exception to `handleConnectionFailure()`.
 
-**Updated direction:** The response workflow checks returned responses using application-supplied knowledge, then applies validation records or a general failure issue. How an HTTP client that throws a validation response fits this workflow remains to be designed.
+**Updated direction:** The response workflow checks returned responses using application-supplied knowledge, then applies validation records or a general failure issue. If the HTTP client throws, `applyError()` can extract its response using an application-specific hook and run the same response checks. A thrown error that falls through as success is treated as a general failure instead; exact APIs remain for design.
 
 ### Q04 — Jivs payload encoding
 
