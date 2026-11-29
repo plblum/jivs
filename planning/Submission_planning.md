@@ -11,6 +11,8 @@ Existing apps already have submission workflows. Jivs should accompany those wor
 
 The application owns the API call, response contract, success action, other failure handling, and diagnostic logging. The Jivs response workflow performs its checks using application-supplied response knowledge; the outer workflow does not need to spell out those checks. Developer documentation should show how Jivs fits into the existing process without requiring the application to move its API and success logic into a Jivs workflow class. See [W10 in Workflows Vision](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
 
+The application configures one shared Submitter with `ValueHostsManager.setSubmitter()`. Each `startSubmission()` produces a new `Submission` instance for one attempt, combining its state with methods that delegate to the shared Submitter. `Submission` implements `ISubmitter`; how delegation conveys attempt identity and state through the shared workflow remains for design. Submission code uses that object rather than passing state to the Submitter. `tryResolveValidatedModel(context?: unknown)` optionally carries per-attempt application data needed for Model resolution, without storing it on the shared Submitter.
+
 ## Lifecycle and Jivs assistance
 
 The submission workflow is part of a larger form lifecycle. The developer's documentation should show where Jivs-provided code fits into that lifecycle, including the surrounding application work. Planning must distinguish existing facilities from assistance we might build; neither the candidate helpers nor their packages or APIs are decided.
@@ -170,7 +172,7 @@ The request's form data is used for server validation and the operation; capture
 
 ## Workflow overview
 
-For the current companion direction, Jivs validates and resolves the API Model from the manager and applies validation-related server results or a general failure issue. The application owns the API call, response contract, success action, and diagnostic logging; the Jivs response workflow performs its checks using application-supplied knowledge. The shared submitter coordinates its guard across the application's call, as sketched in [W10](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
+For the current companion direction, Jivs validates and resolves the API Model from the manager and applies validation-related server results or a general failure issue. The application owns the API call, response contract, success action, and diagnostic logging; the Jivs response workflow performs its checks using application-supplied knowledge. Each fresh Submission wraps an attempt and delegates to the shared Submitter. The Submitter acquires its guard before asynchronous preparation and retains it across an allowed attempt's application call until that attempt's `finish()`. Blocked preparation releases any guard it acquired; an overlapping attempt cannot release the active attempt's guard. See [W10](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
 
 The following sequence describes the **earlier starter helper's** API-oriented path, not the current companion API. Its hooks and application-owned call remain useful prior art; its full orchestration and success handling are not prescribed for the new direction.
 
@@ -368,7 +370,7 @@ When a replacement page returns validation issues and restores Jivs state, conti
 
 ### R01 — Client Pre-Submission
 
-This workflow covers the client steps before handing off submission, including paths that stop the attempt. V01 and V02 reuse its validation concepts; the native-post integration remains to be revisited. The Jivs submitter validates and checks the entire manager, not a validation group (Q62). For the client API workflow it resolves the Model from the manager using `ModelWriter`, so the application can send the validated data. Business validation is optional and its hook is to be async (Q02).
+This workflow covers the client steps before handing off submission, including paths that stop the attempt. V01 and V02 reuse its validation concepts; the native-post integration remains to be revisited. For the client API workflow, a fresh Submission delegates preparation to the shared Submitter, which validates and checks the entire manager, not a validation group (Q62). By default it resolves the Model from the manager using `ModelWriter`, though Model resolution can be replaced. `tryResolveValidatedModel(context?: unknown)` can pass per-attempt application data to Model resolution and its default creation/Writer steps; the application must keep that context stable across retries because ValueHost change tracking does not detect changes inside it. The application sends the resolved Model. Business validation is optional and its hook is to be async (Q02).
 
 ```mermaid
 flowchart TD
@@ -399,7 +401,7 @@ Jivs validation waits for participating host completions. A failed or obsolete m
 
 ### R02 — API Submission Result Handling
 
-This workflow covers Jivs assistance after an API submission on the existing page. The application supplies its response contract and owns success and other failure behavior. The Jivs response workflow uses that contract to identify validation records or another failure. A non-success HTTP status can carry validation records; handling such a response when the HTTP client throws remains to be designed. Exact Jivs inputs and result shapes remain for design.
+This workflow covers Jivs assistance after an API submission on the existing page. The application passes the response or thrown error to the same attempt's `applyResponse()` or `applyError()`, then calls its `finish()`. The application supplies its response contract and owns success and other failure behavior. The Jivs response workflow uses that contract to identify validation records or another failure. A non-success HTTP status can carry validation records; handling such a response when the HTTP client throws remains to be designed. Exact Jivs inputs and result shapes remain for design.
 
 ```mermaid
 flowchart TD
@@ -1064,6 +1066,8 @@ How should a submitter instance manage attempts across the form lifecycle, espec
 
 How should application and jivs-dom code discover and share the submitter instance?
 
+**Newer direction:** Configure the shared Submitter with `vhm.setSubmitter(submitter)` and use `vhm.startSubmission()` for a fresh attempt, as in W10. This replaces the earlier public property-assignment sketch below; exact attachment and typed internal discovery APIs remain for design. The single-Submitter attachment and ownership safeguards in Q43–Q44 remain applicable. Q45–Q50 record the earlier property-based approach; their property-specific details require reconciliation with this direction.
+
 **Peter's direction:** The `ValueHostsManager` must be exposed throughout the form's lifecycle. Do not assume that `startServerPage()` owns or returns the submitter object: it is specific to server-generated pages, whereas API submissions do not have an equivalent startup function.
 
 **Peter's decision:** `SubmitterBase` does not receive the `ValueHostsManager` in its constructor. The application constructs its subclass, then assigns it to the public `submitter` property on the manager:
@@ -1230,7 +1234,7 @@ When client or business validation blocks submission, should `submit()` return a
 
 **Peter's decision:** `submit()` will be asynchronous. Resolve with an explicit blocked outcome for ordinary validation errors; reject for unexpected failures, using an `Error` or another object containing details. Unexpected failures are logged and their user-oriented message delivered to the UI before rejection (Q53). Retry exhaustion also rejects (Q55); the already-in-progress outcome is addressed separately in Q51. Exact result and error shapes remain for design.
 
-**Newer direction:** W10 sketches a non-throwing `tryResolveValidatedModel()` and a submission state whose `doNotSave` includes blocked and already-in-progress cases. How unexpected preparation failures are reported without rejection remains to be reconciled with the earlier decision.
+**Newer direction:** W10 sketches a non-throwing `submission.tryResolveValidatedModel(context?)` and an attempt object whose `doNotSave` includes blocked and already-in-progress cases. How unexpected preparation failures are reported without rejection remains to be reconciled with the earlier decision.
 
 ### Q55 — Reporting exhausted retries to the caller
 
