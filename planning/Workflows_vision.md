@@ -21,7 +21,7 @@ Sources: [Jivs-DOM_Implementation_Design.md](./Jivs-DOM_Implementation_Design.md
 | W03 | Page Initialization: server-generated restored page | DOM-specific `PageInitializerBase` variation with captured state |
 | W04 | Client API submission, Jivs server (A01) | `SubmitterBase` variation |
 | W05 | Client API submission, non-Jivs server (A02) | `SubmitterBase` variation with external issue handling |
-| W06 | Native form-post submission (A03) | jivs-dom native-post integration |
+| W06 | Native form-post submission (A03) | Submission preparation before an application-owned post |
 | W07 | Node.js server processing (V04, V05, R03) | Server-side workflow assistance (shape undecided) |
 | W08 | Form reinitialization: client-rendered page | Direct `FormInstaller` / Reader or Writer composition; possible `DomChangedInitializerBase` |
 | W09 | Server-generated restored page: Jivs server | Future restored-page variation using a Jivs Validation Payload |
@@ -281,7 +281,7 @@ The base class for these pages will be `ServerPageInitializerBase`. It obtains t
 
 `ServerPageInitializerBase` expects an HTML form for native HTTP posting. If the resolved container is a form, use it; otherwise use the container's `closest('form')`. Throw if no form is found. The resolved container remains the root for element collection, even when the form is an ancestor.
 
-The initializer creates the reserved `_jivsCapturedState` hidden input as an immediate child of the form when absent, or reuses the existing input, and initializes it to an empty value. Native-post submission fills it with the current captured state immediately before posting.
+The initializer creates the reserved `_jivsCapturedState` hidden input as an immediate child of the form when absent, or reuses the existing input, and initializes it to an empty value. When a native post needs captured state, the application prepares it immediately before posting; its exact integration remains for design.
 
 ### Diagram
 
@@ -928,21 +928,19 @@ This keeps conversion and the desired external-issue behavior close to Jivs, whi
 
 ### Intro
 
-The browser posts the form natively and receives a server-generated page. Jivs validates before the post, writes the captured state into the form, and then lets the browser continue. If the server rejects the data, the returned page runs W03. This is the submission companion to W02 and W03.
+Jivs accompanies the application's native HTTP form post. It validates the manager and optionally runs business validation; the application initiates the post when `submission.doNotSave` is false. The browser sends the form controls, not the Model Jivs may prepare for business validation.
+
+The Submitter does not process a server response or decide how a returned page is initialized. Server-side handling and page restoration are separate workflows.
 
 ### Diagram
 
 ```mermaid
 flowchart TD
-    A["User clicks submit"] --> B["jivs-dom intercepts the submit event"]
-    B --> C["submit(): validate, optional business validation"]
-    C --> D{"Saving allowed?"}
-    D -- No --> X["Stay on page<br/>Issues are shown"]
-    D -- Yes --> E["Capture state into the form"]
-    E --> F["Resume the native post<br/>requestSubmit()"]
-    F --> G{"Server outcome"}
-    G -- Success --> H["Server-chosen page"]
-    G -- Validation blocked --> I["Returned page runs W03"]
+    A["Application starts a Submission"] --> B["Validate manager and optional business checks"]
+    B --> C{"Saving allowed?"}
+    C -- No --> D["Return without posting"]
+    C -- Yes --> E["Application prepares and initiates the native post"]
+    E --> F["Finish attempt"]
 ```
 
 ### Mock code
@@ -950,66 +948,71 @@ flowchart TD
 ```html
 <form id="personForm" method="post" novalidate>
     <!-- editors -->
-    <button type="submit" data-jivs-role="submit">Save</button>
+    <button type="button" id="savePerson">Save</button>
 </form>
 ```
 
 ```ts
-class PersonPostPageInitializer extends PersonRestoredPageInitializer
+// personVhm, form, saveButton, and reportPostFailure are supplied by the application.
+personVhm.setSubmitter(new PersonNativeSubmitter());
+
+async function postPerson(applicationContext?: unknown): Promise<void>
 {
-    protected createSubmission(): ISubmitter
-    {
-        return new PersonNativeSubmitter();
+    const submission = personVhm.startSubmission();
+    await submission.tryResolveValidatedModel(applicationContext);
+    if (submission.doNotSave)
+        return;
+
+    try {
+        // If this server-page workflow needs captured state, prepare its form field here.
+        form.requestSubmit();
+    }
+    finally {
+        submission.finish();
     }
 }
 
-const personVhm = new PersonPostPageInitializer(
-    jivsServices,
-    capturedState,
-    serverIssues
-).execute();
-```
-
-This example initializes a restored page. An initial page uses a `ServerPageInitializerBase` subclass instead.
-
-With business validation:
-
-```ts
-class PersonNativeSubmitter extends NativeFormSubmitter<Person>
-{
-    protected createModel(): Person { return {}; }
-    protected async validateModel(model: Person): Promise<PersonError[]>
-    {
-        return checkPerson(model);
-    }
-}
-
+saveButton.addEventListener('click', () => {
+    void postPerson().catch(reportPostFailure);
+});
 ```
 
 ### Documentation
 
-`NativeFormSubmitter` is a jivs-dom `SubmitterBase` specialization that does not send a request. When the application assigns it to `vhm.submitter`, a form presentation registered for the `submit` role (the `NativeSubmit` presentation) binds one submit listener to the form. A button not registered as a `submit` role is application-managed: the listener ignores it.
+`PersonNativeSubmitter` represents an application-configured Submitter for pre-post validation; its class hierarchy and configuration remain to be designed. The shared Submitter validates the whole manager and can optionally run business validation. No Model is needed when business validation is absent. If business validation uses a Model, the application ensures it agrees with the controls the browser will post. The optional context supplies application data needed during Model resolution when a Model is used; how the preparation method expresses an attempt that needs no Model remains for design.
 
-| Customization point | Description |
-| --- | --- |
-| Model and business validation | The application overrides the Model and validation steps only when it configures client business validation. Otherwise no Model is created; the browser posts its controls. The application ensures any checked Model agrees with the posted controls. |
-| Editor submission | jivs-dom owns the form binding and resumes the browser post after pre-submission succeeds. |
-| Submit control | Registers participating controls with the `submit` role; unregistered submitters remain application-managed. |
-| Issue handling | Supplies a suitable `IExternalIssueConverter` for business errors. |
-| Manager lookup | Uses the same manager-owned `submitter` property as API submission. |
-| Non-validation failures | Application-owned; details remain outside this workflow sketch. |
+The application owns the trigger and native post. The example uses a `type="button"` click handler so that click does not also perform an uncontrolled default submit. Other submission paths, including Enter and other submit controls, must also be managed by the application if they are to receive this validation. `requestSubmit()` fires a submit event that other listeners may cancel; it does not report the server response. If the post needs a submit button's name or overrides, the application must supply the appropriate submitter. The application must ensure editor changes reach Jivs before preparation and avoid additional asynchronous work between preparation and initiating the post.
 
-The workflow validates the whole manager whichever button, or no button, started the post. It captures state into the `_jivsCapturedState` input prepared by page initialization immediately before resuming the post, holds the one-attempt guard through `requestSubmit()`, and then releases it, because the browser does not report the server response. The application must make sure editor changes reach Jivs before submission. Calling `form.submit()` directly bypasses the binding.
+When the server-page workflow needs captured state, the application includes the latest manager state in the `_jivsCapturedState` field before posting; the exact integration with preparation remains for design. This handoff is not a responsibility of page restoration or server-response processing within the Submitter.
+
+As in W10, a blocked attempt returns without posting and releases any guard it acquired. An allowed attempt holds the shared guard through `requestSubmit()` and calls `finish()` afterward, including if initiating the post throws. This cannot prevent another post while navigation is pending; preventing duplicate server operations remains the server's responsibility. The application handles post-initiation errors.
 
 ### Customization points
 
 | Point | How the application customizes it |
 | --- | --- |
-| Native submit binding | Selects/registers the jivs-dom submit presentation and participating controls. |
-| Client business checks | Supplies a Model and async validation hook only if needed. |
+| Client business checks | Supplies a Model and async validation hook only if needed; may pass per-attempt context. |
 | External business errors | Chooses an `IExternalIssueConverter`. |
-| Captured-state transport | Uses the reserved hidden field and server-specific page generation. |
-| Submission triggering | Uses managed form submit controls or keeps unusual triggers application-managed. |
+| Captured-state transport | Prepares the reserved field before posting when the server-page workflow needs it. |
+| Submission triggering | Owns the form submission triggers and initiates the native post when saving is allowed. |
+
+### End-to-end workflow
+
+This diagram shows the broader server-page round trip when server validation blocks the save. The Submitter's responsibility ends at client preparation; the application owns the post, and the server owns the returned page and its restoration setup.
+
+```mermaid
+flowchart TD
+    A["Application starts a Submission"] --> B["Jivs validates on the client"]
+    B --> C{"Saving allowed?"}
+    C -- No --> D["Stay on page<br/>Show client validation issues"]
+    C -- Yes --> E["Application prepares captured state<br/>and posts the form"]
+    E --> F["Server independently validates the request"]
+    F --> G{"Server validation"}
+    G -- Blocked --> H["Server returns the same page<br/>after injecting RestoredPageInitializerBase"]
+    H --> I["Returned page runs RestoredPageInitializerBase"]
+    I --> J["Restore manager and display server issues"]
+    G -- Allowed --> K["Server performs operation<br/>and chooses its response"]
+```
 
 ---
 
@@ -1208,7 +1211,7 @@ These are review items, not changes to the workflows or settled answers. Record 
 
 **Proposed:** Remove `_jivsServerIssues` if the server passes issues through the generated script. Create `_jivsCapturedState` initially empty as an immediate form child, then populate it just before a native post.
 
-**Resolved:** `ServerPageInitializerBase` expects a native HTTP form: use the resolved container if it is a form, otherwise use its closest form ancestor, and throw if none exists. It creates `_jivsCapturedState` as an immediate form child when absent or reuses the existing input, initializing it empty. Native submission fills it with the latest state before posting. The server returns that state unchanged to the restored initializer, whose inherited setup prepares an empty input for the next post. Server issues are supplied to the restored initializer rather than a `_jivsServerIssues` hidden input. Per-page strings must be safely serialized for their delivery to client code.
+**Resolved:** `ServerPageInitializerBase` expects a native HTTP form: use the resolved container if it is a form, otherwise use its closest form ancestor, and throw if none exists. It creates `_jivsCapturedState` as an immediate form child when absent or reuses the existing input, initializing it empty. When captured state is needed, the latest state is supplied before posting. The server returns that state unchanged to the restored initializer, whose inherited setup prepares an empty input for the next post. Server issues are supplied to the restored initializer rather than a `_jivsServerIssues` hidden input. Per-page strings must be safely serialized for their delivery to client code. W06 now places initiation of the post with the application; the exact captured-state preparation integration remains for design.
 
 ### T08 — Restored server issues and converters (W03)
 
@@ -1258,7 +1261,7 @@ The [W10 direction](#w10--client-api-submission-outer-workflow) supersedes this 
 
 **Proposed:** An HTTP form submitter shares pre-submission steps but hands off to the browser; it does not process the returned page as an API response.
 
-**Action:** Adapt W06 to the agreed hierarchy and names. Keep the existing event-binding and `requestSubmit()` behavior, including the one-attempt guard and submitter control, and show that a Model is unnecessary when business validation is absent. Align captured-state field creation and population with T07 and the restored initializer with T06.
+**Updated direction:** W06 accompanies the application's native post rather than owning event binding or initiating the post. It retains the one-attempt guard through the application's `requestSubmit()` call and does not require a Model when business validation is absent. Captured-state preparation when needed remains for design; restoration is separate.
 
 ### T16 — Node.js server workflow (W07)
 

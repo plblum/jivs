@@ -286,7 +286,7 @@ flowchart TD
 
 ### V02 — Client posting a form and receiving a server-generated page
 
-The current page runs [R01](#r01--client-pre-submission), captures Jivs state, and submits the form. For this native-post workflow, jivs-dom can wire the form submission through a `submit` role presentation (Q36). The server determines the outcome. A validation-blocked response leads to V03; the existing page does not process that response as an API result.
+The current page runs [R01](#r01--client-pre-submission), and the application prepares captured state and posts the form when saving is allowed. The server determines the outcome. A validation-blocked response leads to V03; the existing page does not process that response as an API result. The application owns the post trigger; optional DOM integration remains for design (Q36).
 
 ```mermaid
 flowchart TD
@@ -309,6 +309,13 @@ flowchart TD
     classDef exit fill:#f3f3f3,stroke:#999,color:#333
     class BLOCKED,RESTORE,FAILURE exit
 ```
+
+**W06 design follow-up:**
+
+- Choose how an attempt prepares for a native post without creating a Model when business validation is absent (Q32 and Q61).
+- Specify how the latest captured state reaches the reserved hidden field before the application posts, including which component prepares it.
+- Provide guidance for gating all intended form submission paths, not just a single Save button, without bypassing validation.
+- Extend the W06 end-to-end diagram to include validation issues discovered during the server's operation, in addition to those found by its earlier validation.
 
 ### V03 — Server-generated page containing restoration setup
 
@@ -954,6 +961,8 @@ Should submission allow the application to customize the writer that populates t
 
 How can jivs-dom connect a native form submission to the submission workflow and initiate the post after pre-submission succeeds?
 
+**Newer direction:** W06 focuses on preparing and validating a Submission before the application initiates its own native form post when `doNotSave` is false. The Submitter does not own the post, server response, or returned-page restoration. The event-binding and automatic-resumption sketches below are earlier exploration, not the current W06 contract. Captured-state preparation when needed and any optional DOM integration remain for design; the application owns its post trigger.
+
 **Peter's direction:** Scope this DOM integration to jivs-dom. Use a FormPresentation on the `submit` role as the likely integration point, so Jivs can set up the submission wiring and resume the native post. This refines Q01 for the native form-post workflow. API calls do not require an HTML form; an API request using form data is not necessarily a native form post.
 
 The following examples illustrate the direction, not implemented exports or final API names. The application marks the submit control and starts the server-page workflow:
@@ -1057,6 +1066,8 @@ What happens when a form submit event has a submitter that is not registered wit
 ### Q41 — Submitter instance and native-post guard
 
 How should a submitter instance manage attempts across the form lifecycle, especially after handing a native post to the browser?
+
+**Newer direction:** The shared Submitter coordinates per-attempt Submission objects. For an allowed native post, the caller retains its attempt's guard through its own `requestSubmit()` call and releases it with `finish()` afterward; see W06. The earlier reference to a native-post binding does not prescribe automatic posting.
 
 **Peter's direction:** Recommend retaining a submitter instance for the lifecycle of the form, so it can manage multiple attempts rather than creating a new instance for each one. The native-post binding and participating submit controls should use that shared instance.
 
