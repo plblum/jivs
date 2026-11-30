@@ -3,7 +3,7 @@ import { CalcValueHostConfig } from '../../src/Interfaces/CalcValueHost';
 import { ConditionCategory, ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
 import { FieldValueHostConfig } from '../../src/Interfaces/FieldValueHost';
 import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
-import { ValidateOptions, ValidationState, ValidationStatus } from '../../src/Interfaces/Validation';
+import { ValidateOptions, ValidationRunOutcome, ValidationState, ValidationStatus } from '../../src/Interfaces/Validation';
 import { ValidatorConfig, ValidatorType, ValidatorValidateResult } from '../../src/Interfaces/Validator';
 import { ValueHostConfig } from '../../src/Interfaces/ValueHost';
 import { ValueHostType } from '../../src/Interfaces/ValueHostFactory';
@@ -58,6 +58,16 @@ class FallbackSnapshotManager extends ValueHostsManager {
     }
 }
 
+class ControllableSnapshotFailureManager extends ValueHostsManager {
+    public failCalculation = false;
+
+    protected override calculateIsValid(options?: ValidateOptions): boolean {
+        if (this.failCalculation)
+            throw new Error('State calculation failed');
+        return super.calculateIsValid(options);
+    }
+}
+
 class ReentrantSnapshotManager extends ValueHostsManager {
     public onSnapshot?: () => void;
 
@@ -81,6 +91,8 @@ describe('ValueHostsManager async orchestration', () => {
         expect(notifications).toHaveLength(1);
         let result = await promise;
         expect(result).toBe(notifications[0]);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(manager.currentValidationState()).not.toHaveProperty('runOutcome');
         expect(result).toEqual(expect.objectContaining({ isValid: true, doNotSave: false, asyncProcessing: false }));
         expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
     });
@@ -289,7 +301,7 @@ describe('ValueHostsManager async orchestration', () => {
 
         let result = await manager.validate();
         expect(result).toEqual(expect.objectContaining({
-            isValid: false, doNotSave: true, asyncProcessing: false,
+            isValid: false, doNotSave: true, asyncProcessing: false, runOutcome: ValidationRunOutcome.Completed,
             issuesFound: [expect.objectContaining({ asyncIdentity: 'Field1Check' })]
         }));
         expect(notifications[notifications.length - 1]).toBe(result);
@@ -356,7 +368,9 @@ describe('ValueHostsManager async orchestration', () => {
         work.resolve({ conditionEvaluateResult: ConditionEvaluateResult.Match });
         let [oldResult, currentResult] = await Promise.all([first, second]);
         expect(oldResult.doNotSave).toBe(true);
+        expect(oldResult.runOutcome).toBe(ValidationRunOutcome.Obsolete);
         expect(currentResult.doNotSave).toBe(false);
+        expect(currentResult.runOutcome).toBe(ValidationRunOutcome.Completed);
         expect(notifications).toEqual([currentResult]);
         expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
@@ -388,6 +402,7 @@ describe('ValueHostsManager async orchestration', () => {
             let result = await promise;
             expect(result.doNotSave).toBe(true);
             expect(result.isValid).toBe(false);
+            expect(result.runOutcome).toBe(ValidationRunOutcome.Obsolete);
             expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
                 null, { feature: 'Manager' })).toBeTruthy();
         }
@@ -403,7 +418,9 @@ describe('ValueHostsManager async orchestration', () => {
         manager.getFieldValueHost('Dependency')!.setValue('after', { validate: false });
         work.resolve({ conditionEvaluateResult: ConditionEvaluateResult.Match });
 
-        expect((await promise).doNotSave).toBe(true);
+        let result = await promise;
+        expect(result.doNotSave).toBe(true);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Obsolete);
         expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
     });
@@ -436,7 +453,9 @@ describe('ValueHostsManager async orchestration', () => {
         expect(otherField.validationStatus).toBe(ValidationStatus.NotAttempted);
         work.resolve({ conditionEvaluateResult: ConditionEvaluateResult.Match });
         let result = await promise;
-        expect(result).toEqual(expect.objectContaining({ group: 'A', isValid: false, doNotSave: true }));
+        expect(result).toEqual(expect.objectContaining({
+            group: 'A', isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.Obsolete
+        }));
         expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
     });
@@ -477,11 +496,13 @@ describe('ValueHostsManager async orchestration', () => {
         ]);
         let first = await manager.validate({ skipCallback: true });
         expect(first.doNotSave).toBe(true);
+        expect(first.runOutcome).toBe(ValidationRunOutcome.Obsolete);
         expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
 
         let retry = await manager.validate({ skipCallback: true });
         expect(retry.doNotSave).toBe(false);
+        expect(retry.runOutcome).toBe(ValidationRunOutcome.Completed);
         expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
     });
 
@@ -503,6 +524,7 @@ describe('ValueHostsManager async orchestration', () => {
         let result = await promise;
         expect(restarted).toBe(true);
         expect(result.doNotSave).toBe(true);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Obsolete);
         expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
     });
@@ -520,7 +542,9 @@ describe('ValueHostsManager async orchestration', () => {
         let promise = manager.validate();
         work.resolve({ conditionEvaluateResult: ConditionEvaluateResult.Match });
 
-        expect((await promise).doNotSave).toBe(true);
+        let result = await promise;
+        expect(result.doNotSave).toBe(true);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Obsolete);
         expect(reentered).toBe(true);
         expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
@@ -536,6 +560,7 @@ describe('ValueHostsManager async orchestration', () => {
         let result = await manager.validate();
         expect(result.isValid).toBe(false);
         expect(result.doNotSave).toBe(true);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Failed);
         expect(notifications[notifications.length - 1]).toBe(result);
         expect(logger.findMessage('Async validation dependency "Missing" was not found', LoggingLevel.Error,
             LoggingCategory.Exception, { feature: 'Manager' })).toBeTruthy();
@@ -557,8 +582,30 @@ describe('ValueHostsManager async orchestration', () => {
         let result = await promise;
         expect(result.doNotSave).toBe(true);
         expect(result.asyncProcessing).toBe(false);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Failed);
         expect(logger.findMessage('Async validation dependency "Missing" was not found', LoggingLevel.Error,
             LoggingCategory.Exception, { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('A startup failure followed by invalidation while earlier work is pending reports both outcomes', async () => {
+        let work = deferredResult();
+        let { manager, logger } = setupManager([
+            asyncField('First', () => work.promise),
+            asyncField('Second', async () => ({ conditionEvaluateResult: ConditionEvaluateResult.Match }),
+                { dependencyValueHostNames: ['Missing'] })
+        ]);
+        let promise = manager.validate({ skipCallback: true });
+        manager.clearValidation({ skipCallback: true });
+        work.resolve({ conditionEvaluateResult: ConditionEvaluateResult.Match });
+
+        let result = await promise;
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.FailedAndObsolete
+        }));
+        expect(logger.findMessage('Async validation dependency "Missing" was not found', LoggingLevel.Error,
+            LoggingCategory.Exception, { feature: 'Manager' })).toBeTruthy();
+        expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
+            null, { feature: 'Manager' })).toBeTruthy();
     });
 
     test('A custom Promise validator rejection is observed and returned as a blocking manager result', async () => {
@@ -582,8 +629,11 @@ describe('ValueHostsManager async orchestration', () => {
         let result = await promise;
         expect(result.doNotSave).toBe(true);
         expect(result.asyncProcessing).toBe(false);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Failed);
         expect(logger.findMessage('Error: Custom validator failed', LoggingLevel.Error, LoggingCategory.Exception,
             { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
+        expect(logger.findMessage('Custom validator failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
     });
 
     test('A rejected completion does not stop the manager from waiting for another pending host', async () => {
@@ -612,9 +662,49 @@ describe('ValueHostsManager async orchestration', () => {
         work.resolve({ conditionEvaluateResult: ConditionEvaluateResult.Match });
 
         let result = await promise;
-        expect(result).toEqual(expect.objectContaining({ isValid: false, doNotSave: true, asyncProcessing: false }));
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, asyncProcessing: false, runOutcome: ValidationRunOutcome.Failed
+        }));
         expect(logger.findMessage('Error: Custom validator failed', LoggingLevel.Error, LoggingCategory.Exception,
             { feature: 'ValueHost', identity: 'First' })).toBeTruthy();
+        expect(logger.findMessage('Custom validator failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('Rejected custom host completions are logged and produce a failed result after all work settles', async () => {
+        let services = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        addTestValidatableValueHostGeneratorToServices(services);
+        let manager = new ValueHostsManager({ services, valueHostConfigs: [createValidatableValueHostBaseConfig()] });
+        let host = manager.getValueHost('Field1') as TestValidatableValueHost;
+        let rejectError!: (reason: Error) => void;
+        let rejectString!: (reason: string) => void;
+        let finish!: () => void;
+        let first = new Promise<void>((_resolve, reject) => { rejectError = reject; });
+        let second = new Promise<void>((_resolve, reject) => { rejectString = reject; });
+        let third = new Promise<void>(resolve => { finish = resolve; });
+        host.validateWillReturn = { status: ValidationStatus.Valid, issuesFound: null, completions: [first, second, third] };
+        let notifications: ValidationState[] = [];
+        manager.onValidationStateChanged = (_, state) => { notifications.push(state); };
+        let settled = false;
+        let promise = manager.validate().then(result => { settled = true; return result; });
+
+        rejectError(new Error('First completion failed'));
+        rejectString('Second completion failed');
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(settled).toBe(false);
+        finish();
+        let result = await promise;
+
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.Failed
+        }));
+        expect(notifications).toEqual([result]);
+        expect(logger.findMessage('First completion failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager', type: ValueHostsManager, hasData: false })).toBeTruthy();
+        expect(logger.findMessage('Second completion failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager', type: ValueHostsManager, hasData: false })).toBeTruthy();
     });
 
     test('Waits for the completion returned by a custom validatable host', async () => {
@@ -662,7 +752,9 @@ describe('ValueHostsManager async orchestration', () => {
             finish();
 
             let result = await promise;
-            expect(result).toEqual(expect.objectContaining({ isValid: false, doNotSave: true }));
+            expect(result).toEqual(expect.objectContaining({
+                isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.Obsolete
+            }));
             expect(notifications).toEqual([]);
             expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
                 null, { feature: 'Manager' })).toBeTruthy();
@@ -676,7 +768,48 @@ describe('ValueHostsManager async orchestration', () => {
         let result = await manager.validate();
         expect(result.isValid).toBe(false);
         expect(result.doNotSave).toBe(true);
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Failed);
+        expect(manager.currentValidationState()).not.toHaveProperty('runOutcome');
         expect(logger.findMessage('Observer failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('A final callback that invalidates the run and throws reports both outcomes', async () => {
+        let { manager, logger } = setupManager([]);
+        let notifiedOutcome: ValidationRunOutcome | undefined;
+        manager.onValidationStateChanged = (_, state) => {
+            notifiedOutcome = state.runOutcome;
+            manager.clearValidation({ skipCallback: true });
+            throw new Error('Observer failed after clearing');
+        };
+
+        let result = await manager.validate();
+        expect(notifiedOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.FailedAndObsolete
+        }));
+        expect(logger.findMessage('Observer failed after clearing', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('A final callback that edits an input and throws reports both outcomes', async () => {
+        let { manager, logger } = setupManager([finishPartialFieldValueHostConfig({
+            name: 'Field1', initialValue: 'before'
+        })]);
+        let notifiedOutcome: ValidationRunOutcome | undefined;
+        manager.onValidationStateChanged = (_, state) => {
+            notifiedOutcome = state.runOutcome;
+            manager.onValidationStateChanged = null;
+            manager.getFieldValueHost('Field1')!.setValue('after', { validate: false });
+            throw new Error('Observer failed after edit');
+        };
+
+        let result = await manager.validate();
+        expect(notifiedOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.FailedAndObsolete
+        }));
+        expect(logger.findMessage('Observer failed after edit', LoggingLevel.Error, LoggingCategory.Exception,
             { feature: 'Manager' })).toBeTruthy();
     });
 
@@ -689,7 +822,9 @@ describe('ValueHostsManager async orchestration', () => {
         manager.onValidationStateChanged = (_, state) => { notifications.push(state); };
 
         let result = await manager.validate();
-        expect(result).toEqual(expect.objectContaining({ isValid: false, doNotSave: true }));
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.Failed
+        }));
         expect(notifications).toEqual([result]);
         expect(logger.findMessage('Snapshot failed', LoggingLevel.Error, LoggingCategory.Exception,
             { feature: 'Manager' })).toBeTruthy();
@@ -705,7 +840,11 @@ describe('ValueHostsManager async orchestration', () => {
 
         let result = await manager.validate({ group: 'A' });
         expect(result).toEqual({
-            isValid: false, doNotSave: true, issuesFound: null, asyncProcessing: false, group: 'A'
+            isValid: false, doNotSave: true,
+            issuesFound: null,
+            asyncProcessing: false,
+            group: 'A',
+            runOutcome: ValidationRunOutcome.Failed
         });
         expect(notifications).toEqual([result]);
         expect(logger.findMessage('State calculation failed', LoggingLevel.Error, LoggingCategory.Exception,
@@ -725,11 +864,82 @@ describe('ValueHostsManager async orchestration', () => {
         let older = await manager.validate({ group: 'A' });
         let current = await newer;
         expect(older.doNotSave).toBe(true);
+        expect(older.runOutcome).toBe(ValidationRunOutcome.Obsolete);
         expect(current.doNotSave).toBe(false);
+        expect(current.runOutcome).toBe(ValidationRunOutcome.Completed);
         expect(notifications).toEqual([current]);
         expect(manager.currentValidationState().group).toBeUndefined();
         expect(logger.findMessage('Validation became obsolete while creating its snapshot', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('A snapshot error that also invalidates the run reports both outcomes', async () => {
+        let services = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        let manager = new ReentrantSnapshotManager({ services, valueHostConfigs: [] });
+        manager.onSnapshot = () => {
+            manager.clearValidation({ skipCallback: true });
+            throw new Error('Snapshot failed after clearing');
+        };
+
+        let result = await manager.validate({ skipCallback: true });
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.FailedAndObsolete
+        }));
+        expect(logger.findMessage('Snapshot failed after clearing', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('A blocking snapshot failure on an obsolete run reports both outcomes', async () => {
+        let services = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        addTestValidatableValueHostGeneratorToServices(services);
+        let manager = new ControllableSnapshotFailureManager({ services, valueHostConfigs: [createValidatableValueHostBaseConfig()] });
+        let host = manager.getValueHost('Field1') as TestValidatableValueHost;
+        let finish!: () => void;
+        let completion = new Promise<void>(resolve => { finish = resolve; });
+        host.validateWillReturn = { status: ValidationStatus.Valid, issuesFound: null, completions: [completion] };
+
+        let promise = manager.validate({ skipCallback: true });
+        manager.clearValidation({ skipCallback: true });
+        manager.failCalculation = true;
+        finish();
+        let result = await promise;
+
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.FailedAndObsolete
+        }));
+        expect(logger.findMessage('State calculation failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+        expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
+            null, { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('A rejected host completion after the run becomes obsolete reports both outcomes', async () => {
+        let services = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        addTestValidatableValueHostGeneratorToServices(services);
+        let manager = new ValueHostsManager({ services, valueHostConfigs: [createValidatableValueHostBaseConfig()] });
+        let host = manager.getValueHost('Field1') as TestValidatableValueHost;
+        let reject!: (error: Error) => void;
+        let completion = new Promise<void>((_resolve, fail) => { reject = fail; });
+        host.validateWillReturn = { status: ValidationStatus.Valid, issuesFound: null, completions: [completion] };
+
+        let promise = manager.validate({ skipCallback: true });
+        manager.clearValidation({ skipCallback: true });
+        reject(new Error('Host completion failed'));
+        let result = await promise;
+
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.FailedAndObsolete
+        }));
+        expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
+            null, { feature: 'Manager' })).toBeTruthy();
+        expect(logger.findMessage('Host completion failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager', type: ValueHostsManager, hasData: false })).toBeTruthy();
     });
 
     test('Reentrant validation in the final callback causes the older call to return a blocking result', async () => {
@@ -741,6 +951,7 @@ describe('ValueHostsManager async orchestration', () => {
 
         let older = await manager.validate({ group: 'A' });
         expect(older.doNotSave).toBe(true);
+        expect(older.runOutcome).toBe(ValidationRunOutcome.Obsolete);
         expect((await newer).doNotSave).toBe(false);
         expect(logger.findMessage('Validation became obsolete during notification', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
@@ -752,8 +963,28 @@ describe('ValueHostsManager async orchestration', () => {
 
         let result = await manager.validate();
         expect(result).toEqual(expect.objectContaining({ isValid: false, doNotSave: true }));
+        expect(result.runOutcome).toBe(ValidationRunOutcome.Failed);
         expect(logger.findMessage('ValueHostsManager has been disposed', LoggingLevel.Error, LoggingCategory.Exception,
             { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('Disposal during a pending validation makes the run obsolete', async () => {
+        let services = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        addTestValidatableValueHostGeneratorToServices(services);
+        let manager = new ValueHostsManager({ services, valueHostConfigs: [createValidatableValueHostBaseConfig()] });
+        let host = manager.getValueHost('Field1') as TestValidatableValueHost;
+        let finish!: () => void;
+        let completion = new Promise<void>(resolve => { finish = resolve; });
+        host.validateWillReturn = { status: ValidationStatus.Valid, issuesFound: null, completions: [completion] };
+
+        let promise = manager.validate({ skipCallback: true });
+        manager.dispose();
+        finish();
+        expect((await promise).runOutcome).toBe(ValidationRunOutcome.Obsolete);
+        expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
+            null, { feature: 'Manager' })).toBeTruthy();
     });
 
     test('A newer manager call can restart the pending validator', async () => {

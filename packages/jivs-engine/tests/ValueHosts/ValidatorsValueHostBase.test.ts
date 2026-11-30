@@ -12,7 +12,7 @@ import { ConditionCategory, ConditionConfig, ConditionEvaluateResult, ICondition
 import { InjectedError, InjectedErrorValidatorErrorCode, ValidatorsValueHostBaseInstanceState, toIValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBase";
 import { LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
 import { ValueHostValidationState } from "../../src/Interfaces/ValidatableValueHostBase";
-import { ValueHostValidateResult, ValidationStatus, ValidationSeverity, ValidateOptions, IssueFound, ValidationState } from "../../src/Interfaces/Validation";
+import { ValueHostValidateResult, ValidationStatus, ValidationSeverity, ValidateOptions, IssueFound, ValidationState, ValidationRunOutcome } from "../../src/Interfaces/Validation";
 import { IValueHostsManager, StateContainer, ValueHostsManagerConfig } from "../../src/Interfaces/ValueHostsManager";
 import { IJivsServices } from "../../src/Interfaces/JivsServices";
 import { IValidator, IValidatorFactory, ValidatorConfig, ValidatorConfigBase, ValidatorType, ValidatorValidateResult } from "../../src/Interfaces/Validator";
@@ -4206,6 +4206,7 @@ describe('corrected property', () => {
             doNotSave: true,
             issuesFound: [neverMatchIssueFound],
             asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
         expect(onValidateResult).toEqual(<ValueHostValidationState>{
             status: ValidationStatus.Invalid,
@@ -4224,7 +4225,8 @@ describe('corrected property', () => {
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
         expect(onValidateResult).toEqual(<ValueHostValidationState>{
             status: ValidationStatus.Valid,
@@ -4606,7 +4608,8 @@ describe('clearValidation', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [neverMatchIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
         let result: boolean | null = null;
@@ -4662,7 +4665,8 @@ describe('clearValidation', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [neverMatchIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
         let result: boolean | null = null;

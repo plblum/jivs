@@ -273,14 +273,12 @@ export interface IssueFound
 }
 
 
-
-
 /**
  * Packages key values of the state of validation to be returned
- * by validate() and in the onValidationStateChanged callback.
- * The same values are also available directly on ValueHostsManager.
+ * by both ValueHostsManager and ValidatorsValueHostBase to represent
+ * their current validation state.
  */
-export interface ValidationState
+export interface ValidationStateCommon
 {
     /**
      * When true, there is nothing known to block validation. However, there are other factors
@@ -307,13 +305,38 @@ export interface ValidationState
     /**
      * When true, an async Validator is running
      */
-    asyncProcessing: boolean;    
+    asyncProcessing: boolean;
 
     /**
      * The validation group this state belongs to. It can be used to categorize or filter validation results.
      * It is usually undefined/null if no specific validation group is being used.
      */
     group?: string;
+}
+
+/**
+ * Packages key values of the state of validation to be returned
+ * by validate() and in the onValidationStateChanged callback.
+ * The same values are also available directly on ValueHostsManager.
+ */
+export interface ValidationState extends ValidationStateCommon
+{
+
+    /**
+     * Only supplied by the ValueHostsManager.validate() run as it has to handle
+     * async issues and failures. Expect this to be assigned by validate()
+     * and left undefined for other creators of ValidationState.
+     * 
+     * It guides the submission workflow which has to expect different outcomes 
+     * and handle them appropriately:
+     * - Completed - the manager run completed normally; check doNotSave and issuesFound.
+     * - Failed - stop and address the operational issues before proceeding.
+     * - Obsolete - a new validation run should be initiated, wait for it
+     *   unless a count limit is reached. Expect this is due to the user editing
+     *   and submitting frequently.
+     * - FailedAndObsolete - the validation run both failed and became obsolete.
+     */
+    runOutcome?: ValidationRunOutcome;
 }
 
 /**
@@ -331,4 +354,33 @@ export enum IssueType
      * Operational failures and exceptions.
      */
     Failure = 'Failure'
+}
+
+/**
+ * Used in ValidationState to support an async environment
+ * where starting a validation run may not immediately complete, 
+ * and in fact may become obsolete before completion, 
+ * and the outcome needs to be tracked asynchronously.
+ * The ValueHostsManager.validate() function resolves this value.
+ */
+export enum ValidationRunOutcome
+{
+    /**
+     * The manager run completed normally. Validator failures handled within validation
+     * may still be reflected in the remaining validation state and issues found.
+     */
+    Completed,
+    /**
+     * The manager observed an unexpected failure during the validation run.
+     */
+    Failed,
+    /**
+     * The validation run became obsolete before its result could be used, for example
+     * because inputs changed or another validation started.
+     */
+    Obsolete,
+    /**
+     * The validation run both failed and became obsolete.
+     */
+    FailedAndObsolete
 }

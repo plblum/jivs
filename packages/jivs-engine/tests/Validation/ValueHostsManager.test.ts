@@ -6,7 +6,7 @@ import { MockValueHostsManager, MockJivsServices } from "../TestSupport/mocks";
 import { ModelValidatorsValueHost, ModelValidatorsValueHostName } from '../../src/ValueHosts/ModelValidatorsValueHost';
 import { ValueHostName } from '../../src/DataTypes/BasicTypes';
 import { IFieldValueHost, FieldValueHostConfig, FieldValueHostInstanceState } from '../../src/Interfaces/FieldValueHost';
-import { IssueFound, IssueType, ValidationSeverity, ValidationState, ValidateOptions, ValidationStatus, ValueHostValidateResult } from '../../src/Interfaces/Validation';
+import { IssueFound, IssueType, ValidationSeverity, ValidationState, ValidateOptions, ValidationStatus, ValueHostValidateResult, ValidationRunOutcome } from '../../src/Interfaces/Validation';
 import { IJivsServices } from '../../src/Interfaces/JivsServices';
 import {
     Behaviors,
@@ -1833,10 +1833,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(validationState).toEqual(expectedValidationState);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationState);  
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
 
         expect(setup.valueHostsManager.isValid).toBe(true);
         expect(setup.valueHostsManager.doNotSave).toBe(false);
@@ -1863,10 +1864,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(validationState).toEqual(expectedValidationState);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
 
         expect(setup.valueHostsManager.isValid).toBe(false);
         expect(setup.valueHostsManager.doNotSave).toBe(true);
@@ -1894,10 +1896,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(validationState).toEqual(expectedValidationState);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
 
         expect(setup.valueHostsManager.isValid).toBe(false);
         expect(setup.valueHostsManager.doNotSave).toBe(true);
@@ -1919,10 +1922,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(validationState).toEqual(expectedValidationState);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
 
         expect(setup.valueHostsManager.isValid).toBe(true);
         expect(setup.valueHostsManager.doNotSave).toBe(false);
@@ -1945,10 +1949,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(validationState).toEqual(expectedValidationState);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
 
         expect(setup.valueHostsManager.isValid).toBe(true);
         expect(setup.valueHostsManager.doNotSave).toBe(false);
@@ -1985,10 +1990,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound, expectedIssueFound2],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(validationState).toEqual(expectedValidationState);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
 
         expect(setup.valueHostsManager.isValid).toBe(false);
         expect(setup.valueHostsManager.doNotSave).toBe(true);
@@ -2204,7 +2210,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
         expect(setup.valueHostsManager.isValid).toBe(true);
@@ -2238,7 +2245,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
         expect(setup.valueHostsManager.isValid).toBe(false);
@@ -2330,7 +2338,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
     });
@@ -2353,7 +2362,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
     });
     test('With 1 fieldValueHost that has a string value and a condition that will evaluate as Match during edit, use option DuringEdit=true, expect Valid', async () => {
@@ -2366,7 +2376,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
     });
     test('With 1 fieldValueHost that has an undefined value and a condition that will evaluate as Match during edit, use option DuringEdit=true, expect Undetermined because DuringEdit requires a string value', async () => {
@@ -2380,7 +2391,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
     });
@@ -2404,7 +2416,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
     });
@@ -2423,7 +2436,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
 
     });
@@ -2447,7 +2461,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
     });
     test('OnValidated callback test', async () => {
@@ -2466,7 +2481,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
     });
     test('OnValidated callback test with skipCallback does not callback', async () => {
@@ -2651,13 +2667,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         let validationStateB = await testItem.validate({ group: 'B' });
         let currentValidationStateB = testItem.currentValidationState({ group: 'B' });
 
-        expect(validationStateA).toEqual(currentValidationStateA);
-        expect(validationStateB).toEqual(currentValidationStateB);
+        expect(validationStateA).toEqual({ ...currentValidationStateA, runOutcome: ValidationRunOutcome.Completed });
+        expect(validationStateB).toEqual({ ...currentValidationStateB, runOutcome: ValidationRunOutcome.Completed });
         expect(currentValidationStateA.group).toBe('A');
         expect(currentValidationStateB.group).toBe('B');
-        // prove cached value is in each currentValidationState
-        expect(currentValidationStateA).toBe(validationStateA);
-        expect(currentValidationStateB).toBe(validationStateB);
+        expect(testItem.currentValidationState({ group: 'B' })).toBe(currentValidationStateB);
     });
 
     test('currentValidationState recalculates when group parameter changes', async () =>
@@ -2683,10 +2697,10 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         testItem.getFieldValueHost('Field1')!.setValues('ok', 'ok');
 
         let validationStateA = await testItem.validate({ group: 'A' });
-        let currentValidationStateA = testItem.currentValidationState({ group: 'A' });  // must be identical
+        let currentValidationStateA = testItem.currentValidationState({ group: 'A' });
         let currentValidationStateA2 = testItem.currentValidationState({ group: '' });  // must recalculate
         
-        expect(currentValidationStateA).toBe(validationStateA);
+        expect(validationStateA).toEqual({ ...currentValidationStateA, runOutcome: ValidationRunOutcome.Completed });
         expect(currentValidationStateA2).not.toBe(currentValidationStateA);
         expect(currentValidationStateA.group).toBe('A');
         expect(currentValidationStateA2.group).toBe('');
@@ -2714,10 +2728,10 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         testItem.getFieldValueHost('Field1')!.setValues('ok', 'ok');
 
         let validationStateA = await testItem.validate({ group: 'A' });
-        let currentValidationStateA = testItem.currentValidationState({ group: 'A' });  // must be identical
+        let currentValidationStateA = testItem.currentValidationState({ group: 'A' });
         let currentValidationStateA2 = testItem.currentValidationState(null);  // no change
 
-        expect(currentValidationStateA).toBe(validationStateA);
+        expect(validationStateA).toEqual({ ...currentValidationStateA, runOutcome: ValidationRunOutcome.Completed });
         expect(currentValidationStateA2).toBe(currentValidationStateA);
         expect(currentValidationStateA2.group).toBe('A');
     });    
@@ -2744,10 +2758,10 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         testItem.getFieldValueHost('Field1')!.setValues('ok', 'ok');
 
         let validationStateA = await testItem.validate({ group: 'A' });
-        let currentValidationStateA = testItem.currentValidationState({ group: 'A' });  // must be identical
+        let currentValidationStateA = testItem.currentValidationState({ group: 'A' });
         let currentValidationStateA2 = testItem.currentValidationState({ group: 'A' });  // no change
 
-        expect(currentValidationStateA).toBe(validationStateA);
+        expect(validationStateA).toEqual({ ...currentValidationStateA, runOutcome: ValidationRunOutcome.Completed });
         expect(currentValidationStateA2).toBe(currentValidationStateA);
         expect(currentValidationStateA2.group).toBe('A');
     });        
@@ -2774,9 +2788,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         testItem.getFieldValueHost('Field1')!.setValues('ok', 'ok');
 
         let validationStateA = await testItem.validate();
+        let cachedState = testItem.currentValidationState();
         let currentValidationStateA = testItem.currentValidationState({ duringEdit: true });  // must be new instance
 
-        expect(currentValidationStateA).not.toBe(validationStateA);
+        expect(validationStateA.runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(currentValidationStateA).not.toBe(cachedState);
     });        
     test('currentValidationState returns new instance if pass options.duringEdit = false when validation uses duringEdit = true', async () =>
     {
@@ -2801,9 +2817,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         testItem.getFieldValueHost('Field1')!.setValues('ok', 'ok');
 
         let validationStateA = await testItem.validate({ duringEdit: false });
+        let cachedState = testItem.currentValidationState({ duringEdit: false });
         let currentValidationStateA = testItem.currentValidationState({ duringEdit: true });  // different instance
 
-        expect(currentValidationStateA).not.toBe(validationStateA);
+        expect(validationStateA.runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(currentValidationStateA).not.toBe(cachedState);
     });            
     test('currentValidationState returns same instance if pass duringEdit = true in both', async () =>
     {
@@ -2828,9 +2846,10 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         testItem.getFieldValueHost('Field1')!.setValues('ok', 'ok');
 
         let validationStateA = await testItem.validate({ duringEdit: true });
-        let currentValidationStateA = testItem.currentValidationState({ duringEdit: true });  // must be same instance
+        let currentValidationStateA = testItem.currentValidationState({ duringEdit: true });
 
-        expect(currentValidationStateA).toBe(validationStateA);
+        expect(validationStateA).toEqual({ ...currentValidationStateA, runOutcome: ValidationRunOutcome.Completed });
+        expect(testItem.currentValidationState({ duringEdit: true })).toBe(currentValidationStateA);
     });            
     test('validate() excludes disabled hosts from validation and aggregate state', async () => {
         let services = createJivsServicesForTesting();
@@ -2967,10 +2986,11 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             doNotSave: false,
             issuesFound: null,
             asyncProcessing: false,
-            group: 'nonMatchingGroup'
+            group: 'nonMatchingGroup',
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(validationState).toEqual(expectedValidationState);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
 
     });
 
@@ -2992,11 +3012,12 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
             doNotSave: false,
             issuesFound: null,
             asyncProcessing: false,
-            group: 'B'
+            group: 'B',
+            runOutcome: ValidationRunOutcome.Completed
         };
 
         expect(validationState).toEqual(expectedValidationStateB);
-        expect(setup.valueHostsManager.currentValidationState()).toEqual(expectedValidationStateB);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationStateB, runOutcome: undefined });
 
     });
 
@@ -3028,11 +3049,12 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
                 }
             ],
             asyncProcessing: false,
-            group: 'B'
+            group: 'B',
+            runOutcome: ValidationRunOutcome.Completed
         };
 
         expect(validationState).toEqual(expectedValidationStateB);
-        expect(setup.valueHostsManager.currentValidationState(null)).toEqual(expectedValidationStateB);
+        expect(setup.valueHostsManager.currentValidationState(null)).toEqual({ ...expectedValidationStateB, runOutcome: undefined });
     });
     test('Two ValueHosts that have warning validators results with 2 issues but ValidationState.doNotSave=false', async () => {
         let configA = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
@@ -3072,7 +3094,8 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
                     'summaryMessage': 'Summary 2: ' + NeverMatchesConditionType2,
                 }
             ],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
     });
     test('getIssuesForField returns null for an existing host that is not a ValidatableValueHostBase', async () => {
@@ -3281,7 +3304,8 @@ describe('asyncProcessing', () => {
             isValid: true,
             doNotSave: true,
             issuesFound: null,
-            asyncProcessing: true
+            asyncProcessing: true,
+            runOutcome: ValidationRunOutcome.Completed
         });
         expect(setup.valueHostsManager.asyncProcessing).toBe(true);
     });
@@ -3304,7 +3328,8 @@ describe('asyncProcessing', () => {
             isValid: true,
             doNotSave: true,
             issuesFound: null,
-            asyncProcessing: true
+            asyncProcessing: true,
+            runOutcome: ValidationRunOutcome.Completed
         });
         expect(setup.valueHostsManager.asyncProcessing).toBe(true);
     });
@@ -3335,14 +3360,16 @@ describe('asyncProcessing', () => {
             doNotSave: true,
             issuesFound: null,
             asyncProcessing: true,
-            group: 'A'
+            group: 'A',
+            runOutcome: ValidationRunOutcome.Completed
         });
         expect(validationStateB).toEqual(<ValidationState>{
             isValid: true,
             doNotSave: false,
             issuesFound: null,
             asyncProcessing: false,
-            group: 'B'
+            group: 'B',
+            runOutcome: ValidationRunOutcome.Completed
         });
     });
 
@@ -3370,7 +3397,8 @@ describe('asyncProcessing', () => {
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         });
     });
 });
@@ -3842,7 +3870,8 @@ describe('broadcastState', () =>
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         testItem.onValidationStateChanged = (valueHost, valState) =>
         {
@@ -4220,6 +4249,10 @@ describe('toIValueHostsManager function', () => {
             {
                 throw new Error('Function not implemented.');
             },
+            clearExternalIssuesFound: function (options?: ValidateOptions | undefined): boolean
+            {
+                throw new Error('Function not implemented.');
+            },
             toValidationPayload: function (externalIssues: IssueFound[] | null): string
             {
                 throw new Error('Function not implemented.');
@@ -4324,6 +4357,10 @@ describe('toIValueHostsManagerAccessor function', () => {
                     throw new Error("Function not implemented.");
                 },
                 addExternalIssueFound: function (error: IssueFound, determinedLocally: boolean, options?: ValidateOptions | undefined): boolean
+                {
+                    throw new Error("Function not implemented.");
+                },
+                clearExternalIssuesFound: function (options?: ValidateOptions | undefined): boolean
                 {
                     throw new Error("Function not implemented.");
                 },

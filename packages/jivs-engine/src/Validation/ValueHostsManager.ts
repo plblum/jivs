@@ -13,7 +13,7 @@ import { IJivsServices } from '../Interfaces/JivsServices';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IStaticValueHost } from '../Interfaces/StaticValueHost';
 import type { IValidatableValueHost, ValidatableValueHostBaseConfig, ValueHostValidationStateChangedHandler } from '../Interfaces/ValidatableValueHostBase';
-import { type IssueFound, type ValidateOptions, ValidationState, ValidationStatus } from '../Interfaces/Validation';
+import { type IssueFound, type ValidateOptions, ValidationRunOutcome, ValidationState, ValidationStatus } from '../Interfaces/Validation';
 import { IValidatorsValueHost, ValidatorsValueHostBaseConfig, toIValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { IValueHost, ValueChangedHandler, ValueHostConfig, ValueHostInstanceState } from '../Interfaces/ValueHost';
 import { IValueHostAccessor } from '../Interfaces/ValueHostAccessor';
@@ -729,16 +729,23 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * detected before notification does not send its final manager notification.
      * A callback can itself make the run obsolete, in which case the already-delivered
      * notification cannot be withdrawn and the Promise resolves with a blocking state.
+     * Rejected host completions are logged by the manager, even if a host also logged them.
      * Custom validatable hosts must protect their own results from independent
      * revalidation or clearing while pending.
      * @param options - Provides guidance on which validators to include.
      * @returns A Promise of the final ValidationState, including isValid, doNotSave,
      * and issues found. A current run also supplies its snapshot to onValidationStateChanged.
+     * The returned ValidationState always includes the runOutcome property,
+     * which is not set by functions getting ValidationState.
      */
     public async validate(options?: ValidateOptions): Promise<ValidationState> {
         // Do not change the caller's options; validators need to know this is a model-level run.
         const hostOptions: ValidateOptions = { ...options, isModelLevel: true };
         const logger = this.logger;
+        if (this._disposed) {
+            logger.error(new Error('ValueHostsManager has been disposed'));
+            return this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
+        }
         const generation = ++this._validationGeneration;
         const completions: Promise<void>[] = [];
         let run: ManagerValidationRun | undefined;
@@ -746,8 +753,6 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
         let obsolete = false;
 
         try {
-            if (this._disposed)
-                throw new Error('ValueHostsManager has been disposed');
             run = this.beginValidationRun(generation, hostOptions);
             for (const vh of this.validatableValueHost()) {
                 // A host or callback may have changed an input or started a newer run.
@@ -788,8 +793,12 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
         // Avoid awaiting an empty list to preserve synchronous notification timing.
         if (completions.length) {
             const settled = await Promise.allSettled(completions);
-            if (settled.some(item => item.status === 'rejected'))
-                failed = true; // Built-in host processing logs its own failures.
+            for (const item of settled) {
+                if (item.status === 'rejected') {
+                    failed = true;
+                    logger.error(ensureError(item.reason));
+                }
+            }
         }
 
         try {
@@ -797,15 +806,22 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
             if (obsolete || this._disposed || generation !== this._validationGeneration ||
                 (run && !this.isValidationRunCurrent(run))) {
                 logger.message(LoggingLevel.Info, () => 'Validation did not complete for the current inputs');
-                return this.blockingValidationState(hostOptions);
+                return this.blockingValidationState(
+                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete,
+                    hostOptions);
             }
             let snapshot: ValidationState;
-            try {
-                snapshot = failed ? this.blockingValidationState(hostOptions) : this.createValidationState(hostOptions);
+            try
+            {
+                if (failed)
+                    snapshot = this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
+                else
+                    snapshot = { ...this.createValidationState(hostOptions), runOutcome: ValidationRunOutcome.Completed };
             }
             catch (error) {
+                failed = true;
                 logger.error(ensureError(error));
-                snapshot = this.blockingValidationState(hostOptions);
+                snapshot = this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
             }
             // Building the snapshot can invoke application code and start a newer run.
             // Discard the cached snapshot if it no longer belongs to this run.
@@ -814,7 +830,9 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
                 if (!this._disposed)
                     this.invalidateValidationStateCache();
                 logger.message(LoggingLevel.Info, () => 'Validation became obsolete while creating its snapshot');
-                return this.blockingValidationState(hostOptions);
+                return this.blockingValidationState(
+                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete,
+                    hostOptions);
             }
             // Deliver the final notification immediately, replacing any queued debounce.
             this.notifyValidationStateChanged(snapshot, { ...hostOptions, disableValidationStateChangedDelay: true });
@@ -822,13 +840,24 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
             if (this._disposed || generation !== this._validationGeneration ||
                 (run && !this.isValidationRunCurrent(run))) {
                 logger.message(LoggingLevel.Info, () => 'Validation became obsolete during notification');
-                return this.blockingValidationState(hostOptions);
+                return this.blockingValidationState(
+                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete, hostOptions);
             }
             return snapshot;
         }
         catch (error) {
             logger.error(ensureError(error));
-            return this.blockingValidationState(hostOptions);
+            const snapshot = this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
+            let becameObsolete = obsolete || this._disposed || generation !== this._validationGeneration;
+            if (!becameObsolete && run) {
+                try {
+                    becameObsolete = !this.isValidationRunCurrent(run);
+                }
+                catch (freshnessError) {
+                    logger.error(ensureError(freshnessError));
+                }
+            }
+            return becameObsolete ? { ...snapshot, runOutcome: ValidationRunOutcome.FailedAndObsolete } : snapshot;
         }
     }
 
@@ -893,16 +922,28 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * Preserve the current issues and processing state when possible; after disposal
      * or a snapshot error, use a minimal result that still prevents saving.
      */
-    private blockingValidationState(options?: ValidateOptions): ValidationState {
+    private blockingValidationState(
+        runOutcome: ValidationRunOutcome,
+        options?: ValidateOptions
+    ): ValidationState {
         if (!this._disposed) {
             try {
-                return { ...this.buildValidationState(options), isValid: false, doNotSave: true };
+                return { ...this.buildValidationState(options), isValid: false, doNotSave: true, runOutcome };
             }
             catch (error) {
                 this.logger.error(ensureError(error));
+                if (runOutcome === ValidationRunOutcome.Obsolete)
+                    runOutcome = ValidationRunOutcome.FailedAndObsolete;
             }
         }
-        return { isValid: false, doNotSave: true, issuesFound: null, asyncProcessing: false, group: options?.group };
+        return {
+            isValid: false,
+            doNotSave: true,
+            issuesFound: null,
+            asyncProcessing: false,
+            group: options?.group,
+            runOutcome: runOutcome
+        };
     }
 
     /**

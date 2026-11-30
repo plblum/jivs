@@ -6,6 +6,7 @@ import { ValueHostName } from '../DataTypes/BasicTypes';
 import {
     StatefulValueHostValidateResult,
     ValidationState,
+    ValidationStateCommon,
     ValidationStatus,
     type IssueFound,
     type ValidateOptions, type ValueHostValidateResult
@@ -269,7 +270,7 @@ export type ValueHostValidationStateChangedHandler = (valueHost: IValidatableVal
  * It includes all issuesfound and externalIssuesFound
  * as compared to validate() which is limited to just the issuesfound.
  */
-export interface ValueHostValidationState extends ValidationState
+export interface ValueHostValidationState extends ValidationStateCommon
 {
 /**
  * Reports the current ValidationStatus

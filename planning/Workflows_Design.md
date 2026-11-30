@@ -47,7 +47,7 @@ The vision is a source of workflow examples and candidate names, not a finalized
 
 Each task has its own ID. Workflow APIs are covered in Section 3.
 
-### TK01 — Persist manager behaviors
+### TK01 — Persist manager behaviors: COMPLETED
 
 Update `ValueHostsManager` captured state to save and restore every `behaviors` property. Continue to load older captured states that omit behaviors.
 
@@ -56,7 +56,13 @@ Update `ValueHostsManager` captured state to save and restore every `behaviors` 
 
 ### TK02 — Report validation run outcomes
 
-Update `ValueHostsManager.validate()` to populate `ValidationState.validationRunOutcome` with these values:
+**Purpose:** The Submitter's preparation loop must distinguish an obsolete manager validation
+run from a manager-observed failure. Both currently return a blocking `ValidationState`, but
+only the obsolete run is an ordinary candidate for retry. This outcome describes the manager
+run, not whether the user's data passed validation.
+
+Add `runOutcome?: ValidationRunOutcome` to `ValidationState`. Every result returned
+by `ValueHostsManager.validate()` must assign it:
 
 ```ts
 export enum ValidationRunOutcome {
@@ -67,25 +73,63 @@ export enum ValidationRunOutcome {
 }
 ```
 
-- `Completed`: the manager run completed normally. Ordinary validation issues may still be present.
-- `Failed`: the manager run encountered an unexpected failure.
-- `Obsolete`: the run became obsolete before its result could be used.
-- `FailedAndObsolete`: both conditions occurred.
+- `Completed`: the manager run completed normally. The Submitter checks `doNotSave` and issues
+  as usual; ordinary validation issues can still block submission.
+- `Failed`: the manager observed an unexpected failure. Stop preparation rather than retrying it
+  as ordinary stale work.
+- `Obsolete`: the run became obsolete before its result could be used. Retry preparation with
+  current values, subject to the retry limit.
+- `FailedAndObsolete`: both occurred. Stop for the failure rather than automatically retrying
+  it as an ordinary obsolete run.
 
-Ordinary validation results remain in `ValidationState.isValid`, `doNotSave`, and `issuesFound`.
+The outcome is deliberately limited to failures observed by the manager's existing validation
+flow, such as a thrown host call, a rejected host completion, or an error creating the final
+snapshot or notifying the final callback. Validators and ValueHosts continue to handle their
+own errors as they do today. In particular, an async validator can handle a failure by returning
+a failure issue and a blocking validation state; that does not by itself make the manager
+outcome `Failed`. Do not add failure propagation through those systems for this task or use
+`IssueFound.type` or a retained host status as a substitute for a manager-run outcome.
+
+The outcome supplements `isValid`, `doNotSave`, and `issuesFound`; it does not replace them or
+introduce a second reporting path for validation errors. It may be omitted from
+`currentValidationState()` and intermediate notifications, which do not necessarily represent
+the completion of a manager validation run.
+
+**Recommended changes in `ValueHostsManager.validate()`:**
+
+1. Keep separate per-run `failed` and `obsolete` flags. The existing code already sets `failed`
+   for a caught host error or rejected completion, and checks for obsolescence using manager and
+   host generations and input freshness. Preserve those checks and the blocking results.
+2. Record failures from snapshot creation and the final notification as well. If building a
+   blocking snapshot itself fails and falls back to the minimal state, record that failure
+   before selecting the outcome.
+3. At each existing obsolete return path, mark the run obsolete and select `Obsolete` or
+   `FailedAndObsolete` according to the failure flag. For a current run, select `Failed` or
+   `Completed`. A call made after disposal is a failure; disposal during a run makes it obsolete.
+4. Put the outcome on the returned run snapshot. For a current run, include it in the final
+   notification as well, while preserving the existing callback and debounce behavior. Avoid
+   putting a run-specific outcome on the shared cached snapshot used by `currentValidationState()`.
+   If the final callback throws or makes the run obsolete, it has already received the earlier
+   snapshot; return a separate blocking result with the resulting outcome.
+
+The Submitter still needs its own freshness tracking across Model resolution and business
+validation (TK06); the manager outcome only describes the manager's validation run. Add focused
+tests for each outcome, including a failure combined with obsolescence and changes during the
+final callback. Also verify that ordinary validation issues and internally handled async
+failures retain their existing behavior.
 
 ### TK03 — Clear external issues at validation start
 
 In `ValueHostsManager.validate()`, clear prior external issues unless `ValidateOptions.preliminary` is `true`. 
 
-### TK04 — Apply group rules when clearing external issues
+### TK04 — Apply group rules when clearing external issues: COMPLETED
 
 Update `ValueHostsManager.clearExternalIssuesFound()` and `addExternalIssuesFound()` replacement behavior to honor `options.group`. Unspecified, empty, or `'*'` groups match all; ungrouped hosts match a named group. Do not filter newly supplied issues by group.
 1. Ensure clearExternalIssuesFound takes the validateOptions parameter.
 2. Use validateOptions.group to determine which ValueHosts are cleared if setup. FieldValueHost has a groupMatch member to assist.
 
 
-### TK05 — Decide whether to expose external-issue clearing
+### TK05 — Decide whether to expose external-issue clearing: COMPLETED
 
 `clearExternalIssuesFound()` currently exists on `ValueHostsManager`, but not `IValueHostsManager`. Decide whether to add it to the interface.
 

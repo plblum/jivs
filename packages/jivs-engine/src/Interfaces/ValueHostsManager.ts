@@ -243,6 +243,13 @@ export interface IValueHostsManager extends IValueHostResolver, IValueHostsManag
      * @returns when true, the validation snapshot has changed.
      */
     addExternalIssueFound(error: IssueFound, determinedLocally: boolean, options?: ValidateOptions): boolean;
+    
+    /**
+     * Discards all external errors previously set with addExternalIssuesFound.
+     * @param options - Only considers the skipCallback and retainFailureIssues option.
+     * @returns when true, the validation snapshot has changed.
+     */
+    clearExternalIssuesFound(options?: ValidateOptions): boolean;
 
     /**
      * Lists all issues found (error messages and supporting info) for a single FieldValueHost.
