@@ -33,11 +33,13 @@ interface ValidateOptions {
     preliminary?: boolean;
     duringEdit?: boolean;
     skipCallback?: boolean;
+    retainFailureIssues?: boolean;
 }
 ```
 These properties are all related to `ValueHost` value changes:
 - `duringEdit` - Set to true when handling oninput events, or any other validation that needs to happen as the user types. Only a few validators will respond, including `RequireTextCondition`, `RegExpCondition`, and `StringLengthCondition`. (`RegExpCondition` must have its `supportsDuringEdit` config property set to true.)
 - `skipCallback` - Set to true if you have a reason to skip the `onValueHostValidationStateChanged callback` normally invoked by `validate()`.
+- `retainFailureIssues` - External Issues Found are normally cleared as part of this process. Use this when your UI wants to show operational failures even after clearing other issues. It retains those with type=IssueType.Failure.
 
 The `setValue()`, `setValues()`, `setTextValue()`, and `setValueToUndefined()` functions all take an *options* parameter to invoke validation, saving a step:
 
@@ -100,6 +102,7 @@ interface ValidateOptions {
     duringEdit?: boolean;
     skipCallback?: boolean;
     onModelLevel?: boolean;
+    retainFailureIssues?: boolean;
 }
 ```
 These properties are all related to `ValueHostsManager` validation:
@@ -119,6 +122,7 @@ These properties are all related to `ValueHostsManager` validation:
     - Only `ValueHosts` that have not yet been validated are included. Those already validated keep their existing results.
 - `skipCallback` - Set to true if you have a reason to skip the `onValidationStateChanged callback` normally invoked by `validate()`.
 - `onModelLevel` - Normally you leave this alone. It is set to true when calling `ValueHostsManager.validate()` to inform internal processes and the `AsyncValidator` of the context of the call.
+- `retainFailureIssues` - External Issues Found are normally cleared as part of this process. Use this when your UI wants to show operational failures even after clearing other issues. It retains those with type=`IssueType.Failure`.
 
 ## API Reference
 - [FieldValueHost class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_ValueHosts_ConcreteClasses_FieldValueHost.FieldValueHost.html)

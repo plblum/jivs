@@ -1,7 +1,7 @@
 import { ConditionCategory, ConditionEvaluateResult, ICondition } from '../../src/Interfaces/Conditions';
 import { IAsyncValidator, IPendingContext } from '../../src/Interfaces/AsyncValidator';
 import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
-import { ValidateOptions, ValidationSeverity, ValidationStatus } from '../../src/Interfaces/Validation';
+import { IssueType, ValidateOptions, ValidationSeverity, ValidationStatus } from '../../src/Interfaces/Validation';
 import { IValidator, ValidatorValidateResult } from '../../src/Interfaces/Validator';
 import { ValidatorsValueHostBaseInstanceState } from '../../src/Interfaces/ValidatorsValueHostBase';
 import { TestingLoggingService } from '../../src/Support/TestingLoggingService';
@@ -574,7 +574,7 @@ describe('ValueHostValidationRunner.execute asynchronous failure recovery', () =
 
         expect(result.status).toBe(ValidationStatus.Failed);
         expect(result.issuesFound).toEqual([
-            { asyncIdentity: 'a', errorMessage: 'New A', severity: ValidationSeverity.Error, doNotSave: true },
+            { asyncIdentity: 'a', errorMessage: 'New A', severity: ValidationSeverity.Error, doNotSave: true, type: IssueType.Failure },
             oldB
         ]);
         expect(host.state.failedAsyncIdentities).toEqual(['a', 'b']);
@@ -750,7 +750,7 @@ describe('ValueHostValidationRunner.execute validator startup', () => {
         expect(result.status).toBe(ValidationStatus.Failed);
         expect(result.pending).toBeUndefined();
         expect(result.issuesFound).toEqual([
-            { asyncIdentity: 'a', errorMessage: 'Unavailable', severity: ValidationSeverity.Error, doNotSave: true }
+            { asyncIdentity: 'a', errorMessage: 'Unavailable', severity: ValidationSeverity.Error, doNotSave: true, type: IssueType.Failure }
         ]);
         expect(host.state.failedAsyncIdentities).toEqual(['a']);
         expect(host.state.asyncProcessing).toBeUndefined();
@@ -906,6 +906,7 @@ describe('ValueHostValidationRunner.execute async result aggregation', () => {
         expect(host.state.status).toBe(ValidationStatus.Failed);
         expect(host.state.failedAsyncIdentities).toBeUndefined();
         expect(result.issuesFound?.[0].doNotSave).toBe(true);
+        expect(result.issuesFound?.[0].type).toBe(IssueType.Failure);
         expect(host.state.asyncProcessing).toBeUndefined();
         expect(logging.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
     });

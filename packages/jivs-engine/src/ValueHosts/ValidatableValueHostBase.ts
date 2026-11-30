@@ -9,7 +9,7 @@ import { ValueHostBase } from './ValueHostBase';
 import type { IValueHostGenerator } from '../Interfaces/ValueHostFactory';
 import { IValueHostResolver } from '../Interfaces/ValueHostResolver';
 import { IValidatableValueHost, ValidatableValueHostBaseConfig, ValidatableValueHostBaseInstanceState, ValidatableValueHostBaseSetValueOptions, ValueHostValidationState } from '../Interfaces/ValidatableValueHostBase';
-import { IssueFound, ValidateOptions, ValueHostValidateResult, ValidationStatus, ValidationSeverity } from '../Interfaces/Validation';
+import { IssueFound, ValidateOptions, ValueHostValidateResult, ValidationStatus, ValidationSeverity, IssueType } from '../Interfaces/Validation';
 import { IValueHostsManager, toIValueHostsManager, toIValueHostsManagerCallbacks } from '../Interfaces/ValueHostsManager';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IJivsServices } from '../Interfaces/JivsServices';
@@ -500,13 +500,21 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
      * Removes existing external issues found.
      * Has no impact on issues found from validators, which are only cleared by clearValidation() or validate().
      * It calls onValueHostValidationStateChanged if there was a changed to the state.
-     * @param options - Only considers the skipCallback option.
+     * If retainFailureIssues is set in the options, IssueFound.type === IssueType.Failure will not be removed.
+     * @param options - Only considers the skipCallback and retainFailureIssues options.
      * @returns true when a change was made to the known validation state.
      */
     public clearExternalIssuesFound(options?: ValidateOptions): boolean {
         if (this.externalIssuesFound) {
             const changed = this.updateInstanceState((stateToUpdate) => {
-                delete stateToUpdate.externalIssuesFound;
+                if (options && options.retainFailureIssues) {
+                    stateToUpdate.externalIssuesFound = stateToUpdate.externalIssuesFound?.filter(
+                        issue => issue.type === IssueType.Failure);
+                    if (stateToUpdate.externalIssuesFound?.length === 0)
+                        delete stateToUpdate.externalIssuesFound;
+                } else {
+                    delete stateToUpdate.externalIssuesFound;
+                }
                 delete stateToUpdate.corrected;
                 return stateToUpdate;
             }, this);
@@ -666,7 +674,8 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
                 errorMessage: issueFound.errorMessage,
                 summaryMessage: (issueFound.summaryMessage && issueFound.summaryMessage.length) ?
                     issueFound.summaryMessage : issueFound.errorMessage,
-                doNotSave: issueFound.doNotSave ?? severity !== ValidationSeverity.Warning
+                doNotSave: issueFound.doNotSave ?? severity !== ValidationSeverity.Warning,
+                type: issueFound.type
             };        
     }
 

@@ -6,7 +6,7 @@ import { MockValueHostsManager, MockJivsServices } from "../TestSupport/mocks";
 import { ModelValidatorsValueHost, ModelValidatorsValueHostName } from '../../src/ValueHosts/ModelValidatorsValueHost';
 import { ValueHostName } from '../../src/DataTypes/BasicTypes';
 import { IFieldValueHost, FieldValueHostConfig, FieldValueHostInstanceState } from '../../src/Interfaces/FieldValueHost';
-import { IssueFound, ValidationSeverity, ValidationState, ValidateOptions, ValidationStatus, ValueHostValidateResult } from '../../src/Interfaces/Validation';
+import { IssueFound, IssueType, ValidationSeverity, ValidationState, ValidateOptions, ValidationStatus, ValueHostValidateResult } from '../../src/Interfaces/Validation';
 import { IJivsServices } from '../../src/Interfaces/JivsServices';
 import {
     Behaviors,
@@ -5262,6 +5262,33 @@ describe('clearExternalIssuesFound()', () => {
         setup.valueHostsManager.clearExternalIssuesFound();
 
         expect(setup.valueHostsManager.getIssuesFound()).toBeNull();
+    });
+
+    test('retains failure issues while clearing validation issues when requested', () => {
+        let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
+
+        setup.valueHostsManager.addExternalIssueFound(
+            {
+                errorCode: 'VALIDATION',
+                errorMessage: 'Validation issue'
+            },
+            true
+        );
+        setup.valueHostsManager.addExternalIssueFound(
+            {
+                errorCode: 'FAILURE',
+                errorMessage: 'Operational failure',
+                type: IssueType.Failure
+            },
+            true
+        );
+
+        expect(setup.valueHostsManager.clearExternalIssuesFound({ retainFailureIssues: true })).toBe(true);
+        expect(setup.valueHostsManager.getIssuesFound()).toEqual([expect.objectContaining({
+            errorCode: 'FAILURE',
+            errorMessage: 'Operational failure',
+            type: IssueType.Failure
+        })]);
     });
 
     test('does not clear validator-managed issues', async () => {

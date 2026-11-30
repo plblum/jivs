@@ -1120,7 +1120,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
     public clearExternalIssuesFound(options?: ValidateOptions): boolean {
         let changed = false;
         for (const vh of this.validatableValueHost()) {
-            if (vh.clearExternalIssuesFound()) // no options here because changed = true results in notifyValidationStateChanged later
+            if (vh.clearExternalIssuesFound(options)) // no options here because changed = true results in notifyValidationStateChanged later
                 changed = true;
         }
 

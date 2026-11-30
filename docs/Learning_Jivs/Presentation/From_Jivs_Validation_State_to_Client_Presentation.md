@@ -76,6 +76,7 @@ interface IssueFound {
     valueHostName?: ValueHostName;
     errorCode?: string;
     doNotSave?: boolean;
+    type?: IssueType;
 }
 ```
 
@@ -87,6 +88,21 @@ Its properties are:
 - `valueHostName` — identifies the ValueHost associated with the issue
 - `errorCode` — identifies the type of issue or Validator that supplied it
 - `doNotSave` — indicates whether this issue should prevent saving
+- `type` - Most issues are validation based. However, you can add them due to operational failures and any types of exceptions thrown. The `IssueType` enum has these values:
+    - `Validation` - The typical validation error. You can leave it undefined when its a validation error if you like.
+    - `Failure` - for operational failures and exceptions. For example, network and server errors.
+
+    Some use-cases for `IssueType.Failure`:
+    - To show an operational failure to the user through the UI.
+    - If you don't use the Validation Summary normally, install it and filter
+    by `type === IssueType.Failure` to appear only when there are operational failures
+    allowing for a consistent way to communicate issues with the user through Issue Found objects.
+    - Use the `ValidateOption.retainFailureIssues` option to persist failure issues even when clearing other external issues.
+    
+    When reporting operational failures, its unwise to show detailed technical information to the user,
+    as its details may confuse or overwhelm the user, and expose sensitive information.
+    Instead, provide one or more user-friendly messages that express there is a problem 
+    like 'An unexpected error occurred. Please try again later.'
 
 A Validation Summary widget normally uses `summaryMessage` when it is supplied and falls back to `errorMessage` when it is not.
 

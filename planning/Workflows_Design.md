@@ -100,7 +100,7 @@ Refactor `PendingContext.inputChanged()` to use a reusable engine utility for ho
 
 In `ValueHostsManager.fromValidationPayload()`, apply the optional encoder to both `errorMessage` and supplied `summaryMessage`. Keep the existing summary fallback when it is absent.
 
-### TK08 — Classify IssueFound type
+### TK08 — Classify IssueFound type: COMPLETED
 
 Add optional `IssueFound.type` with `Validation` and `Failure` values. An omitted `type` means `Validation`; omit it for ordinary validation issues to keep payloads compact. Set it to `Failure` when creating an `IssueFound` from a non-validation error. An explicit `Validation` value is equivalent to omission, so consumers such as a Validation Summary must treat both as validation and identify failures by checking for `Failure`.
 
@@ -141,17 +141,17 @@ addExternalIssuesFound(
 
 The parameter order for the new overload remains to be resolved. Convert all input before changing existing external issues; if conversion fails, throw and leave those issues unchanged. Preserve the existing `determinedLocally` behavior. `options.group` controls which existing issues are cleared, not which converted issues are applied. The converter sets `IssueFound.type` to `Failure` when the source is a non-validation error; the manager does not infer it from externality.
 
-### TK10 — Add a runtime usage setting
+### TK10 — Add a runtime usage setting: COMPLETED
 
 Initialize `JivsGlobalSettings` from the `usage` passed to `createJivsServices()`. This setting will allow encoding on fromValidationPayload to setup with or without html encoding.
 1. JivsGlobalSettings.environment property, defaults to all. Usage parameter renamed to environment. Real enum for both.
 2. Assign in createJivsServices()
 
-### TK11 — Format messages according to runtime usage
+### TK11 — Format messages according to runtime usage: COMPLETED
 
 In AsyncValidator.resolveErrorMessage, skip encoding html on the message when jivsGlobalSettings.environment !== 'client'
 
-### TK12 — Fix ModelWriter write results
+### TK12 — Fix ModelWriter write results: COMPLETED
 
 Return `false` when destination assignment fails. Log success only after assignment. Submission still continues after these developer errors.
 
@@ -168,7 +168,7 @@ if (success)
 return false;
 ```
 
-### TK13 — Add ModelWriter destination hooks
+### TK13 — Add ModelWriter destination hooks: COMPLETED
 
 Extend ValueRulesWriterBase to allow better configuration of setValueIntoExternalData. We expect subclasses and they may have different needs.
 1. findDestination - returns ObjectFinderResolution, which is what the default services.objectFinderService.find does. It replaces the direct call to services.objectFinderService.find.

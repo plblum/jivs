@@ -84,6 +84,7 @@ interface IssueFound {
     errorMessage: string;
     summaryMessage?: string;
     doNotSave?: boolean;
+    type?: IssueType;
 }
 ```
 ## Individual ValueHosts using valueHost.validate()

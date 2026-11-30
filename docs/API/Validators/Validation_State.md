@@ -93,6 +93,7 @@ interface IssueFound {
     errorCode?: string;
     valueHostName?: string;
     doNotSave?: boolean;
+    type?: IssueType
 }
 ```
 - `errorMessage` - The error message, with all tokens and localization already applied. See [Error Messages](../Validators/Error_Messages.md) for extensive details on setting these up.
@@ -109,6 +110,21 @@ interface IssueFound {
     It is essential when using the `ErrorMessagesService`.
     Its value is initially the Condition's ConditionType. You can override it using the Validator's `errorCode` configuration property
     If supplied through `ValueHostsManager.addExternalIssueFound()`, it can be null/undefined and the system will generate one. In doing so, the developer opts out of validator alignment. See [Using the errorCode](../Validators/ErrorCodes.md) for more.
+- `type` - Most issues are validation based. However, you can add them due to operational failures
+and any types of exceptions thrown. The `IssueType` enum has these values:
+    - `Validation` - The typical validation error. You can leave it undefined when its a validation error if you like.
+    - `Failure` - for operational failures and exceptions. For example, network and server errors.
+
+    Some use-cases for `IssueType.Failure`:
+    - To show an operational failure to the user through the UI.
+    - If you don't use the Validation Summary normally, install it and filter
+    by `type === IssueType.Failure` to appear only when there are operational failures allowing for a consistent way to communicate issues with the user through Issue Found objects.
+    - Use the `ValidateOption.retainFailureIssues` option to persist failure issues even when clearing other external issues.
+
+    When reporting operational failures, its unwise to show detailed technical information to the user,
+    as its details may confuse or overwhelm the user, and expose sensitive information.
+    Instead, provide one or more user-friendly messages that express there is a problem 
+    like 'An unexpected error occurred. Please try again later.'
 ---
 
 ## API Reference

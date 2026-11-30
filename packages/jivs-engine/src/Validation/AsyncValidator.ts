@@ -8,7 +8,7 @@ import { AsyncValidatorConfig, AsyncValidatorEvaluationResult, IAsyncValidator, 
 import { ConditionCategory, ConditionEvaluateResult, ICondition } from '../Interfaces/Conditions';
 import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
 import { LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
-import { IssueFound, ValidateOptions, ValidationSeverity } from '../Interfaces/Validation';
+import { IssueFound, IssueType, ValidateOptions, ValidationSeverity } from '../Interfaces/Validation';
 import type { ValidatorValidateResult } from '../Interfaces/Validator';
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { IValueHost } from '../Interfaces/ValueHost';
@@ -228,6 +228,7 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
         issueFound.summaryMessage = errorMessage;
         issueFound.severity = severity;
         issueFound.doNotSave = true;
+        issueFound.type = IssueType.Failure;
         return {
             issueFound,
             conditionEvaluateResult: ConditionEvaluateResult.Undetermined,
@@ -309,6 +310,7 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
             issueFound.summaryMessage = externalIssueFound.summaryMessage;
             issueFound.doNotSave = externalIssueFound.doNotSave || externalIssueFound.severity !== ValidationSeverity.Warning;
             issueFound.errorCode = externalIssueFound.errorCode ?? this.errorCode;
+            issueFound.type = externalIssueFound.type;
             const resultState: ValidatorValidateResult = {
                 conditionEvaluateResult: ConditionEvaluateResult.NoMatch,
                 issueFound: issueFound

@@ -3,7 +3,7 @@ import { AsyncValidatorConfig, AsyncValidatorEvaluateHandler, AsyncValidatorEval
 import { ConditionCategory, ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
 import { JivsEnvironment } from '../../src/Interfaces/JivsServices';
 import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
-import { IssueFound, ValidateOptions, ValidationSeverity } from '../../src/Interfaces/Validation';
+import { IssueFound, IssueType, ValidateOptions, ValidationSeverity } from '../../src/Interfaces/Validation';
 import { ValidatorType } from '../../src/Interfaces/Validator';
 import { ErrorMessagesService } from '../../src/Services/ErrorMessagesService';
 import { TestingLoggingService } from '../../src/Support/TestingLoggingService';
@@ -119,6 +119,7 @@ describe('AsyncValidator.validate async completion', () => {
             severity: ValidationSeverity.Error,
             doNotSave: true
         }));
+        expect(result.issueFound?.type).toBeUndefined();
         expect(setup.logger.entryCount).toBe(0);
     });
 
@@ -343,7 +344,8 @@ describe('AsyncValidator.validate failures', () => {
             errorMessage: '&lt;strong&gt;Label1&lt;/strong&gt; could not be verified',
             summaryMessage: '&lt;strong&gt;Label1&lt;/strong&gt; could not be verified',
             severity: ValidationSeverity.Error,
-            doNotSave: true
+            doNotSave: true,
+            type: IssueType.Failure
         }));
         expect(JSON.stringify(result.issueFound)).not.toContain('Service unavailable');
         expect(setup.logger.captured).toHaveLength(1);
@@ -401,7 +403,8 @@ describe('AsyncValidator.validate failures', () => {
                 errorCode: 'AsyncValidationFailed',
                 errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
                 severity: ValidationSeverity.Error,
-                doNotSave: true
+                doNotSave: true,
+                type: IssueType.Failure
             }));
             expect(setup.logger.captured).toHaveLength(1);
             expect(setup.logger.captured[0]).toEqual(expect.objectContaining({
@@ -580,6 +583,21 @@ describe('AsyncValidator dependencies and external issue swaps', () => {
             errorCode: 'NameReserved',
             errorMessage: 'Already reserved'
         })).toBeNull();
+    });
+
+    test.each([IssueType.Failure, IssueType.Validation, undefined])(
+        'Preserves the external issue type %s when its async identity matches', (type) => {
+        let setup = setupValidator(async () => ({
+            conditionEvaluateResult: ConditionEvaluateResult.Match
+        }));
+        let result = setup.validator.tryValidatorSwap({
+            asyncIdentity: 'AvailabilityCheck',
+            errorMessage: 'External issue',
+            type
+        });
+
+        expect(result?.issueFound?.type).toBe(type);
+        expect(setup.logger.entryCount).toBe(0);
     });
 });
 
@@ -840,7 +858,8 @@ describe('AsyncValidator pending operation policies', () => {
             errorCode: 'AsyncValidationFailed',
             errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
             severity: ValidationSeverity.Error,
-            doNotSave: true
+            doNotSave: true,
+            type: IssueType.Failure
         }));
         expect(signal.aborted).toBe(true);
         expect(setup.validator.pendingContext).toBeNull();

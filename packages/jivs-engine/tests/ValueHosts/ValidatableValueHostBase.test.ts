@@ -1,4 +1,4 @@
-import { IssueFound, ValidationStatus } from './../../src/Interfaces/Validation';
+import { IssueFound, IssueType, ValidationStatus } from './../../src/Interfaces/Validation';
 import { IValidatableValueHostCallbacks, ValidatableValueHostBaseInstanceState, ValueHostValidationState, toIValidatableValueHostCallbacks } from './../../src/Interfaces/ValidatableValueHostBase';
 import { toIValidatableValueHost } from "../../src/ValueHosts/ValidatableValueHostBase";
 import { LoggingLevel } from "../../src/Interfaces/LoggingService";
@@ -1200,6 +1200,52 @@ describe('clearExternalIssuesFound', () => {
 
         let valueChange2 = <ValidatableValueHostBaseInstanceState>state.vh[0];
         expect(valueChange2.externalIssuesFound).toBeUndefined();
+    });
+    test('Retaining failure issues clears validation issues and keeps failures', () => {
+        let setup = setupValidatableValueHostBase();
+        let validationIssue: IssueFound = {
+            errorCode: 'VALIDATION',
+            errorMessage: 'Validation issue'
+        };
+        let failureIssue: IssueFound = {
+            errorCode: 'FAILURE',
+            errorMessage: 'Operational failure',
+            type: IssueType.Failure
+        };
+        let explicitValidation: IssueFound = {
+            errorCode: 'VALIDATION2',
+            errorMessage: 'Another validation issue',
+            type: IssueType.Validation
+        };
+
+        expect(setup.valueHost.addExternalIssuesFound([validationIssue, failureIssue, explicitValidation], true)).toBe(true);
+
+        expect(setup.valueHost.clearExternalIssuesFound({ retainFailureIssues: true })).toBe(true);
+        expect(setup.valueHost.exposed_externalIssuesFound).toEqual([failureIssue]);
+        expect(setup.valueHost.getIssuesFound()).toEqual([expect.objectContaining({ type: IssueType.Failure })]);
+        expect(setup.valueHost.getIssueFound('FAILURE')?.type).toBe(IssueType.Failure);
+    });
+    test('Retaining failure issues clears all external issues when none are failures', () => {
+        let setup = setupValidatableValueHostBase();
+        setup.valueHost.addExternalIssuesFound([
+            { errorCode: 'IMPLICIT', errorMessage: 'Validation issue' },
+            { errorCode: 'EXPLICIT', errorMessage: 'Another validation issue', type: IssueType.Validation }
+        ], true);
+
+        expect(setup.valueHost.getIssueFound('EXPLICIT')?.type).toBe(IssueType.Validation);
+        expect(setup.valueHost.clearExternalIssuesFound({ retainFailureIssues: true })).toBe(true);
+        expect(setup.valueHost.exposed_externalIssuesFound).toBeNull();
+    });
+    test.each([undefined, false])('Without retention (%s), clearing also removes failure issues', (retainFailureIssues) => {
+        let setup = setupValidatableValueHostBase();
+        setup.valueHost.addExternalIssueFound({
+            errorCode: 'FAILURE',
+            errorMessage: 'Operational failure',
+            type: IssueType.Failure
+        }, true);
+
+        expect(setup.valueHost.clearExternalIssuesFound({ retainFailureIssues })).toBe(true);
+        expect(setup.valueHost.getIssuesFound()).toBeNull();
     });
     test('onValueHostValidationStateChanged called', async () => {
         let onValidateResult: ValueHostValidationState | null = null;

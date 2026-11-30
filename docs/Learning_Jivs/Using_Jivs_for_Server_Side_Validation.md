@@ -221,6 +221,7 @@ interface IssueFound {
     valueHostName?: string;
     severity?: ValidationSeverity;
     summaryMessage?: string;
+    type?: IssueType;
 }
 ```
 
@@ -231,6 +232,20 @@ Only `errorMessage` is required. The optional identifiers correspond directly to
 - when both `valueHostName` and a matching `errorCode` are present, Jivs can align the imported issue with a validator on that ValueHost and activate it as though the issue had been found on the client.
 - `severity` identifies the validation severity.
 - `summaryMessage` provides an alternate message for summary-style displays.
+- `type` - Most issues are validation based. However, you can add them due to operational failures and any types of exceptions thrown. The `IssueType` enum has these values:
+    - `Validation` - The typical validation error. You can leave it undefined when its a validation error if you like.
+    - `Failure` - for operational failures and exceptions. For example, network and server errors.
+
+    Some use-cases for `IssueType.Failure`:
+    - To show an operational failure to the user through the UI.
+    - If you don't use the Validation Summary normally, install it and filter
+    by `type === IssueType.Failure` to appear only when there are operational failures allowing for a consistent way to communicate issues with the user through Issue Found objects.
+    - Use the `ValidateOption.retainFailureIssues` option to persist failure issues even when clearing other external issues.
+    
+    When reporting operational failures, its unwise to show detailed technical information to the user,
+    as its details may confuse or overwhelm the user, and expose sensitive information.
+    Instead, provide one or more user-friendly messages that express there is a problem 
+    like 'An unexpected error occurred. Please try again later.'
 
 Because both sides use Jivs in this path, server code can usually supply the Jivs `valueHostName` and `errorCode` directly rather than introducing an additional mapping layer.
 

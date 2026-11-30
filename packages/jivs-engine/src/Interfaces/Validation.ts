@@ -63,6 +63,13 @@ export interface ValidateOptions
      * If undefined or false, the validation is considered at the individual field level.
      */
     isModelLevel?: boolean;
+
+    /**
+     * When clearing existing external IssuesFound, setting this to true will retain failure issues instead of removing them.
+     * Use this when your UI wants to show operational failures even after clearing other issues.
+     * If undefined or false, failure issues will be removed when clearing existing external IssuesFound.
+     */
+    retainFailureIssues?: boolean;
 }
 
 /**
@@ -179,7 +186,29 @@ export enum ValidationSeverity {
 /**
  * Snapshot of the results of validate() when there are errors/warnings ("Issues")
  */
-export interface IssueFound {
+export interface IssueFound
+{
+    /**
+     * Most issues are validation based. However, you can add them due to operational failures
+     * and any types of exceptions thrown.
+     * Set this to IssueType.Failure for operational failures and exceptions.
+     * For example, network and server errors.
+     * Leave it undefined or assign to IssueType.Validation for validation issues.
+     * 
+     * Some use-cases for IssueType.Failure:
+     * - To show an operational failure to the user through the UI.
+     * - If you don't use the Validation Summary normally, install it and filter
+     *   by type === IssueType.Failure to appear only when there are operational failures
+     *   allowing for a consistent way to communicate issues with the user through Issue Found objects.
+     * - Use the retainFailureIssues option to keep failure issues even when 
+     *   clearing other external issues, allowing the failure issues to persist.
+     * When reporting operational failures, its unwise to show detailed technical information to the user,
+     * as its details may confuse or overwhelm the user, and expose sensitive information.
+     * Instead, provide one or more user-friendly messages that express there is a problem 
+     * like 'An unexpected error occurred. Please try again later.'
+     */
+    type?: IssueType,
+
     /**
      * Containing ValueHostName.
      * If used internally, it should be the same as the ValueHostName of the ValueHost that generated it.
@@ -287,3 +316,19 @@ export interface ValidationState
     group?: string;
 }
 
+/**
+ * Represents the type of an issue found during validation or operational checks.
+ * Use IssueType.Validation for validation-related issues.
+ * Use IssueType.Failure for operational failures and exceptions.
+ */
+export enum IssueType
+{
+    /**
+     * Validation-related issues.
+     */
+    Validation = 'Validation',
+    /**
+     * Operational failures and exceptions.
+     */
+    Failure = 'Failure'
+}

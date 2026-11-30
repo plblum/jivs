@@ -191,6 +191,8 @@ interface ValidateOptions
     preliminary?: boolean;
     duringEdit?: boolean;
     skipCallback?: boolean;
+    isModelLevel?: boolean;
+    retainFailureIssues?: boolean;
 }    
 ```
 - `group` - If assigned, only match to `FieldValueHosts` that are configured with the same group name.
@@ -217,6 +219,8 @@ interface ValidateOptions
 - `skipCallback` - If you have setup a `onValidationStateChanged` or `onValueHostValidationStateChanged` callback,
     you may not want it to fire when you expressly call `validate()`.
     In that case, set this to true.
+- `onModelLevel` - Normally you leave this alone. It is set to true when calling `ValueHostsManager.validate()` to inform internal processes and the `AsyncValidator` of the context of the call.
+- `retainFailureIssues` - External Issues Found are normally cleared as part of this process. Use this when your UI wants to show operational failures even after clearing other issues. It retains those with type=IssueType.Failure.
 
 ## Callbacks
 Callbacks are how Jivs lets the UI know to take an action. They are an essential part of working with an UI. If you are working on server side validation, they are not often used.

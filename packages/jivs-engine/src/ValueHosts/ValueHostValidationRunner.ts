@@ -5,7 +5,7 @@
 import { ConditionCategory, ConditionEvaluateResult } from '../Interfaces/Conditions';
 import { IPendingContext, isAsyncValidator } from '../Interfaces/AsyncValidator';
 import { LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
-import { ValidateOptions, ValidationSeverity, ValidationStatus, ValueHostValidateResult } from '../Interfaces/Validation';
+import { IssueType, ValidateOptions, ValidationSeverity, ValidationStatus, ValueHostValidateResult } from '../Interfaces/Validation';
 import { IValidator, ValidatorValidateResult } from '../Interfaces/Validator';
 import { ValidatorsValueHostBaseInstanceState } from '../Interfaces/ValidatorsValueHostBase';
 import { CodingError, ensureError, SevereErrorBase } from '../Utilities/ErrorHandling';
@@ -323,6 +323,7 @@ export class ValueHostValidationRunner<TState extends ValidatorsValueHostBaseIns
             if (ivr.issueFound) {
                 const issueFound = ivr.issueFound;
                 issueFound.doNotSave = true;
+                issueFound.type = IssueType.Failure;
                 // Replace the array so host state change detection sees the update.
                 const issues = [...(this._result.issuesFound ?? [])];
                 const existingIndex = asyncIdentity === null ? -1 :
