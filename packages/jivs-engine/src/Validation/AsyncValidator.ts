@@ -6,7 +6,7 @@
 import { ValueHostName } from '../DataTypes/BasicTypes';
 import { AsyncValidatorConfig, AsyncValidatorEvaluationResult, IAsyncValidator, IPendingContext, RestartWhenPending } from '../Interfaces/AsyncValidator';
 import { ConditionCategory, ConditionEvaluateResult, ICondition } from '../Interfaces/Conditions';
-import { IJivsServices } from '../Interfaces/JivsServices';
+import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
 import { LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
 import { IssueFound, ValidateOptions, ValidationSeverity } from '../Interfaces/Validation';
 import type { ValidatorValidateResult } from '../Interfaces/Validator';
@@ -237,6 +237,7 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
 
     /**
      * Resolves the errorMessage using localization based on errorCode and resolving tokens.
+     * Expect HTML encoding when Services.settings.environment is JivsEnvironment.DOM.
      * @returns Error message from errorMessage property with localization applied
      * if ErrorMessagel10n is setup.
      */
@@ -258,7 +259,8 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
             });
 
         }
-        msg = encodeHtml(msg);
+        if (this.services.settings.environment === JivsEnvironment.DOM)
+            msg = encodeHtml(msg);
         msg = this.services.messageTokenResolverService.resolveTokens(
             msg, this.valueHost, this.valueHostsManager, this);                
             

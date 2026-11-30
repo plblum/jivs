@@ -12,7 +12,7 @@ import { DataTypeCheckConditionConfig, DataTypeCheckCondition } from '../Conditi
 import { ConditionFactory } from '../Conditions/ConditionFactory';
 import { ConditionType } from '../Conditions/ConditionTypes';
 import { LoggingLevel } from '../Interfaces/LoggingService';
-import { IJivsServices } from '../Interfaces/JivsServices';
+import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
 import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckGeneratorService';
 import { ValueHostConfigMergeService, ValidatorConfigMergeService } from '../Services/ConfigMergeService';
 import { ConsoleLoggingService } from '../Services/ConsoleLoggingService';
@@ -36,48 +36,49 @@ import { JivsServices } from '../Services/JivsServices';
  * @param defaultCultureId 
  * @returns The created IJivsServices instance.
  */
-export function createMinimalJivsServices(defaultCultureId: string): IJivsServices {
-    const vs = new JivsServices(defaultCultureId);
+export function createMinimalJivsServices(defaultCultureId: string, environment: JivsEnvironment = JivsEnvironment.DOM): IJivsServices {
+    const services = new JivsServices(defaultCultureId);
+    services.settings.environment = environment;
 
-    vs.loggingService = new ConsoleLoggingService(LoggingLevel.Error);
+    services.loggingService = new ConsoleLoggingService(LoggingLevel.Error);
 
     // --- CultureServices ----------------------------
-    vs.conditionFactory = new ConditionFactory();
+    services.conditionFactory = new ConditionFactory();
     // no Conditions pre-installed except DataTypecheck because
     // we are leaving on autogenerate (dataTypeCheckGeneratorService.enabled = true)
-    (vs.conditionFactory as ConditionFactory).register<DataTypeCheckConditionConfig>(
+    (services.conditionFactory as ConditionFactory).register<DataTypeCheckConditionConfig>(
         ConditionType.DataTypeCheck, (config) => new DataTypeCheckCondition(config));
 
     const dtis = new DataTypeIdentifierService();
-    vs.dataTypeIdentifierService = dtis; 
+    services.dataTypeIdentifierService = dtis; 
     // Number, String, Boolean and Date are preinstalled
 
     const dtfs = new DataTypeFormatterService();
-    vs.dataTypeFormatterService = dtfs;
+    services.dataTypeFormatterService = dtfs;
     // no Formatters pre-installed
 
     const dtcs = new DataTypeConverterService();
-    vs.dataTypeConverterService = dtcs;
+    services.dataTypeConverterService = dtcs;
     // no Converters pre-installed
     
     const dtcmps = new DataTypeComparerService();
-    vs.dataTypeComparerService = dtcmps;  
+    services.dataTypeComparerService = dtcmps;  
     // no Comparers pre-installed
 
     const dtps = new DataTypeParserService();
-    vs.dataTypeParserService = dtps;  
+    services.dataTypeParserService = dtps;  
     // no Parsers pre-installed    
 
     const ag = new DataTypeCheckGeneratorService();
-    vs.dataTypeCheckGeneratorService = ag; 
+    services.dataTypeCheckGeneratorService = ag; 
     // no DataTypeCheckGenerators pre-installed
 
-    vs.errorMessagesService = new ErrorMessagesService();
+    services.errorMessagesService = new ErrorMessagesService();
 
-    vs.messageTokenResolverService = new MessageTokenResolverService();
+    services.messageTokenResolverService = new MessageTokenResolverService();
 
-    vs.valueHostConfigMergeService = new ValueHostConfigMergeService();
-    vs.validatorConfigMergeService = new ValidatorConfigMergeService();
+    services.valueHostConfigMergeService = new ValueHostConfigMergeService();
+    services.validatorConfigMergeService = new ValidatorConfigMergeService();
 
-    return vs;
+    return services;
 }

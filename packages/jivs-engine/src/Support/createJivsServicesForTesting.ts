@@ -68,7 +68,7 @@ import { LookupKey } from '../DataTypes/LookupKeys';
 import { IConditionFactory } from '../Interfaces/Conditions';
 import { CultureIdWithFallback, ICultureService } from '../Interfaces/CultureService';
 import { IDataTypeParserService } from '../Interfaces/DataTypeParserService';
-import { IJivsServices } from '../Interfaces/JivsServices';
+import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckGeneratorService';
 import { ValidatorConfigMergeService, ValueHostConfigMergeService } from '../Services/ConfigMergeService';
@@ -105,6 +105,7 @@ export function createJivsServicesForTesting(options?: TestingJivsServicesOption
 
 
     const vs = new TestingJivsServices(options.defaultCultureId ?? 'en');
+    vs.settings.environment = options.environment ?? JivsEnvironment.DOM;
 
     const consoleLogger = new ConsoleLoggingService(options.loggerLevel ?? LoggingLevel.Error);
     const testingLogger = new TestingLoggingService(options.loggerLevel ?? LoggingLevel.Error, consoleLogger);
@@ -179,6 +180,7 @@ export interface TestingJivsServicesOptions {
     registerFormatters?: boolean;   // defaults to false
     registerDataTypeConverters?: boolean; // defaults to true
     registerDataTypeParsers?: boolean; // defaults to false
+    environment?: JivsEnvironment; // defaults to JivsEnvironment.DOM
 
 }
 

@@ -28,7 +28,7 @@ object, which is Jivs's dependency-injection and service-configuration point.
 
 You will use this pattern as you work with Jivs:
 ```ts
-const services = createJivsServices('en-US');
+const services = createJivsServices('en-US');   // if server side coding, add this parameter JivsEnvironment.Server
 const rules = new YourRules(services);
 const vhm = new ValueHostsManager(rules.configure());
 // setup UI side: ValueHostsManager callbacks to handle 

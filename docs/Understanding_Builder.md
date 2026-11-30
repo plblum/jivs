@@ -18,7 +18,7 @@ This README introduces those areas. The source code comments go deeper into impl
 
 ```ts
 let config: ValueHostsManagerConfig = {
-    services: createJivsServices(),
+    services: createJivsServices('en-US'),    // see "Installing Jivs"
     valueHostConfigs: [
         {
             valueHostType: ValueHostType.Field,
@@ -43,7 +43,7 @@ The `ValueHostsManagerConfig` object is rather complex and difficult to maintain
 The **Builders** and the **Builder API** are a better way.
 
 ```ts
-let builder = new ValueHostsManagerConfigBuilder(createJivsServices());
+let builder = new ValueHostsManagerConfigBuilder(createJivsServices('en-US'));
 builder.field('LastName', LookupKey.String, { label: 'Last name'})
     .requireText();
 let vhm = new ValueHostsManager(builder.complete());

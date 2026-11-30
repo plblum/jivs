@@ -2,7 +2,7 @@
 The `ValueHostsManager` is the central object you use in Jivs. It has an extensive configuration process, although Jivs tries to make it look easy.
 
 ```ts
-let services = createJivsServices(); 
+let services = createJivsServices('en-US'); 
 let rules = new PersonModelRules(services);
 let vhm = new ValueHostsManager(rules.configure());
 // set up ValueHostsManager callbacks and establish UI behaviors

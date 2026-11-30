@@ -25,6 +25,7 @@ import { ValueHostConfigMergeService } from "../../src/Services/ConfigMergeServi
 import { MockJivsServices } from "../TestSupport/mocks";
 import { ValueAdapterService } from '../../src/Services/ValueAdapterService';
 import { ObjectFinderService } from '../../src/Services/ObjectFinderService';
+import { JivsEnvironment } from '../../src/Interfaces/JivsServices';
 
 
 describe('constructor and initial properties, many taken from ValGlobals', () => {
@@ -33,6 +34,7 @@ describe('constructor and initial properties, many taken from ValGlobals', () =>
         let testItem = new JivsServices();
       
         expect(testItem.settings).toBeInstanceOf(Object); // Assuming JivsGlobalSettings is an object
+        expect(testItem.settings.environment).toBe(JivsEnvironment.All);
         let x: any;
         expect(() => x = testItem.conditionFactory).toThrow(/ConditionFactory/);
         expect(() => x = testItem.dataTypeComparerService).toThrow(/dataTypeComparerService/);

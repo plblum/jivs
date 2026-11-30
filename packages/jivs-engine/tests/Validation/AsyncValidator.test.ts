@@ -1,6 +1,7 @@
 import { LookupKey } from '../../src/DataTypes/LookupKeys';
 import { AsyncValidatorConfig, AsyncValidatorEvaluateHandler, AsyncValidatorEvaluationResult, RestartWhenPending } from '../../src/Interfaces/AsyncValidator';
 import { ConditionCategory, ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
+import { JivsEnvironment } from '../../src/Interfaces/JivsServices';
 import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
 import { IssueFound, ValidateOptions, ValidationSeverity } from '../../src/Interfaces/Validation';
 import { ValidatorType } from '../../src/Interfaces/Validator';
@@ -28,6 +29,7 @@ class ThrowingErrorLoggingService extends TestingLoggingService {
  */
 function setupValidator(handler: AsyncValidatorEvaluateHandler, config?: Partial<AsyncValidatorConfig>) {
     let services = new MockJivsServices(false, true);
+    services.settings.environment = JivsEnvironment.DOM;
     let logger = new TestingLoggingService();
     services.loggingService = logger;
     let manager = new MockValueHostsManager(services);
@@ -249,6 +251,23 @@ describe('AsyncValidator.validate message resolution', () => {
         expect(result.issueFound).toEqual(expect.objectContaining({
             errorMessage: '&lt;strong&gt;Label1&lt;/strong&gt; is unavailable',
             summaryMessage: '&lt;strong&gt;Label1&lt;/strong&gt; is unavailable'
+        }));
+        expect(setup.logger.entryCount).toBe(0);
+    });
+
+    test.each([JivsEnvironment.Server, JivsEnvironment.All])('Does not HTML-encode messages outside the DOM environment: %s', async (environment) => {
+        let setup = setupValidator(async () => ({
+            conditionEvaluateResult: ConditionEvaluateResult.NoMatch,
+            errorCode: 'NameTaken',
+            errorMessage: '<strong>{Label}</strong> is unavailable'
+        }));
+        setup.services.settings.environment = environment;
+
+        let result = await setup.validator.validate({});
+
+        expect(result.issueFound).toEqual(expect.objectContaining({
+            errorMessage: '<strong>Label1</strong> is unavailable',
+            summaryMessage: '<strong>Label1</strong> is unavailable'
         }));
         expect(setup.logger.entryCount).toBe(0);
     });

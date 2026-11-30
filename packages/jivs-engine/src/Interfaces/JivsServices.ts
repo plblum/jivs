@@ -265,8 +265,27 @@ export enum ServiceName {
  */
 export interface JivsGlobalSettings
 {
+    environment: JivsEnvironment;
     asyncValidation: AsyncValidationSettings;
 }
+
+export enum JivsEnvironment
+{
+    /**
+     * The DOM environment, typically used in client-side applications.
+     */
+    DOM,
+    /**
+     * The server environment, typically used in server-side applications.
+     */
+    Server,
+    /**
+     * Represents all environments. When selected, tooling that depends on DOM features will
+     * not setup anything exclusively for the DOM environment, such as HTML encoding.
+     */
+    All
+}
+
 export interface AsyncValidationSettings
 {
     /**
@@ -293,6 +312,7 @@ export interface AsyncValidationSettings
 export function initJivsGlobalSettings(): JivsGlobalSettings
 {
     return {
+        environment: JivsEnvironment.All,
         asyncValidation: {
             timeout: 5000,  // in ms
             failedToResolveErrorCode: 'AsyncValidationFailed',

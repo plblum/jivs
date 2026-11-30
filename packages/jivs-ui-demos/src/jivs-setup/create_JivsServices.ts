@@ -117,7 +117,7 @@ import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/Dat
 import { DataTypeFormatterService } from '@plblum/jivs-engine/build/Services/DataTypeFormatterService';
 import { DataTypeIdentifierService } from '@plblum/jivs-engine/build/Services/DataTypeIdentifierService';
 import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTypeParserService';
-import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { JivsServices } from '@plblum/jivs-engine/build/Services/JivsServices';
 import { LookupKeyFallbackService } from '@plblum/jivs-engine/build/Services/LookupKeyFallbackService';
 import { MessageTokenResolverService } from '@plblum/jivs-engine/build/Services/MessageTokenResolverService';
@@ -170,8 +170,10 @@ new BuildersFactoryInstaller();  // install the buildersFactory service property
  * @returns 
  */
 export function createJivsServices(defaultCultureId: string,
-    usage: 'client' | 'server' | 'all' = 'client'): IJivsServices {
+    environment: JivsEnvironment = JivsEnvironment.DOM): IJivsServices
+{
     let services = new JivsServices(defaultCultureId);
+    services.settings.environment = environment;
 
     // --- LoggingService -----------------------------------    
     // If you want both the ConsoleLoggingService and another, create the other
@@ -182,7 +184,7 @@ export function createJivsServices(defaultCultureId: string,
     registerCultures(services.cultureService);    // define cultures that you support and their fallbacks
 
     // --- ErrorMessagesService
-    services.errorMessagesService = createErrorMessagesService(usage);
+    services.errorMessagesService = createErrorMessagesService();
     
     // --- ConditionFactory ---------------------------
     services.conditionFactory = createConditionFactory();
@@ -226,7 +228,7 @@ export function createJivsServices(defaultCultureId: string,
 
     // --- MessageTokenResolverService ----------------------
     // Generally you don't have to modify this.
-    services.messageTokenResolverService = usage === 'server' ?
+    services.messageTokenResolverService = environment === JivsEnvironment.Server ?
         new MessageTokenResolverService() :
         new HtmlMessageTokenResolverService();  // always use in HTML environments to prevent XSS
 
@@ -287,7 +289,7 @@ export function createJivsServices(defaultCultureId: string,
         cultures.forEach((culture) => cs.register(culture));
     }
 
-    function createErrorMessagesService(usage: 'client' | 'server' | 'all' = 'client'): IErrorMessagesService
+    function createErrorMessagesService(): IErrorMessagesService
     {
         let service = new ErrorMessagesService();
         service.lazyLoad = (tls) =>

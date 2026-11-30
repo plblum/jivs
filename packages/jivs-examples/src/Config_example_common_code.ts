@@ -43,7 +43,7 @@ import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/Dat
 import { DataTypeFormatterService } from '@plblum/jivs-engine/build/Services/DataTypeFormatterService';
 import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTypeParserService';
 import { ErrorMessagesService } from '@plblum/jivs-engine/build/Services/ErrorMessagesService';
-import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { createMinimalJivsServices } from './support';
 
 // Our model
@@ -84,9 +84,10 @@ export function differenceBetweenDates(callingValueHost: ICalcValueHost, findVal
 // with the exception of default error messages.
 // Here we show how to prepare it from scratch configured
 // for this example.
-export function createJivsServices(cultureID: string): IJivsServices {
+export function createJivsServices(cultureID: string, environment: JivsEnvironment = JivsEnvironment.DOM): IJivsServices {
     new BuildersFactoryInstaller();
     let services = createMinimalJivsServices(cultureID);
+    services.settings.environment = environment;
     // We are expecting to use Data Types: Date, Integer, String. 
     // Jivs preconfigures Date and String.
     // Integer is supported as "Number" automatically. We only need to

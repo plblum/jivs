@@ -114,7 +114,7 @@ import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/Dat
 import { DataTypeFormatterService } from '@plblum/jivs-engine/build/Services/DataTypeFormatterService';
 import { DataTypeIdentifierService } from '@plblum/jivs-engine/build/Services/DataTypeIdentifierService';
 import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTypeParserService';
-import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { JivsServices } from '@plblum/jivs-engine/build/Services/JivsServices';
 import { LookupKeyFallbackService } from '@plblum/jivs-engine/build/Services/LookupKeyFallbackService';
 import { MessageTokenResolverService } from '@plblum/jivs-engine/build/Services/MessageTokenResolverService';
@@ -157,18 +157,19 @@ new BuildersFactoryInstaller();  // install the buildersFactory service property
  * calling createJivsServicesForTesting() found in the Support/createJivsServicesForTesting.ts file.
  * It gives you a light starting place with options to bring in the services and factories you need for testing.
  * 
- * @param usage Sets up for the type of usage. 
- * 'client' is used by any UI oriented code. 
- * 'server' is intended for business logic layer itself.
- * When 'all', it is not usage specific.
+ * @param environment Sets up for the type of usage. 
+ * 'DOM' is used by any UI oriented code. Expect HTML encoding and other DOM-specific behavior.
+ * 'Server' is intended for business logic layer itself.
+ * When 'All', it is not usage specific.
  * @param defaultCultureId - The default CultureId (like 'en' and 'en-US') which is used for localization.
  * Override it on each ValueHostsManager with builder.behaviors.activeCultureId
  * or ValueHostsManager.behaviors.activeCultureId.
  * @returns 
  */
 export function createJivsServices(defaultCultureId: string,
-    usage: 'client' | 'server' | 'all' = 'client'): IJivsServices {
+    environment: JivsEnvironment = JivsEnvironment.DOM): IJivsServices {
     let services = new JivsServices(defaultCultureId);
+    services.settings.environment = environment;
 
     // --- LoggingService -----------------------------------    
     // If you want both the ConsoleLoggingService and another, create the other
@@ -179,7 +180,7 @@ export function createJivsServices(defaultCultureId: string,
     registerCultures(services.cultureService);    // define cultures that you support and their fallbacks
 
     // --- ErrorMessagesService
-    services.errorMessagesService = createErrorMessagesService(usage);
+    services.errorMessagesService = createErrorMessagesService();
     
     // --- ConditionFactory ---------------------------
     services.conditionFactory = createConditionFactory();
@@ -223,7 +224,7 @@ export function createJivsServices(defaultCultureId: string,
 
     // --- MessageTokenResolverService ----------------------
     // Generally you don't have to modify this.
-    services.messageTokenResolverService = usage === 'server' ?
+    services.messageTokenResolverService = environment === JivsEnvironment.Server ?
         new MessageTokenResolverService() :
         new HtmlMessageTokenResolverService();  // always use in HTML environments to prevent XSS
 
@@ -284,7 +285,7 @@ export function createJivsServices(defaultCultureId: string,
         cultures.forEach((culture) => cs.register(culture));
     }
 
-    function createErrorMessagesService(usage: 'client' | 'server' | 'all' = 'client'): IErrorMessagesService
+    function createErrorMessagesService(): IErrorMessagesService
     {
         let service = new ErrorMessagesService();
         service.lazyLoad = (tls) =>
