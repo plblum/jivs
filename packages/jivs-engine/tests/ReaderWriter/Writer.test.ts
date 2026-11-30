@@ -16,6 +16,7 @@ import { ValueRulesWriterBase, WriterBase } from '../../src/ReaderWriter/WriterB
 import { ModelWriter } from '../../src/ReaderWriter/Writer_classes';
 import {  WriterOptions } from '../../src/Interfaces/ReaderAndWriter';
 import { ValueHostsManager } from '../../src/Validation/ValueHostsManager';
+import { ObjectFinderResolution } from '../../src/Interfaces/ObjectFinderService';
 
 /**
  * This class is used to expose the protected members of ValueRulesWriterBase for testing purposes.
@@ -64,9 +65,46 @@ class PublicifyValueRulesWriter extends ValueRulesWriterBase<object>
         return this.getRule(valueHost);
     }
 
-    public publicify_setValueIntoExternalData(fieldName: string, value: any, valueHost: IFieldValueHost): void
+    public publicify_findDestination(fieldName: string): ObjectFinderResolution
     {
-        this.setValueIntoExternalData(fieldName, value, valueHost);
+        return this.findDestination(fieldName);
+    }
+
+    public publicify_canCreateMissingProperty(target: object | Array<any>, propertyName: string): boolean
+    {
+        return this.canCreateMissingProperty(target, propertyName);
+    }
+
+    public publicify_setValueIntoExternalData(fieldName: string, value: any, valueHost: IFieldValueHost): boolean
+    {
+        return this.setValueIntoExternalData(fieldName, value, valueHost);
+    }
+}
+
+interface TestModelWithOptionalAddress
+{
+    address?: { city?: string };
+}
+
+class PublicifyDestinationCreatingWriter extends PublicifyValueRulesWriter
+{
+    protected override findDestination(fieldName: string): ObjectFinderResolution
+    {
+        let destination = super.findDestination(fieldName);
+        if (destination.object === undefined && fieldName === 'address.city')
+        {
+            (this.publicify_externalData as TestModelWithOptionalAddress).address = {};
+            destination = super.findDestination(fieldName);
+        }
+        return destination;
+    }
+}
+
+class PublicifyDynamicPropertyWriter extends PublicifyValueRulesWriter
+{
+    protected override canCreateMissingProperty(target: object | Array<any>, propertyName: string): boolean
+    {
+        return true;
     }
 }
 
@@ -301,6 +339,78 @@ describe('ValueRulesWriterBase', () =>
             expect(rule).toBeUndefined();
         });
     });
+
+    describe('destination hooks via publicify_', () =>
+    {
+        test('findDestination returns the containing object and final property for a valid path', () =>
+        {
+            let model = { prop1: { childProp: 'childValue' } };
+            let { writer } = setup(model, 'prop1.childProp', 'undefined', 'unassigned');
+
+            expect(writer.publicify_findDestination('prop1.childProp')).toEqual({
+                object: model.prop1,
+                propertyName: 'childProp'
+            });
+        });
+
+        test('findDestination returns undefined object and property for a missing path', () =>
+        {
+            let model = { prop1: 'value1' };
+            let { writer } = setup(model, 'missing.childProp', 'undefined', 'unassigned');
+
+            expect(writer.publicify_findDestination('missing.childProp')).toEqual({
+                object: undefined,
+                propertyName: undefined
+            });
+        });
+
+        test('canCreateMissingProperty allows plain objects and rejects class instances by default', () =>
+        {
+            class Model
+            {
+                existingProp: string = 'existingValue';
+            }
+            let model = { existingProp: 'existingValue' };
+            let classModel = new Model();
+            let { writer } = setup(model, 'existingProp', 'undefined', 'unassigned');
+
+            expect(writer.publicify_canCreateMissingProperty(model, 'newProp')).toBe(true);
+            expect(writer.publicify_canCreateMissingProperty(classModel, 'newProp')).toBe(false);
+        });
+
+        test('findDestination override creates a missing parent before writing its child property', () =>
+        {
+            let model: TestModelWithOptionalAddress = {};
+            let services = new MockJivsServices(false, false);
+            let valueHostsManager = new MockValueHostsManager(services);
+            let valueHost = valueHostsManager.addValueHost(
+                finishPartialFieldValueHostConfig({ propertyName: 'address.city' }, 1), null) as IFieldValueHost;
+            let writer = new PublicifyDestinationCreatingWriter(valueHostsManager, model);
+            valueHost.setValue('Boston');
+
+            expect(writer.writeField(valueHost)).toBe(true);
+            expect(model.address).toEqual({ city: 'Boston' });
+        });
+
+        test('canCreateMissingProperty override permits writing a missing property on a class instance', () =>
+        {
+            class Model
+            {
+                existingProp: string = 'existingValue';
+            }
+            let model = new Model();
+            let services = new MockJivsServices(false, false);
+            let valueHostsManager = new MockValueHostsManager(services);
+            let valueHost = valueHostsManager.addValueHost(
+                finishPartialFieldValueHostConfig({ propertyName: 'newProp' }, 1), null) as IFieldValueHost;
+            let writer = new PublicifyDynamicPropertyWriter(valueHostsManager, model);
+            valueHost.setValue('newValue');
+
+            expect(writer.writeField(valueHost)).toBe(true);
+            expect((model as Model & { newProp?: string }).newProp).toBe('newValue');
+        });
+    });
+
     describe('setValueIntoExternalData via publicify_', () =>
     {
         test('sets the value into the model as a top-level property', () => 
@@ -309,7 +419,7 @@ describe('ValueRulesWriterBase', () =>
             let { valueHostsManager, logger, valueHost, writer } = setup(model, 'prop1', 'undefined', 'unassigned');
             let value = 'newValue';
             let options = { disableFormatter: false, skipValueChangedCallback: false, validate: false, reset: true };
-            writer.publicify_setValueIntoExternalData('prop1', value, valueHost);
+            expect(writer.publicify_setValueIntoExternalData('prop1', value, valueHost)).toBe(true);
             expect(model.prop1).toBe(value);
         });
         // as a child property
@@ -318,7 +428,7 @@ describe('ValueRulesWriterBase', () =>
             let model = { prop1: { childProp: 'childValue' }, prop2: 42 };
             let { valueHostsManager, logger, valueHost, writer } = setup(model, 'prop1.childProp', 'undefined', 'unassigned');
             let value = 'newChildValue';
-            writer.publicify_setValueIntoExternalData('prop1.childProp', value, valueHost);
+            expect(writer.publicify_setValueIntoExternalData('prop1.childProp', value, valueHost)).toBe(true);
             expect(model.prop1.childProp).toBe(value);
         });
         // an an array at the top level
@@ -327,7 +437,7 @@ describe('ValueRulesWriterBase', () =>
             let model = { prop1: [{ ChildName: 'childValue1' }, { ChildName: 'childValue2' }], prop2: 42 };
             let { valueHostsManager, logger, valueHost, writer } = setup(model, 'prop1[1].ChildName', 'undefined', 'unassigned');
             let value = 'newChildValue2';
-            writer.publicify_setValueIntoExternalData('prop1[1].ChildName', value, valueHost);
+            expect(writer.publicify_setValueIntoExternalData('prop1[1].ChildName', value, valueHost)).toBe(true);
             expect(model.prop1[1].ChildName).toBe(value);
         });
 
@@ -337,7 +447,7 @@ describe('ValueRulesWriterBase', () =>
             let model = { prop1: { existingProp: 'existingValue' }, prop2: 42 };
             let { valueHostsManager, logger, valueHost, writer } = setup(model, 'prop1.newProp', 'undefined', 'unassigned');
             let value = 'newValue';
-            writer.publicify_setValueIntoExternalData('prop1.newProp', value, valueHost);
+            expect(writer.publicify_setValueIntoExternalData('prop1.newProp', value, valueHost)).toBe(true);
             expect((model.prop1 as any)['newProp']).toBe(value);
             logger.findMessage(`Specified field 'newProp' does not exist in the external data. It will be created.`, LoggingLevel.Info);
         });
@@ -352,7 +462,7 @@ describe('ValueRulesWriterBase', () =>
             let model = new MyClass();
             let { valueHostsManager, logger, valueHost, writer } = setup(model, 'newProp', 'undefined', 'unassigned');
             let value = 'newValue';
-            writer.publicify_setValueIntoExternalData('newProp', value, valueHost);
+            expect(writer.publicify_setValueIntoExternalData('newProp', value, valueHost)).toBe(false);
             expect((model as any)['newProp']).toBeUndefined();
             logger.toConsole();
             expect(logger.findMessage(`Specified field 'newProp' does not exist in the external data. It will not be set.`, LoggingLevel.Error)).toBeTruthy();
@@ -444,6 +554,22 @@ describe('ValueRulesWriterBase', () =>
             expect(logger.findMessage(`Preparing to move value from ValueHost '${ valueHost.getName() }' to field 'prop1'.`, LoggingLevel.Debug)).toBeTruthy();
             expect(logger.findMessage(`Field 'prop1' value was assigned from ValueHost '${ valueHost.getName() }'.`, LoggingLevel.Info)).toBeTruthy();
             expect(logger.findMessage(`ValueAdapterService Then rule 'null' has adjusted the source value.`, LoggingLevel.Debug)).toBeTruthy();
+        });
+
+        test('ValueHost.propertyName specifies a property not found on a class model. Expect writeField to return false and omit the success log.', () =>
+        {
+            class MyClass
+            {
+                existingProp: string = 'existingValue';
+            }
+            let model = new MyClass();
+            let { logger, valueHost, writer } = setup(model, 'newProp', 'zero', 'null');
+            valueHost.setValue(0);
+
+            expect(writer.writeField(valueHost)).toBe(false);
+            expect((model as any).newProp).toBeUndefined();
+            expect(logger.findMessage(`Specified field 'newProp' does not exist in the external data. It will not be set.`, LoggingLevel.Error)).toBeTruthy();
+            expect(logger.findMessage(`Field 'newProp' value was assigned from ValueHost '${ valueHost.getName() }'.`, LoggingLevel.Info)).toBeFalsy();
         });
 
         // ValueHosts for all properties on the model and no adjustments (best happy path test)
