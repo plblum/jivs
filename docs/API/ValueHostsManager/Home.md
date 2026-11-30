@@ -40,8 +40,9 @@ class ValueHostsManager {
     currentValidationState(options?: ValidateOptions): ValidationState;
     getIssuesForField(valueHostName): null | IssueFound[];
     getIssuesFound(group?): null | IssueFound[];
-    addExternalIssuesFound(issuesFound: IssueFound[], developedLocally: boolean, options?: ValidateOptions): boolean;
+    addExternalIssuesFound(issuesFound: IssueFound[] | null, determinedLocally: boolean, options?: ValidateOptions): boolean;
     addExternalIssueFound(error: IssueFound, determinedLocally: boolean, options?: ValidateOptions): boolean;
+    clearExternalIssuesFound(options?: ValidateOptions): boolean;
 
 // Transfer state between client and server
     toValidationPayload(externalIssues: Array<IssueFound> | null): string;
@@ -156,16 +157,11 @@ Learn about [`IssueFound objects` here](../Validators/Validation_State.md#issuef
         group: 'groupName'
     })
     ```
-- `addExternalIssuesFound(IssueFound[], local)` - Adds a list of `IssuesFound` that are generated outside of Jivs, such as during business logic validation at the model level. They will merge with those generated within Jivs. Through callbacks, they will notify your error display elements (field and ValidationSummary) as if they are part of Jivs. See [Submitting the Client Form](../../Learning_Jivs/Submitting_the_Client_Form.md).
-    The `local` parameter determines if the UI updates with these immediately or not. Normally calls made from UI processes will use true and data coming back from the server side submission process will use false.
+- `addExternalIssuesFound(issuesFound, determinedLocally, options?)` - Replaces external issues with a list supplied by the application.
+- `addExternalIssueFound(issueFound, determinedLocally, options?)` - Adds a single application-supplied issue.
+- `clearExternalIssuesFound(options?)` - Clears external issues, optionally retaining failures.
 
-    Merging rules:
-    Goal is to try to activate the same validator that is configured in the FieldValueHost. If that does not happen, the validator will appear on its own, always in the global list ("Validation Summary") and potentially with the field's list.
-    - To replace the same validator: `IssueFound` must have a matching `valueHostName` and `errorCode`.
-    - To extend the field's list: `IssueFound` must have a matching `valueHostName`.
-    - All `IssuesFound` will still appear in the global list.
-
-- `addExternalIssueFound(IssueFound)` - Handles a single `IssueFound` that is generated outside of Jivs.
+    See [Reporting Business Validation Issues and Operational Failures](../Validators/External_Issues_Found.md) for use cases and details.
 
 ### Transfer Between Client and Server Members
 - `toValidationPayload(IssueFound[])` - Used on the server side when Jivs is executing on the server to return the value to pass back to the client for use in `fromValidationPayload()`. See [Using Jivs for Server-Side Validation](../../Learning_Jivs/Using_Jivs_for_Server_Side_Validation.md).
@@ -220,7 +216,7 @@ interface ValidateOptions
     you may not want it to fire when you expressly call `validate()`.
     In that case, set this to true.
 - `onModelLevel` - Normally you leave this alone. It is set to true when calling `ValueHostsManager.validate()` to inform internal processes and the `AsyncValidator` of the context of the call.
-- `retainFailureIssues` - External Issues Found are normally cleared as part of this process. Use this when your UI wants to show operational failures even after clearing other issues. It retains those with type=IssueType.Failure.
+- `retainFailureIssues` - When clearing external issues, retain those with `type === IssueType.Failure`. See [Retaining Failures](../Validators/External_Issues_Found.md#retaining-failures).
 
 ## Callbacks
 Callbacks are how Jivs lets the UI know to take an action. They are an essential part of working with an UI. If you are working on server side validation, they are not often used.

@@ -81,8 +81,9 @@ interface ValueHostValidationState extends ValidationState
     - `Disabled` - `ValueHost` is disabled, thus so is validation.
 
 ## IssueFound
-Each `IssueFound object` is the result of some `Validator` having something to report. Most reports
-are for invalid data. Those with `severity=Warning` are considered valid.
+An `IssueFound object` can be reported by a Validator or supplied by the application as an
+[external issue](./External_Issues_Found.md). Most reports are for invalid data.
+Those with `severity=Warning` are considered valid.
 `IssueFound objects` are the source of error messages.
 
 ```ts
