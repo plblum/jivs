@@ -446,9 +446,9 @@ This candidate reusable workflow supports V04 and a form-data API request after 
 
 W07 sketches a Node.js server companion created separately for each request. It receives the request Model in its constructor; request-specific application data can likewise be stored on that instance for its extension points. Unlike the shared client Submitter, it does not need a `context?: unknown` argument to `tryResolveValidatedModel()`. Do not share or reuse a server Submission between requests, including on a single Node.js thread where asynchronous operations can overlap.
 
-The desired companion includes `addOperationIssues()` for errors returned by the application's operation and `toValidationPayload()` for preparing the Jivs payload. Adding operation issues must preserve earlier business issues, including non-blocking warnings. The current manager `addExternalIssuesFound()` replaces earlier external issues, so the aggregation and exact signatures remain for design. The application owns the operation and response.
+The desired companion includes `addOperationIssues()` for errors returned by the application's operation and `toValidationPayload()` for preparing the Jivs payload. The request-scoped companion gathers the converted business and operation `IssueFound` objects into one final list and supplies that list when creating the payload. This preserves earlier business issues, including non-blocking warnings; the manager's replacement behavior for successive `addExternalIssuesFound()` calls is not a concern, and no additive manager API is needed for this workflow. The application owns the operation and response.
 
-For form-text requests, the caller prepares a Model before constructing the Submission. How to return invalid text or other Model-conversion failures as validation results remains for design, distinct from unexpected operational failures. The proposed Submission also offers optional `dispose()` to release its manager after all needed issues and payloads have been prepared. Automatic cleanup, repeated disposal, and behavior after disposal remain for design.
+For form-text requests, the application prepares a Model before constructing the Submission. Request decoding or Model-conversion failures are application-owned malformed-request failures, generally handled with an HTTP BadFormat or similar response; they are outside the Jivs server companion. Unexpected failures within server submission preparation propagate to the application's error handling. The proposed `INodeJsServerSubmission.dispose()` releases its internal manager when the application chooses to call it; document the lifecycle. Repeated disposal and behavior after disposal remain for implementation to settle.
 
 ```mermaid
 flowchart TD
@@ -529,9 +529,15 @@ These are issues or gaps identified in the planning review; resolutions are reco
 
 **SOLVED**: Compare only the hosts captured at the start; newly added hosts do not trigger a retry (Q63). Applications are not intended to add ValueHosts after initialization, with the exception of `ModelValidatorsValueHost`. This host holds issues rather than a value; although it inherits `changeCounter`, its counter is fixed. Keeping its counter when the host already exists at snapshot time is harmless. Test that its later creation does not trigger a retry.
 
-- **T11 — Visibility of submission failure messages (resolved).** Q52 and Q53 use a Jivs issue for the Validation Summary, but an application may not install a summary, and grouped presentations may not respond to a particular validation notification. See [`FormPresentationBase`](../packages/jivs-dom/src/FormPresentations/FormPresentationBase.ts).
+- **T11 — Classifying non-validation errors (under discussion).** Submission failures may need to remain distinguishable from ordinary validation-condition issues to support different handling and presentation. A Validation Summary is one possible consumer, not the definition of the classification.
 
-**SOLVED**: Mark external `IssueFound` objects so applications can build a Validation Summary that displays only those issues. Recommend and document that applications keep an appropriate presentation available, including how to use the marker and how to provide an alternative such as a popup. Applications own this presentation; jivs-dom need not provide an external-only summary (Q65). External issues can include business warnings and ordinary server validation, not just unexpected submission failures, so filtering by origin alone would show those too. A configured presentation is still needed for visibility, including consideration of group filtering. An issue aligned to a local validator does not retain the external marker (Q64); the exact marker API remains for design.
+**Current proposal:** Add optional `IssueFound.type` with `Validation` and `Failure` values. When `type` is omitted, it means `Validation`; Jivs-created validation issues omit it to keep payloads compact. An explicit `Validation` value is equivalent to omission.
+
+- When a workflow or converter creates an `IssueFound` from a non-validation error, set `type` to `Failure`. This includes workflow-generated general failure issues.
+- The `IssueFound` creator classifies the error. Do not set `type` to `Failure` just because an issue is external; `addExternalIssuesFound()` does not infer it.
+- Consumers must treat omitted `type` and `Validation` identically. A Validation Summary can identify non-validation errors by checking for `Failure`; other consumers may use the classification too.
+
+The behavior when an externally supplied issue aligns with a local validator remains open. Q64's decision not to copy the external-origin marker may not directly apply, because `type` describes validation-versus-failure meaning rather than source.
 
 - **T12 — Message format for the `IssueFound[]` converter (resolved).** Q60 proposes a converter for existing `IssueFound` objects, while Q04 notes that Jivs-generated messages may already contain prepared HTML.
 
@@ -871,7 +877,7 @@ Should submission synchronize editors whose current values have not yet reached 
 
 How should a new manager validation run handle external issues left from an earlier attempt, including business issues that could otherwise block a new business check?
 
-**Peter's direction:** Make `ValueHostsManager.validate()` start fresh by clearing external issues by default, except when `ValidateOptions.preliminary` is `true`: preliminary validation must not automatically clear them (T08). Add a validation option for non-preliminary calls that need to retain those issues. This avoids assigning lifecycle ownership to individual external issues. Applications must understand that a non-preliminary validation call normally removes earlier external issues from matching hosts and arrange to determine any still-applicable issues again; manager validation itself does not run application business rules. Group scope is addressed in Q21; the option's name, notifications, and compatibility with existing callers remain for design. Cover preliminary retention, default clearing, and the retain option in tests; update validation API documentation.
+**Peter's updated direction:** Make `ValueHostsManager.validate()` clear external issues by default, except when the existing `ValidateOptions.preliminary` is `true`. Do not add a separate retain option; this updates the earlier Q20 direction. Cover preliminary retention, non-preliminary clearing, and a restored external issue on an unchanged field in tests. Group scope is addressed in Q21; manager validation itself does not run application business rules.
 
 ### Q21 — Grouped validation and external issues
 
@@ -911,7 +917,7 @@ Server-side setup must use the server configuration so synchronous validators al
 
 Should `fromValidationPayload()` clear existing external issues before parsing and preparing the incoming payload?
 
-**Peter's decision:** No. Parse the payload, check its shape, and encode its messages before clearing existing external issues. If parsing, shape checking, or encoding fails, propagate the error and preserve the earlier issues. Add focused tests and update the API documentation. The meaning of an empty payload in a submission response remains separate; `toValidationPayload()` currently produces JSON `null` when there are no issues.
+**Current design scope:** This behavior is not included. The only planned change to `fromValidationPayload()` is Q04's optional encoding of both message fields.
 
 ### Q27 — Jivs payload on server-page startup
 
@@ -923,7 +929,7 @@ Should server-page startup supply an HTML encoder when restoring a Jivs payload?
 
 How should `fromValidationPayload()` handle a valid empty issue set?
 
-**Peter's decision:** Treat both JSON `null` and an empty array as valid empty issue sets. Clear earlier external issues, return whether the validation state changed, and notify the manager's validation-state callback when it did. Currently `toValidationPayload()` produces JSON `null` when no issues exist; restoring an empty issue set can clear existing issues but return false without the manager callback. Add focused tests and update the API documentation. This engine behavior does not determine whether an empty payload means a submission succeeded.
+**Current design scope:** No change to empty-payload handling is included. The only planned change to `fromValidationPayload()` is Q04's optional encoding of both message fields.
 
 ### Q29 — Detecting failed Model writes
 
@@ -1332,6 +1338,108 @@ Should jivs-dom provide an external-only Validation Summary, or should applicati
 Should converter post-processing or the browser helpers be responsible for HTML-encoding converted external messages?
 
 **Peter's decision:** The converter owns HTML encoding; browser helpers do not encode its output again. The converter base class performs it during post-processing for client HTML presentation, while server-side output remains plain text. The built-in `IssueFound[]` converter and custom `IExternalIssueConverter` implementations must follow the same contract. Document that input messages are plain text and test HTML-sensitive characters in both message fields, including that output is encoded only once.
+
+### Q67 — Per-attempt state and delegation
+
+How should a fresh client `Submission` delegate to the shared Submitter without relying on shared mutable “current attempt” state?
+
+**Peter's direction:** Favor the proposed design in which the shared Submitter creates a private record for each attempt and returns a `Submission` handle bound to that record. Attempt-specific state remains associated with that record; delegation identifies the attempt through that binding. The detailed operation-order and guard contract can be specified in the workflow design.
+
+### Q68 — Client preparation failures and retry exhaustion
+
+Should failures during `tryResolveValidatedModel()` reject its promise, or be represented through the attempt's Jivs state?
+
+**Peter's decision:** Problems handled within `tryResolveValidatedModel()` become a boilerplate `IssueFound`, set `doNotSave` to `true`, and are returned as a resolved attempt. This includes unexpected preparation problems and retry exhaustion; they do not reject the promise.
+
+### Q69 — Error information and Jivs logging
+
+How should a technical error be made available when Jivs turns a problem into a submission issue?
+
+**Peter's direction:** Logging is scoped to Jivs's own needs, including its existing Debug, Info, and Warn uses. For a real error, the submission interface should expose an `Error` for the caller to interpret; Jivs uses it to identify why it produced the associated `IssueFound`.
+
+### Q70 — Node.js server submission disposal
+
+Who controls cleanup of the request-scoped server submission and its manager?
+
+**Peter's decision:** `INodeJsServerSubmission.dispose()` is called at the application's discretion and disposes its internal `ValueHostsManager`. Document when the application should call it; do not make cleanup automatic.
+
+### Q71 — Unexpected Node.js preparation failures
+
+Should unexpected server-side preparation failures be turned into validation issues or left to application middleware?
+
+**Peter's decision:** They propagate to the application's error handling. They are distinct from validation and business issues that the server submission places in a validation payload.
+
+### Q72 — R03 issue aggregation
+
+Does server operation-issue handling require an additive manager API to preserve earlier business issues?
+
+**Clarification:** No. R03 gathers business and operation `IssueFound` objects into one final list and passes that list to `toValidationPayload()`. The manager's behavior when `addExternalIssuesFound()` is called repeatedly is not a concern for this workflow; no engine change is required for aggregation.
+
+### Q73 — Request-to-Model conversion failures
+
+Should Jivs handle failures that occur while decoding a request into the server Model?
+
+**Peter's decision:** No. Request decoding and Model-conversion failures belong to the application, generally as malformed-request responses such as HTTP BadFormat. They occur before the Jivs server submission is created.
+
+### Q74 — Disposal behavior after `dispose()`
+
+Should repeated disposal and submission-method calls after disposal have specified behavior?
+
+**Peter's direction:** TBD during implementation. Do not prescribe idempotence or post-disposal behavior in the design.
+
+### Q75 — Scope of the submission error member
+
+Which submission-function errors should be recorded for the caller?
+
+**Peter's decision:** Catches in Jivs-owned submission functions set the submission's `Error` member. It is not limited to preparation errors.
+
+### Q76 — API success fallthrough
+
+Does response processing need an additional success predicate?
+
+**Withdrawn:** W10 already states that after the application-contract response handlers do not block, the response contract establishes success. No additional predicate is introduced by this discussion.
+
+### Q77 — Accepted HTTP statuses
+
+What HTTP statuses should the API response workflow accept before application response handlers run?
+
+**Open:** W10 proposes configurable accepted statuses and notes that validation statuses such as 422 may need to reach the response handlers, but the default set and configuration remain to be designed.
+
+### Q78 — Submission handling of validation errors
+
+Should the submission workflow change `ValueHostsManager.validate()` so it can expose internally caught errors to the Submission?
+
+**Peter's decision:** No. `validate()` remains unchanged and owns its existing handling of internally caught validation errors, including Jivs issue presentation, logging, and notification. The submission workflow consumes the validation state and issues without adding a competing failure path. The Submission's `Error` member is for errors caught by Jivs-owned submission functions, not those already handled inside `validate()`.
+
+### Q79 — Preserving the Model type on an attempt
+
+Should the shared `ISubmitter` be generic so that `startSubmission()` can return an attempt with a statically typed Model?
+
+**Peter's direction:** Keep `ISubmitter` nongeneric. The concrete Submitter implementation may be generic, and `vhm.startSubmission<TModel>()` supplies the Model type for the returned `ISubmission<TModel>`.
+
+### Q80 — Model availability after blocked preparation
+
+Should a blocked attempt expose a nullable Model, or should the Submission's Model member be a non-nullable getter?
+
+**Peter's decision:** Use a non-nullable `model: TModel` getter that throws if preparation has not resolved a Model. The caller checks `doNotSave` before accessing it. After successful preparation, the Model remains available even if response handling later sets `doNotSave`.
+
+### Q81 — Manager disposal in the interface
+
+Should `dispose()` be added to `IValueHostsManager` so the Node.js server submission can release its internal manager?
+
+**Peter's decision:** No. Keep `dispose()` on the concrete `ValueHostsManager`. The Node.js server submission owns the concrete manager it creates and calls its disposal through `INodeJsServerSubmission.dispose()`.
+
+### Q82 — Validation run outcomes versus internally handled errors
+
+Do Q15's validation run outcome fields conflict with Q78's decision not to change `validate()` to expose its internally handled errors to Submission?
+
+**Peter's clarification:** These are different types of communication. Q15 adds status information to distinguish how the `validate()` call returned an error: obsolete, failed, or both. Q78 does not add a second error-reporting path for errors already handled inside `validate()`.
+
+### Q83 — Validation run outcome representation
+
+Should T02 represent the validation run outcome with an enum or separate flags?
+
+**Peter's decision:** Use an enum. `Completed` means the manager run completed normally, regardless of ordinary validation issues. The enum must also distinguish `Failed`, `Obsolete`, and `FailedAndObsolete`.
 
 ---
 Note that I think jivs-dom_helpers.ts is a great starting point for coding. I could just move it right now into jivs-dom. Yet this work is looking for flaws, variations, and other use cases to ensure we have it correct.

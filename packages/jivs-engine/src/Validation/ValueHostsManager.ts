@@ -712,14 +712,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
         }
         return null;
     }
-    // /**
-    //  * Retrieves the PropertyValueHost of the identified by valueHostName
-    //  * @param valueHostName - Matches to the IPropertyValueHost.name property
-    //  * Returns the instance or null if not found or found a non-Property valuehost.
-    //  */
-    // public getPropertyValueHost(valueHostName: ValueHostName): IPropertyValueHost | null {
-    //     return toIPropertyValueHost(this.getValueHost(valueHostName));
-    // }    
+
     /**
      * Runs validation against all validatable ValueHosts, except those that do not
      * match the validation group supplied in options.

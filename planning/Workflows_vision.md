@@ -12,6 +12,8 @@ Sources: [Jivs-DOM_Implementation_Design.md](./Jivs-DOM_Implementation_Design.md
 - `PersonFormRules`, `PersonSubmitter`, and similar names are application classes. All names and signatures in this vision are sketches; existing facilities are identified where relevant.
 - Each workflow calls out its customization points. The examples should also make clear how an application can compose existing Jivs facilities directly instead of adopting the workflow helper.
 - Keep operational and other non-validation failures as a black-box outcome. The application owns their details and presentation.
+- `IssueFound.type` may be `Validation` or `Failure`; when omitted, it means `Validation`. Omit it for ordinary validation issues to keep payloads compact. Consumers must treat omitted `type` and explicit `Validation` identically, and can identify non-validation errors by checking for `Failure`.
+- When a workflow or converter creates an `IssueFound` from a non-validation error, set `type` to `Failure`. Do not set it merely because an issue is external; `addExternalIssuesFound()` does not infer it.
 - Represent public outcome/status values with enums rather than string literals.
 
 | # | Workflow | Main Jivs entry point |
@@ -679,7 +681,7 @@ applyResponse(response):    // operates on this submission's state
 | --- | --- |
 | `handleResponseFailure()` | Identify a non-validation failure using the application's response contract, such as an operational failure or an unexpected response. If found, call the supporting `reportSubmissionFailure()` method and return a handled result so `applyResponse()` stops immediately. |
 | `isHttpStatusError()` | Check a supplied status code against accepted status codes. For an unaccepted code, use `reportSubmissionFailure()` and return true so processing stops; otherwise return false. Applications can use this helper for other response formats. |
-| `reportSubmissionFailure()` | Add one Jivs issue using the global settings message, mark the attempt as blocked, and log an Info entry that reporting occurred. Return a handled result to the caller. This supporting method can also be used by `applyError()`. |
+| `reportSubmissionFailure()` | Add one Jivs issue using the global settings message, set `type` to `Failure`, mark the attempt as blocked, and log an Info entry that reporting occurred. Return a handled result to the caller. This supporting method can also be used by `applyError()`. |
 | `handleIssuesFound()` | Identify and apply server validation results using the application's response format. Return true when the response or resulting validation state blocks saving. A Jivs-server subclass uses `fromValidationPayload()`; a non-Jivs-server subclass uses `addExternalIssuesFound()` with the server issue converter. |
 | `extractServerErrors()` | For a non-Jivs server, extract the server's errors from its response format, or return `null` when the response contract says there are none. The name and signature are proposed in W05. |
 | `createServerIssueConverter()` | Supply an `IExternalIssueConverter` for non-Jivs server errors. A Jivs Validation Payload uses `fromValidationPayload()` instead. |
@@ -940,7 +942,7 @@ In this example, only a validation-blocked response carries an errors array, so 
    ): boolean;
    ```
 
-This keeps conversion and the desired external-issue behavior close to Jivs, while allowing different converters for server errors, client business errors, and special cases. The proposed converter contract described in [Submission_planning.md](./Submission_planning.md) accepts serialized or decoded error data and returns `IssueFound[]`. Input messages are plain text; the converter handles encoding for client HTML presentation, while server-side output remains plain text. The exact overload parameter order and how locality/options fit alongside the converter remain to be designed. The manager currently accepts `IssueFound[]` only; the overload is a proposal, not current API. Its boolean result indicates whether validation state changed, not whether submission succeeded.
+This keeps conversion and the desired external-issue behavior close to Jivs, while allowing different converters for server errors, client business errors, and special cases. The proposed converter contract described in [Submission_planning.md](./Submission_planning.md) accepts serialized or decoded error data and returns `IssueFound[]`; when it creates an `IssueFound` from a non-validation error, it sets `type` to `Failure`. Input messages are plain text; the converter handles encoding for client HTML presentation, while server-side output remains plain text. The exact overload parameter order and how locality/options fit alongside the converter remain to be designed. The manager currently accepts `IssueFound[]` only; the overload is a proposal, not current API. Its boolean result indicates whether validation state changed, not whether submission succeeded.
 
 ### Customization points
 
@@ -1256,7 +1258,7 @@ class PersonServerSubmission extends NodeJsServerSubmissionBase<Person>
 
 app.post('/api/person', async (req, res, next) => {
     try {
-        const person = resolveRequestModel(req);
+        const person = resolveRequestModel(req); // if req cannot be used, application should handle usually with an HTTP Status of BadFormat or similar.
         const submission = new PersonServerSubmission(serverJivsServices, person);  // assume serverJivsServices is a global or created nearby with createJivsServices('en-US', 'server')
         await submission.tryResolveValidatedModel();
 
@@ -1281,15 +1283,13 @@ app.post('/api/person', async (req, res, next) => {
 });
 ```
 
-In this proposal, `tryResolveValidatedModel()` creates and populates the request's manager, validates it, and applies any business issues using the business converter. `addOperationIssues()` converts the operation's returned errors with the separate operation converter and updates the attempt's blocking state. `toValidationPayload()` packages Jivs and converted application issues for the application to place in its response. These two public methods are part of the desired direction; their exact signatures remain to be designed.
-
-Adding operation issues must preserve earlier business issues, including non-blocking warnings. The current manager `addExternalIssuesFound()` replaces earlier external issues, so the companion cannot simply invoke it again with only the new operation issues. How the companion aggregates and applies them remains for design.
+In this proposal, `tryResolveValidatedModel()` creates and populates the request's manager, validates it, and applies any business issues using the business converter. `addOperationIssues()` converts the operation's returned errors with the separate operation converter and adds them to the same request-scoped issue collection; errors converted into `IssueFound` objects have `type` set to `Failure`. `toValidationPayload()` packages Jivs issues and the final converted application-issue list for the application to place in its response. This preserves earlier business issues, including non-blocking warnings, without requiring an additive manager API. These public methods are part of the desired direction; their exact signatures remain to be designed.
 
 **Create a new server Submission instance for each request; do not share or reuse it between requests.** Its Model, manager, validation, and issues are request-specific. Even on a single Node.js thread, requests can overlap while asynchronous validation or application work is in progress.
 
 When extension points need request-specific application data, pass it to the subclass constructor and store it on that instance, as this example does with `person`. Unlike the shared client Submitter in W10, this request-scoped instance does not need a `context?: unknown` parameter on `tryResolveValidatedModel()`. Do not store request-specific data on shared services.
 
-The application remains responsible for ensuring the submitted Model and its business rules are appropriate for the operation. For form-text input, the caller is responsible for converting it into a Model before constructing the submission. How invalid text or other Model-conversion failures become a validation response, rather than an operational failure, remains for design; unexpected failures still follow the application's error handling.
+The application remains responsible for ensuring the submitted Model and its business rules are appropriate for the operation. For form-text input, request decoding and conversion into a Model happen before constructing the submission. If they fail, the application handles the malformed request, generally with an HTTP BadFormat or similar response. Unexpected failures within the Jivs server submission follow the application's error handling.
 
 The server's issue handling should honor non-blocking warnings, including when operation issues are added after business issues. This example's success response does not return warnings; the application must choose a response contract that carries them if it wants the client to see them. Expected, communicable save issues are returned by `savePerson()`; unexpected failures follow the application's error handler.
 
