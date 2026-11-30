@@ -603,6 +603,8 @@ export interface StateContainer
      * you are supplying. It will create defaults for those missing and discard those no longer in use.
      */
     vh: Array<ValueHostInstanceState>;
+
+    behaviors?: Behaviors;
 }
 
 /**

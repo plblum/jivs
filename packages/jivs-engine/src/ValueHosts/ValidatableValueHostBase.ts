@@ -501,10 +501,16 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
      * Has no impact on issues found from validators, which are only cleared by clearValidation() or validate().
      * It calls onValueHostValidationStateChanged if there was a changed to the state.
      * If retainFailureIssues is set in the options, IssueFound.type === IssueType.Failure will not be removed.
-     * @param options - Only considers the skipCallback and retainFailureIssues options.
+     * @param options - Only considers the skipCallback, retainFailureIssues, and group options.
+     * NOTE: The group option is used in clearing but not when adding external issues, except to pass it along to clear.
+     * The idea is to avoid clearing more issues than the group supplied to addExternalIssuesFound.
+     * However, no group is enforced when adding external issues; it only affects clearing.
      * @returns true when a change was made to the known validation state.
      */
-    public clearExternalIssuesFound(options?: ValidateOptions): boolean {
+    public clearExternalIssuesFound(options?: ValidateOptions): boolean
+    {
+        if (!groupsMatch(options?.group, this.config.group))
+            return false;
         if (this.externalIssuesFound) {
             const changed = this.updateInstanceState((stateToUpdate) => {
                 if (options && options.retainFailureIssues) {

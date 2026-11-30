@@ -4420,7 +4420,93 @@ describe('toIValueHostsManagerAccessor function', () => {
         expect(toIValueHostsManagerAccessor(100)).toBeNull();
     });
 });
+// Captured state restores both host data and manager behaviors across manager instances.
 describe('Round trip caching of Config and State', () => {
+    test('captures current behaviors and restores all of them over conflicting configuration', () => {
+        let services = new MockJivsServices(true, false);
+        let source = new ValueHostsManager({
+            services,
+            valueHostConfigs: [],
+            behaviors: {
+                activeCultureId: 'en-US',
+                disableFormattingOnValueChange: true,
+                disableParsingOnValueChange: false,
+                reformatTextValue: false
+            }
+        });
+        source.behaviors.activeCultureId = 'fr-FR';
+        source.behaviors.disableFormattingOnValueChange = false;
+        source.behaviors.disableParsingOnValueChange = true;
+        source.behaviors.reformatTextValue = true;
+        let expected: Behaviors = {
+            activeCultureId: 'fr-FR',
+            disableFormattingOnValueChange: false,
+            disableParsingOnValueChange: true,
+            reformatTextValue: true
+        };
+
+        let capturedState = source.captureState();
+        let container: StateContainer = JSON.parse(capturedState);
+        expect(container.behaviors).toEqual(expected);
+
+        let target = new ValueHostsManager({
+            services,
+            valueHostConfigs: [],
+            behaviors: {
+                activeCultureId: 'en-US',
+                disableFormattingOnValueChange: true,
+                disableParsingOnValueChange: false,
+                reformatTextValue: false
+            },
+            capturedState
+        });
+        expect(target.behaviors).toEqual(expected);
+        expect(JSON.parse(target.captureState()).behaviors).toEqual(expected);
+    });
+
+    test('omitted behavior properties use the new configuration and service defaults', () => {
+        let services = new MockJivsServices(true, false);
+        let source = new ValueHostsManager({ services, valueHostConfigs: [] });
+        source.behaviors.activeCultureId = undefined;
+        source.behaviors.disableParsingOnValueChange = undefined;
+        source.behaviors.reformatTextValue = undefined;
+        source.behaviors.disableFormattingOnValueChange = true;
+
+        let capturedState = source.captureState();
+        let container: StateContainer = JSON.parse(capturedState);
+        expect(container.behaviors).toEqual({ disableFormattingOnValueChange: true });
+
+        let target = new ValueHostsManager({
+            services,
+            valueHostConfigs: [],
+            behaviors: { activeCultureId: 'de-DE', reformatTextValue: true },
+            capturedState
+        });
+        expect(target.behaviors).toEqual({
+            activeCultureId: 'de-DE',
+            disableFormattingOnValueChange: true,
+            disableParsingOnValueChange: false,
+            reformatTextValue: true
+        });
+    });
+
+    test('older captured state without behaviors keeps configured values and service defaults', () => {
+        let services = new MockJivsServices(true, false);
+        let capturedState = JSON.stringify({ jivs_state: 'internal', vhm: {}, vh: [] });
+        let target = new ValueHostsManager({
+            services,
+            valueHostConfigs: [],
+            behaviors: { disableParsingOnValueChange: true, reformatTextValue: false },
+            capturedState
+        });
+
+        expect(target.behaviors).toEqual({
+            ...createBehaviors(services),
+            disableParsingOnValueChange: true,
+            reformatTextValue: false
+        });
+    });
+
     // create the ValueHostsManager twice. First time, we are setting up its state by changing ValueHosts.
     // then we get its state and use it in the second ValueHostsManager. Confirm that the state is correctly restored.
     test('state is correctly restored in a new instance', async () =>
@@ -4656,6 +4742,35 @@ describe('addExternalIssueFound()', () => {
 });
 
 describe('addExternalIssuesFound()', () => {
+    test('replaces only the requested group, retains failures, and adds issues outside that group', () => {
+        let configs = [
+            { ...createValidatableValueHostBaseConfig(1), group: 'A' },
+            { ...createValidatableValueHostBaseConfig(2), group: 'B' },
+            { ...createValidatableValueHostBaseConfig(3) }
+        ];
+        let testItem = setupValueHostsManagerForAddExternalIssueFoundTests(configs).valueHostsManager;
+        testItem.addExternalIssuesFound([
+            { valueHostName: 'Field1', errorCode: 'OLD', errorMessage: 'Old A' },
+            { valueHostName: 'Field1', errorCode: 'FAILURE', errorMessage: 'Failure A', type: IssueType.Failure },
+            { valueHostName: 'Field2', errorCode: 'OLD', errorMessage: 'Old B' },
+            { valueHostName: 'Field3', errorCode: 'OLD', errorMessage: 'Old ungrouped' }
+        ], true, { skipCallback: true });
+
+        let changed = testItem.addExternalIssuesFound([
+            { valueHostName: 'Field2', errorCode: 'NEW', errorMessage: 'New B' }
+        ], true, { group: 'a', retainFailureIssues: true });
+
+        expect(changed).toBe(true);
+        expect(testItem.getIssuesForField('Field1')).toEqual([
+            expect.objectContaining({ errorCode: 'FAILURE', type: IssueType.Failure })
+        ]);
+        expect(testItem.getIssuesForField('Field2')).toEqual([
+            expect.objectContaining({ errorCode: 'OLD', errorMessage: 'Old B' }),
+            expect.objectContaining({ errorCode: 'NEW', errorMessage: 'New B' })
+        ]);
+        expect(testItem.getIssuesForField('Field3')).toBeNull();
+    });
+
     test('delegates each issue to addExternalIssueFound with determinedLocally and options', () => {
         let config1 = {
             ...createValidatableValueHostBaseConfig(1),
@@ -5247,6 +5362,70 @@ describe('fromValidationPayload()', () => {
 });
 
 describe('clearExternalIssuesFound()', () => {
+    test.each([
+        { group: undefined, remaining: [] },
+        { group: '', remaining: [] },
+        { group: '*', remaining: [] },
+        { group: 'a', remaining: ['Field2'] },
+        { group: 'B', remaining: ['Field1'] }
+    ])('clears matching and ungrouped hosts for group $group', ({ group, remaining }) => {
+        let configs = [
+            { ...createValidatableValueHostBaseConfig(1), group: 'A' },
+            { ...createValidatableValueHostBaseConfig(2), group: 'B' },
+            { ...createValidatableValueHostBaseConfig(3), group: ['A', 'B'] },
+            { ...createValidatableValueHostBaseConfig(4) }
+        ];
+        let testItem = setupValueHostsManagerForAddExternalIssueFoundTests(configs).valueHostsManager;
+        let hostWithWildcard = testItem.getValueHost('Field1') as TestValidatableValueHost;
+        hostWithWildcard.updateInstanceState(state => {
+            state.group = '*';
+            return state;
+        }, hostWithWildcard);
+        let host = testItem.getValueHost('Field3') as TestValidatableValueHost;
+        host.updateInstanceState(state => {
+            state.group = 'A';
+            return state;
+        }, host);
+        for (let config of configs)
+            testItem.addExternalIssueFound(
+                { valueHostName: config.name, errorMessage: config.name },
+                true, { skipCallback: true });
+
+        expect(testItem.clearExternalIssuesFound({ group })).toBe(true);
+        expect((testItem.getIssuesFound() ?? []).map(issue => issue.valueHostName)).toEqual(remaining);
+    });
+
+    test.each([
+        { operation: 'clear', skipCallback: false },
+        { operation: 'clear', skipCallback: true },
+        { operation: 'replace', skipCallback: false },
+        { operation: 'replace', skipCallback: true }
+    ])('$operation sends field and manager notifications unless skipCallback is $skipCallback',
+        ({ operation, skipCallback }) => {
+            let config = createValidatableValueHostBaseConfig(1);
+            let testItem = setupValueHostsManagerForAddExternalIssueFoundTests([config]).valueHostsManager;
+            testItem.addExternalIssueFound(
+                { valueHostName: config.name, errorMessage: 'Old issue' },
+                true, { skipCallback: true });
+            let fieldNotifications: string[] = [];
+            let managerNotifications: ValidationState[] = [];
+            testItem.onValueHostValidationStateChanged = (host, state) => {
+                fieldNotifications.push(host.getName());
+                expect(state.issuesFound).toBeNull();
+            };
+            testItem.onValidationStateChanged = (_manager, state) => { managerNotifications.push(state); };
+
+            let changed = operation === 'clear'
+                ? testItem.clearExternalIssuesFound({ skipCallback })
+                : testItem.addExternalIssuesFound(null, true, { skipCallback });
+
+            expect(changed).toBe(true);
+            expect(fieldNotifications).toEqual(skipCallback ? [] : ['Field1']);
+            expect(managerNotifications).toHaveLength(skipCallback ? 0 : 1);
+            if (!skipCallback)
+                expect(managerNotifications[0].issuesFound).toBeNull();
+        });
+
     test('clears existing external issues', () => {
         let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
 

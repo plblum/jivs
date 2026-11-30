@@ -173,6 +173,9 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
         if (stateContainer?.vh)
             stateContainer.vh.forEach((vhState) =>
                 this._lastValueHostInstanceStates.set(vhState.name, vhState));
+        if (stateContainer?.behaviors)
+            // stateful data merges after supplied behaviors to ensure that any persisted behaviors take precedence.
+            this._config.behaviors = { ...this._config.behaviors, ...stateContainer.behaviors};
     }
 
     /**
@@ -337,7 +340,8 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
         const stateContainer: StateContainer = {
             jivs_state: 'internal',
             vhm: this._instanceState,
-            vh: []
+            vh: [],
+            behaviors: this._config.behaviors
         };
         for (const [name, vh] of this.valueHosts)
         {
@@ -1097,7 +1101,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
     public addExternalIssuesFound(errors: Array<IssueFound> | null, determinedLocally: boolean, options?: ValidateOptions): boolean {
         let changed = false;
         for (const vh of this.validatableValueHost()) {
-            if (vh.clearExternalIssuesFound()) // no options here because changed = true results in notifyValidationStateChanged later
+            if (vh.clearExternalIssuesFound(options))
                 changed = true;
         }
         if (errors)
@@ -1114,13 +1118,13 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
     }
     /**
      * Discards all external errors previously set with addExternalIssuesFound.
-     * @param options - Only considers the skipCallback option.
+     * @param options - Only considers the skipCallback and retainFailureIssues option.
      * @returns when true, the validation snapshot has changed.
      */
     public clearExternalIssuesFound(options?: ValidateOptions): boolean {
         let changed = false;
         for (const vh of this.validatableValueHost()) {
-            if (vh.clearExternalIssuesFound()) // no options here because changed = true results in notifyValidationStateChanged later
+            if (vh.clearExternalIssuesFound(options)) 
                 changed = true;
         }
 

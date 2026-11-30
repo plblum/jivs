@@ -1175,7 +1175,46 @@ describe('addExternalIssueFound', () => {
         ]);
     });    
 });
+// Clearing must respect the host's configured group without disturbing other hosts' issues.
 describe('clearExternalIssuesFound', () => {
+    test.each([
+        { configured: 'A', requested: undefined, lastGroup: undefined, clears: true },
+        { configured: 'A', requested: '', lastGroup: undefined, clears: true },
+        { configured: 'A', requested: '*', lastGroup: undefined, clears: true },
+        { configured: undefined, requested: 'A', lastGroup: undefined, clears: true },
+        { configured: null, requested: 'A', lastGroup: undefined, clears: true },
+        { configured: 'A', requested: 'a', lastGroup: undefined, clears: true },
+        { configured: 'A', requested: 'B', lastGroup: '*', clears: false },
+        { configured: ['A', 'B'], requested: 'B', lastGroup: 'A', clears: true },
+        { configured: ['A', 'B'], requested: 'C', lastGroup: undefined, clears: false }
+    ])('uses configured group $configured for requested group $requested', ({ configured, requested, lastGroup, clears }) => {
+        let setup = setupValidatableValueHostBase({ group: configured }, { group: lastGroup });
+        let issue: IssueFound = { errorCode: 'EXTERNAL', errorMessage: 'External issue' };
+        setup.valueHost.addExternalIssueFound(issue, true, { skipCallback: true });
+        let notifications: ValueHostValidationState[] = [];
+        setup.valueHostsManager.onValueHostValidationStateChanged = (_host, state) => {
+            notifications.push(state);
+        };
+
+        expect(setup.valueHost.clearExternalIssuesFound({ group: requested })).toBe(clears);
+        expect(setup.valueHost.exposed_externalIssuesFound).toEqual(clears ? null : [issue]);
+        expect(notifications).toHaveLength(clears ? 1 : 0);
+    });
+
+    test.each([
+        { group: 'A', expectedCodes: ['FAILURE'], changed: true },
+        { group: 'B', expectedCodes: ['VALIDATION', 'FAILURE'], changed: false }
+    ])('retains failures without changing a host outside group $group', ({ group, expectedCodes, changed }) => {
+        let setup = setupValidatableValueHostBase({ group: 'A' });
+        setup.valueHost.addExternalIssuesFound([
+            { errorCode: 'VALIDATION', errorMessage: 'Validation issue' },
+            { errorCode: 'FAILURE', errorMessage: 'Operational failure', type: IssueType.Failure }
+        ], true, { skipCallback: true });
+
+        expect(setup.valueHost.clearExternalIssuesFound({ group, retainFailureIssues: true })).toBe(changed);
+        expect(setup.valueHost.exposed_externalIssuesFound?.map(issue => issue.errorCode)).toEqual(expectedCodes);
+    });
+
     test('Call while no existing makes not changes to the state', () => {
         let setup = setupValidatableValueHostBase();
         let result: boolean | null = null;
