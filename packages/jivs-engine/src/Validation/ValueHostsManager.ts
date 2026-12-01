@@ -1344,7 +1344,11 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
                 i.valueHostName = ModelValidatorsValueHostName;
             }
             if (encode)
+            {
                 i.errorMessage = encode(i.errorMessage);
+                if (i.summaryMessage)
+                    i.summaryMessage = encode(i.summaryMessage);
+            }
         });
         if (this.addExternalIssuesFound(parsed, false))
             return true;

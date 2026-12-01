@@ -5145,6 +5145,7 @@ describe('toValidationPayload()', () => {
     });
 });
 
+// Importing validation payloads must preserve issue details and encode both message fields.
 describe('fromValidationPayload()', () => {
     test('returns false for null payload', () => {
         let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
@@ -5453,26 +5454,68 @@ describe('fromValidationPayload()', () => {
         expect(importedIssue!.doNotSave).toBe(false);
     });
 
-    test('applies encode callback when provided', () => {
-        let source = setupValueHostsManagerForAddExternalIssueFoundTests();
-        source.valueHostsManager.addExternalIssueFound(
-            {
-                errorMessage: '<b>MODEL_ERROR</b>'
-            },
-            true
-        );
-
-        let payload = source.valueHostsManager.toValidationPayload(null);
-
+    test('encodes both the error message and a distinct supplied summary message', () => {
+        let payload = JSON.stringify([{
+            errorMessage: '<b>MODEL_ERROR</b>',
+            summaryMessage: '<i>MODEL_SUMMARY</i>'
+        }]);
         let target = setupValueHostsManagerForAddExternalIssueFoundTests();
-        let result = target.valueHostsManager.fromValidationPayload(payload, (text) => `encoded:${text}`);
-        let issuesFound = target.valueHostsManager.getIssuesFound();
+        let encodedInputs: string[] = [];
+
+        let result = target.valueHostsManager.fromValidationPayload(payload, text => {
+            encodedInputs.push(text);
+            return `encoded:${text}`;
+        });
 
         expect(result).toBe(true);
-        expect(issuesFound).not.toBeNull();
+        expect(encodedInputs).toEqual(['<b>MODEL_ERROR</b>', '<i>MODEL_SUMMARY</i>']);
+        expect(target.valueHostsManager.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: 'encoded:<b>MODEL_ERROR</b>',
+                summaryMessage: 'encoded:<i>MODEL_SUMMARY</i>'
+            })
+        ]);
+    });
 
-        let importedIssue = issuesFound!.find((x) => x.errorMessage === 'encoded:<b>MODEL_ERROR</b>');
-        expect(importedIssue).toBeDefined();
+    test.each([
+        { summaryMessage: undefined },
+        { summaryMessage: '' }
+    ])('falls back to the encoded error message when the summary is $summaryMessage', ({ summaryMessage }) => {
+        let payload = JSON.stringify([{ errorMessage: '<b>ERROR</b>', summaryMessage }]);
+        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
+        let encodedInputs: string[] = [];
+
+        let result = target.valueHostsManager.fromValidationPayload(payload, text => {
+            encodedInputs.push(text);
+            return `encoded:${text}`;
+        });
+
+        expect(result).toBe(true);
+        expect(encodedInputs).toEqual(['<b>ERROR</b>']);
+        expect(target.valueHostsManager.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: 'encoded:<b>ERROR</b>',
+                summaryMessage: 'encoded:<b>ERROR</b>'
+            })
+        ]);
+    });
+
+    test('preserves both message fields when no encoder is provided', () => {
+        let payload = JSON.stringify([{
+            errorMessage: '<b>MODEL_ERROR</b>',
+            summaryMessage: '<i>MODEL_SUMMARY</i>'
+        }]);
+        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
+
+        let result = target.valueHostsManager.fromValidationPayload(payload);
+
+        expect(result).toBe(true);
+        expect(target.valueHostsManager.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: '<b>MODEL_ERROR</b>',
+                summaryMessage: '<i>MODEL_SUMMARY</i>'
+            })
+        ]);
     });
 
     test('imports multiple issues from one payload', async () => {
