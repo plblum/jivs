@@ -720,6 +720,8 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
     /**
      * Runs validation against all validatable ValueHosts, except those that do not
      * match the validation group supplied in options.
+     * Before validation, clears external issues on matching hosts unless preliminary
+     * is true. Field notifications for cleared issues occur before validation.
      * Each host updates its own state and may notify the UI as validation progresses.
      * The Promise fulfills after all collected host completions have been processed,
      * followed by a final manager notification unless callbacks are skipped.
@@ -752,8 +754,26 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
         let failed = false;
         let obsolete = false;
 
-        try {
+        try
+        {
             run = this.beginValidationRun(generation, hostOptions);
+            if (!hostOptions.preliminary) {
+                const clearedHosts: IValidatableValueHost[] = [];
+                const clearOptions = { ...hostOptions, skipCallback: true };
+                for (const vh of this.validatableValueHost()) {
+                    if (!this.isValidationRunCurrent(run))
+                        break;
+                    if (vh.clearExternalIssuesFound(clearOptions))
+                        clearedHosts.push(vh);
+                }
+                if (!hostOptions.skipCallback) {
+                    for (const vh of clearedHosts) {
+                        if (!this.isValidationRunCurrent(run))
+                            break;
+                        this.onValueHostValidationStateChanged?.(vh, vh.currentValidationState);
+                    }
+                }
+            }
             for (const vh of this.validatableValueHost()) {
                 // A host or callback may have changed an input or started a newer run.
                 if (!this.isValidationRunCurrent(run))

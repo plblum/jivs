@@ -2066,7 +2066,7 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         expect(setup.valueHostsManager.getValueHost(ModelValidatorsValueHostName)).toBeNull();
         expect(setup.valueHostsManager.getIssuesForField(ModelValidatorsValueHostName)).toBeNull();
     });
-    test('With 1 ValueHost that is assigned with 1 validator that is NoMatch, 1 external IssueFound not associated with a ValueHost, isValid=false, DoNotSave=true, getIssuesFound has both errors external IssueFound, BLValueHost has the BLError, FieldValueHost has its own error', async () => {
+    test('Validation clears a model-level external issue while retaining a field validator issue', async () => {
 
         let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
         let vc = config.validatorConfigs![0] as ValidatorConfig;
@@ -2090,14 +2090,6 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
                 errorCode: NeverMatchesConditionType,
                 summaryMessage: 'SUMMARY CONDITION ERROR',
                 doNotSave: true
-            },
-            <IssueFound>{
-                errorMessage: 'BL_ERROR',
-                severity: ValidationSeverity.Error,
-                valueHostName: ModelValidatorsValueHostName,
-                errorCode: 'GENERATED_0',
-                summaryMessage: 'BL_ERROR',
-                doNotSave: true
             }]);
         expect(setup.valueHostsManager.getIssuesForField(config.name)).toEqual([<IssueFound>{
             errorMessage: 'CONDITION ERROR',
@@ -2109,15 +2101,7 @@ describe('validate, and isValid, doNotSave, getIssuesForField, getIssuesFound, c
         }]);
 
         expect(setup.valueHostsManager.getValueHost(ModelValidatorsValueHostName)).toBeInstanceOf(ModelValidatorsValueHost);
-        expect(setup.valueHostsManager.getIssuesForField(ModelValidatorsValueHostName)).toEqual(
-            [<IssueFound>{
-                errorMessage: 'BL_ERROR',
-                severity: ValidationSeverity.Error,
-                valueHostName: ModelValidatorsValueHostName,
-                errorCode: 'GENERATED_0',
-                summaryMessage: 'BL_ERROR',
-                doNotSave: true
-            }]);
+        expect(setup.valueHostsManager.getIssuesForField(ModelValidatorsValueHostName)).toBeNull();
     });
     test('addExternalIssuesFound has not supplied any errors and returns false', () => {
         let setup = setupValueHostsManager();
@@ -4775,6 +4759,141 @@ describe('addExternalIssueFound()', () => {
         expect(host.lastAddExternalIssueFoundCall.determinedLocally).toBe(false);
         expect(host.lastAddExternalIssueFoundCall.options).toBe(options);
         expect(host.lastAddExternalIssueFoundCall.options?.skipCallback).toBe(true);
+    });
+});
+
+// Validation should clear previous external issues unless it is preliminary.
+describe('ValueHostsManager.validate external issues', () => {
+    test.each([
+        { preliminary: undefined, retains: false },
+        { preliminary: false, retains: false },
+        { preliminary: true, retains: true }
+    ])('preliminary=$preliminary retains external issues: $retains', async ({ preliminary, retains }) => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let testItem = setupValueHostsManager([config]).valueHostsManager;
+        testItem.addExternalIssueFound(
+            { valueHostName: config.name, errorCode: 'SERVER', errorMessage: 'Server issue' },
+            false, { skipCallback: true });
+
+        let result = await testItem.validate({ preliminary, skipCallback: true });
+
+        if (retains) {
+            expect(testItem.getIssuesForField(config.name)).toEqual([
+                expect.objectContaining({ errorCode: 'SERVER', errorMessage: 'Server issue' })
+            ]);
+            expect(result.issuesFound).toEqual([
+                expect.objectContaining({ errorCode: 'SERVER', errorMessage: 'Server issue' })
+            ]);
+        }
+        else {
+            expect(testItem.getIssuesForField(config.name)).toBeNull();
+            expect(result.issuesFound).toBeNull();
+        }
+    });
+
+    test('Validation clears external issues only on hosts in the requested group', async () => {
+        let configA = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let configB = setupFieldValueHostConfig(1, [AlwaysMatchesConditionType]);
+        configA.group = 'A';
+        configB.group = 'B';
+        let testItem = setupValueHostsManager([configA, configB]).valueHostsManager;
+        testItem.addExternalIssuesFound([
+            { valueHostName: configA.name, errorCode: 'SERVER_A', errorMessage: 'Server issue A' },
+            { valueHostName: configB.name, errorCode: 'SERVER_B', errorMessage: 'Server issue B' }
+        ], false, { skipCallback: true });
+
+        await testItem.validate({ group: 'A', skipCallback: true });
+
+        expect(testItem.getIssuesForField(configA.name)).toBeNull();
+        expect(testItem.getIssuesForField(configB.name)).toEqual([
+            expect.objectContaining({ errorCode: 'SERVER_B', errorMessage: 'Server issue B' })
+        ]);
+    });
+
+    test('Validation notifies an unchanged field when a restored external issue is cleared', async () => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let testItem = setupValueHostsManager([config]).valueHostsManager;
+        let field = testItem.getFieldValueHost(config.name)!;
+        await testItem.validate({ skipCallback: true });
+        let changeCounter = field.changeCounter;
+        testItem.fromValidationPayload(JSON.stringify([
+            { valueHostName: config.name, errorCode: 'SERVER', errorMessage: 'Server issue' }
+        ]));
+        expect(testItem.getIssuesForField(config.name)).toEqual([
+            expect.objectContaining({ errorCode: 'SERVER', errorMessage: 'Server issue' })
+        ]);
+        let notifications: ValueHostValidationState[] = [];
+        testItem.onValueHostValidationStateChanged = (host, state) => {
+            if (host.getName() === config.name)
+                notifications.push(state);
+        };
+        let managerNotifications: ValidationState[] = [];
+        testItem.onValidationStateChanged = (_manager, state) => { managerNotifications.push(state); };
+
+        let result = await testItem.validate();
+
+        expect(field.changeCounter).toBe(changeCounter);
+        expect(testItem.getIssuesForField(config.name)).toBeNull();
+        expect(result.issuesFound).toBeNull();
+        expect(notifications).toEqual([
+            expect.objectContaining({ issuesFound: null, isValid: true })
+        ]);
+        expect(managerNotifications).toEqual([result]);
+    });
+
+    test('skipCallback suppresses notifications when validation clears an external issue', async () => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let testItem = setupValueHostsManager([config]).valueHostsManager;
+        await testItem.validate({ skipCallback: true });
+        testItem.addExternalIssueFound(
+            { valueHostName: config.name, errorCode: 'SERVER', errorMessage: 'Server issue' },
+            false, { skipCallback: true });
+        let fieldNotifications: ValueHostValidationState[] = [];
+        let managerNotifications: ValidationState[] = [];
+        testItem.onValueHostValidationStateChanged = (_host, state) => { fieldNotifications.push(state); };
+        testItem.onValidationStateChanged = (_manager, state) => { managerNotifications.push(state); };
+
+        await testItem.validate({ skipCallback: true });
+
+        expect(testItem.getIssuesForField(config.name)).toBeNull();
+        expect(fieldNotifications).toEqual([]);
+        expect(managerNotifications).toEqual([]);
+    });
+
+    test('A newer validation started by a clearing notification stops the older run', async () => {
+        let configA = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let configB = setupFieldValueHostConfig(1, [AlwaysMatchesConditionType]);
+        let setup = setupValueHostsManager([configA, configB]);
+        let testItem = setup.valueHostsManager;
+        let logger = setup.services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Debug;
+        testItem.addExternalIssuesFound([
+            { valueHostName: configA.name, errorCode: 'OLD_A', errorMessage: 'Old A' },
+            { valueHostName: configB.name, errorCode: 'OLD_B', errorMessage: 'Old B' }
+        ], false, { skipCallback: true });
+        let notifiedNames: string[] = [];
+        let newer: Promise<ValidationState> | undefined;
+        testItem.onValueHostValidationStateChanged = host => {
+            notifiedNames.push(host.getName());
+            if (host.getName() === configA.name) {
+                newer = testItem.validate({ skipCallback: true });
+                testItem.addExternalIssueFound(
+                    { valueHostName: configB.name, errorCode: 'NEW_B', errorMessage: 'New B' },
+                    false, { skipCallback: true });
+            }
+        };
+        logger.clearAll();
+
+        let older = await testItem.validate();
+
+        expect(older.runOutcome).toBe(ValidationRunOutcome.Obsolete);
+        expect((await newer)?.runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
+            null, { feature: 'Manager' })).toBeTruthy();
+        expect(notifiedNames).toEqual([configA.name]);
+        expect(testItem.getIssuesForField(configB.name)).toEqual([
+            expect.objectContaining({ errorCode: 'NEW_B', errorMessage: 'New B' })
+        ]);
     });
 });
 

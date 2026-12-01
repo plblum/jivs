@@ -149,6 +149,8 @@ export interface IValueHostsManager extends IValueHostResolver, IValueHostsManag
     /**
      * Runs validation against all validatable ValueHosts, except those that do not
      * match the validation group supplied in options.
+     * Before validation, clears external issues on matching hosts unless preliminary
+     * is true. Field notifications for cleared issues occur before validation.
      * Updates this ValueHost's InstanceState and notifies parent if changes were made.
      * The Promise fulfills after participating host completions have been processed.
      * Unexpected errors and obsolete calls return a blocking state; an obsolete call

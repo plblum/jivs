@@ -54,7 +54,7 @@ Update `ValueHostsManager` captured state to save and restore every `behaviors` 
 1. captureState() must include any defined member of behaviors that it writes out, with name + value.
 2. state rebuilding must respect those new items and restore behaviors.
 
-### TK02 — Report validation run outcomes
+### TK02 — Report validation run outcomes: COMPLETED
 
 **Purpose:** The Submitter's preparation loop must distinguish an obsolete manager validation
 run from a manager-observed failure. Both currently return a blocking `ValidationState`, but
@@ -118,9 +118,9 @@ tests for each outcome, including a failure combined with obsolescence and chang
 final callback. Also verify that ordinary validation issues and internally handled async
 failures retain their existing behavior.
 
-### TK03 — Clear external issues at validation start
+### TK03 — Clear external issues at validation start: COMPLETED
 
-In `ValueHostsManager.validate()`, clear prior external issues unless `ValidateOptions.preliminary` is `true`. 
+Make `ValueHostsManager.validate()` clear external issues by default, except when the existing `ValidateOptions.preliminary` is `true`. Do not add a separate retain option; this updates the earlier Q20 direction. Cover preliminary retention, non-preliminary clearing, and a restored external issue on an unchanged field in tests. Group scope is addressed in Q21; manager validation itself does not run application business rules.
 
 ### TK04 — Apply group rules when clearing external issues: COMPLETED
 
@@ -143,13 +143,9 @@ Refactor `PendingContext.inputChanged()` to use a reusable engine utility for ho
 2. Extend to support no list of valuehost names, which means capture all. PendingContext uses a list whereas Submission re-validation loop will use all.
 
 ---
-Part 2: Expose ValidatableValueHostBaseConfig.group as property on ValidatableValueHostBase
-Use it here:
+Part 2: 
 ValueHostsmanager.beginValidationRun:
-            const config = this.valueHostConfigs.get(host.getName()) as ValidatableValueHostBaseConfig | undefined;
-            if (!groupsMatch(options.group, config?.group ?? '.'))
-                continue;
-In the same function, participatingHosts seems to be overlapping with inputs.values. Should they be combined?
+participatingHosts seems to be overlapping with inputs.values. Should they be combined?
 
 
 ### TK07 — Encode both payload message fields
