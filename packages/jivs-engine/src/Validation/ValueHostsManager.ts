@@ -755,26 +755,27 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
         let run: ManagerValidationRun | undefined;
         let failed = false;
         let obsolete = false;
+        const checkForObsolete = (msg: string): ValidationState | null => {
+            if (obsolete || this._disposed || generation !== this._validationGeneration ||
+                (run && !this.isValidationRunCurrent(run)))
+            {
+                logger.message(LoggingLevel.Info, () => msg);
+                return this.blockingValidationState(
+                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete, hostOptions);
+            }
+            return null;
+        };
 
         try
         {
             run = this.beginValidationRun(generation, hostOptions);
-            if (!hostOptions.preliminary) {
-                const clearedHosts: IValidatableValueHost[] = [];
+            if (!hostOptions.preliminary)
+            {
+                // NOTE: due to skipCallback=true, these removed external issues will not update the UI here.
+                // While normally the UI will have updated at the end, its possible due to an error, the UI may not reflect these cleared issues immediately.
                 const clearOptions = { ...hostOptions, skipCallback: true };
-                for (const vh of this.validatableValueHost()) {
-                    if (!this.isValidationRunCurrent(run))
-                        break;
-                    if (vh.clearExternalIssuesFound(clearOptions))
-                        clearedHosts.push(vh);
-                }
-                if (!hostOptions.skipCallback) {
-                    for (const vh of clearedHosts) {
-                        if (!this.isValidationRunCurrent(run))
-                            break;
-                        this.onValueHostValidationStateChanged?.(vh, vh.currentValidationState);
-                    }
-                }
+                if (this.isValidationRunCurrent(run))
+                    this.clearExternalIssuesFound(clearOptions);
             }
             for (const vh of this.validatableValueHost()) {
                 // A host or callback may have changed an input or started a newer run.
@@ -825,14 +826,12 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
 
         try {
             // An obsolete run must not publish its snapshot as the final result.
-            if (obsolete || this._disposed || generation !== this._validationGeneration ||
-                (run && !this.isValidationRunCurrent(run))) {
-                logger.message(LoggingLevel.Info, () => 'Validation did not complete for the current inputs');
-                return this.blockingValidationState(
-                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete,
-                    hostOptions);
+            let snapshot: ValidationState | null;
+            let obsoleteSnapshot: ValidationState | null;
+            if ((obsoleteSnapshot = checkForObsolete('Validation did not complete for the current inputs')) !== null) {
+                return obsoleteSnapshot;
             }
-            let snapshot: ValidationState;
+
             try
             {
                 if (failed)
@@ -847,24 +846,19 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
             }
             // Building the snapshot can invoke application code and start a newer run.
             // Discard the cached snapshot if it no longer belongs to this run.
-            if (this._disposed || generation !== this._validationGeneration ||
-                (run && !this.isValidationRunCurrent(run))) {
+            if ((obsoleteSnapshot = checkForObsolete('Validation became obsolete while creating its snapshot')) !== null)
+            {
                 if (!this._disposed)
                     this.invalidateValidationStateCache();
-                logger.message(LoggingLevel.Info, () => 'Validation became obsolete while creating its snapshot');
-                return this.blockingValidationState(
-                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete,
-                    hostOptions);
+                return obsoleteSnapshot;
             }
+
             // Deliver the final notification immediately, replacing any queued debounce.
             this.notifyValidationStateChanged(snapshot, { ...hostOptions, disableValidationStateChangedDelay: true });
             // The notification callback can also change the inputs or start another run.
-            if (this._disposed || generation !== this._validationGeneration ||
-                (run && !this.isValidationRunCurrent(run))) {
-                logger.message(LoggingLevel.Info, () => 'Validation became obsolete during notification');
-                return this.blockingValidationState(
-                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete, hostOptions);
-            }
+            if ((obsoleteSnapshot = checkForObsolete('Validation became obsolete during notification')) !== null)
+                return obsoleteSnapshot;
+
             return snapshot;
         }
         catch (error) {

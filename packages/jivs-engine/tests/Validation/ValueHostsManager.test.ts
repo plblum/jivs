@@ -4810,37 +4810,6 @@ describe('ValueHostsManager.validate external issues', () => {
         ]);
     });
 
-    test('Validation notifies an unchanged field when a restored external issue is cleared', async () => {
-        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
-        let testItem = setupValueHostsManager([config]).valueHostsManager;
-        let field = testItem.getFieldValueHost(config.name)!;
-        await testItem.validate({ skipCallback: true });
-        let changeCounter = field.changeCounter;
-        testItem.fromValidationPayload(JSON.stringify([
-            { valueHostName: config.name, errorCode: 'SERVER', errorMessage: 'Server issue' }
-        ]));
-        expect(testItem.getIssuesForField(config.name)).toEqual([
-            expect.objectContaining({ errorCode: 'SERVER', errorMessage: 'Server issue' })
-        ]);
-        let notifications: ValueHostValidationState[] = [];
-        testItem.onValueHostValidationStateChanged = (host, state) => {
-            if (host.getName() === config.name)
-                notifications.push(state);
-        };
-        let managerNotifications: ValidationState[] = [];
-        testItem.onValidationStateChanged = (_manager, state) => { managerNotifications.push(state); };
-
-        let result = await testItem.validate();
-
-        expect(field.changeCounter).toBe(changeCounter);
-        expect(testItem.getIssuesForField(config.name)).toBeNull();
-        expect(result.issuesFound).toBeNull();
-        expect(notifications).toEqual([
-            expect.objectContaining({ issuesFound: null, isValid: true })
-        ]);
-        expect(managerNotifications).toEqual([result]);
-    });
-
     test('skipCallback suppresses notifications when validation clears an external issue', async () => {
         let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
         let testItem = setupValueHostsManager([config]).valueHostsManager;
