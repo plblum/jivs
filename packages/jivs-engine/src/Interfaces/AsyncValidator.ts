@@ -271,8 +271,7 @@ export interface IPendingContext
 {
     readonly promise: Promise<ValidatorValidateResult>;
     readonly abortController: AbortController;
-    inputChanged(valueHostsManager: IValueHostsManager): boolean;
- //   inputs: CapturedValueHostCounter[];
+    inputChanged(): boolean;
     dispose(): void;
 }
 

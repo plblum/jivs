@@ -2,7 +2,7 @@
 import { ValidationSeverity } from "@plblum/jivs-engine/build/Interfaces/Validation";
 import { configureVMForDifferenceBetweenDates } from "../src/DifferenceBetweenDates";
 import { ConditionType } from "@plblum/jivs-engine/build/Conditions/ConditionTypes";
-import { ValidationState } from "@plblum/jivs-engine/build/Interfaces/Validation";
+import { ValidationState, ValidationRunOutcome } from "@plblum/jivs-engine/build/Interfaces/Validation";
 
 describe('Difference between dates is less than 10', () => {
     test('StartDate = EndDate. No errors', async () => {
@@ -16,7 +16,8 @@ describe('Difference between dates is less than 10', () => {
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(result).toEqual(expected);
     });
@@ -31,7 +32,8 @@ describe('Difference between dates is less than 10', () => {
             isValid: true,
             doNotSave: false,
             issuesFound: null,
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(result).toEqual(expected);
     });    
@@ -56,7 +58,8 @@ describe('Difference between dates is less than 10', () => {
                 valueHostName: 'StartDate',
                 doNotSave: true
             }],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };        
         expect(result).toEqual(expected);
     });    
@@ -80,7 +83,8 @@ describe('Difference between dates is less than 10', () => {
                 valueHostName: 'StartDate',
                 doNotSave: true
                 }],
-            asyncProcessing: false
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
         };
         expect(result).toEqual(expected);
     });        

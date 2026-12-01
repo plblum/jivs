@@ -562,7 +562,7 @@ describe('ValueHostsManager async orchestration', () => {
         expect(result.doNotSave).toBe(true);
         expect(result.runOutcome).toBe(ValidationRunOutcome.Failed);
         expect(notifications[notifications.length - 1]).toBe(result);
-        expect(logger.findMessage('Async validation dependency "Missing" was not found', LoggingLevel.Error,
+        expect(logger.findMessage('"Missing" not found', LoggingLevel.Error,
             LoggingCategory.Exception, { feature: 'Manager' })).toBeTruthy();
     });
 
@@ -583,7 +583,7 @@ describe('ValueHostsManager async orchestration', () => {
         expect(result.doNotSave).toBe(true);
         expect(result.asyncProcessing).toBe(false);
         expect(result.runOutcome).toBe(ValidationRunOutcome.Failed);
-        expect(logger.findMessage('Async validation dependency "Missing" was not found', LoggingLevel.Error,
+        expect(logger.findMessage('"Missing" not found', LoggingLevel.Error,
             LoggingCategory.Exception, { feature: 'Manager' })).toBeTruthy();
     });
 
@@ -602,7 +602,7 @@ describe('ValueHostsManager async orchestration', () => {
         expect(result).toEqual(expect.objectContaining({
             isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.FailedAndObsolete
         }));
-        expect(logger.findMessage('Async validation dependency "Missing" was not found', LoggingLevel.Error,
+        expect(logger.findMessage('"Missing" not found', LoggingLevel.Error,
             LoggingCategory.Exception, { feature: 'Manager' })).toBeTruthy();
         expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
             null, { feature: 'Manager' })).toBeTruthy();
@@ -943,7 +943,7 @@ describe('ValueHostsManager async orchestration', () => {
     });
 
     test('Reentrant validation in the final callback causes the older call to return a blocking result', async () => {
-        let { manager, logger } = setupManager([]);
+        let { manager, logger } = setupManager([finishPartialFieldValueHostConfig({ name: 'Field1' })]);
         let newer!: Promise<ValidationState>;
         manager.onValidationStateChanged = () => {
             newer = manager.validate({ group: 'B', skipCallback: true });

@@ -148,7 +148,7 @@ ValueHostsmanager.beginValidationRun:
 participatingHosts seems to be overlapping with inputs.values. Should they be combined?
 
 
-### TK07 — Encode both payload message fields
+### TK07 — Encode both payload message fields: COMPLETED
 
 In `ValueHostsManager.fromValidationPayload()`, apply the optional encoder to both `errorMessage` and supplied `summaryMessage`. Keep the existing summary fallback when it is absent.
 

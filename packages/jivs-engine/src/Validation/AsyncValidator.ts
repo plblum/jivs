@@ -17,6 +17,7 @@ import { IValueHostsManager } from '../Interfaces/ValueHostsManager';
 import { encodeHtml } from '../Services/HtmlMessageTokenResolverService';
 import { assertNotEmptyString, assertNotNull, CodingError, ensureError } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
+import { ChangeTracker } from '../ValueHosts/ChangeTracker';
 import { Validator } from './Validator';
 import { ValidatorBase } from './ValidatorBase';
 
@@ -112,7 +113,7 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
             return false;
         const responsible = (this.config.restartWhenPending ?? RestartWhenPending.WhenInputsChanged) ===
             RestartWhenPending.WhenInputsChanged &&
-            !this.pendingContext.inputChanged(this.valueHostsManager);
+            !this.pendingContext.inputChanged();
         if (responsible)
             return true;
 
@@ -489,20 +490,23 @@ export class PendingContext implements IPendingContext
     {
         this._promise = null;
         this._abortController = new AbortController();
-        this._inputs = null;
+        this._changeTracker = null;
         if (config.restartWhenPending !== RestartWhenPending.Always)
         {
-            this._inputs = this.captureValueHostCounters(owner, 
-                config.dependencyValueHostNames ?? []);
+            let valueHostNames = [owner.getName()];
+            if (config.dependencyValueHostNames)
+                valueHostNames = valueHostNames.concat(config.dependencyValueHostNames);
+            this._changeTracker = new ChangeTracker(owner.valueHostsManager, valueHostNames);
         }
     }
     private _promise: Promise<ValidatorValidateResult> | null;
     private _abortController: AbortController;
-    private _inputs: CapturedValueHostCounter[] | null;
+    private _changeTracker: ChangeTracker | null;
     public dispose(): void
     {
         this._abortController.abort();
-        this._inputs = null;
+        this._changeTracker?.dispose();
+        this._changeTracker = null;
     }
 
     /**
@@ -532,58 +536,13 @@ export class PendingContext implements IPendingContext
      * @param valueHostsManager The manager that provides access to the current value hosts.
      * @returns True if any of the tracked value hosts have changed since they were captured; otherwise, false.
      */
-    public inputChanged(valueHostsManager: IValueHostsManager): boolean
+    public inputChanged(): boolean
     {
-        if (!this._inputs)
+        if (!this._changeTracker)
             return false;
-        return this._inputs.some(input =>
-        {
-            const current = valueHostsManager.getValueHost(input.name);
-            return current !== input.host ||
-                current.changeCounter !== input.changeCounter;
-        });
-    }
-    
-    /**
-     * Captured change counters for the value hosts that this pending context is tracking.
-     * Returns null if no value hosts are being tracked (RestartWhenPending=Always)
-     */
-    protected get inputs(): CapturedValueHostCounter[] | null
-    {
-        return this._inputs;
-    }
-    protected captureValueHostCounters(owner: IValueHost, dependencyNames: readonly ValueHostName[]): CapturedValueHostCounter[]
-    {
-        const ownerName = owner.getName();
-        const inputs: CapturedValueHostCounter[] = [
-            { name: ownerName, host: owner, changeCounter: owner.changeCounter }
-        ];
-        const names = new Set(dependencyNames);
-        names.delete(ownerName);
-        for (const name of names)
-        {
-            const host = owner.valueHostsManager.getValueHost(name);
-            if (!host)
-                throw new CodingError(`Async validation dependency "${ name }" was not found`);
-            inputs.push({ name, host, changeCounter: host.changeCounter });
-        }
-        return inputs;
+        return this._changeTracker.inputChanged();
     }
 
-}
-
-/**
- * Part of PendingContext data that preserves one ValueHost that is a value input
- * for this asyncValidator. Each ValueHost is identified by
- * AsyncValidatorConfig.dependencyValueHostNames.
- * It retains the change counter for the ValueHost to track modifications since it was captured
- * and is used as part of resolving RestartWhenPending.WhenInputsChanged.
- */
-interface CapturedValueHostCounter
-{
-    name: ValueHostName;
-    host: IValueHost;
-    changeCounter: number;
 }
 
 function reportFailureSafely(error: Error, logger: LoggingFacade): void

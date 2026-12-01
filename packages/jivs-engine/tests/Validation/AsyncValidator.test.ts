@@ -712,6 +712,69 @@ describe('AsyncValidator pending operation policies', () => {
         expect(setup.logger.entryCount).toBe(0);
     });
 
+    test('Restarts when the owner changes even if a declared dependency is unchanged', async () => {
+        let setup = setupValidator(() => new Promise(() => {}), {
+            dependencyValueHostNames: ['Field2']
+        });
+        setup.manager.addMockFieldValueHost('Field2', LookupKey.String, 'Other');
+        let pending = setup.validator.validate({});
+        let context = setup.validator.pendingContext!;
+
+        setup.valueHost.changeCounter++;
+        expect(setup.validator.isPendingResponsible({})).toBe(false);
+        await expect(pending).resolves.toMatchObject({ skipped: true });
+        expect(context.abortController.signal.aborted).toBe(true);
+        expect(setup.logger.entryCount).toBe(0);
+    });
+
+    test('Tracks the owner when the dependency list is explicitly empty', async () => {
+        let setup = setupValidator(() => new Promise(() => {}), {
+            dependencyValueHostNames: []
+        });
+        let pending = setup.validator.validate({});
+
+        expect(setup.validator.isPendingResponsible({})).toBe(true);
+        setup.valueHost.changeCounter++;
+        expect(setup.validator.isPendingResponsible({})).toBe(false);
+        await expect(pending).resolves.toMatchObject({ skipped: true });
+        expect(setup.logger.entryCount).toBe(0);
+    });
+
+    test('Checking the pending context does not consume an input change', async () => {
+        let setup = setupValidator(() => new Promise(() => {}), {
+            dependencyValueHostNames: ['Field2']
+        });
+        let dependency = setup.manager.addMockFieldValueHost('Field2', LookupKey.String, 'Other');
+        let pending = setup.validator.validate({});
+        let context = setup.validator.pendingContext!;
+
+        expect(context.inputChanged()).toBe(false);
+        setup.valueHost.changeCounter++;
+        expect(context.inputChanged()).toBe(true);
+        expect(context.inputChanged()).toBe(true);
+        dependency.changeCounter++;
+        expect(context.inputChanged()).toBe(true);
+        expect(setup.validator.isPendingResponsible({})).toBe(false);
+        await expect(pending).resolves.toMatchObject({ skipped: true });
+        expect(setup.logger.entryCount).toBe(0);
+    });
+
+    test('Reuses pending work when an unrelated host changes', async () => {
+        let setup = setupValidator(() => new Promise(() => {}), {
+            dependencyValueHostNames: ['Field2']
+        });
+        setup.manager.addMockFieldValueHost('Field2', LookupKey.String, 'Dependency');
+        let unrelated = setup.manager.addMockFieldValueHost('Field3', LookupKey.String, 'Unrelated');
+        let pending = setup.validator.validate({});
+
+        unrelated.changeCounter++;
+        expect(setup.validator.isPendingResponsible({})).toBe(true);
+        expect(setup.validator.validate({})).toBe(pending);
+        setup.validator.dispose();
+        await expect(pending).resolves.toMatchObject({ skipped: true });
+        expect(setup.logger.entryCount).toBe(0);
+    });
+
     test('Always restarts, while model-level skip cancels without starting new work', async () => {
         let calls = 0;
         let setup = setupValidator(() => {
@@ -899,7 +962,8 @@ describe('AsyncValidator pending operation policies', () => {
             calls++;
             return { conditionEvaluateResult: ConditionEvaluateResult.Match };
         }, { dependencyValueHostNames: ['Missing'] });
-        expect(() => setup.validator.validate({})).toThrow(/dependency "Missing" was not found/);
+        expect(() => setup.validator.validate({})).toThrow(CodingError);
+        expect(() => setup.validator.validate({})).toThrow(/Value host "Missing" not found/);
         expect(calls).toBe(0);
         expect(setup.validator.pendingContext).toBeNull();
         expect(setup.logger.entryCount).toBe(0);

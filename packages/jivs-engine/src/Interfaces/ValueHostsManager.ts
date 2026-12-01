@@ -683,3 +683,17 @@ export function toIValueHostsManagerAccessor(source: any): IValueHostsManagerAcc
     }
     return null;
 }
+
+export interface IChangeTracker
+{
+    /**
+     * Determines if any of the tracked value hosts have changed since they were captured.
+     * @returns True if any of the tracked value hosts have changed since they were captured; otherwise, false.
+     */    
+    inputChanged(): boolean;
+    /**
+     * Updates the captured state of the tracked value hosts to their current state.
+     */
+    refresh(): void;
+    dispose(): void;
+}

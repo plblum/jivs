@@ -26,6 +26,7 @@ import
         type ValueHostsManagerInstanceState,
         Behaviors, createBehaviors,
         DefaultNotifyValidationStateChangedDelay,
+        IChangeTracker,
         StateContainer,
         ValueHostsManagerConfigChangedHandler
     } from '../Interfaces/ValueHostsManager';
@@ -34,6 +35,7 @@ import { assertNotNull, CodingError, ensureError } from '../Utilities/ErrorHandl
 import { LoggingFacade } from '../Utilities/LoggingFacade';
 import { deepClone, deepEquals, groupsMatch, preserveReferenceOnClone } from '../Utilities/Utilities';
 import { toICalcValueHost } from '../ValueHosts/CalcValueHost';
+import { ChangeTracker } from '../ValueHosts/ChangeTracker';
 import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
 import { ModelValidatorsValueHostName, ModelValidatorsValueHostType } from '../ValueHosts/ModelValidatorsValueHost';
 import { toIStaticValueHost } from '../ValueHosts/StaticValueHost';
@@ -51,7 +53,7 @@ interface ManagerValidationInput {
 /** Records the manager run and the inputs and built-in host runs it must still own. */
 interface ManagerValidationRun {
     generation: number;
-    inputs: ManagerValidationInput[];
+    changeTracker: IChangeTracker;
     participatingHosts: Set<IValidatableValueHost>;
     hosts: Array<{ host: { readonly validationGeneration: number }; generation: number }>;
 }
@@ -879,6 +881,9 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
             }
             return becameObsolete ? { ...snapshot, runOutcome: ValidationRunOutcome.FailedAndObsolete } : snapshot;
         }
+        finally {
+            run?.changeTracker?.dispose();
+        }
     }
 
     /**
@@ -888,12 +893,11 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * calculating them could itself change the application state.
      */
     private beginValidationRun(generation: number, options: ValidateOptions): ManagerValidationRun {
-        const inputs = new Map<ValueHostName, ManagerValidationInput>();
+        const inputs = new Map<IValueHost, null>();
         const participatingHosts = new Set<IValidatableValueHost>();
         const addInput = (host: IValueHost): void => {
-            const name = host.getName();
-            if (!inputs.has(name))
-                inputs.set(name, { name, host, changeCounter: host.changeCounter });
+            if (!inputs.has(host))
+                inputs.set(host, null);
         };
         for (const host of this.validatableValueHost()) {
             if (!host.groupCheck(options, false))
@@ -920,7 +924,11 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
                 }
             }
         }
-        return { generation, inputs: [...inputs.values()], participatingHosts, hosts: [] };
+        return {
+            generation,
+            changeTracker: new ChangeTracker([...inputs.keys()]),
+            participatingHosts, hosts: []
+        };
     }
 
     /**
@@ -931,10 +939,8 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
     private isValidationRunCurrent(run: ManagerValidationRun): boolean {
         if (this._disposed || run.generation !== this._validationGeneration)
             return false;
-        return run.inputs.every(input => {
-            const current = this.getValueHost(input.name);
-            return current === input.host && current.changeCounter === input.changeCounter;
-        }) && run.hosts.every(record => record.host.validationGeneration === record.generation);
+        return run.changeTracker.inputChanged() === false &&
+            run.hosts.every(record => record.host.validationGeneration === record.generation);
     }
 
     /**
