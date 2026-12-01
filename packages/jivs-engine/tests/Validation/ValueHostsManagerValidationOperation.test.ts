@@ -1,20 +1,32 @@
+import { ConditionFactory } from '../../src/Conditions/ConditionFactory';
+import { ConditionType } from '../../src/Conditions/ConditionTypes';
+import { LookupKey } from '../../src/DataTypes/LookupKeys';
 import { AsyncValidatorConfig, AsyncValidatorEvaluationResult, RestartWhenPending } from '../../src/Interfaces/AsyncValidator';
 import { CalcValueHostConfig } from '../../src/Interfaces/CalcValueHost';
 import { ConditionCategory, ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
-import { FieldValueHostConfig } from '../../src/Interfaces/FieldValueHost';
+import { FieldValueHostConfig, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
 import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
-import { ValidateOptions, ValidationRunOutcome, ValidationState, ValidationStatus } from '../../src/Interfaces/Validation';
+import { IssueFound, ValidateOptions, ValidationRunOutcome, ValidationSeverity, ValidationState, ValidationStatus } from '../../src/Interfaces/Validation';
+import { IValidatableValueHost, ValueHostValidationState } from '../../src/Interfaces/ValidatableValueHostBase';
 import { ValidatorConfig, ValidatorType, ValidatorValidateResult } from '../../src/Interfaces/Validator';
-import { ValueHostConfig } from '../../src/Interfaces/ValueHost';
+import { IValueHost, ValueHostConfig } from '../../src/Interfaces/ValueHost';
 import { ValueHostType } from '../../src/Interfaces/ValueHostFactory';
+import { IValueHostsManager, ValueHostsManagerConfig } from '../../src/Interfaces/ValueHostsManager';
+import {
+    AlwaysMatchesConditionType, IsUndeterminedConditionType, NeverMatchesConditionType,
+    NeverMatchesConditionType2, UserSuppliedResultCondition, UserSuppliedResultConditionConfig,
+    UserSuppliedResultConditionType
+} from '../../src/Support/conditionsForTesting';
 import { TestingLoggingService } from '../../src/Support/TestingLoggingService';
 import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
 import { ValueHostsManager } from '../../src/Validation/ValueHostsManager';
+import { ModelValidatorsValueHost, ModelValidatorsValueHostName } from '../../src/ValueHosts/ModelValidatorsValueHost';
 import { finishPartialFieldValueHostConfig } from '../TestSupport/FieldValueHostTestFunctions';
 import {
     TestValidatableValueHost, addTestValidatableValueHostGeneratorToServices,
     createValidatableValueHostBaseConfig
 } from '../TestSupport/TestValidatableValueHost';
+import { setupFieldValueHostConfig, setupValueHostsManager } from '../TestSupport/ValueHostsManagerTestFunctions';
 
 /** Provides controlled handler settlement without relying on timers. */
 function deferredResult() {
@@ -79,8 +91,19 @@ class ReentrantSnapshotManager extends ValueHostsManager {
     }
 }
 
+/** Allows a test to make the change tracker's manager lookup fail. */
+class FreshnessFailureManager extends ValueHostsManager {
+    public failLookup = false;
+
+    public override getValueHost(name: string): IValueHost | null {
+        if (this.failLookup)
+            throw new Error('Freshness lookup failed');
+        return super.getValueHost(name);
+    }
+}
+
 // Manager results must represent host processing, not merely handler settlement.
-describe('ValueHostsManager async orchestration', () => {
+describe('ValueHostsManagerValidationOperation async integration', () => {
     test('Without asynchronous work the final callback runs before the returned Promise is observed', async () => {
         let { manager, logger } = setupManager([finishPartialFieldValueHostConfig({ name: 'Field1' })]);
         let notifications: ValidationState[] = [];
@@ -813,6 +836,55 @@ describe('ValueHostsManager async orchestration', () => {
             { feature: 'Manager' })).toBeTruthy();
     });
 
+    test('A freshness check that throws after notification is logged and returns a blocking failure', async () => {
+        let services = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        let manager = new FreshnessFailureManager({
+            services, valueHostConfigs: [finishPartialFieldValueHostConfig({ name: 'Field1' })]
+        });
+        let notifications: ValidationState[] = [];
+        manager.onValidationStateChanged = (_, state) => {
+            notifications.push(state);
+            manager.failLookup = true;
+        };
+        logger.clearAll();
+
+        let result = await manager.validate();
+
+        expect(notifications).toHaveLength(1);
+        expect(notifications[0].runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.Failed
+        }));
+        expect(logger.findMessage('Freshness lookup failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+    });
+
+    test('A freshness check that throws while handling a callback error logs both errors and returns a blocking failure', async () => {
+        let services = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        let manager = new FreshnessFailureManager({
+            services, valueHostConfigs: [finishPartialFieldValueHostConfig({ name: 'Field1' })]
+        });
+        manager.onValidationStateChanged = () => {
+            manager.failLookup = true;
+            throw new Error('Observer failed before freshness check');
+        };
+        logger.clearAll();
+
+        let result = await manager.validate();
+
+        expect(result).toEqual(expect.objectContaining({
+            isValid: false, doNotSave: true, runOutcome: ValidationRunOutcome.Failed
+        }));
+        expect(logger.findMessage('Observer failed before freshness check', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+        expect(logger.findMessage('Freshness lookup failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager' })).toBeTruthy();
+    });
+
     test('A snapshot error is logged and the final callback receives a blocking fallback state', async () => {
         let services = createJivsServicesForTesting();
         let logger = new TestingLoggingService(LoggingLevel.Debug);
@@ -1003,5 +1075,867 @@ describe('ValueHostsManager async orchestration', () => {
         expect((await newRun).doNotSave).toBe(false);
         expect((await oldRun).doNotSave).toBe(true);
         first.resolve({ conditionEvaluateResult: ConditionEvaluateResult.Match });
+    });
+});
+
+// Synchronous integration verifies how the operation produces and reports host results.
+describe('ValueHostsManagerValidationOperation synchronous integration', () => {
+
+    test('With 1 fieldValueHost with 2 validators, one Match the other NoMatch, returns {isValid:false, doNotSave: true, issuesFound: [1 found] }', async () => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType, NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+
+        let expectedIssueFound: IssueFound = {
+            errorCode: NeverMatchesConditionType,
+            valueHostName: 'Field1',
+            errorMessage: 'Error 1: ' + NeverMatchesConditionType,
+            summaryMessage: 'Summary 1: ' + NeverMatchesConditionType,
+            severity: ValidationSeverity.Error,
+            doNotSave: true
+        };
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate();
+        let expectedValidationState: ValidationState = {
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [expectedIssueFound],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        };
+        expect(validationState).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
+
+        expect(setup.valueHostsManager.isValid).toBe(false);
+        expect(setup.valueHostsManager.doNotSave).toBe(true);
+
+        expect(setup.valueHostsManager.getIssuesForField(config.name)).toEqual([expectedIssueFound]);
+        expect(setup.valueHostsManager.getIssuesFound()).toEqual([expectedIssueFound]);
+    });
+
+    test('With 2 fieldValueHost that are both valid, returns {isValid:true, doNotSave: false, issuesFound: null}', async () => {
+
+        let config1 = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let config2 = setupFieldValueHostConfig(1, [AlwaysMatchesConditionType]);
+
+        let setup = setupValueHostsManager([config1, config2]);
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate();
+        let expectedValidationState: ValidationState = {
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        };
+        expect(validationState).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
+
+        expect(setup.valueHostsManager.isValid).toBe(true);
+        expect(setup.valueHostsManager.doNotSave).toBe(false);
+
+        expect(setup.valueHostsManager.getIssuesForField(config1.name)).toBeNull();
+        expect(setup.valueHostsManager.getIssuesForField(config2.name)).toBeNull();
+        expect(setup.valueHostsManager.getIssuesFound()).toBeNull();
+    });
+
+    test('With 2 fieldValueHost that are both undetermined, returns {isValid:true, doNotSave: false, issuesFound: null}', async () => {
+
+        let config1 = setupFieldValueHostConfig(0, [IsUndeterminedConditionType]);
+        let config2 = setupFieldValueHostConfig(1, [IsUndeterminedConditionType]);
+
+        let setup = setupValueHostsManager([config1, config2]);
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate();
+        let expectedValidationState: ValidationState = {
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        };
+        expect(validationState).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
+
+        expect(setup.valueHostsManager.isValid).toBe(true);
+        expect(setup.valueHostsManager.doNotSave).toBe(false);
+        expect(setup.valueHostsManager.getIssuesForField(config1.name)).toBeNull();
+        expect(setup.valueHostsManager.getIssuesForField(config2.name)).toBeNull();
+        expect(setup.valueHostsManager.getIssuesFound()).toBeNull();
+    });
+    test('With 2 fieldValueHost that are both Invalid, returns {isValid:false, doNotSave: true, issuesFound: [2 entries]}', async () => {
+
+        let config1 = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let config2 = setupFieldValueHostConfig(1, [NeverMatchesConditionType]);
+
+        let setup = setupValueHostsManager([config1, config2]);
+        let expectedIssueFound: IssueFound = {
+            errorCode: NeverMatchesConditionType,
+            valueHostName: 'Field1',
+            errorMessage: 'Error 1: ' + NeverMatchesConditionType,
+            summaryMessage: 'Summary 1: ' + NeverMatchesConditionType,
+            severity: ValidationSeverity.Error,
+            doNotSave: true
+        };
+        let expectedIssueFound2: IssueFound = {
+            errorCode: NeverMatchesConditionType,
+            valueHostName: 'Field2',
+            errorMessage: 'Error 2: ' + NeverMatchesConditionType,
+            summaryMessage: 'Summary 2: ' + NeverMatchesConditionType,
+            severity: ValidationSeverity.Error,
+            doNotSave: true
+        };
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate();
+        let expectedValidationState: ValidationState = {
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [expectedIssueFound, expectedIssueFound2],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        };
+        expect(validationState).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
+
+        expect(setup.valueHostsManager.isValid).toBe(false);
+        expect(setup.valueHostsManager.doNotSave).toBe(true);
+
+        expect(setup.valueHostsManager.getIssuesForField(config1.name)).toEqual([expectedIssueFound]);
+        expect(setup.valueHostsManager.getIssuesForField(config2.name)).toEqual([expectedIssueFound2]);
+
+        expect(setup.valueHostsManager.getIssuesFound()).toEqual([expectedIssueFound, expectedIssueFound2]);
+    });
+    test('Validation clears a model-level external issue while retaining a field validator issue', async () => {
+
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let vc = config.validatorConfigs![0] as ValidatorConfig;
+        vc.errorMessage = 'CONDITION ERROR';
+        vc.summaryMessage = 'SUMMARY CONDITION ERROR';
+        let setup = setupValueHostsManager([config]);
+        let result = setup.valueHostsManager.addExternalIssuesFound([
+            {
+                errorMessage: 'BL_ERROR',
+            }
+        ], true);
+        expect(result).toBe(true);
+        await setup.valueHostsManager.validate();
+        expect(setup.valueHostsManager.isValid).toBe(false);
+        expect(setup.valueHostsManager.doNotSave).toBe(true);
+        expect(setup.valueHostsManager.getIssuesFound()).toEqual([
+            <IssueFound>{
+                errorMessage: 'CONDITION ERROR',
+                severity: ValidationSeverity.Error,
+                valueHostName: config.name,
+                errorCode: NeverMatchesConditionType,
+                summaryMessage: 'SUMMARY CONDITION ERROR',
+                doNotSave: true
+            }]);
+        expect(setup.valueHostsManager.getIssuesForField(config.name)).toEqual([<IssueFound>{
+            errorMessage: 'CONDITION ERROR',
+            severity: ValidationSeverity.Error,
+            valueHostName: config.name,
+            errorCode: NeverMatchesConditionType,
+            summaryMessage: 'SUMMARY CONDITION ERROR',
+            doNotSave: true
+        }]);
+
+        expect(setup.valueHostsManager.getValueHost(ModelValidatorsValueHostName)).toBeInstanceOf(ModelValidatorsValueHost);
+        expect(setup.valueHostsManager.getIssuesForField(ModelValidatorsValueHostName)).toBeNull();
+    });
+    test('With 1 fieldValueHost and a Require condition that will evaluate as NoMatch, use option Preliminary=true, expect ValidationStatus.Undetermined because the Require issue is discarded', async () => {
+        const conditionType = 'TEST';
+        let config = setupFieldValueHostConfig(0, [conditionType]);
+        let setup = setupValueHostsManager([config]);
+        (setup.services.conditionFactory as ConditionFactory).register<UserSuppliedResultConditionConfig>(
+            conditionType, (config) => new UserSuppliedResultCondition({
+                conditionType: conditionType,
+                category: ConditionCategory.Require,
+                result: ConditionEvaluateResult.NoMatch
+            }));
+
+        (setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost).setTextValue('');
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ preliminary: true });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+
+        expect(setup.valueHostsManager.isValid).toBe(true);
+        expect(setup.valueHostsManager.doNotSave).toBe(false);
+        expect(setup.valueHostsManager.getIssuesForField(config.name)).toBeNull();
+        expect(setup.valueHostsManager.getIssuesFound()).toBeNull();
+    });
+    test('With 1 fieldValueHost and a condition that will evaluate as NoMatch, use option Preliminary=false, expect ValidationStatus.Invalid because Preliminary is off', async () => {
+        const conditionType = 'TEST';
+        let config = setupFieldValueHostConfig(0, [conditionType]);
+        let setup = setupValueHostsManager([config]);
+        (setup.services.conditionFactory as ConditionFactory).register<UserSuppliedResultConditionConfig>(
+            conditionType, (config) => new UserSuppliedResultCondition({
+                conditionType: conditionType,
+                category: ConditionCategory.Require,
+                result: ConditionEvaluateResult.NoMatch
+            }));
+        let expectedIssueFound: IssueFound = {
+            errorCode: conditionType,
+            valueHostName: 'Field1',
+            errorMessage: 'Error 1: ' + conditionType,
+            summaryMessage: 'Summary 1: ' + conditionType,
+            severity: ValidationSeverity.Severe, // only because Require conditions default to Severe
+            doNotSave: true
+        };
+
+        (setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost).setValue('');
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ preliminary: false });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [expectedIssueFound],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+
+        expect(setup.valueHostsManager.isValid).toBe(false);
+        expect(setup.valueHostsManager.doNotSave).toBe(true);
+
+        expect(setup.valueHostsManager.getIssuesForField(config.name)).toEqual([expectedIssueFound]);
+
+        expect(setup.valueHostsManager.getIssuesFound()).toEqual([expectedIssueFound]);
+    });
+    test('Preliminary=true validates a fieldValueHost that is NotAttempted', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let fvh = setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost;
+        expect(fvh.validationStatus).toBe(ValidationStatus.NotAttempted);
+
+        let validationState = await setup.valueHostsManager.validate({ preliminary: true });
+
+        expect(fvh.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(validationState.isValid).toBe(false);
+        expect(validationState.issuesFound!.length).toBe(1);
+    });
+    test('Preliminary=true validates a fieldValueHost that is NeedsValidation, as left by setValue with validate false', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let fvh = setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost;
+        fvh.setValue('abc', { validate: false });
+        expect(fvh.validationStatus).toBe(ValidationStatus.NeedsValidation);
+
+        let validationState = await setup.valueHostsManager.validate({ preliminary: true });
+
+        expect(fvh.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(validationState.isValid).toBe(false);
+    });
+    test('Preliminary=true skips fieldValueHosts that were already validated, keeping their results', async () => {
+        let configValid = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let configInvalid = setupFieldValueHostConfig(1, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([configValid, configInvalid]);
+        let fvhValid = setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost;
+        let fvhInvalid = setup.valueHostsManager.getValueHost('Field2')! as IFieldValueHost;
+        await setup.valueHostsManager.validate();
+        expect(fvhValid.validationStatus).toBe(ValidationStatus.Valid);
+        expect(fvhInvalid.validationStatus).toBe(ValidationStatus.Invalid);
+        let validated: string[] = [];
+        for (let fvh of [fvhValid, fvhInvalid])
+        {
+            let original = fvh.validate.bind(fvh);
+            fvh.validate = (options) => { validated.push(fvh.getName()); return original(options); };
+        }
+
+        let validationState = await setup.valueHostsManager.validate({ preliminary: true });
+
+        expect(validated).toEqual([]);
+        expect(fvhValid.validationStatus).toBe(ValidationStatus.Valid);
+        expect(fvhInvalid.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(validationState.isValid).toBe(false);
+        expect(validationState.issuesFound!.length).toBe(1);
+    });
+    test('Preliminary=true validates only the fieldValueHosts that are NotAttempted or NeedsValidation in a mix', async () => {
+        let configDone = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let configPending = setupFieldValueHostConfig(1, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([configDone, configPending]);
+        let fvhDone = setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost;
+        let fvhPending = setup.valueHostsManager.getValueHost('Field2')! as IFieldValueHost;
+        fvhDone.validate();
+        fvhPending.setValue('abc', { validate: false });
+
+        await setup.valueHostsManager.validate({ preliminary: true });
+
+        expect(fvhDone.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(fvhPending.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.valueHostsManager.getIssuesFound()!.length).toBe(2);
+    });
+    test('With 1 fieldValueHost and a condition that will evaluate as NoMatch during Edit, use option DuringEdit=true, expect Invalid', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let expectedIssueFound: IssueFound = {
+            errorCode: NeverMatchesConditionType,
+            valueHostName: 'Field1',
+            errorMessage: 'Error 1: ' + NeverMatchesConditionType,
+            summaryMessage: 'Summary 1: ' + NeverMatchesConditionType,
+            severity: ValidationSeverity.Error,
+            doNotSave: true
+        };
+
+        (setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost).setTextValue('');
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ duringEdit: true });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [expectedIssueFound],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+
+    });
+    test('With 1 fieldValueHost and a condition that will evaluate as NoMatch during edit, use option DuringEdit=true, expect Invalid', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let expectedIssueFound: IssueFound = {
+            errorCode: NeverMatchesConditionType,
+            valueHostName: 'Field1',
+            errorMessage: 'Error 1: ' + NeverMatchesConditionType,
+            summaryMessage: 'Summary 1: ' + NeverMatchesConditionType,
+            severity: ValidationSeverity.Error,
+            doNotSave: true
+        };
+
+        setup.valueHostsManager.getFieldValueHost('Field1')?.setTextValue(''); // requires text for duringEdit
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ duringEdit: true });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [expectedIssueFound],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+    });
+    test('With 1 fieldValueHost that has a string value and a condition that will evaluate as Match during edit, use option DuringEdit=true, expect Valid', async () => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        setup.valueHostsManager.getFieldValueHost(config.name)?.setTextValue('Text');
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ duringEdit: true });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+    });
+    test('With 1 fieldValueHost that has an undefined value and a condition that will evaluate as Match during edit, use option DuringEdit=true, expect Undetermined because DuringEdit requires a string value', async () => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+
+        setup.valueHostsManager.getFieldValueHost(config.name)?.setTextValue(undefined);
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ duringEdit: true });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+
+    });
+    test('With 1 fieldValueHost and a condition that will evaluate as NoMatch, use option DuringEdit=false, expect normal Invalid as DuringEdit has no impact on Category=Require validators', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let expectedIssueFound: IssueFound = {
+            errorCode: NeverMatchesConditionType,
+            valueHostName: 'Field1',
+            errorMessage: 'Error 1: ' + NeverMatchesConditionType,
+            summaryMessage: 'Summary 1: ' + NeverMatchesConditionType,
+            severity: ValidationSeverity.Error,
+            doNotSave: true
+        };
+
+        (setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost).setValue('');
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ duringEdit: false });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [expectedIssueFound],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+
+    });
+    test('With 1 fieldValueHost and a condition that does not implement IEvaluateConditionDuringEdits, use option DuringEdit=true, expect condition to be skipped and array of ValidateResults = []', async () => {
+        let config = setupFieldValueHostConfig(0, [UserSuppliedResultConditionType]);
+        let vc = config.validatorConfigs![0] as ValidatorConfig;
+        (vc.conditionConfig as UserSuppliedResultConditionConfig).result = ConditionEvaluateResult.Match;
+        let setup = setupValueHostsManager([config]);
+
+        let vh = (setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost);
+        vh.setTextValue('');
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ duringEdit: true });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+
+    });
+    test('With 1 fieldValueHost and a NeverMatch condition that will evaluate as NoMatch, use option DuringEdit=false, expect normal Invalid as DuringEdit=false has no impact on including validators', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let expectedIssueFound: IssueFound = {
+            errorCode: NeverMatchesConditionType,
+            valueHostName: 'Field1',
+            errorMessage: 'Error 1: ' + NeverMatchesConditionType,
+            summaryMessage: 'Summary 1: ' + NeverMatchesConditionType,
+            severity: ValidationSeverity.Error,
+            doNotSave: true
+        };
+
+        (setup.valueHostsManager.getValueHost('Field1')! as IFieldValueHost).setValue('');
+
+        let validationState: ValidationState | null = null;
+        validationState = await setup.valueHostsManager.validate({ duringEdit: false });
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [expectedIssueFound],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+    });
+    test('OnValidated callback test', async () => {
+        let callbackValue: ValidationState | null = null;
+        let callback = (vhm: IValueHostsManager, validationState: ValidationState) => {
+            callbackValue = validationState
+        };
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let setup = setupValueHostsManager([config], null, {
+            onValidationStateChanged: callback
+        });
+
+        let validationState = await setup.valueHostsManager.validate();
+
+        expect(callbackValue).toEqual(<ValidationState>{
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+    });
+    test('OnValidated callback test with skipCallback does not callback', async () => {
+        let callbackValue: ValidationState | null = null;
+        let callback = (vhm: IValueHostsManager, validationState: ValidationState) => {
+            callbackValue = validationState
+        };
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let setup = setupValueHostsManager([config], null, {
+            onValidationStateChanged: callback
+        });
+
+        let validationState = await setup.valueHostsManager.validate({ skipCallback: true });
+
+        expect(callbackValue).toBeNull();
+    });
+    test('When ValueHost.isEnabled=false, even though validator is valid, result is as if the validator did not get used because its own ValidationStatus=Disabled', async () => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let vh = setup.valueHostsManager.getFieldValueHost(config.name)!;
+        vh.setEnabled(false);
+        await setup.valueHostsManager.validate();
+        expect(vh.validationStatus).toBe(ValidationStatus.Disabled);
+        expect(setup.valueHostsManager.isValid).toBe(true);
+        expect(setup.valueHostsManager.doNotSave).toBe(false);
+        expect(setup.valueHostsManager.getIssuesForField(config.name)).toBeNull();
+        expect(setup.valueHostsManager.getIssuesFound()).toBeNull();
+    });
+    test('When ValueHost.isEnabled=false, even though validator is invalid, result is as if the validator did not get used because its own ValidationStatus=Disabled', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let vh = setup.valueHostsManager.getFieldValueHost(config.name)!;
+        vh.setEnabled(false);
+        await setup.valueHostsManager.validate();
+        expect(vh.validationStatus).toBe(ValidationStatus.Disabled);
+        expect(setup.valueHostsManager.isValid).toBe(true);
+        expect(setup.valueHostsManager.doNotSave).toBe(false);
+        expect(setup.valueHostsManager.getIssuesForField(config.name)).toBeNull();
+        expect(setup.valueHostsManager.getIssuesFound()).toBeNull();
+    });
+
+    test('validate({ group }) filters issuesFound to that group', async () => {
+        let services = createJivsServicesForTesting();
+        let vmConfig = <ValueHostsManagerConfig>{ services: services, valueHostConfigs: [] };
+        vmConfig.valueHostConfigs.push(<FieldValueHostConfig>{
+            valueHostType: ValueHostType.Field,
+            name: 'Field1',
+            dataType: LookupKey.String,
+            group: 'A',
+            validatorConfigs: [<ValidatorConfig>{
+                errorMessage: 'required A',
+                conditionConfig: {
+                    conditionType: ConditionType.RequireText
+                }
+            }]
+        });
+        vmConfig.valueHostConfigs.push(<FieldValueHostConfig>{
+            valueHostType: ValueHostType.Field,
+            name: 'Field2',
+            dataType: LookupKey.String,
+            group: 'B',
+            validatorConfigs: [<ValidatorConfig>{
+                errorMessage: 'required B',
+                conditionConfig: {
+                    conditionType: ConditionType.RequireText
+                }
+            }]
+        });
+
+        let testItem = new ValueHostsManager(vmConfig);
+        testItem.getFieldValueHost('Field1')!.setValues('', '');
+        testItem.getFieldValueHost('Field2')!.setValues('', '');
+
+        let validationState = await testItem.validate({ group: 'A' });
+
+        expect(validationState.issuesFound).not.toBeNull();
+        expect(validationState.issuesFound?.some((x) => x.valueHostName === 'Field1' && x.errorMessage === 'required A')).toBe(true);
+        expect(validationState.issuesFound?.some((x) => x.valueHostName === 'Field2' && x.errorMessage === 'required B')).toBe(false);
+        expect(validationState.group).toBe('A');
+        expect(testItem.currentValidationState().group).toBe('A');
+    });
+
+    test('validate({ group }) reflects group specific isValid, doNotSave and asyncProcessing', async () => {
+        let services = createJivsServicesForTesting();
+        let vmConfig = <ValueHostsManagerConfig>{ services: services, valueHostConfigs: [] };
+        vmConfig.valueHostConfigs.push(<FieldValueHostConfig>{
+            valueHostType: ValueHostType.Field,
+            name: 'Field1',
+            dataType: LookupKey.String,
+            group: 'A',
+            validatorConfigs: [<ValidatorConfig> {
+                validatorType: ValidatorType.Validator,
+                errorMessage: 'required A',
+                conditionConfig: {
+                    conditionType: ConditionType.RequireText
+                }
+            }]
+        });
+        vmConfig.valueHostConfigs.push(<FieldValueHostConfig>{
+            valueHostType: ValueHostType.Field,
+            name: 'Field2',
+            dataType: LookupKey.String,
+            group: 'B',
+            validatorConfigs: [<ValidatorConfig> {
+                validatorType: ValidatorType.Validator,
+                errorMessage: 'required B',
+                conditionConfig: {
+                    conditionType: ConditionType.RequireText
+                }
+            }]
+        });
+
+
+        let testItem = new ValueHostsManager(vmConfig);
+        testItem.getFieldValueHost('Field1')!.setValues('ok', 'ok');
+        testItem.getFieldValueHost('Field2')!.setValues('', '');
+
+        let validationStateA = await testItem.validate({ group: 'A' });
+        let currentValidationStateA = testItem.currentValidationState({ group: 'A' });
+        let validationStateB = await testItem.validate({ group: 'B' });
+        let currentValidationStateB = testItem.currentValidationState({ group: 'B' });
+
+        expect(validationStateA).toEqual({ ...currentValidationStateA, runOutcome: ValidationRunOutcome.Completed });
+        expect(validationStateB).toEqual({ ...currentValidationStateB, runOutcome: ValidationRunOutcome.Completed });
+        expect(currentValidationStateA.group).toBe('A');
+        expect(currentValidationStateB.group).toBe('B');
+        expect(testItem.currentValidationState({ group: 'B' })).toBe(currentValidationStateB);
+    });            
+    test('validate() excludes disabled hosts from validation and aggregate state', async () => {
+        let services = createJivsServicesForTesting();
+        let vmConfig = <ValueHostsManagerConfig>{ services: services, valueHostConfigs: [] };
+        vmConfig.valueHostConfigs.push(<FieldValueHostConfig>{
+            valueHostType: ValueHostType.Field,
+            name: 'Field1',
+            dataType: LookupKey.String,
+            validatorConfigs: [<ValidatorConfig>{
+                validatorType: ValidatorType.Validator,
+                errorMessage: 'required 1',
+                conditionConfig: {
+                    conditionType: ConditionType.RequireText
+                }
+            }]
+        });
+        vmConfig.valueHostConfigs.push(<FieldValueHostConfig>{
+            valueHostType: ValueHostType.Field,
+            name: 'Field2',
+            dataType: LookupKey.String,
+            validatorConfigs: [<ValidatorConfig>{
+                validatorType: ValidatorType.Validator,
+                errorMessage: 'required 2',
+                conditionConfig: {
+                    conditionType: ConditionType.RequireText
+                }
+            }]
+        });
+        let valConfig = vmConfig;
+
+        let testItem = new ValueHostsManager(valConfig);
+        testItem.getFieldValueHost('Field1')!.setValues('', '');
+        testItem.getFieldValueHost('Field2')!.setValues('', '');
+        testItem.getFieldValueHost('Field2')!.setEnabled(false);
+
+        let validationState = await testItem.validate();
+
+        expect(validationState.issuesFound).not.toBeNull();
+        expect(validationState.issuesFound?.some((x) => x.valueHostName === 'Field1' && x.errorMessage === 'required 1')).toBe(true);
+        expect(validationState.issuesFound?.some((x) => x.valueHostName === 'Field2' && x.errorMessage === 'required 2')).toBe(false);
+    });
+
+    test('validate() returns isValid=true and doNotSave=false when a host needs validation but is skipped by a non-matching group', async () => {
+        let config = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let setup = setupValueHostsManager([config]);
+        let vh = setup.valueHostsManager.getValueHost(config.name) as IValidatableValueHost;
+        vh.setValue('test', { validate: false });    // should set validation status to NeedsValidation
+        expect(vh.currentValidationState.status).toBe(ValidationStatus.NeedsValidation);
+        // validate() returns ValidationState for VM. Do avoid changing vh's state
+        // we must call it with a group that does not match.
+
+        let validationState = await setup.valueHostsManager.validate({ group: 'nonMatchingGroup' });
+        let expectedValidationState: ValidationState = {
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            group: 'nonMatchingGroup',
+            runOutcome: ValidationRunOutcome.Completed
+        };
+        expect(validationState).toEqual(expectedValidationState);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationState, runOutcome: undefined });
+
+    });
+
+    test('validate(group:B) returns the correct results for group b only which isValid=true, doNotSave=false', async () => {
+        let configA = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        configA.group = 'A';
+        let configB = setupFieldValueHostConfig(1, [AlwaysMatchesConditionType]);
+        configB.group = 'B';
+        let setup = setupValueHostsManager([configA, configB]);
+        let vhA = setup.valueHostsManager.getValueHost(configA.name) as IValidatableValueHost;
+        vhA.setValue('testA', { validate: false });    // should set validation status to NeedsValidation
+        let vhB = setup.valueHostsManager.getValueHost(configB.name) as IValidatableValueHost;
+        vhB.setValue('testB', { validate: false });    // should set validation status to NeedsValidation
+
+        let validationState = await setup.valueHostsManager.validate({ group: 'B' });
+        expect(vhA.currentValidationState.status).toBe(ValidationStatus.NeedsValidation);
+        let expectedValidationStateB: ValidationState = {
+            isValid: true,
+            doNotSave: false,
+            issuesFound: null,
+            asyncProcessing: false,
+            group: 'B',
+            runOutcome: ValidationRunOutcome.Completed
+        };
+
+        expect(validationState).toEqual(expectedValidationStateB);
+        expect(setup.valueHostsManager.currentValidationState()).toEqual({ ...expectedValidationStateB, runOutcome: undefined });
+
+    });
+
+    test('validate(group:B) returns the correct results for group b only which isValid=false, doNotSave=true', async () => {
+        let configA = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        configA.group = 'A';
+        let configB = setupFieldValueHostConfig(1, [NeverMatchesConditionType2]);
+        configB.group = 'B';
+        let setup = setupValueHostsManager([configA, configB]);
+        let vhA = setup.valueHostsManager.getValueHost(configA.name) as IValidatableValueHost;
+        vhA.setValue('testA', { validate: false });    // should set validation status to NeedsValidation
+        let vhB = setup.valueHostsManager.getValueHost(configB.name) as IValidatableValueHost;
+        vhB.setValue('testB', { validate: false });    // should set validation status to NeedsValidation
+
+        let validationState = await setup.valueHostsManager.validate({ group: 'B' });
+        expect(vhA.currentValidationState.status).toBe(ValidationStatus.NeedsValidation);
+
+        let expectedValidationStateB = <ValidationState>{
+            isValid: false,
+            doNotSave: true,
+            issuesFound: [
+                {
+                    'valueHostName': vhB.getName(),
+                    'doNotSave': true,
+                    'errorCode': NeverMatchesConditionType2,
+                    'errorMessage': 'Error 2: ' + NeverMatchesConditionType2,
+                    'severity': ValidationSeverity.Error,
+                    'summaryMessage': 'Summary 2: ' + NeverMatchesConditionType2,
+                }
+            ],
+            asyncProcessing: false,
+            group: 'B',
+            runOutcome: ValidationRunOutcome.Completed
+        };
+
+        expect(validationState).toEqual(expectedValidationStateB);
+        expect(setup.valueHostsManager.currentValidationState(null)).toEqual({ ...expectedValidationStateB, runOutcome: undefined });
+    });
+    test('Two ValueHosts that have warning validators results with 2 issues but ValidationState.doNotSave=false', async () => {
+        let configA = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        configA.validatorConfigs![0].severity = ValidationSeverity.Warning;
+        let configB = setupFieldValueHostConfig(1, [NeverMatchesConditionType2]);
+        configB.validatorConfigs![0].severity = ValidationSeverity.Warning;
+        let setup = setupValueHostsManager([configA, configB]);
+        let vhA = setup.valueHostsManager.getValueHost(configA.name) as IValidatableValueHost;
+        vhA.setValue('testA', { validate: false });    // should set validation status to NeedsValidation
+        let vhB = setup.valueHostsManager.getValueHost(configB.name) as IValidatableValueHost;
+        vhB.setValue('testB', { validate: false });    // should set validation status to NeedsValidation
+
+        let validationState = await setup.valueHostsManager.validate();
+        expect(vhA.currentValidationState.status).toBe(ValidationStatus.Valid);
+        expect(vhA.currentValidationState.doNotSave).toBe(false);
+        expect(vhB.currentValidationState.status).toBe(ValidationStatus.Valid);
+        expect(vhB.currentValidationState.doNotSave).toBe(false);
+
+        expect(validationState).toEqual(<ValidationState>{
+            isValid: true,
+            doNotSave: false,
+            issuesFound: [
+                {
+                    'valueHostName': vhA.getName(),
+                    'doNotSave': false,
+                    'errorCode': NeverMatchesConditionType,
+                    'errorMessage': 'Error 1: ' + NeverMatchesConditionType,
+                    'severity': ValidationSeverity.Warning,
+                    'summaryMessage': 'Summary 1: ' + NeverMatchesConditionType,
+                },
+                {
+                    'valueHostName': vhB.getName(),
+                    'doNotSave': false,
+                    'errorCode': NeverMatchesConditionType2,
+                    'errorMessage': 'Error 2: ' + NeverMatchesConditionType2,
+                    'severity': ValidationSeverity.Warning,
+                    'summaryMessage': 'Summary 2: ' + NeverMatchesConditionType2,
+                }
+            ],
+            asyncProcessing: false,
+            runOutcome: ValidationRunOutcome.Completed
+        });
+    });
+});
+
+
+// Validation should clear previous external issues unless it is preliminary.
+describe('ValueHostsManagerValidationOperation external issues integration', () => {
+    test.each([
+        { preliminary: undefined, retains: false },
+        { preliminary: false, retains: false },
+        { preliminary: true, retains: true }
+    ])('preliminary=$preliminary retains external issues: $retains', async ({ preliminary, retains }) => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let testItem = setupValueHostsManager([config]).valueHostsManager;
+        testItem.addExternalIssueFound(
+            { valueHostName: config.name, errorCode: 'SERVER', errorMessage: 'Server issue' },
+            false, { skipCallback: true });
+
+        let result = await testItem.validate({ preliminary, skipCallback: true });
+
+        if (retains) {
+            expect(testItem.getIssuesForField(config.name)).toEqual([
+                expect.objectContaining({ errorCode: 'SERVER', errorMessage: 'Server issue' })
+            ]);
+            expect(result.issuesFound).toEqual([
+                expect.objectContaining({ errorCode: 'SERVER', errorMessage: 'Server issue' })
+            ]);
+        }
+        else {
+            expect(testItem.getIssuesForField(config.name)).toBeNull();
+            expect(result.issuesFound).toBeNull();
+        }
+    });
+
+    test('Validation clears external issues only on hosts in the requested group', async () => {
+        let configA = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let configB = setupFieldValueHostConfig(1, [AlwaysMatchesConditionType]);
+        configA.group = 'A';
+        configB.group = 'B';
+        let testItem = setupValueHostsManager([configA, configB]).valueHostsManager;
+        testItem.addExternalIssuesFound([
+            { valueHostName: configA.name, errorCode: 'SERVER_A', errorMessage: 'Server issue A' },
+            { valueHostName: configB.name, errorCode: 'SERVER_B', errorMessage: 'Server issue B' }
+        ], false, { skipCallback: true });
+
+        await testItem.validate({ group: 'A', skipCallback: true });
+
+        expect(testItem.getIssuesForField(configA.name)).toBeNull();
+        expect(testItem.getIssuesForField(configB.name)).toEqual([
+            expect.objectContaining({ errorCode: 'SERVER_B', errorMessage: 'Server issue B' })
+        ]);
+    });
+
+    test('skipCallback suppresses notifications when validation clears an external issue', async () => {
+        let config = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let testItem = setupValueHostsManager([config]).valueHostsManager;
+        await testItem.validate({ skipCallback: true });
+        testItem.addExternalIssueFound(
+            { valueHostName: config.name, errorCode: 'SERVER', errorMessage: 'Server issue' },
+            false, { skipCallback: true });
+        let fieldNotifications: ValueHostValidationState[] = [];
+        let managerNotifications: ValidationState[] = [];
+        testItem.onValueHostValidationStateChanged = (_host, state) => { fieldNotifications.push(state); };
+        testItem.onValidationStateChanged = (_manager, state) => { managerNotifications.push(state); };
+
+        await testItem.validate({ skipCallback: true });
+
+        expect(testItem.getIssuesForField(config.name)).toBeNull();
+        expect(fieldNotifications).toEqual([]);
+        expect(managerNotifications).toEqual([]);
+    });
+
+    test('A newer validation started by a clearing notification stops the older run', async () => {
+        let configA = setupFieldValueHostConfig(0, [AlwaysMatchesConditionType]);
+        let configB = setupFieldValueHostConfig(1, [AlwaysMatchesConditionType]);
+        let setup = setupValueHostsManager([configA, configB]);
+        let testItem = setup.valueHostsManager;
+        let logger = setup.services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Debug;
+        testItem.addExternalIssuesFound([
+            { valueHostName: configA.name, errorCode: 'OLD_A', errorMessage: 'Old A' },
+            { valueHostName: configB.name, errorCode: 'OLD_B', errorMessage: 'Old B' }
+        ], false, { skipCallback: true });
+        let notifiedNames: string[] = [];
+        let newer: Promise<ValidationState> | undefined;
+        testItem.onValueHostValidationStateChanged = host => {
+            notifiedNames.push(host.getName());
+            if (host.getName() === configA.name) {
+                newer = testItem.validate({ skipCallback: true });
+                testItem.addExternalIssueFound(
+                    { valueHostName: configB.name, errorCode: 'NEW_B', errorMessage: 'New B' },
+                    false, { skipCallback: true });
+            }
+        };
+        logger.clearAll();
+
+        let older = await testItem.validate();
+
+        expect(older.runOutcome).toBe(ValidationRunOutcome.Obsolete);
+        expect((await newer)?.runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(logger.findMessage('Validation did not complete for the current inputs', LoggingLevel.Info,
+            null, { feature: 'Manager' })).toBeTruthy();
+        expect(notifiedNames).toEqual([configA.name]);
+        expect(testItem.getIssuesForField(configB.name)).toEqual([
+            expect.objectContaining({ errorCode: 'NEW_B', errorMessage: 'New B' })
+        ]);
     });
 });

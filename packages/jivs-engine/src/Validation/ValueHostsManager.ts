@@ -5,16 +5,15 @@
  * @module jivs-engine/ValueHostsManager/ConcreteClasses
  */
 import { ValueHostName } from '../DataTypes/BasicTypes';
-import { AsyncValidatorConfig, isAsyncValidatorConfig } from '../Interfaces/AsyncValidator';
 import { ICalcValueHost } from '../Interfaces/CalcValueHost';
 import { FieldValueHostSetValueOptions, IFieldValueHost, TextValueChangedHandler } from '../Interfaces/FieldValueHost';
 import { toIDisposable } from '../Interfaces/General_Purpose';
 import { IJivsServices } from '../Interfaces/JivsServices';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IStaticValueHost } from '../Interfaces/StaticValueHost';
-import type { IValidatableValueHost, ValidatableValueHostBaseConfig, ValueHostValidationStateChangedHandler } from '../Interfaces/ValidatableValueHostBase';
-import { type IssueFound, type ValidateOptions, ValidationRunOutcome, ValidationState, ValidationStatus } from '../Interfaces/Validation';
-import { IValidatorsValueHost, ValidatorsValueHostBaseConfig, toIValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
+import type { IValidatableValueHost, ValueHostValidationStateChangedHandler } from '../Interfaces/ValidatableValueHostBase';
+import { type IssueFound, type ValidateOptions, ValidationState } from '../Interfaces/Validation';
+import { IValidatorsValueHost, toIValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { IValueHost, ValueChangedHandler, ValueHostConfig, ValueHostInstanceState } from '../Interfaces/ValueHost';
 import { IValueHostAccessor } from '../Interfaces/ValueHostAccessor';
 import
@@ -26,37 +25,21 @@ import
         type ValueHostsManagerInstanceState,
         Behaviors, createBehaviors,
         DefaultNotifyValidationStateChangedDelay,
-        IChangeTracker,
         StateContainer,
         ValueHostsManagerConfigChangedHandler
     } from '../Interfaces/ValueHostsManager';
 import { Debouncer } from '../Utilities/Debounce';
-import { assertNotNull, CodingError, ensureError } from '../Utilities/ErrorHandling';
+import { assertNotNull, CodingError } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
 import { deepClone, deepEquals, groupsMatch, preserveReferenceOnClone } from '../Utilities/Utilities';
 import { toICalcValueHost } from '../ValueHosts/CalcValueHost';
-import { ChangeTracker } from '../ValueHosts/ChangeTracker';
 import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
 import { ModelValidatorsValueHostName, ModelValidatorsValueHostType } from '../ValueHosts/ModelValidatorsValueHost';
 import { toIStaticValueHost } from '../ValueHosts/StaticValueHost';
 import { ValidatableValueHostBase } from '../ValueHosts/ValidatableValueHostBase';
 import { ValidatorsValueHostBase } from '../ValueHosts/ValidatorsValueHostBase';
 import { ValueHostAccessor } from '../ValueHosts/ValueHostAccessor';
-
-/** Captures the identity and value version of an input used by a manager run. */
-interface ManagerValidationInput {
-    name: ValueHostName;
-    host: IValueHost;
-    changeCounter: number;
-}
-
-/** Records the manager run and the inputs and built-in host runs it must still own. */
-interface ManagerValidationRun {
-    generation: number;
-    changeTracker: IChangeTracker;
-    participatingHosts: Set<IValidatableValueHost>;
-    hosts: Array<{ host: { readonly validationGeneration: number }; generation: number }>;
-}
+import { ValueHostsManagerValidationOperation } from './ValueHostsManagerValidationOperation';
 
 /**
  * ValueHostsManager is the central object for using this system.
@@ -723,7 +706,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * Runs validation against all validatable ValueHosts, except those that do not
      * match the validation group supplied in options.
      * Before validation, clears external issues on matching hosts unless preliminary
-     * is true. Field notifications for cleared issues occur before validation.
+     * is true. Clearing is performed with callbacks suppressed.
      * Each host updates its own state and may notify the UI as validation progresses.
      * The Promise fulfills after all collected host completions have been processed,
      * followed by a final manager notification unless callbacks are skipped.
@@ -742,228 +725,26 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * The returned ValidationState always includes the runOutcome property,
      * which is not set by functions getting ValidationState.
      */
-    public async validate(options?: ValidateOptions): Promise<ValidationState> {
-        // Do not change the caller's options; validators need to know this is a model-level run.
-        const hostOptions: ValidateOptions = { ...options, isModelLevel: true };
-        const logger = this.logger;
-        if (this._disposed) {
-            logger.error(new Error('ValueHostsManager has been disposed'));
-            return this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
-        }
-        const generation = ++this._validationGeneration;
-        const completions: Promise<void>[] = [];
-        let run: ManagerValidationRun | undefined;
-        let failed = false;
-        let obsolete = false;
-        const checkForObsolete = (msg: string): ValidationState | null => {
-            if (obsolete || this._disposed || generation !== this._validationGeneration ||
-                (run && !this.isValidationRunCurrent(run)))
-            {
-                logger.message(LoggingLevel.Info, () => msg);
-                return this.blockingValidationState(
-                    failed ? ValidationRunOutcome.FailedAndObsolete : ValidationRunOutcome.Obsolete, hostOptions);
-            }
-            return null;
-        };
-
-        try
-        {
-            run = this.beginValidationRun(generation, hostOptions);
-            if (!hostOptions.preliminary)
-            {
-                // NOTE: due to skipCallback=true, these removed external issues will not update the UI here.
-                // While normally the UI will have updated at the end, its possible due to an error, the UI may not reflect these cleared issues immediately.
-                const clearOptions = { ...hostOptions, skipCallback: true };
-                if (this.isValidationRunCurrent(run))
-                    this.clearExternalIssuesFound(clearOptions);
-            }
-            for (const vh of this.validatableValueHost()) {
-                // A host or callback may have changed an input or started a newer run.
-                if (!this.isValidationRunCurrent(run))
-                    break;
-                // Preliminary validation leaves previously attempted hosts alone.
-                if (hostOptions.preliminary &&
-                    vh.validationStatus !== ValidationStatus.NotAttempted &&
-                    vh.validationStatus !== ValidationStatus.NeedsValidation)
-                    continue;
-
-                // Built-in validator hosts expose a generation that detects independent
-                // revalidation and clearing even when the input value did not change.
-                const validatorHost = run.participatingHosts.has(vh) && vh instanceof ValidatorsValueHostBase ? vh : null;
-                const previousGeneration = validatorHost?.validationGeneration;
-                const result = vh.validate(hostOptions);
-                if (result?.completions)
-                    completions.push(...result.completions);
-                if (validatorHost && previousGeneration !== undefined) {
-                    const currentGeneration = validatorHost.validationGeneration;
-                    // This call can advance the host at most once; a greater change
-                    // means a callback or validator started a newer run.
-                    if (currentGeneration > previousGeneration + 1) {
-                        obsolete = true;
-                        break;
-                    }
-                    run.hosts.push({ host: validatorHost, generation: currentGeneration });
-                }
-            }
-        }
-        catch (error) {
-            failed = true;
-            logger.error(ensureError(error));
-        }
-
-        // Completions include the host's processing of each result, not just the
-        // validator Promise. Wait for all collected work even after a failure.
-        // Avoid awaiting an empty list to preserve synchronous notification timing.
-        if (completions.length) {
-            const settled = await Promise.allSettled(completions);
-            for (const item of settled) {
-                if (item.status === 'rejected') {
-                    failed = true;
-                    logger.error(ensureError(item.reason));
-                }
-            }
-        }
-
+    public validate(options?: ValidateOptions): Promise<ValidationState> {
         try {
-            // An obsolete run must not publish its snapshot as the final result.
-            let snapshot: ValidationState | null;
-            let obsoleteSnapshot: ValidationState | null;
-            if ((obsoleteSnapshot = checkForObsolete('Validation did not complete for the current inputs')) !== null) {
-                return obsoleteSnapshot;
-            }
-
-            try
-            {
-                if (failed)
-                    snapshot = this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
-                else
-                    snapshot = { ...this.createValidationState(hostOptions), runOutcome: ValidationRunOutcome.Completed };
-            }
-            catch (error) {
-                failed = true;
-                logger.error(ensureError(error));
-                snapshot = this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
-            }
-            // Building the snapshot can invoke application code and start a newer run.
-            // Discard the cached snapshot if it no longer belongs to this run.
-            if ((obsoleteSnapshot = checkForObsolete('Validation became obsolete while creating its snapshot')) !== null)
-            {
-                if (!this._disposed)
-                    this.invalidateValidationStateCache();
-                return obsoleteSnapshot;
-            }
-
-            // Deliver the final notification immediately, replacing any queued debounce.
-            this.notifyValidationStateChanged(snapshot, { ...hostOptions, disableValidationStateChangedDelay: true });
-            // The notification callback can also change the inputs or start another run.
-            if ((obsoleteSnapshot = checkForObsolete('Validation became obsolete during notification')) !== null)
-                return obsoleteSnapshot;
-
-            return snapshot;
+            // Do not change the caller's options; validators need to know this is a model-level run.
+            const hostOptions: ValidateOptions = { ...options, isModelLevel: true };
+            const operation = new ValueHostsManagerValidationOperation(this, hostOptions, this.logger, {
+                isDisposed: () => this._disposed,
+                startRun: () => ++this._validationGeneration,
+                currentGeneration: () => this._validationGeneration,
+                validatableValueHosts: () => this.validatableValueHost(),
+                getValueHostConfig: name => this.valueHostConfigs.get(name),
+                createValidationState: stateOptions => this.createValidationState(stateOptions),
+                buildValidationState: stateOptions => this.buildValidationState(stateOptions),
+                invalidateValidationStateCache: () => this.invalidateValidationStateCache()
+            });
+            return operation.execute();
         }
         catch (error) {
-            logger.error(ensureError(error));
-            const snapshot = this.blockingValidationState(ValidationRunOutcome.Failed, hostOptions);
-            let becameObsolete = obsolete || this._disposed || generation !== this._validationGeneration;
-            if (!becameObsolete && run) {
-                try {
-                    becameObsolete = !this.isValidationRunCurrent(run);
-                }
-                catch (freshnessError) {
-                    logger.error(ensureError(freshnessError));
-                }
-            }
-            return becameObsolete ? { ...snapshot, runOutcome: ValidationRunOutcome.FailedAndObsolete } : snapshot;
+            // Preserve the async method's rejection behavior for setup errors.
+            return Promise.reject(error);
         }
-        finally {
-            run?.changeTracker?.dispose();
-        }
-    }
-
-    /**
-     * Captures group-matching hosts and declared async dependencies before validation
-     * starts. Dependency hosts are tracked by identity and change counter, including
-     * dependencies outside the requested group. Values are not read here: eagerly
-     * calculating them could itself change the application state.
-     */
-    private beginValidationRun(generation: number, options: ValidateOptions): ManagerValidationRun {
-        const inputs = new Map<IValueHost, null>();
-        const participatingHosts = new Set<IValidatableValueHost>();
-        const addInput = (host: IValueHost): void => {
-            if (!inputs.has(host))
-                inputs.set(host, null);
-        };
-        for (const host of this.validatableValueHost()) {
-            if (!host.groupCheck(options, false))
-                continue;
-            addInput(host);
-            participatingHosts.add(host);
-            // Async validators do not participate in preliminary or during-edit runs.
-            if (options.preliminary || options.duringEdit)
-                continue;
-            const config = this.valueHostConfigs.get(host.getName()) as ValidatableValueHostBaseConfig | undefined;
-            const validatorConfigs = (config as ValidatorsValueHostBaseConfig | undefined)?.validatorConfigs;
-            for (const validatorConfig of validatorConfigs ?? []) {
-                if (!isAsyncValidatorConfig(validatorConfig))
-                    continue;
-                const asyncConfig = validatorConfig as AsyncValidatorConfig;
-                if (options.isModelLevel && asyncConfig.skipOnModelLevelValidation)
-                    continue;
-                for (const name of asyncConfig.dependencyValueHostNames ?? []) {
-                    const dependency = this.getValueHost(name);
-                    // The validator reports missing dependencies if it actually runs.
-                    if (!dependency)
-                        continue;
-                    addInput(dependency);
-                }
-            }
-        }
-        return {
-            generation,
-            changeTracker: new ChangeTracker([...inputs.keys()]),
-            participatingHosts, hosts: []
-        };
-    }
-
-    /**
-     * Checks manager ownership, input identity/value versions, and the generations
-     * of built-in validator hosts already visited. Custom hosts must guard their
-     * own independent revalidation or clearing while their completions are pending.
-     */
-    private isValidationRunCurrent(run: ManagerValidationRun): boolean {
-        if (this._disposed || run.generation !== this._validationGeneration)
-            return false;
-        return run.changeTracker.inputChanged() === false &&
-            run.hosts.every(record => record.host.validationGeneration === record.generation);
-    }
-
-    /**
-     * Returns a non-cacheable, save-blocking result for a failed or obsolete run.
-     * Preserve the current issues and processing state when possible; after disposal
-     * or a snapshot error, use a minimal result that still prevents saving.
-     */
-    private blockingValidationState(
-        runOutcome: ValidationRunOutcome,
-        options?: ValidateOptions
-    ): ValidationState {
-        if (!this._disposed) {
-            try {
-                return { ...this.buildValidationState(options), isValid: false, doNotSave: true, runOutcome };
-            }
-            catch (error) {
-                this.logger.error(ensureError(error));
-                if (runOutcome === ValidationRunOutcome.Obsolete)
-                    runOutcome = ValidationRunOutcome.FailedAndObsolete;
-            }
-        }
-        return {
-            isValid: false,
-            doNotSave: true,
-            issuesFound: null,
-            asyncProcessing: false,
-            group: options?.group,
-            runOutcome: runOutcome
-        };
     }
 
     /**
