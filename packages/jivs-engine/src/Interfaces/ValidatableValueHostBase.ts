@@ -60,8 +60,11 @@ export interface IValidatableValueHost<TOptions extends ValidatableValueHostBase
      * Determines if the ValueHost is matches to a specific group, or if no group is supplied,
      * it is always matches.
      * Allows loops through valueHosts to take options.group into account.
+     * @param options - Provides the group to check against.
+     * @param fromLastValidation -Source of this instance's group is either the original configuration
+     * or the value of the last validation. When true, from the last validation.
      */
-    groupCheck(options?: ValidateOptions): boolean;
+    groupCheck(options?: ValidateOptions, fromLastValidation?: boolean): boolean;
 
 
     /**

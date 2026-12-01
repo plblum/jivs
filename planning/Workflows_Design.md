@@ -135,10 +135,22 @@ Update `ValueHostsManager.clearExternalIssuesFound()` and `addExternalIssuesFoun
 
 ### TK06 — Extract freshness tracking from `PendingContext`
 
+NOTE: Same idea is also found in ValueHostsManager as ManagerValidationRule+ValidationValidationInput. Should solve for both.
+
 Refactor `PendingContext.inputChanged()` to use a reusable engine utility for host identity and `changeCounter` comparisons. Reuse it for manager and submission freshness checks; only hosts in the initial snapshot trigger a retry.
 
 1. New class, ChangeTracker, adapted from code within PendingContext. Class is a member of ValueHosts.
 2. Extend to support no list of valuehost names, which means capture all. PendingContext uses a list whereas Submission re-validation loop will use all.
+
+---
+Part 2: Expose ValidatableValueHostBaseConfig.group as property on ValidatableValueHostBase
+Use it here:
+ValueHostsmanager.beginValidationRun:
+            const config = this.valueHostConfigs.get(host.getName()) as ValidatableValueHostBaseConfig | undefined;
+            if (!groupsMatch(options.group, config?.group ?? '.'))
+                continue;
+In the same function, participatingHosts seems to be overlapping with inputs.values. Should they be combined?
+
 
 ### TK07 — Encode both payload message fields
 

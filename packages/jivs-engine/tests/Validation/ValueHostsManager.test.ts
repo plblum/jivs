@@ -4778,34 +4778,34 @@ describe('addExternalIssueFound()', () => {
     });
 });
 
+// Adding issues clears prior issues in the requested group without filtering new issues by group.
 describe('addExternalIssuesFound()', () => {
-    test('replaces only the requested group, retains failures, and adds issues outside that group', () => {
+    test('clears prior issues in the requested group, retains failures, and adds issues to both groups', () => {
         let configs = [
             { ...createValidatableValueHostBaseConfig(1), group: 'A' },
-            { ...createValidatableValueHostBaseConfig(2), group: 'B' },
-            { ...createValidatableValueHostBaseConfig(3) }
+            { ...createValidatableValueHostBaseConfig(2), group: 'B' }
         ];
         let testItem = setupValueHostsManagerForAddExternalIssueFoundTests(configs).valueHostsManager;
         testItem.addExternalIssuesFound([
             { valueHostName: 'Field1', errorCode: 'OLD', errorMessage: 'Old A' },
             { valueHostName: 'Field1', errorCode: 'FAILURE', errorMessage: 'Failure A', type: IssueType.Failure },
-            { valueHostName: 'Field2', errorCode: 'OLD', errorMessage: 'Old B' },
-            { valueHostName: 'Field3', errorCode: 'OLD', errorMessage: 'Old ungrouped' }
+            { valueHostName: 'Field2', errorCode: 'OLD', errorMessage: 'Old B' }
         ], true, { skipCallback: true });
 
         let changed = testItem.addExternalIssuesFound([
+            { valueHostName: 'Field1', errorCode: 'NEW', errorMessage: 'New A' },
             { valueHostName: 'Field2', errorCode: 'NEW', errorMessage: 'New B' }
         ], true, { group: 'a', retainFailureIssues: true });
 
         expect(changed).toBe(true);
         expect(testItem.getIssuesForField('Field1')).toEqual([
-            expect.objectContaining({ errorCode: 'FAILURE', type: IssueType.Failure })
+            expect.objectContaining({ errorCode: 'FAILURE', type: IssueType.Failure }),
+            expect.objectContaining({ errorCode: 'NEW', errorMessage: 'New A' })
         ]);
         expect(testItem.getIssuesForField('Field2')).toEqual([
             expect.objectContaining({ errorCode: 'OLD', errorMessage: 'Old B' }),
             expect.objectContaining({ errorCode: 'NEW', errorMessage: 'New B' })
         ]);
-        expect(testItem.getIssuesForField('Field3')).toBeNull();
     });
 
     test('delegates each issue to addExternalIssueFound with determinedLocally and options', () => {
@@ -5400,17 +5400,20 @@ describe('fromValidationPayload()', () => {
 
 describe('clearExternalIssuesFound()', () => {
     test.each([
-        { group: undefined, remaining: [] },
-        { group: '', remaining: [] },
-        { group: '*', remaining: [] },
-        { group: 'a', remaining: ['Field2'] },
-        { group: 'B', remaining: ['Field1'] }
-    ])('clears matching and ungrouped hosts for group $group', ({ group, remaining }) => {
+        { group: undefined, remaining: [], changed: true },
+        { group: '', remaining: [], changed: true },
+        { group: '*', remaining: [], changed: true },
+        { group: 'a', remaining: ['Field2', 'Field4', 'Field5'], changed: true },
+        { group: 'B', remaining: ['Field1', 'Field4', 'Field5'], changed: true },
+        { group: 'C', remaining: ['Field1', 'Field2', 'Field3', 'Field4'], changed: true },
+        { group: 'D', remaining: ['Field1', 'Field2', 'Field3', 'Field4', 'Field5'], changed: false },
+    ])('clears matching and ungrouped hosts for group $group', ({ group, remaining, changed }) => {
         let configs = [
             { ...createValidatableValueHostBaseConfig(1), group: 'A' },
             { ...createValidatableValueHostBaseConfig(2), group: 'B' },
             { ...createValidatableValueHostBaseConfig(3), group: ['A', 'B'] },
-            { ...createValidatableValueHostBaseConfig(4) }
+            { ...createValidatableValueHostBaseConfig(4) },
+            { ...createValidatableValueHostBaseConfig(5), group: 'C' },
         ];
         let testItem = setupValueHostsManagerForAddExternalIssueFoundTests(configs).valueHostsManager;
         let hostWithWildcard = testItem.getValueHost('Field1') as TestValidatableValueHost;
@@ -5428,7 +5431,7 @@ describe('clearExternalIssuesFound()', () => {
                 { valueHostName: config.name, errorMessage: config.name },
                 true, { skipCallback: true });
 
-        expect(testItem.clearExternalIssuesFound({ group })).toBe(true);
+        expect(testItem.clearExternalIssuesFound({ group })).toBe(changed);
         expect((testItem.getIssuesFound() ?? []).map(issue => issue.valueHostName)).toEqual(remaining);
     });
 

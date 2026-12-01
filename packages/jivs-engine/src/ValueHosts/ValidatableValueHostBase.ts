@@ -303,19 +303,22 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
      * Determines if the ValueHost is matches to a specific group, or if no group is supplied,
      * it is always matches.
      * Allows loops through valueHosts to take options.group into account.
+     * @param options - Provides the group to check against.
+     * @param fromLastValidation Source of this instance's group is either the original configuration
+     * or the value of the last validation. When true, from the last validation.
      */
-    public groupCheck(options?: ValidateOptions): boolean
+    public groupCheck(options?: ValidateOptions, fromLastValidation: boolean = true): boolean
     {
-        if (!options || !options.group)
-            return true;
-        return this.groupsMatch(options.group, true);
+        // if (!options || !options.group)
+        //     return true;
+        return this.groupsMatch(options?.group, fromLastValidation);
     }
 
     /**
      * Determines if the group supplied is a match for the group setup on this ValueHost.
      * @param requestedGroup 
      * @param fromLastValidation Source of this instance's group is either the original configuration
-     * or the value of the last validation. WHen true, from the last validation.
+     * or the value of the last validation. When true, from the last validation.
      * @returns 
      */
     protected groupsMatch(requestedGroup: string | null | undefined, fromLastValidation: boolean): boolean
@@ -509,7 +512,7 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
      */
     public clearExternalIssuesFound(options?: ValidateOptions): boolean
     {
-        if (!groupsMatch(options?.group, this.config.group))
+        if (!this.groupCheck(options, false))
             return false;
         if (this.externalIssuesFound) {
             const changed = this.updateInstanceState((stateToUpdate) => {

@@ -876,14 +876,14 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
                 inputs.set(name, { name, host, changeCounter: host.changeCounter });
         };
         for (const host of this.validatableValueHost()) {
-            const config = this.valueHostConfigs.get(host.getName()) as ValidatableValueHostBaseConfig | undefined;
-            if (!groupsMatch(options.group, config?.group ?? '.'))
+            if (!host.groupCheck(options, false))
                 continue;
             addInput(host);
             participatingHosts.add(host);
             // Async validators do not participate in preliminary or during-edit runs.
             if (options.preliminary || options.duringEdit)
                 continue;
+            const config = this.valueHostConfigs.get(host.getName()) as ValidatableValueHostBaseConfig | undefined;
             const validatorConfigs = (config as ValidatorsValueHostBaseConfig | undefined)?.validatorConfigs;
             for (const validatorConfig of validatorConfigs ?? []) {
                 if (!isAsyncValidatorConfig(validatorConfig))
