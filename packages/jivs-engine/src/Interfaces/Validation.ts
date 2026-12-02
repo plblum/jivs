@@ -4,6 +4,7 @@
  */
 import { ValueHostName } from '../DataTypes/BasicTypes';
 import { IPendingContext } from './AsyncValidator';
+import { IValueHostsManager } from './ValueHostsManager';
 
 /**
  * Parameter for the validate() function on Validatable ValueHosts and ValueHostsManager.
@@ -383,4 +384,23 @@ export enum ValidationRunOutcome
      * The validation run both failed and became obsolete.
      */
     FailedAndObsolete
+}
+
+/**
+ * API for converting external issues into internal IssueFound representations.
+ * Jivs does not offer any concrete implementations as this is intended to be provided by the consumer of the API.
+ * Start with the abstract implementation ExternalIssuesConverterBase to build your own converter.
+ * ValueHostsManager addExternalIssuesFound offers a way to register external issues using this converter.
+ */
+export interface IExternalIssuesConverter
+{
+    /**
+     * Converts external errors into internal IssueFound representations.
+     * @param externalErrors The external errors to be converted into internal issues.
+     * @param valueHostsManager The instance of ValueHostsManager used to register the converted issues.
+     */
+    convert(
+        externalErrors: string | unknown[] | object,
+        valueHostsManager: IValueHostsManager
+    ): IssueFound[];
 }

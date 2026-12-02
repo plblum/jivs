@@ -133,7 +133,7 @@ Update `ValueHostsManager.clearExternalIssuesFound()` and `addExternalIssuesFoun
 
 `clearExternalIssuesFound()` currently exists on `ValueHostsManager`, but not `IValueHostsManager`. Decide whether to add it to the interface.
 
-### TK06 — Extract freshness tracking from `PendingContext`
+### TK06 — Extract freshness tracking from `PendingContext`: COMPLETED
 
 NOTE: Same idea is also found in ValueHostsManager as ManagerValidationRule+ValidationValidationInput. Should solve for both.
 
@@ -157,12 +157,12 @@ In `ValueHostsManager.fromValidationPayload()`, apply the optional encoder to bo
 Add optional `IssueFound.type` with `Validation` and `Failure` values. An omitted `type` means `Validation`; omit it for ordinary validation issues to keep payloads compact. Set it to `Failure` when creating an `IssueFound` from a non-validation error. An explicit `Validation` value is equivalent to omission, so consumers such as a Validation Summary must treat both as validation and identify failures by checking for `Failure`.
 
 
-### TK09 — Add external issue converters
+### TK09 — Add external issue converters: COMPLETED
 
 Define the converter contract:
 
 ```ts
-export interface IExternalIssueConverter {
+export interface IExternalIssuesConverter {
     convert(
         externalErrors: string | unknown[] | object,
         valueHostsManager: IValueHostsManager
@@ -172,9 +172,9 @@ export interface IExternalIssueConverter {
 
 Add a testable generic base class for application converters and a built-in converter for `IssueFound[]`.
 
-Document the message contract on `IExternalIssueConverter`: input messages are plain text. For client HTML presentation, converters encode both `errorMessage` and `summaryMessage` exactly once; the generic base class and built-in converter must apply this behavior. Server-side output remains plain text, and consumers do not encode converter output again. Custom implementations must follow the same contract.
+Document the message contract on `IExternalIssuesConverter`: input messages are plain text. For client HTML presentation, converters encode both `errorMessage` and `summaryMessage` exactly once; the generic base class and built-in converter must apply this behavior. Server-side output remains plain text, and consumers do not encode converter output again. Custom implementations must follow the same contract.
 
-Expose both overloads on `IValueHostsManager` and implement them in `ValueHostsManager`. Keep the existing `IssueFound[]` overload and add one that accepts serialized, array, or object input with an `IExternalIssueConverter`:
+Expose both overloads on `IValueHostsManager` and implement them in `ValueHostsManager`. Keep the existing `IssueFound[]` overload and add one that accepts serialized, array, or object input with an `IExternalIssuesConverter`:
 
 ```ts
 addExternalIssuesFound(
@@ -185,7 +185,7 @@ addExternalIssuesFound(
 
 addExternalIssuesFound(
     externalErrors: string | unknown[] | object,
-    externalIssueConverter: IExternalIssueConverter,
+    externalIssueConverter: IExternalIssuesConverter,
     determinedLocally: boolean,
     options?: ValidateOptions
 ): boolean;

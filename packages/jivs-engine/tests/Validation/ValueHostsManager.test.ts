@@ -6,7 +6,7 @@ import { MockValueHostsManager, MockJivsServices } from "../TestSupport/mocks";
 import { ModelValidatorsValueHost, ModelValidatorsValueHostName } from '../../src/ValueHosts/ModelValidatorsValueHost';
 import { ValueHostName } from '../../src/DataTypes/BasicTypes';
 import { IFieldValueHost, FieldValueHostConfig, FieldValueHostInstanceState } from '../../src/Interfaces/FieldValueHost';
-import { IssueFound, IssueType, ValidationSeverity, ValidationState, ValidateOptions, ValidationStatus, ValidationRunOutcome } from '../../src/Interfaces/Validation';
+import { IssueFound, IssueType, ValidationSeverity, ValidationState, ValidateOptions, ValidationStatus, ValidationRunOutcome, IExternalIssuesConverter } from '../../src/Interfaces/Validation';
 import { IJivsServices } from '../../src/Interfaces/JivsServices';
 import {
     Behaviors,
@@ -19,6 +19,7 @@ import {
     from '../../src/Interfaces/ValueHostsManager';
 import { ValueHostType } from "../../src/Interfaces/ValueHostFactory";
 import { ValueHostsManager } from "../../src/Validation/ValueHostsManager";
+import { ExternalIssuesConverterBase } from "../../src/Validation/ExternalIssuesConverterBase";
 import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
 import { IValidatableValueHost, ValueHostValidationState, ValueHostValidationStateChangedHandler } from "../../src/Interfaces/ValidatableValueHostBase";
 import {
@@ -96,6 +97,38 @@ function setupValueHostsManagerForAddExternalIssueFoundTests(
         services,
         valueHostsManager
     };
+}
+
+/**
+ * Converts string, array, or object input into IssueFound objects for manager converter tests.
+ */
+class TestExternalIssuesConverter extends ExternalIssuesConverterBase {
+    public convertCallCount = 0;
+    public lastExternalErrors: string | unknown[] | object | null = null;
+    public lastValueHostsManager: IValueHostsManager | null = null;
+    public errorToThrow: Error | null = null;
+
+    public override convert(
+        externalErrors: string | unknown[] | object,
+        valueHostsManager: IValueHostsManager
+    ): IssueFound[] {
+        this.convertCallCount++;
+        this.lastExternalErrors = externalErrors;
+        this.lastValueHostsManager = valueHostsManager;
+        return super.convert(externalErrors, valueHostsManager);
+    }
+
+    protected override toIssuesFound(externalError: string | unknown | object): IssueFound[] {
+        if (this.errorToThrow)
+            throw this.errorToThrow;
+        if (typeof externalError === 'string')
+            return [{ errorMessage: externalError }];
+        if (Array.isArray(externalError))
+            return externalError.map((item) => typeof item === 'string'
+                ? { errorMessage: item }
+                : item as IssueFound);
+        return [externalError as IssueFound];
+    }
 }
 
 // Configuration changes must invalidate aggregate state, including during config callbacks.
@@ -3403,7 +3436,7 @@ describe('toIValueHostsManager function', () => {
             {
                 throw new Error('Function not implemented.');
             },
-            addExternalIssuesFound: function (errors: IssueFound[] | null, determinedLocally: boolean, options?: ValidateOptions | undefined): boolean
+            addExternalIssuesFound: function (arg1: Array<IssueFound> | string | unknown[] | object | null, arg2: IExternalIssuesConverter | boolean, arg3?: ValidateOptions | boolean, arg4?: ValidateOptions): boolean
             {
                 throw new Error('Function not implemented.');
             },
@@ -3514,7 +3547,7 @@ describe('toIValueHostsManagerAccessor function', () => {
                 {
                     throw new Error("Function not implemented.");
                 },
-                addExternalIssuesFound: function (errors: IssueFound[] | null, determinedLocally: boolean, options?: ValidateOptions | undefined): boolean
+                addExternalIssuesFound: function (arg1: Array<IssueFound> | string | unknown[] | object | null, arg2: IExternalIssuesConverter | boolean, arg3?: ValidateOptions | boolean, arg4?: ValidateOptions): boolean
                 {
                     throw new Error("Function not implemented.");
                 },
@@ -4078,6 +4111,134 @@ describe('addExternalIssuesFound()', () => {
         expect(modelHost.addExternalIssueFoundCallCount).toBe(1);
         expect(modelHost.lastAddExternalIssueFoundCall.issueFound).toBe(issues[1]);
         expect(issues[1].valueHostName).toBe(ModelValidatorsValueHostName);
+    });
+});
+
+// Converter input must be converted before it replaces the manager's current external issues.
+describe('addExternalIssuesFound() with a converter', () => {
+    test('converts array input with the supplied converter and applies each converted issue', () => {
+        let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
+        let testItem = setup.valueHostsManager;
+        let converter = new TestExternalIssuesConverter();
+        let externalErrors = [
+            { errorMessage: '<First error>', summaryMessage: 'Summary & one' },
+            { errorMessage: 'Second error' }
+        ];
+
+        let changed = testItem.addExternalIssuesFound(externalErrors, converter, false, { skipCallback: true });
+
+        expect(changed).toBe(true);
+        expect(converter.convertCallCount).toBe(1);
+        expect(converter.lastExternalErrors).toBe(externalErrors);
+        expect(converter.lastValueHostsManager).toBe(testItem);
+        expect(testItem.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: '&lt;First error&gt;',
+                summaryMessage: 'Summary &amp; one',
+                doNotSave: false
+            }),
+            expect.objectContaining({
+                errorMessage: 'Second error',
+                summaryMessage: 'Second error',
+                doNotSave: false
+            })
+        ]);
+        expect((setup.services.loggingService as TestingLoggingService).captured).toEqual([{
+            message: 'addValueHost(*)',
+            feature: 'Manager',
+            type: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            typeAsString: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            level: LoggingLevel.Debug
+        }]);
+    });
+
+    test('converts string and object inputs through the same converter contract', () => {
+        let stringSetup = setupValueHostsManagerForAddExternalIssueFoundTests();
+        let stringConverter = new TestExternalIssuesConverter();
+        let stringInput = 'String <error>';
+
+        expect(stringSetup.valueHostsManager.addExternalIssuesFound(
+            stringInput, stringConverter, true, { skipCallback: true })).toBe(true);
+        expect(stringConverter.lastExternalErrors).toBe(stringInput);
+        expect(stringSetup.valueHostsManager.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: 'String &lt;error&gt;',
+                summaryMessage: 'String &lt;error&gt;',
+                doNotSave: true
+            })
+        ]);
+        expect((stringSetup.services.loggingService as TestingLoggingService).captured).toEqual([{
+            message: 'addValueHost(*)',
+            feature: 'Manager',
+            type: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            typeAsString: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            level: LoggingLevel.Debug
+        }]);
+
+        let objectSetup = setupValueHostsManagerForAddExternalIssueFoundTests();
+        let objectConverter = new TestExternalIssuesConverter();
+        let objectInput = { errorMessage: 'Object <error>', summaryMessage: 'Summary & two' };
+
+        expect(objectSetup.valueHostsManager.addExternalIssuesFound(
+            objectInput, objectConverter, false, { skipCallback: true })).toBe(true);
+        expect(objectConverter.lastExternalErrors).toBe(objectInput);
+        expect(objectSetup.valueHostsManager.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: 'Object &lt;error&gt;',
+                summaryMessage: 'Summary &amp; two',
+                doNotSave: false
+            })
+        ]);
+        expect((objectSetup.services.loggingService as TestingLoggingService).captured).toEqual([{
+            message: 'addValueHost(*)',
+            feature: 'Manager',
+            type: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            typeAsString: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            level: LoggingLevel.Debug
+        }]);
+    });
+
+    test('leaves existing external issues unchanged when conversion throws', () => {
+        let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
+        let testItem = setup.valueHostsManager;
+        testItem.addExternalIssuesFound([{ errorMessage: 'Existing issue' }], false, { skipCallback: true });
+        let existingIssues = testItem.getIssuesFound();
+        let converter = new TestExternalIssuesConverter();
+        converter.errorToThrow = new Error('Conversion failed');
+
+        expect(() => testItem.addExternalIssuesFound(
+            ['New issue'], converter, true, { skipCallback: true })).toThrow('Conversion failed');
+
+        expect(converter.convertCallCount).toBe(1);
+        expect(testItem.getIssuesFound()).toEqual(existingIssues);
+        expect((setup.services.loggingService as TestingLoggingService).captured).toEqual([{
+            message: 'addValueHost(*)',
+            feature: 'Manager',
+            type: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            typeAsString: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            level: LoggingLevel.Debug
+        }]);
+    });
+
+    test('clears existing external issues when conversion succeeds with no results', () => {
+        let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
+        let testItem = setup.valueHostsManager;
+        testItem.addExternalIssuesFound([{ errorMessage: 'Existing issue' }], false, { skipCallback: true });
+        let converter = new TestExternalIssuesConverter();
+
+        let changed = testItem.addExternalIssuesFound([], converter, false, { skipCallback: true });
+
+        expect(changed).toBe(true);
+        expect(converter.convertCallCount).toBe(1);
+        expect(converter.lastExternalErrors).toEqual([]);
+        expect(testItem.getIssuesFound()).toBeNull();
+        expect((setup.services.loggingService as TestingLoggingService).captured).toEqual([{
+            message: 'addValueHost(*)',
+            feature: 'Manager',
+            type: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            typeAsString: 'Publicify_ValueHostsManagerWithTestValidatableValueHost',
+            level: LoggingLevel.Debug
+        }]);
     });
 });
 

@@ -191,7 +191,7 @@ The following sequence describes the **earlier starter helper's** API-oriented p
     The planned workflow does not require a Model for every submission. A native post skips Model creation when client business validation is not configured; an API request can create one when needed (Q32).
 4. **Run optional client business validation.** Check the completed Model for issues not covered by Jivs field validation. The starter helper adds any returned issues to the manager as locally determined issues and stops, even for warnings.
 
-    The planned workflow converts application errors through `IExternalIssueConverter` (Q11), adds the resulting issues to the manager, and continues when the whole manager's `doNotSave` is false, including when there are non-blocking warnings (Q10 and Q62).
+    The planned workflow converts application errors through `IExternalIssuesConverter` (Q11), adds the resulting issues to the manager, and continues when the whole manager's `doNotSave` is false, including when there are non-blocking warnings (Q10 and Q62).
 
     The Model supports separation of business logic from Jivs and simplifies testing without a `ValueHostsManager`. Application-specific logic may still access the manager where needed.
 5. **Send the model.** Delegate serialization and communication to the application's `saveModel()` implementation.
@@ -410,7 +410,7 @@ flowchart TD
     class JIVS_EXIT,BUSINESS_EXIT,FAILURE exit
 ```
 
-Jivs validation waits for participating host completions. A failed or obsolete manager call currently returns a blocking state; Q15 plans to distinguish these outcomes. Submission calls and awaits manager `validate()` without a separate pre-check for already-running validation (Q18). The business-validation hook returns application errors; orchestration uses `IExternalIssueConverter` to convert them (Q11). Business issues are added to Jivs, and submission continues when the resulting validation state permits saving, including when it contains non-blocking warnings (Q10). The starter helper currently stops for any returned issue. The planned workflow retries stale pre-submission work (Q13 and Q14). W10 sketches a non-throwing preparation result; its treatment of unexpected failures and retry exhaustion must be reconciled with Q53–Q55.
+Jivs validation waits for participating host completions. A failed or obsolete manager call currently returns a blocking state; Q15 plans to distinguish these outcomes. Submission calls and awaits manager `validate()` without a separate pre-check for already-running validation (Q18). The business-validation hook returns application errors; orchestration uses `IExternalIssuesConverter` to convert them (Q11). Business issues are added to Jivs, and submission continues when the resulting validation state permits saving, including when it contains non-blocking warnings (Q10). The starter helper currently stops for any returned issue. The planned workflow retries stale pre-submission work (Q13 and Q14). W10 sketches a non-throwing preparation result; its treatment of unexpected failures and retry exhaustion must be reconciled with Q53–Q55.
 
 ### R02 — API Submission Result Handling
 
@@ -541,7 +541,7 @@ The behavior when an externally supplied issue aligns with a local validator rem
 
 - **T12 — Message format for the `IssueFound[]` converter (resolved).** Q60 proposes a converter for existing `IssueFound` objects, while Q04 notes that Jivs-generated messages may already contain prepared HTML.
 
-**SOLVED**: Document that messages supplied to an external issue converter, including an `IssueFound[]` from business validation, are plain text and not already HTML-encoded. Converters encode messages for client HTML presentation; browser helpers must not encode them again (Q66). Server-side conversion leaves messages as plain text. This contract also applies to custom `IExternalIssueConverter` implementations. The Jivs Validation Payload path remains separate.
+**SOLVED**: Document that messages supplied to an external issue converter, including an `IssueFound[]` from business validation, are plain text and not already HTML-encoded. Converters encode messages for client HTML presentation; browser helpers must not encode them again (Q66). Server-side conversion leaves messages as plain text. This contract also applies to custom `IExternalIssuesConverter` implementations. The Jivs Validation Payload path remains separate.
 
 - **T13 — Stale overview and planning notes (resolved).** The overview and planning notes now reflect the planned asynchronous outcomes, the Q18 no-pre-check decision, and the warning behavior, while identifying descriptions of the existing starter helper.
 
@@ -680,9 +680,9 @@ A server may also deliver a shared client script by another mechanism, but it mu
 
 For a non-Jivs API server and the current restored-page workflow, A02 and A03 both need to convert application-specific server errors to `IssueFound[]`. A02 may receive already-decoded errors in an API response; A03 supplies serialized errors to the restored initializer. Application business validation can also produce errors requiring conversion. The application's error format determines how decoding and mapping work.
 
-The planned `IExternalIssueConverter` interface exposes one operation, `convert`, which accepts a string, array, or object along with an `IValueHostsManager` and returns `IssueFound[]`. The manager supplies the active culture and Jivs services. A02 and business validation can pass decoded data; the restored-page initializer supplies the serialized string. Input messages must be plain text, not already HTML-encoded. Converters, including custom implementations, are responsible for encoding output messages for client HTML presentation and leaving them plain text for server use (Q66). The application-specific converter can be tested independently of the DOM, using a manager.
+The planned `IExternalIssuesConverter` interface exposes one operation, `convert`, which accepts a string, array, or object along with an `IValueHostsManager` and returns `IssueFound[]`. The manager supplies the active culture and Jivs services. A02 and business validation can pass decoded data; the restored-page initializer supplies the serialized string. Input messages must be plain text, not already HTML-encoded. Converters, including custom implementations, are responsible for encoding output messages for client HTML presentation and leaving them plain text for server use (Q66). The application-specific converter can be tested independently of the DOM, using a manager.
 
-The planned `ValueHostsManager.addExternalIssuesFound()` overload accepts serialized errors, an array, or an object together with an `IExternalIssueConverter`, in addition to the existing `IssueFound[]` overload. The manager invokes the converter before applying the resulting issues. Exact parameter order and how locality and options fit remain for design; see [Q06 in Workflows Vision](./Workflows_vision.md#q06--external-issue-conversion-at-the-manager-boundary).
+The planned `ValueHostsManager.addExternalIssuesFound()` overload accepts serialized errors, an array, or an object together with an `IExternalIssuesConverter`, in addition to the existing `IssueFound[]` overload. The manager invokes the converter before applying the resulting issues. Exact parameter order and how locality and options fit remain for design; see [Q06 in Workflows Vision](./Workflows_vision.md#q06--external-issue-conversion-at-the-manager-boundary).
 
 Provide a Jivs-supplied converter for arrays that already contain `IssueFound` objects, so business validation can use the same conversion contract without requiring an application-written converter (Q60). Exact handling of existing issue properties remains for design.
 
@@ -795,7 +795,7 @@ The earlier direction had the server-generated page call `startServerPage()` dir
 
 What responsibilities and extension points should the shared converter base class provide for application-specific server errors, including the boundary between decoding and conversion?
 
-**Peter's decision:** Use the single-operation `IExternalIssueConverter` interface and a testable, user-subclassed generic base class, reusable for server and client business errors. It accepts a string, array, or object and the manager; deserializes strings with overridable JSON-default behavior; converts prepared source errors; and post-processes them with mapping and localization. Conversion failures throw, with application-owned error presentation documented. The mapping, localization, and alignment direction is described in **Shared conversion of external validation errors**; API details remain for formal design.
+**Peter's decision:** Use the single-operation `IExternalIssuesConverter` interface and a testable, user-subclassed generic base class, reusable for server and client business errors. It accepts a string, array, or object and the manager; deserializes strings with overridable JSON-default behavior; converts prepared source errors; and post-processes them with mapping and localization. Conversion failures throw, with application-owned error presentation documented. The mapping, localization, and alignment direction is described in **Shared conversion of external validation errors**; API details remain for formal design.
 
 **Updated integration:** The current restored-page subclass must provide its converter, whether or not a particular response contains issues. When present, serialized server issues go to the proposed manager converter overload as externally determined. A separate future Jivs-server page variation would use `fromValidationPayload()` instead.
 
@@ -821,9 +821,9 @@ Should the presence of a business-validation warning stop submission?
 
 ### Q11 — Converting business-validation errors
 
-Should the business-validation hook return `IssueFound[]` and invoke `IExternalIssueConverter` itself when needed, or should it return application errors for orchestration to convert? The converter can be reused for both business and server errors; its name is not limited to server use.
+Should the business-validation hook return `IssueFound[]` and invoke `IExternalIssuesConverter` itself when needed, or should it return application errors for orchestration to convert? The converter can be reused for both business and server errors; its name is not limited to server use.
 
-**Peter's decision:** The business-validation hook returns application errors, and orchestration invokes `IExternalIssueConverter` to convert them. Applications can use different converter instances for business and server error formats. Provide a converter for arrays already containing `IssueFound` objects (Q60).
+**Peter's decision:** The business-validation hook returns application errors, and orchestration invokes `IExternalIssuesConverter` to convert them. Applications can use different converter instances for business and server error formats. Provide a converter for arrays already containing `IssueFound` objects (Q60).
 
 ### Q12 — Overlapping submission attempts
 
@@ -1337,7 +1337,7 @@ Should jivs-dom provide an external-only Validation Summary, or should applicati
 
 Should converter post-processing or the browser helpers be responsible for HTML-encoding converted external messages?
 
-**Peter's decision:** The converter owns HTML encoding; browser helpers do not encode its output again. The converter base class performs it during post-processing for client HTML presentation, while server-side output remains plain text. The built-in `IssueFound[]` converter and custom `IExternalIssueConverter` implementations must follow the same contract. Document that input messages are plain text and test HTML-sensitive characters in both message fields, including that output is encoded only once.
+**Peter's decision:** The converter owns HTML encoding; browser helpers do not encode its output again. The converter base class performs it during post-processing for client HTML presentation, while server-side output remains plain text. The built-in `IssueFound[]` converter and custom `IExternalIssuesConverter` implementations must follow the same contract. Document that input messages are plain text and test HTML-sensitive characters in both message fields, including that output is encoded only once.
 
 ### Q67 — Per-attempt state and delegation
 
