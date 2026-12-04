@@ -60,6 +60,45 @@ describe('constructor and initial properties, many taken from ValGlobals', () =>
 
     });
 });
+
+// Submission settings need documented defaults and must remain independent between service instances.
+describe('settings submissionWorkflow', () => {
+    test('provides the documented submission workflow defaults', () => {
+        let testItem = new JivsServices();
+
+        expect(testItem.settings.submissionWorkflow).toEqual({
+            maxPreparationRetries: 5,
+            failureErrorCode: 'OperationalFailure',
+            failureErrorMessage: 'An unexpected error occurred. Please try again later.'
+        });
+    });
+
+    test('retains changes for one services instance without changing another instance', () => {
+        let testItem = new JivsServices();
+        let other = new JivsServices();
+        let settings = testItem.settings;
+        let submissionSettings = settings.submissionWorkflow;
+        let otherSubmissionSettings = other.settings.submissionWorkflow;
+
+        submissionSettings.maxPreparationRetries = 0;
+        submissionSettings.failureErrorCode = 'SaveUnavailable';
+        submissionSettings.failureErrorMessage = 'Please retry saving.';
+
+        expect(testItem.settings).toBe(settings);
+        expect(testItem.settings.submissionWorkflow).toBe(submissionSettings);
+        expect(testItem.settings.submissionWorkflow).toEqual({
+            maxPreparationRetries: 0,
+            failureErrorCode: 'SaveUnavailable',
+            failureErrorMessage: 'Please retry saving.'
+        });
+        expect(otherSubmissionSettings).not.toBe(submissionSettings);
+        expect(other.settings.submissionWorkflow).toEqual({
+            maxPreparationRetries: 5,
+            failureErrorCode: 'OperationalFailure',
+            failureErrorMessage: 'An unexpected error occurred. Please try again later.'
+        });
+    });
+});
 describe('Replace factories and services', () => {
     test('Replace conditionFactory', () => {
         let replacement = new ConditionFactory();
