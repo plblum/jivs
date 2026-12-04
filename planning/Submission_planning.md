@@ -11,7 +11,7 @@ Existing apps already have submission workflows. Jivs should accompany those wor
 
 The application owns the API call, response contract, success action, other failure handling, and diagnostic logging. The Jivs response workflow performs its checks using application-supplied response knowledge; the outer workflow does not need to spell out those checks. Developer documentation should show how Jivs fits into the existing process without requiring the application to move its API and success logic into a Jivs workflow class. See [W10 in Workflows Vision](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
 
-The application configures one shared Submitter with `ValueHostsManager.setSubmitter()`. Each `startSubmission()` produces a new `Submission` instance for one attempt, combining its state with methods that delegate to the shared Submitter. `Submission` implements `ISubmitter`; how delegation conveys attempt identity and state through the shared workflow remains for design. Submission code uses that object rather than passing state to the Submitter. `tryResolveValidatedModel(context?: unknown)` optionally carries per-attempt application data needed for Model resolution, without storing it on the shared Submitter.
+The application configures one shared Submitter with `ValueHostsManager.setSubmitter()`. The manager retains it non-publicly. Each `startSubmission(context?)` produces an `ISubmission` wrapper holding one attempt's state, including its optional public `context` property. Its operations delegate to the shared Submitter, passing that `ISubmission` so the Submitter can run the workflow and update the correct attempt. The shared Submitter tracks the guard-owning active submission from creation through `finish()`. Every returned attempt must be finished in a `finally` block that includes the initial `doNotSave` check, preparation, and all early returns; `finish()` releases the guard only when called for its owner. Application submission code uses the `ISubmission` rather than calling the Submitter directly. `tryResolveValidatedModel()` reads per-attempt application data from `submission.context`.
 
 ## Lifecycle and Jivs assistance
 
@@ -85,7 +85,7 @@ flowchart TD
     OUTCOME -- Success --> SUCCESS_RESPONSE --> CLIENT_SUCCESS --> DONE
     READY -- No --> BLOCKED["Exit: Client Submission Stopped"]
     OUTCOME -- Validation blocked --> PAYLOAD --> APPLY --> CORRECT
-    SEND -- Request throws --> ERROR["Error workflow checks for a response"]
+    SEND -- Request throws --> ERROR["Application extracts any response;<br/>otherwise calls applyError"]
     ERROR -- Validation response --> APPLY
     ERROR -- Other failure --> REPORT_FAILURE["Jivs applies general failure issue"]
     OUTCOME -- Operational failure --> REPORT_FAILURE
@@ -95,7 +95,7 @@ flowchart TD
     class BLOCKED,PAYLOAD,APPLY,CORRECT,FAILURE exit
 ```
 
-Server validation is independent of client validation. Jivs server validation issues can be returned as a payload; business issues can be included using the server's Jivs payload facilities. The response workflow uses the application's contract. W10 proposes extracting responses from thrown HTTP-client errors and applying the same response rules; exact hooks and handling of ambiguous responses remain for design (T04).
+Server validation is independent of client validation. Jivs server validation issues can be returned as a payload; business issues can be included using the server's Jivs payload facilities. The response workflow uses the application's contract. When an HTTP client throws an error carrying a response, the application extracts it and passes it through the same response rules; exact handling of ambiguous responses remains for design (T04).
 
 #### A02 — Client API with a non-Jivs server
 
@@ -122,7 +122,7 @@ flowchart TD
     OUTCOME -- Success --> SUCCESS_RESPONSE --> CLIENT_SUCCESS --> DONE
     READY -- No --> BLOCKED["Exit: Client Submission Stopped"]
     OUTCOME -- Validation blocked --> ERRORS --> CONVERT --> APPLY --> CORRECT
-    SEND -- Request throws --> ERROR["Error workflow checks for a response"]
+    SEND -- Request throws --> ERROR["Application extracts any response;<br/>otherwise calls applyError"]
     ERROR -- Validation response --> CONVERT
     ERROR -- Other failure --> REPORT_FAILURE["Jivs applies general failure issue"]
     OUTCOME -- Operational failure --> REPORT_FAILURE
@@ -176,13 +176,13 @@ The request's form data is used for server validation and the operation; capture
 
 ## Workflow overview
 
-For the current companion direction, Jivs validates and resolves the API Model from the manager and applies validation-related server results or a general failure issue. The application owns the API call, response contract, success action, and diagnostic logging; the Jivs response workflow performs its checks using application-supplied knowledge. Each fresh Submission wraps an attempt and delegates to the shared Submitter. The Submitter acquires its guard before asynchronous preparation and retains it across an allowed attempt's application call until that attempt's `finish()`. Blocked preparation releases any guard it acquired; an overlapping attempt cannot release the active attempt's guard. See [W10](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
+For the current companion direction, Jivs validates and resolves the API Model from the manager and applies validation-related server results or a general failure issue. The application owns the API call, response contract, success action, and diagnostic logging; the Jivs response workflow performs its checks using application-supplied knowledge. Each fresh Submission holds its own attempt state and delegates to the shared Submitter. `startSubmission()` synchronously checks and acquires the guard before returning an allowed attempt, then the Submitter retains it across asynchronous preparation and the attempt's application call until `finish()`. The caller must put the overlap check, preparation, and application operation inside a `try` whose `finally` calls `finish()`; blocked and overlapping attempts also reach that `finally`, while only the guard-owning attempt releases the shared guard. See [W10](./Workflows_vision.md#w10--client-api-submission-outer-workflow).
 
 The following sequence describes the **earlier starter helper's** API-oriented path, not the current companion API. Its hooks and application-owned call remain useful prior art; its full orchestration and success handling are not prescribed for the new direction.
 
 1. **Start submission.** The application invokes the submission operation. The starter helper does not attach a DOM submit event; some surrounding application code must call it. The planned jivs-dom native-post binding can provide event wiring separately (Q36).
 
-    The earlier plan proposed an asynchronous `submit()` that encapsulates the workflow and rejects for unexpected failures or exhausted retries (Q51, Q54, Q55). W10 instead sketches a non-throwing pre-submission operation around the application's API call; failure outcomes remain to be reconciled. It still calls and awaits manager validation without a separate check for already-running validation (Q18).
+    The earlier plan proposed an asynchronous `submit()` that encapsulates the workflow and rejects for unexpected failures or exhausted retries (Q51, Q54, Q55). Under the current companion direction, handled preparation failures and retry exhaustion resolve with a blocked `Submission` and a user-facing issue (Q68). It still calls and awaits manager validation without a separate check for already-running validation (Q18).
 2. **Validate the form with Jivs.** Call `ValueHostsManager.validate()` to validate the current form state and update validation presentation through the manager's callbacks. If `ValidationState.doNotSave` is true, stop without building or sending a model.
 
     By design, the client-side validate() call will cause the UI to refresh all validation state changed elements, whether field or form. That is handled by jivs-dom intercepting the `ValueHostsManager.onValidationState` and `onValueHostValidationState` callbacks.
@@ -383,7 +383,7 @@ The deferred replacement-page branch would continue with V03 when it restores st
 
 ### R01 — Client Pre-Submission
 
-This workflow covers the client steps before handing off submission, including paths that stop the attempt. V01 and V02 reuse its validation concepts; the native-post integration remains to be revisited. For the client API workflow, a fresh Submission delegates preparation to the shared Submitter, which validates and checks the entire manager, not a validation group (Q62). By default it resolves the Model from the manager using `ModelWriter`, though Model resolution can be replaced. `tryResolveValidatedModel(context?: unknown)` can pass per-attempt application data to Model resolution and its default creation/Writer steps; the application must keep that context stable across retries because ValueHost change tracking does not detect changes inside it. The application sends the resolved Model. Business validation is optional and its hook is to be async (Q02).
+This workflow covers the client steps before handing off submission, including paths that stop the attempt. V01 and V02 reuse its validation concepts; the native-post integration remains to be revisited. For the client API workflow, a fresh Submission delegates preparation to the shared Submitter, which validates and checks the entire manager, not a validation group (Q62). By default it resolves the Model from the manager using `ModelWriter`, though Model resolution can be replaced. `startSubmission(context?)` stores per-attempt application data on `submission.context` for Model resolution and its default creation/Writer steps; the application must keep that context stable across retries because ValueHost change tracking does not detect changes inside it. The application sends the resolved Model. Business validation is optional and its hook is to be async (Q02).
 
 ```mermaid
 flowchart TD
@@ -410,11 +410,11 @@ flowchart TD
     class JIVS_EXIT,BUSINESS_EXIT,FAILURE exit
 ```
 
-Jivs validation waits for participating host completions. A failed or obsolete manager call currently returns a blocking state; Q15 plans to distinguish these outcomes. Submission calls and awaits manager `validate()` without a separate pre-check for already-running validation (Q18). The business-validation hook returns application errors; orchestration uses `IExternalIssuesConverter` to convert them (Q11). Business issues are added to Jivs, and submission continues when the resulting validation state permits saving, including when it contains non-blocking warnings (Q10). The starter helper currently stops for any returned issue. The planned workflow retries stale pre-submission work (Q13 and Q14). W10 sketches a non-throwing preparation result; its treatment of unexpected failures and retry exhaustion must be reconciled with Q53–Q55.
+Jivs validation waits for participating host completions. A failed or obsolete manager call currently returns a blocking state; Q15 plans to distinguish these outcomes. Submission calls and awaits manager `validate()` without a separate pre-check for already-running validation (Q18). The business-validation hook returns application errors; orchestration uses `IExternalIssuesConverter` to convert them (Q11). Business issues are added to Jivs, and submission continues when the resulting validation state permits saving, including when it contains non-blocking warnings (Q10). The starter helper currently stops for any returned issue. The planned workflow retries stale pre-submission work (Q13 and Q14). Handled preparation failures and retry exhaustion resolve with a blocked `Submission` and a user-facing issue (Q68).
 
 ### R02 — API Submission Result Handling
 
-This workflow covers Jivs assistance after an API submission on the existing page. The application passes the response or thrown error to the same attempt's `applyResponse()` or `applyError()`, then calls its `finish()`. The application supplies its response contract and owns success and other failure behavior. The Jivs response workflow uses that contract to identify validation records or another failure. A non-success HTTP status can carry validation records; when the HTTP client throws, W10 proposes an application-specific hook to extract its response and use the same response rules. A thrown error cannot become success merely because the extracted response passes those checks. Exact Jivs inputs and result shapes remain for design.
+This workflow covers Jivs assistance after an API submission on the existing page. The application passes returned responses to `applyResponse()` and operational errors to the synchronous `applyError()`, then calls `finish()`. The application supplies its response contract and owns success and other failure behavior. The Jivs response workflow uses that contract to identify validation records or another failure. A non-success HTTP status can carry validation records; when the HTTP client throws an error carrying a response, the application extracts that response and passes it to `applyResponse()`. `applyError()` does not extract or process responses and must not throw.
 
 ```mermaid
 flowchart TD
@@ -444,7 +444,7 @@ Jivs server payloads are restored through `fromValidationPayload()`; errors from
 
 This candidate reusable workflow supports V04 and a form-data API request after request-specific preparation. The V05 native form-post branch is deferred. It does not prescribe a server package or replace independent server validation. The operation itself may also discover validation issues or fail operationally.
 
-W07 sketches a Node.js server companion created separately for each request. It receives the request Model in its constructor; request-specific application data can likewise be stored on that instance for its extension points. Unlike the shared client Submitter, it does not need a `context?: unknown` argument to `tryResolveValidatedModel()`. Do not share or reuse a server Submission between requests, including on a single Node.js thread where asynchronous operations can overlap.
+W07 sketches a Node.js server companion created separately for each request. It receives the request Model in its constructor; request-specific application data can likewise be stored on that instance for its extension points. Unlike the shared client Submitter, it does not need per-attempt `Submission.context`; request context belongs on the request-scoped instance. Do not share or reuse a server Submission between requests, including on a single Node.js thread where asynchronous operations can overlap.
 
 The desired companion includes `addOperationIssues()` for errors returned by the application's operation and `toValidationPayload()` for preparing the Jivs payload. The request-scoped companion gathers the converted business and operation `IssueFound` objects into one final list and supplies that list when creating the payload. This preserves earlier business issues, including non-blocking warnings; the manager's replacement behavior for successive `addExternalIssuesFound()` calls is not a concern, and no additive manager API is needed for this workflow. The application owns the operation and response.
 
@@ -495,7 +495,7 @@ The client uses Jivs validation as its gate before submission, but it does not r
 ## Further planning notes
 
 - **Async operations.** The business-validation hook is to be async (Q02), so submission must await it before sending. `saveModel()` already returns a promise in the starter helper. `ValueHostsManager.validate()` awaits participating validation work; submission calls it without a separate pre-check for already-running validation (Q18). Q15 plans to distinguish obsolete runs from unexpected failures.
-- **Submission outcomes.** W10 sketches a non-throwing preparation result, with `doNotSave` covering a blocked or already-running attempt. Reconcile unexpected pre-submission failures and retry exhaustion with the earlier rejection decisions (Q52–Q55); exact result and error shapes remain for design.
+- **Submission outcomes.** `doNotSave` is the public stop signal for blocked and already-running attempts; there is no separate overlap property (Q94). Handled unexpected preparation failures and retry exhaustion resolve with a failure issue rather than rejecting (Q68); Jivs-owned catches expose an `Error` on the attempt (Q69 and Q75). `applyError()` is synchronous and non-throwing (Q96).
 - **Server pages.** Separate classes are likely to be needed for the client post and client refresh sides. The post path may not need a Model and sends captured Jivs state with the form. A returned page creates and restores its own manager before applying server issues; see [Server Pages Workflow: Page Save](../docs/Learning_Jivs/Server_Pages/Server_pages_workflow_page_save.md).
 - **Business-validation warnings.** Warnings are intended to be non-blocking, consistent with the `doNotSave` check after Jivs validation. The starter helper instead stops whenever business validation returns any issues, so that behavior needs revision. For external issues, Jivs defaults warning `doNotSave` to false but honors an explicitly assigned value. Warnings are best associated with field-level issues where possible: a warning discovered during submission may be lost to the user if the process continues successfully, unless another blocking issue keeps the user on the form.
 - **Response handling.** The response workflow applies application-supplied rules and Jivs presents validation records or a general failure issue; the application handles success. Handling empty or ambiguous responses, including a Jivs validation payload containing an empty issue list, remains application-contract-specific.
@@ -563,7 +563,7 @@ The newer [restored-page direction](./Workflows_vision.md#w03--page-initializati
 
 For transport, `ServerPageInitializerBase` prepares an empty `_jivsCapturedState` hidden input in that form, and native-post submission fills it with the latest state immediately before posting. The server returns the posted state unchanged and supplies it to `RestoredPageInitializerBase`, along with any server issues. Server issues do not use a `_jivsServerIssues` hidden input. See the [server-page workflow vision](./Workflows_vision.md#w02--page-initialization-server-generated-initial-page).
 
-The current [restored-page workflow](./Workflows_vision.md#w03--page-initialization-server-generated-restored-page) applies serialized server issues through the proposed `addExternalIssuesFound()` converter overload. The application subclass must implement `createExternalIssueConverter()` for its server's error format, even when a particular returned page has no issues. If issues are supplied, they are externally determined; if not, there is nothing to apply. Conversion failures throw, and empty issues alone do not indicate save success.
+The current [restored-page workflow](./Workflows_vision.md#w03--page-initialization-server-generated-restored-page) applies serialized server issues through the `addExternalIssuesFound()` converter overload. The application subclass must implement `createExternalIssueConverter()` for its server's error format, even when a particular returned page has no issues. If issues are supplied, they are externally determined; if not, there is nothing to apply. Conversion failures throw, and empty issues alone do not indicate save success.
 
 A separate [future variation](./Workflows_vision.md#w09--server-generated-restored-page-jivs-server) covers a Node.js server using Jivs that returns a Jivs Validation Payload in a server-generated page. It would use `fromValidationPayload()` instead of an external issue converter. Its initializer design, including its relationship to the current converter hook, is deferred; the Jivs API-response workflow is separate.
 
@@ -599,7 +599,7 @@ The newer initializer sequence is:
 1. Use application-supplied Jivs services to create the rules, configuration, and `ValueHostsManager`. For a restored page, restore captured state and behaviors when available and establish the effective culture before reading editors (Q09 and Q57). Empty or malformed captured state must be reported.
 2. Resolve the manager's configured container and its form, then install jivs-dom with the selected collector.
 3. Initialize editor values with `ServerPageValuesReader`. For a restored page it reconciles server-rendered changes while preserving unchanged values and their validation state.
-4. Create `_jivsCapturedState` as an immediate child of the form when absent, or reuse the existing input; initialize it empty for the next post. After the manager and presentation are ready, the restored initializer passes any serialized server issues and its converter to the proposed manager overload as externally determined.
+4. Create `_jivsCapturedState` as an immediate child of the form when absent, or reuse the existing input; initialize it empty for the next post. After the manager and presentation are ready, the restored initializer passes any serialized server issues and its converter to the manager overload as externally determined.
 
 The existing [Page Save guide](../docs/Learning_Jivs/Server_Pages/Server_pages_workflow_page_save.md) describes server-rendered hidden inputs. The direction above instead has the initializer prepare the captured-state input and the server supply returned values to the restored initializer. The guide will need to be updated once the design is settled.
 
@@ -680,9 +680,9 @@ A server may also deliver a shared client script by another mechanism, but it mu
 
 For a non-Jivs API server and the current restored-page workflow, A02 and A03 both need to convert application-specific server errors to `IssueFound[]`. A02 may receive already-decoded errors in an API response; A03 supplies serialized errors to the restored initializer. Application business validation can also produce errors requiring conversion. The application's error format determines how decoding and mapping work.
 
-The planned `IExternalIssuesConverter` interface exposes one operation, `convert`, which accepts a string, array, or object along with an `IValueHostsManager` and returns `IssueFound[]`. The manager supplies the active culture and Jivs services. A02 and business validation can pass decoded data; the restored-page initializer supplies the serialized string. Input messages must be plain text, not already HTML-encoded. Converters, including custom implementations, are responsible for encoding output messages for client HTML presentation and leaving them plain text for server use (Q66). The application-specific converter can be tested independently of the DOM, using a manager.
+The `IExternalIssuesConverter` interface exposes one operation, `convert`, which accepts a string, array, or object along with an `IValueHostsManager` and returns `IssueFound[]`. The manager supplies the active culture and Jivs services. A02 and business validation can pass decoded data; the restored-page initializer supplies the serialized string. Input messages must be plain text, not already HTML-encoded. Converters, including custom implementations, are responsible for encoding output messages for client HTML presentation and leaving them plain text for server use (Q66). The application-specific converter can be tested independently of the DOM, using a manager.
 
-The planned `ValueHostsManager.addExternalIssuesFound()` overload accepts serialized errors, an array, or an object together with an `IExternalIssuesConverter`, in addition to the existing `IssueFound[]` overload. The manager invokes the converter before applying the resulting issues. Exact parameter order and how locality and options fit remain for design; see [Q06 in Workflows Vision](./Workflows_vision.md#q06--external-issue-conversion-at-the-manager-boundary).
+The `ValueHostsManager.addExternalIssuesFound()` converter overload accepts serialized errors, an array, or an object together with an `IExternalIssuesConverter` and the locality and options arguments, alongside the `IssueFound[]` overload. The manager invokes the converter before applying the resulting issues; see [Q06 in Workflows Vision](./Workflows_vision.md#q06--external-issue-conversion-at-the-manager-boundary).
 
 Provide a Jivs-supplied converter for arrays that already contain `IssueFound` objects, so business validation can use the same conversion contract without requiring an application-written converter (Q60). Exact handling of existing issue properties remains for design.
 
@@ -761,7 +761,7 @@ When looking at the code in Jivs-dom_helpers.ts, it offers three interceptors th
 
 Review: `handleHttpFailure()` can let a validation response continue to `handleServerIssues()`. If the HTTP library throws for a non-success status, however, `saveModel()` must distinguish and return the validation response; otherwise the helper sends the exception to `handleConnectionFailure()`.
 
-**Updated direction:** The response workflow checks returned responses using application-supplied knowledge, then applies validation records or a general failure issue. If the HTTP client throws, `applyError()` can extract its response using an application-specific hook and run the same response checks. A thrown error that falls through as success is treated as a general failure instead; exact APIs remain for design.
+**Updated direction:** The response workflow checks returned responses using application-supplied knowledge, then applies validation records or a general failure issue. If an HTTP client throws an error carrying a response, the application extracts the response and passes it to `applyResponse()`. `applyError()` synchronously records operational errors and applies local failure handling; it does not extract or process responses and must not throw.
 
 ### Q04 — Jivs payload encoding
 
@@ -797,7 +797,7 @@ What responsibilities and extension points should the shared converter base clas
 
 **Peter's decision:** Use the single-operation `IExternalIssuesConverter` interface and a testable, user-subclassed generic base class, reusable for server and client business errors. It accepts a string, array, or object and the manager; deserializes strings with overridable JSON-default behavior; converts prepared source errors; and post-processes them with mapping and localization. Conversion failures throw, with application-owned error presentation documented. The mapping, localization, and alignment direction is described in **Shared conversion of external validation errors**; API details remain for formal design.
 
-**Updated integration:** The current restored-page subclass must provide its converter, whether or not a particular response contains issues. When present, serialized server issues go to the proposed manager converter overload as externally determined. A separate future Jivs-server page variation would use `fromValidationPayload()` instead.
+**Updated integration:** The current restored-page subclass must provide its converter, whether or not a particular response contains issues. When present, serialized server issues go to the manager converter overload as externally determined. A separate future Jivs-server page variation would use `fromValidationPayload()` instead.
 
 ### Q08 — Selecting server-page startup mode
 
@@ -829,7 +829,7 @@ Should the business-validation hook return `IssueFound[]` and invoke `IExternalI
 
 Should a second submit start another workflow while the first is still running?
 
-**Peter's decision:** Allow only one submission workflow at a time. This covers the full operation, not just `ValueHostsManager.validate()`: the manager already handles concurrency for its own validation runs, but business validation and server communication also need protection from overlapping attempts. Release the guard when an attempt stops or fails so a later attempt can proceed. A submitter instance can be retained for the form's lifecycle to manage multiple attempts; for a native post, release the guard when `requestSubmit()` returns (Q41). A second caller receives an explicit already-in-progress outcome (Q51); its exact shape remains for design. The jivs-dom native-post wiring direction is described in Q36.
+**Peter's decision:** Allow only one submission workflow at a time. This covers the full operation, not just `ValueHostsManager.validate()`: the manager already handles concurrency for its own validation runs, but business validation and server communication also need protection from overlapping attempts. The caller releases the guard with `finish()` in a `finally` block that covers preparation and the rest of the attempt, including early exits, so a later attempt can proceed. A Submitter instance can be retained for the form's lifecycle to manage multiple attempts; for a native post, `finish()` runs after `requestSubmit()` returns or throws (Q41). A second caller receives an explicit already-in-progress indication on its `Submission` (Q51). The jivs-dom native-post wiring direction is described in Q36.
 
 ### Q13 — Edits during pre-submission
 
@@ -997,7 +997,7 @@ const vhm = startServerPage({
     createRules: services => new PersonFormRules(services),
     // Native-post submission configuration
 });
-vhm.submitter = new PersonSubmitter();
+vhm.setSubmitter(new PersonSubmitter());
 ```
 
 Jivs-dom could register a native-submit presentation with the existing form-presentation factory. How it is configured or selected for this workflow remains for design:
@@ -1051,7 +1051,7 @@ private onSubmit(event: SubmitEvent): void {
 }
 ```
 
-The workflow must perform the agreed freshness checks and capture state before the handoff; avoid introducing an asynchronous gap between the final check and initiating the post. `requestSubmit()` fires another submit event and preserves the submitter when supplied; other listeners can still cancel that event. The Jivs submitter validates the entire manager whether or not a recognized submit button initiated the post (Q62). A submitter not registered with Jivs is application-managed (Q40). Release the submission guard after `requestSubmit()` returns (Q41); binding cleanup remains for design. Direct `form.submit()` bypasses submit events, so the binding cannot intercept it.
+The workflow must perform the agreed freshness checks and capture state before the handoff; avoid introducing an asynchronous gap between the final check and initiating the post. `requestSubmit()` fires another submit event and preserves the submitter when supplied; other listeners can still cancel that event. The Jivs submitter validates the entire manager whether or not a recognized submit button initiated the post (Q62). A submitter not registered with Jivs is application-managed (Q40). Call `finish()` from a `finally` block after `requestSubmit()` returns or throws (Q41); that `finally` must also cover the overlap check and preparation. Binding cleanup remains for design. Direct `form.submit()` bypasses submit events, so the binding cannot intercept it.
 
 ### Q37 — Model writer destination extension points
 
@@ -1083,34 +1083,34 @@ What happens when a form submit event has a submitter that is not registered wit
 
 How should a submitter instance manage attempts across the form lifecycle, especially after handing a native post to the browser?
 
-**Newer direction:** The shared Submitter coordinates per-attempt Submission objects. For an allowed native post, the caller retains its attempt's guard through its own `requestSubmit()` call and releases it with `finish()` afterward; see W06. The earlier reference to a native-post binding does not prescribe automatic posting.
+**Newer direction:** The shared Submitter coordinates per-attempt Submission objects. For a native post, the caller retains its attempt's guard through its own `requestSubmit()` call and calls `finish()` in a `finally` block that also covers overlap and preparation early exits; see W06. The earlier reference to a native-post binding does not prescribe automatic posting.
 
 **Peter's direction:** Recommend retaining a submitter instance for the lifecycle of the form, so it can manage multiple attempts rather than creating a new instance for each one. The native-post binding and participating submit controls should use that shared instance.
 
-**Peter's decision:** Hold the guard through the native `requestSubmit()` call, then release it, including when the page remains open because the submitter workflow was cancelled. The browser does not return the server response to the submitter object, so Jivs cannot reliably keep the guard until native-post completion. Another post can begin while navigation is pending; preventing duplicate server operations remains the server's responsibility. API submissions are different: the submitter object can await the request outcome.
+**Peter's decision:** Hold the guard through the native `requestSubmit()` call, then call `finish()` from the attempt's `finally` block, including when the page remains open because the submitter workflow was cancelled or preparation stopped early. The browser does not return the server response to the Submitter object, so Jivs cannot reliably keep the guard until native-post completion. Another post can begin while navigation is pending; preventing duplicate server operations remains the server's responsibility. API submissions are different: the Submitter object can await the request outcome.
 
 ### Q42 — Accessing the manager and shared submitter instance
 
 How should application and jivs-dom code discover and share the submitter instance?
 
-**Newer direction:** Configure the shared Submitter with `vhm.setSubmitter(submitter)` and use `vhm.startSubmission()` for a fresh attempt, as in W10. This replaces the earlier public property-assignment sketch below; exact attachment and typed internal discovery APIs remain for design. The single-Submitter attachment and ownership safeguards in Q43–Q44 remain applicable. Q45–Q50 record the earlier property-based approach; their property-specific details require reconciliation with this direction.
+**Current decision (Q85):** Configure the shared Submitter with `vhm.setSubmitter(submitter)` and use `vhm.startSubmission()` for a fresh `ISubmission`. The manager stores the Submitter non-publicly; applications do not retrieve or call it directly. The single-Submitter attachment and ownership safeguards in Q43–Q44 remain applicable.
 
 **Peter's direction:** The `ValueHostsManager` must be exposed throughout the form's lifecycle. Do not assume that `startServerPage()` owns or returns the submitter object: it is specific to server-generated pages, whereas API submissions do not have an equivalent startup function.
 
-**Peter's decision:** `SubmitterBase` does not receive the `ValueHostsManager` in its constructor. The application constructs its subclass, then assigns it to the public `submitter` property on the manager:
+**Peter's decision, updated by Q85:** `SubmitterBase` does not receive the `ValueHostsManager` in its constructor. The application constructs its subclass, then attaches it to the manager:
 
 ```ts
 const submitter = new PersonSubmitter();
-vhm.submitter = submitter;
+vhm.setSubmitter(submitter);
 ```
 
-This replaces the earlier separate `registerSubmitter` proposal and the earlier constructor-attachment proposal; do not introduce that public registration API. The manager-owned property is the typed discovery and attachment mechanism for application code and jivs-dom. Exact initialization and how this fits `startServerPage()` remain for design. The approach must also work for API submission without requiring a form.
+This replaces the earlier constructor-attachment and public-property proposals. `setSubmitter()` is the attachment API; callers use `startSubmission()` rather than retrieving the Submitter. Exact initialization and how this fits server-page startup remain for design. The approach must also work for API submission without requiring a form.
 
-A broader form-lifecycle orchestration object remains exploratory, not a decision to merge submission with startup or introduce a common startup API. Property assignment avoids a separate registration API that might complicate a later orchestration approach.
+A broader form-lifecycle orchestration object remains exploratory, not a decision to merge submission with startup or introduce a common startup API.
 
-#### Proposed DOM container-to-manager lookup
+#### DOM container-to-manager lookup
 
-Application code working with an element may need to find its form's `ValueHostsManager` without retaining a separate reference. Consider adding these methods to `IJivsDomServices`:
+Application code working with an element may need to find its form's `ValueHostsManager` without retaining a separate reference. Add these planned methods to `IJivsDomServices` (Q91):
 
 ```ts
 attachToContainer(valueHostsManager: IValueHostsManager): void;
@@ -1119,7 +1119,7 @@ getValueHostsManager(element: Element): IValueHostsManager | undefined;
 
 `attachToContainer()` would associate the manager with its configured DOM container, using `resolveContainerElement()` to locate it. The container need not be a `<form>`. `getValueHostsManager()` would look for the nearest associated container, starting with the supplied element and walking its ancestors; it would return `undefined` if none is found. The storage mechanism is an implementation detail of jivs-dom, not an application-owned element property or a global registry of open managers.
 
-The association provides a way to discover the manager from the DOM; its submitter remains available through `vhm.submitter` as described above. Existing application-owned references and direct composition remain valid; API submission does not require an HTML form.
+The association provides a way to discover the manager from the DOM; callers can obtain an attempt through `vhm.startSubmission()`. The shared Submitter is not publicly retrieved. Existing application-owned manager references and direct composition remain valid; API submission does not require an HTML form.
 
 The following details remain for design:
 
@@ -1132,7 +1132,7 @@ The following details remain for design:
 
 Should an application be able to call `submit()` on an instance other than the one attached to its `ValueHostsManager`?
 
-**Peter's decision:** No. Before starting a workflow, `submit()` must verify that it is the instance assigned to its manager. An unattached or different instance reports a configuration error instead of running. This prevents a second instance from bypassing the shared workflow guard. Attachment occurs through `vhm.submitter = submitter` (Q42); error-reporting details remain for design.
+**Peter's decision:** No. Before starting a workflow, the Submitter must verify that it is the instance attached to its manager. An unattached or different instance reports a configuration error instead of running. This prevents a second instance from bypassing the shared workflow guard. Attachment occurs through `vhm.setSubmitter(submitter)` (Q85); error-reporting details remain for design.
 
 ### Q44 — Attaching a second instance
 
@@ -1142,11 +1142,11 @@ Should a new submitter instance replace a different instance already attached to
 
 ### Q45 — Submission lookup timing
 
-When should the native-post binding obtain the submitter instance attached to the manager, particularly if `startServerPage()` installs presentations before exposing the manager? Looking it up at submit time was proposed, but remains undecided. Attachment now occurs when the application assigns `vhm.submitter` (Q42), not during `SubmitterBase` construction or through a separate registration call.
+When should the native-post binding obtain the submitter instance attached to the manager, particularly if startup installs presentations before exposing the manager?
 
 **Peter's direction:** This detail is not worth deciding separately. The binding can obtain or defer lookup of the attached submitter instance as needed, provided startup can establish or expose the manager and submitter before native submission is attempted.
 
-**Peter's decision:** Defer exact lookup timing. Preserve a documented, typed way to retrieve the submitter instance; do not require presentation initialization to construct or register the submitter. A manager property is the preferred possibility now that `SubmitterBase` may become a first-class type in jivs-engine.
+**Updated by Q85:** Callers obtain an attempt from the manager instead of retrieving the shared Submitter. Do not require presentation initialization to construct or attach it.
 
 ### Q46 — Submission retrieval API
 
@@ -1154,13 +1154,13 @@ How should application code and jivs-dom retrieve the submitter instance attache
 
 **Peter's direction:** If `SubmitterBase` is a first-class member of jivs-engine, consider adding a typed retrieval function on `IValueHostsManager` or another manager-owned API. The function must support the attachment and second-instance rules in Q42-Q44 without introducing a separate registration operation.
 
-**Peter's decision:** Prefer a manager member implemented as a getter/setter property if `SubmitterBase` becomes first-class. Before assignment, the getter returns `null`; after assignment, assignment throws rather than replacing the instance. The application assigns the submitter to the manager property. The property is public and uses `ISubmitter`; the property name is `submitter`.
+**Superseded by Q85:** The earlier decision used a public getter/setter property. The manager now exposes `setSubmitter()` and `startSubmission()`, retaining the shared Submitter non-publicly.
 
 ### Q47 — Submission property interface and visibility
 
 What should the public submission property on `IValueHostsManager` expose, and what interface should represent it?
 
-**Peter's decision:** Make both the getter and setter public. Use the nongeneric `ISubmitter` interface rather than exposing `SubmitterBase` or a generic base type. The property is named `submitter`; the setter may only attach a valid submitter and throws after a submitter is already attached.
+**Updated by Q85:** There is no public Submitter property. `setSubmitter()` accepts the nongeneric `ISubmitter`; it may only attach a valid submitter and throws after one is already attached. Application operations go through `ISubmission`.
 
 ### Q48 — Submission terminology
 
@@ -1168,26 +1168,26 @@ Should the first-class abstraction and manager property continue to use “Submi
 
 **Peter's direction:** Consider aligning the public names with `submitter` and a possible `ISubmitter` / `SubmitterBase` pair.
 
-**Peter's decision:** Rename the first-class abstraction to `SubmitterBase` and `ISubmitter`. Rename the manager property to `submitter`. General workflow and native-post concepts remain described as “submission.”
+**Peter's decision, updated by Q85:** Name the shared abstraction `SubmitterBase` and `ISubmitter`; the manager attaches it through `setSubmitter()`. General workflow and native-post concepts remain described as “submission.”
 
 ### Q49 — Failed submitter subclass construction
 
-How should the manager clean up or avoid attachment if construction of a derived `SubmitterBase` subclass fails before it is assigned to `vhm.submitter`?
+How should the manager clean up or avoid attachment if construction of a derived `SubmitterBase` subclass fails before it is passed to `vhm.setSubmitter()`?
 
-**Peter's direction:** Treat this as an application construction/setup failure rather than a specialized submission-lifecycle state. Normal object creation and property assignment do not require cleanup of every later possible use; consumption happens only after construction is complete.
+**Peter's direction:** Treat this as an application construction/setup failure rather than a specialized submission-lifecycle state. Consumption happens only after construction is complete.
 
-**Peter's decision:** Defer automatic rollback and detach infrastructure. A subclass constructor that throws is a developer/setup error, and no property assignment occurs. Attachment is not a runtime submission workflow to recover from. Normal startup constructs a valid submitter before assigning it to the manager.
+**Peter's decision:** Defer automatic rollback and detach infrastructure. A subclass constructor that throws is a developer/setup error, and no attachment occurs. Attachment is not a runtime submission workflow to recover from. Normal startup constructs a valid submitter before passing it to the manager.
 
 ### Q50 — Attaching the manager to a submitter
 
-How can `SubmitterBase` access its `ValueHostsManager` after the application assigns `vhm.submitter = submitter`?
+How can `SubmitterBase` access its `ValueHostsManager` after the application calls `vhm.setSubmitter(submitter)`?
 
-**Peter's decision:** Use the following approach: the manager setter establishes the bidirectional link. `ISubmitter` includes an attachment method for this operation, while `SubmitterBase` stores the manager privately and exposes it through a protected getter for subclasses. This sketch illustrates attachment; submission options and result types are not yet decided:
+**Peter's decision, updated by Q85:** The manager's `setSubmitter()` method establishes the bidirectional link. `ISubmitter` includes an attachment method for this operation, while `SubmitterBase` stores the manager privately and exposes it through a protected getter for subclasses. This sketch illustrates attachment; see Q67 for the decided attempt-delegation direction:
 
 ```ts
 export interface ISubmitter {
     attachValueHostsManager(manager: IValueHostsManager): void;
-    submit(options: SubmitterOptions): Promise<SubmitResult>;
+    startSubmission<TModel>(): ISubmission<TModel>;
 }
 
 export abstract class SubmitterBase implements ISubmitter {
@@ -1209,7 +1209,7 @@ export abstract class SubmitterBase implements ISubmitter {
         this._valueHostsManager = manager;
     }
 
-    public abstract submit(options: SubmitterOptions): Promise<SubmitResult>;
+    public abstract startSubmission<TModel>(): ISubmission<TModel>;
 }
 
 export class ValueHostsManager
@@ -1217,15 +1217,9 @@ export class ValueHostsManager
 
     private _submitter: ISubmitter | null = null;
 
-    public get submitter(): ISubmitter | null {
-        return this._submitter;
-    }
-
-    public set submitter(submitter: ISubmitter | null) {
+    public setSubmitter(submitter: ISubmitter): void {
         if (this._submitter)
             throw new Error('This ValueHostsManager already has a submitter.');
-        if (!submitter)
-            return;
 
         submitter.attachValueHostsManager(this);
         this._submitter = submitter;
@@ -1233,13 +1227,15 @@ export class ValueHostsManager
 }
 ```
 
-This does not require `SubmitterBase` to receive `IValueHostsManager` in its constructor. The protected getter keeps normal application code on `ISubmitter`, while subclasses can access the attached manager. The attachment method is public on `ISubmitter`; exact naming remains for design. The sketch does not yet implement the `submit()` ownership and concurrency checks required by Q12 and Q43.
+This does not require `SubmitterBase` to receive `IValueHostsManager` in its constructor. Subclasses can access the attached manager through the protected getter. Application submission code uses `ISubmission`; it does not retrieve the shared Submitter. The attachment method is public on `ISubmitter` for the manager to call; exact naming remains for design. The sketch does not yet implement the ownership and concurrency checks required by Q12 and Q43.
 
 ### Q51 — Notification of overlapping attempts
 
 How should a second caller be notified when it attempts submission while the shared submitter is already running a workflow (Q12)?
 
-**Peter's decision:** Return an explicit already-in-progress outcome to the second caller; do not interrupt the first attempt. This does not automatically show a message to the user or add a Jivs issue. The caller, including a native-post binding, can decide how to respond. The exact result shape remains for design.
+**Peter's decision:** `startSubmission()` synchronously checks whether an attempt is already active. Report an overlap on the newly created `ISubmission.alreadyInProgress: boolean` alongside `doNotSave`; do not interrupt the first attempt. The property is false when no attempt overlaps, including for attempts blocked for other reasons. An overlapping attempt is returned with `alreadyInProgress` and `doNotSave` true, and does not acquire or release the active attempt's guard. Its caller still calls `finish()` in `finally` to dispose that attempt; this must not release the active owner's guard. This does not automatically show a message to the user or add a Jivs issue. The caller, including a native-post binding, can decide how to respond. A separate `SubmissionPreparationOutcome` enum is unnecessary: `doNotSave` signals whether to stop, and `error` exposes errors caught by Jivs submission code. An absent `error` does not prove that no failure occurred, because manager-handled validation failures need not provide one.
+
+**Superseded by Q94:** Remove `alreadyInProgress` from the public API. An overlapping attempt starts with `doNotSave` true only; it receives no synthetic error or issue, and callers use the same `doNotSave` check for any blocked attempt.
 
 ### Q52 — Notifying the user when retries are exhausted
 
@@ -1261,7 +1257,7 @@ When client or business validation blocks submission, should `submit()` return a
 
 **Peter's decision:** `submit()` will be asynchronous. Resolve with an explicit blocked outcome for ordinary validation errors; reject for unexpected failures, using an `Error` or another object containing details. Unexpected failures are logged and their user-oriented message delivered to the UI before rejection (Q53). Retry exhaustion also rejects (Q55); the already-in-progress outcome is addressed separately in Q51. Exact result and error shapes remain for design.
 
-**Newer direction:** W10 sketches a non-throwing `submission.tryResolveValidatedModel(context?)` and an attempt object whose `doNotSave` includes blocked and already-in-progress cases. How unexpected preparation failures are reported without rejection remains to be reconciled with the earlier decision.
+**Superseded by Q51, Q68, and Q94:** The `Submission` uses `doNotSave` as its sole public stop signal; there is no overlap-specific property. Handled unexpected preparation failures resolve with a user-facing failure issue instead of rejecting.
 
 ### Q55 — Reporting exhausted retries to the caller
 
@@ -1269,7 +1265,7 @@ Should exhaustion of the pre-submission retry limit resolve with a distinct outc
 
 **Peter's decision:** Reject with details about retry exhaustion. The shared Jivs failure issue is shown in the Validation Summary as decided in Q52.
 
-**Newer direction:** Reconcile this earlier rejection decision with W10's non-throwing preparation sketch. Retry exhaustion must still be reported to the user; its result details remain for design.
+**Superseded by Q68:** Retry exhaustion resolves with `doNotSave` and the shared user-facing failure issue rather than rejecting.
 
 ### Q56 — Services for server-page startup
 
@@ -1343,7 +1339,11 @@ Should converter post-processing or the browser helpers be responsible for HTML-
 
 How should a fresh client `Submission` delegate to the shared Submitter without relying on shared mutable “current attempt” state?
 
-**Peter's direction:** Favor the proposed design in which the shared Submitter creates a private record for each attempt and returns a `Submission` handle bound to that record. Attempt-specific state remains associated with that record; delegation identifies the attempt through that binding. The detailed operation-order and guard contract can be specified in the workflow design.
+**Peter's clarified direction:** The `ValueHostsManager` retains the shared `ISubmitter` non-publicly. Each public-facing `Submission` is the attempt wrapper: it holds its own state, including Model, `doNotSave`, and error, and delegates workflow operations to the shared Submitter, passing itself as the attempt. The Submitter's workflow methods receive that `ISubmission` so they can update its state. There is no separate per-attempt record or `SubmissionAttemptContext` object.
+
+The Submitter tracks the one active, guard-owning `Submission` from creation through `finish()`. A new attempt created while another is active is marked `alreadyInProgress` and `doNotSave`; it does not become the owner or release the active attempt's guard. The exact non-public mechanism for updating attempt state and handling repeated or out-of-order operations remains for design.
+
+**Superseded by Q94:** Do not expose a separate overlap marker or assign an error to an overlapping attempt. `doNotSave` alone blocks it.
 
 ### Q68 — Client preparation failures and retry exhaustion
 
@@ -1423,6 +1423,25 @@ Should a blocked attempt expose a nullable Model, or should the Submission's Mod
 
 **Peter's decision:** Use a non-nullable `model: TModel` getter that throws if preparation has not resolved a Model. The caller checks `doNotSave` before accessing it. After successful preparation, the Model remains available even if response handling later sets `doNotSave`.
 
+```ts
+async function submitPerson(): Promise<void>
+{
+    const submission = vhm.startSubmission<Person>();
+    try {
+        if (submission.doNotSave)
+            return;
+        await submission.tryResolveValidatedModel();
+        if (submission.doNotSave)
+            return;
+
+        await savePerson(submission.model);
+    }
+    finally {
+        submission.finish();
+    }
+}
+```
+
 ### Q81 — Manager disposal in the interface
 
 Should `dispose()` be added to `IValueHostsManager` so the Node.js server submission can release its internal manager?
@@ -1441,5 +1460,104 @@ Should T02 represent the validation run outcome with an enum or separate flags?
 
 **Peter's decision:** Use an enum. `Completed` means the manager run completed normally, regardless of ordinary validation issues. The enum must also distinguish `Failed`, `Obsolete`, and `FailedAndObsolete`.
 
+### Q85 — Submitter attachment and visibility
+
+**Peter's decision:** Replace the public Submitter property with `setSubmitter(submitter)`. The manager stores the attached Submitter non-publicly. Applications use `startSubmission()` and the resulting `ISubmission` for submission operations instead of calling the Submitter directly. This supersedes the property-specific decisions in Q42 and Q45–Q50; the existing attachment and ownership safeguards remain.
+
+### Q86 — API Submitter hierarchy
+
+**Peter's decision:** `ApiSubmitterBase` extends `SubmitterBase` to provide shared API response and error handling, including the non-Jivs converter path. `NodeJsApiSubmitterBase` extends `ApiSubmitterBase` and replaces that path with Jivs Validation Payload handling. It does not require a non-Jivs converter. Do not add a separate `ClientApiSubmitterBase`.
+
+### Q87 — Response issue result
+
+**Peter's decision:** `handleIssuesFound()` applies any server issues and returns a boolean: `true` when the response blocks saving and `false` for no issues or non-blocking issues. A blocking response can have an empty issue collection. An unrecognized response must be reported as a failure rather than treated as `false`; no separate `ResponseIssueDisposition` enum is needed.
+
+### Q88 — DOM reinitialization inheritance
+
+**Peter's decision:** If `DomChangedInitializerBase` is provided, keep it independent of `DomPageInitializerBase`. Reinitialization receives an existing manager and must not create another or replace its Submitter. The workflows can share installation logic; providing the reinitialization class remains optional.
+
+### Q89 — Initializer rules and package placement
+
+**Peter's direction:** The workflows are built around ValueHost rules and jivs-builder. Keep the vision's `createRules(): IValueHostRules` hook; the initializer calls `configure()` to obtain the manager configuration. `PageInitializerBase` will likely live in jivs-builder and the DOM initializers in jivs-dom. Jivs-dom can depend on jivs-builder; the package placement is a likely direction rather than a final commitment.
+
+### Q90 — Page initializer Submitter hook
+
+**Peter's decision:** The page initializer declares `createSubmitter(): ISubmitter | null` as an abstract method. Each application subclass must explicitly decide whether to provide the shared Submitter or return `null`; there is no default implementation. The initializer attaches a supplied Submitter to the manager.
+
+### Q91 — DOM-to-manager lookup
+
+**Peter's decision:** The DOM-container-to-manager lookup on `IJivsDomServices` is a planned jivs-dom feature, not an optional consideration. Attachment, replacement, cleanup, and nested-container behavior remain for design; this does not introduce a global manager registry.
+
+### Q92 — Server submission rules
+
+**Peter's decision:** `NodeJsServerSubmissionBase` uses `createRules()` to obtain ValueHost rules for its request-scoped manager, rather than requiring subclasses to provide a manager configuration directly. Its package placement remains open.
+
+### Q93 — Submitter workflow operations and attempt wrapper
+
+**Peter's direction:** The shared `ISubmitter` owns the submission workflow. Its workflow methods receive the `ISubmission` they operate on so they can update that attempt's state. `ISubmission` is the public per-attempt wrapper; its methods delegate to the shared Submitter with itself as the attempt. The Submitter tracks the single active guard-owning `ISubmission` from creation through `finish()`. Overlapping attempts are returned marked `alreadyInProgress` and `doNotSave` without replacing or releasing the active attempt's guard. Do not introduce a separate attempt-state record.
+
+**Superseded by Q94:** Remove the public overlap marker; an overlapping attempt has `doNotSave` set only.
+
 ---
 Note that I think jivs-dom_helpers.ts is a great starting point for coding. I could just move it right now into jivs-dom. Yet this work is looking for flaws, variations, and other use cases to ensure we have it correct.
+
+### Q79 — Preserving the Model type on an attempt
+
+**Peter's direction:** Keep `ISubmitter` nongeneric. The concrete Submitter implementation may be generic, and `vhm.startSubmission<TModel>()` supplies the Model type for the returned `ISubmission<TModel>`.
+
+### Q80 — Model availability after blocked preparation
+
+**Peter's decision:** Use a non-nullable `model: TModel` getter that throws if preparation has not resolved a Model. The caller checks `doNotSave` before accessing it. After successful preparation, the Model remains available even if response handling later sets `doNotSave`.
+
+```ts
+async function savePersonAttempt(): Promise<void>
+{
+    const submission = vhm.startSubmission<Person>();
+    try {
+        if (submission.doNotSave)
+            return;
+        await submission.tryResolveValidatedModel();
+        if (submission.doNotSave)
+            return;
+
+        await persistPerson(submission.model);
+    }
+    finally {
+        submission.finish();
+    }
+}
+```
+
+### Q81 — Manager disposal in the interface
+
+`dispose()` remains on the concrete `ValueHostsManager`. Do not add it to `IValueHostsManager`; the Node.js server submission owns the concrete manager it creates and disposes it through `INodeJsServerSubmission.dispose()`.
+
+### Q94 — Blocking overlapping attempts
+
+Should callers receive a separate public property identifying that another submission already owns the guard?
+
+**Peter's decision:** No. Remove `alreadyInProgress`; `doNotSave` is the sole public stop signal. `startSubmission()` returns an overlapping attempt with `doNotSave` already true, without assigning a synthetic `Error` or adding an issue. Callers use the same `doNotSave` check for any blocked attempt. The blocked attempt does not acquire or release the active attempt's guard, and its caller still calls `finish()` in `finally`.
+
+### Q95 — Repeated preparation calls
+
+Should Jivs prevent repeated or concurrent calls to `tryResolveValidatedModel()` on one `ISubmission`?
+
+**Peter's decision:** No. Calling preparation more than once for the same attempt is a programming error; do not add internal state or code to guard it. Document the one-call contract.
+
+### Q96 — Synchronous error recording
+
+Should `applyError()` be an asynchronous response-processing hook or a local error recorder?
+
+**Peter's decision:** `applyError(error)` is synchronous, returns `void`, and must not throw. It records a caught operational error and applies the configured failure handling locally; it does not extract or process a response. If an HTTP-client error carries a response, the application extracts it and calls `applyResponse()` with that response.
+
+### Q97 — Operational errors and stale-input retries
+
+How should a caught operational error interact with a stale-input retry after business validation?
+
+**Peter's decision:** A caught operational error takes precedence over an input-change result and ends preparation without another retry. A blocking validation result alone does not suppress a stale-input retry, because it may reflect the now-outdated input.
+
+### Q98 — Submitter ownership checks
+
+Should `startSubmission()` enforce that the Submitter is the one installed on its attached manager?
+
+**Peter's decision:** No. Correct installation through `ValueHostsManager.setSubmitter()` is the caller's responsibility. Do not enforce the ownership check; `startSubmission()` still requires an attached manager.

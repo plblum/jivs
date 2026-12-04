@@ -16,7 +16,7 @@ export abstract class ExternalIssuesConverterBase implements IExternalIssuesConv
         valueHostsManager: IValueHostsManager
     ): IssueFound[]
     {
-        let issues = this.toIssuesFound(externalErrors);
+        let issues = this.toIssuesFound(externalErrors, valueHostsManager);
         for( let issue of issues)
         {
             this.cleanupIssueFound(issue, valueHostsManager);
@@ -29,10 +29,12 @@ export abstract class ExternalIssuesConverterBase implements IExternalIssuesConv
      * Create an IssueFound for each external error provided.
      * Property values will be processed later using these rules:
      * - errorCode: mapping from mapErrorCode property. If not found, it will remain unchanged.
-     * - 
+     * - errorMessage: will be HTML encoded if the environment is not the server.
      * @param externalError 
+     * @param valueHostsManager 
      */
-    protected abstract toIssuesFound(externalError: string | unknown | object): Array<IssueFound>;
+    protected abstract toIssuesFound(externalError: string | unknown | object,
+        valueHostsManager: IValueHostsManager): Array<IssueFound>;
 
     /**
      * Reviews the properties of the IssueFound and performs any necessary cleanup or adjustments based on the value hosts manager.

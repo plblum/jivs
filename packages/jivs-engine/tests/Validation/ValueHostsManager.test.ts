@@ -54,6 +54,7 @@ import { createFieldValueHostInstanceState, finishPartialFieldValueHostConfig } 
 import { EqualToConditionConfig, EqualToCondition } from '../../src/Conditions/ComparisonCondition_classes';
 import { ValidatorConfig, ValidatorType } from '../../src/Interfaces/Validator';
 import { setupFieldValueHostConfig, setupValueHostsManager } from '../TestSupport/ValueHostsManagerTestFunctions';
+import { ISubmitter, ISubmission } from '../../src/Interfaces/Submitter';
 
 
 class Publicify_ValueHostsManagerWithTestValidatableValueHost extends Publicify_ValueHostsManager {
@@ -3348,7 +3349,7 @@ describe('toIValueHostsManager function', () => {
             behaviors: <Behaviors> {
                 activeCultureId: 'en-US',
             },
-            currentValidationState: function(options?: ValidateOptions | null): ValidationState
+            currentValidationState: function (options?: ValidateOptions | null): ValidationState
             {
                 throw new Error("Function not implemented.");
             },
@@ -3473,6 +3474,14 @@ describe('toIValueHostsManager function', () => {
                 throw new Error('Function not implemented.');
             },
             setMetadata: function (key: string, value: unknown | undefined): void
+            {
+                throw new Error('Function not implemented.');
+            },
+            setSubmitter: function (submitter: ISubmitter): void
+            {
+                throw new Error('Function not implemented.');
+            },
+            startSubmission: function <TModel>(): ISubmission<TModel>
             {
                 throw new Error('Function not implemented.');
             }
@@ -3624,7 +3633,15 @@ describe('toIValueHostsManagerAccessor function', () => {
                 setMetadata: function (key: string, value: unknown | undefined): void
                 {
                     throw new Error('Function not implemented.');
-                }                
+                },
+                setSubmitter: function (submitter: ISubmitter): void
+                {
+                    throw new Error('Function not implemented.');
+                },
+                startSubmission: function <TModel>(): ISubmission<TModel>
+                {
+                    throw new Error('Function not implemented.');
+                }
             }
         };
         expect(toIValueHostsManagerAccessor(testItem)).toBe(testItem);

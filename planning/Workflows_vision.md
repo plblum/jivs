@@ -36,8 +36,8 @@ Round Trip (a non-save server operation that regenerates the page) is W03 with n
 
 | Object / responsibility | Proposed package | Notes |
 | --- | --- | --- |
-| `PageInitializerBase` base class | jivs-engine | Abstract workflow object. Receives services, executes initialization, and returns a `ValueHostsManager`. It does not need an interface because it is not attached to another object. |
-| `DomPageInitializerBase` subclass | jivs-dom | Extends the engine workflow with `FormInstaller`, element collection, and editor initialization. Server-page initialization is a variation of this workflow. |
+| `PageInitializerBase` base class | jivs-builder likely | Abstract workflow object. Receives services, obtains ValueHost rules, executes initialization, and returns a `ValueHostsManager`. It does not need an interface because it is not attached to another object. |
+| `DomPageInitializerBase` subclass | jivs-dom | Extends the builder workflow with `FormInstaller`, element collection, and editor initialization. Server-page initialization is a variation of this workflow; jivs-dom can depend on jivs-builder. |
 | `DomChangedInitializerBase` | jivs-dom | Possible workflow object for reinstalling elements and initializing their values on an existing manager. Its API and concrete variants remain to be designed. |
 | `ISubmitter` / `SubmitterBase` | jivs-engine | The manager owns the attached submitter. |
 | API / native-post submission behavior | jivs-dom or application code | The manager-level submission contract is in the engine; HTTP and browser form-post integration may be supplied by jivs-dom. |
@@ -55,7 +55,7 @@ The application is responsible for handling errors thrown from within any PageIn
 
 The application builds its page on the client, or serves static HTML. Jivs connects the form's editors and presentation to a `ValueHostsManager` and loads initial values from a model, dictionary, form data, or the editors themselves.
 
-The workflow vision is an abstract `PageInitializerBase` class in jivs-engine, responsible for steps through creating the manager. A jivs-dom subclass adds element collection, installation, and editor initialization. The ordinary client page is the baseline workflow; server-generated-page initialization specializes it. The base class has no need for the submitter-style interface/manager attachment pattern.
+The workflow vision is an abstract `PageInitializerBase` class, likely in jivs-builder, responsible for steps through creating the manager from ValueHost rules. A jivs-dom subclass adds element collection, installation, and editor initialization; jivs-dom can depend on jivs-builder. The ordinary client page is the baseline workflow; server-generated-page initialization specializes it. The base class has no need for the submitter-style interface/manager attachment pattern.
 
 The intended application customization points are abstract methods, especially for creating the rules, Model when needed, and submission object when configured. Their ownership between page initialization and submission is not settled.
 
@@ -99,7 +99,7 @@ class PersonPageInitializer extends DomPageInitializerBase
         return new PersonFormRules(this.services);
     }
 
-    protected createSubmission(): ISubmitter | null
+    protected createSubmitter(): ISubmitter | null
     {
         return new PersonSubmitter();
     }
@@ -121,10 +121,20 @@ const personVhm = new PersonPageInitializer(jivsServices, getPerson()).execute()
 ```
 
 The application keeps the returned manager in its own code under a name that identifies the form. If a page has separate forms, keep separate references, such as `personVhm` and `addressVhm`. Jivs does not provide a form-to-manager registry.
+Jivs-dom will provide these `IJivsDomServices` extensions for finding a manager from a DOM element:
+```ts
+export interface IJivsDomServices {
+    /** Associate a manager with its configured DOM container. */
+    attachToContainer(valueHostsManager: IValueHostsManager): void;
+
+    /** Find the nearest associated container, starting at the supplied element. */
+    getValueHostsManager(element: Element): IValueHostsManager | undefined;
+}
+```
 
 ### Documentation
 
-`PageInitializerBase` is an abstract workflow base class in jivs-engine. Its constructor receives the configured services, and its public `execute()` creates and returns a `ValueHostsManager`. Abstract methods supply the application rules and, when configured, a shared Submitter; initialization attaches the latter through `vhm.setSubmitter()`. A subclass accepts any initial-value source it needs and determines the Reader; the base constructor does not require a source. The `createReader` signature shown above is a sketch. `DomPageInitializerBase` (a sketch for a jivs-dom subclass) adds `FormInstaller` and initial editor reading. The exact division of extension points remains to be designed.
+`PageInitializerBase` is an abstract workflow base class, likely in jivs-builder. Its constructor receives the configured services, and its public `execute()` creates and returns a `ValueHostsManager` using the application-supplied ValueHost rules. When configured, initialization attaches a shared Submitter through `vhm.setSubmitter()`. A subclass accepts any initial-value source it needs and determines the Reader; the base constructor does not require a source. The `createReader` signature shown above is a sketch. `DomPageInitializerBase` (a sketch for a jivs-dom subclass) adds `FormInstaller` and initial editor reading. The exact division of extension points remains to be designed.
 
 `DomPageInitializerBase` uses the longer installation sequence: create and run a `FormInstaller`, then attach the dispatchers. These are separate overridable steps so a subclass can customize the installer or dispatcher attachment. Exact method signatures remain to be designed. The default sequence is equivalent to:
 
@@ -187,7 +197,7 @@ The user determines the source of values to initialize in the editors and ValueH
 
 Concrete variants such as `EditorReaderDomChangedInitializer`, and similar variants for other Readers or Writers, may be useful when they simplify common cases. Their number, signatures, and extension points remain to be designed.
 
-`DomChangedInitializerBase` inherits from `DomPageInitializerBase`.
+If provided, `DomChangedInitializerBase` is independent of `DomPageInitializerBase`: it operates on an existing manager rather than creating one. The workflows can share installation logic.
 
 ### Diagram
 
@@ -239,7 +249,7 @@ class PersonDomChangedInitializer extends EditorReaderDomChangedInitializer
 new PersonDomChangedInitializer(personVhm).execute();
 ```
 
-In this sketch, `EditorReaderDomChangedInitializer` configures `EditorReader` with `onlyReplacedEditors`; the Reader completes value initialization. Its constructor and extension points are proposed. Although `DomChangedInitializerBase` extends `DomPageInitializerBase`, reinitialization must use the supplied manager rather than create another one or replace its submitter. How the inherited initialization steps support that remains to be designed.
+In this sketch, `EditorReaderDomChangedInitializer` configures `EditorReader` with `onlyReplacedEditors`; the Reader completes value initialization. Its constructor and extension points are proposed. The independent `DomChangedInitializerBase` uses the supplied manager rather than creating another one or replacing its submitter.
 
 ### Documentation
 
@@ -313,7 +323,7 @@ class PersonServerPageInitializer extends ServerPageInitializerBase
         return new PersonFormRules(this.services);
     }
 
-    protected createSubmission(): ISubmitter | null
+    protected createSubmitter(): ISubmitter | null
     {
         return new PersonSubmitter();
     }
@@ -369,7 +379,7 @@ The user submitted the form, or the server regenerated the page for another reas
 
 The server returns the captured state unchanged and supplies it, along with any server issues, to the `RestoredPageInitializerBase` constructor. The inherited initializer prepares an empty `_jivsCapturedState` input for the next post; it does not use that input to receive the state being restored. Server issues are passed to the constructor, not placed in a `_jivsServerIssues` hidden input.
 
-The restored initializer is used whether or not the server reports issues. Its application subclass must implement the abstract `createExternalIssueConverter()` hook to provide an `IExternalIssueConverter` for the server's error format; the initializer uses it when issues are supplied.
+The restored initializer is used whether or not the server reports issues. Its application subclass must implement the abstract `createExternalIssueConverter()` hook to provide an `IExternalIssuesConverter` for the server's error format; the initializer uses it when issues are supplied.
 
 For a future Node.js server using Jivs, see the [W09 variation](#w09--server-generated-restored-page-jivs-server).
 
@@ -401,7 +411,7 @@ class PersonRestoredPageInitializer extends RestoredPageInitializerBase
         return new PersonFormRules(this.services);
     }
 
-    protected createSubmission(): ISubmitter | null
+    protected createSubmitter(): ISubmitter | null
     {
         return new PersonSubmitter();
     }
@@ -410,7 +420,7 @@ class PersonRestoredPageInitializer extends RestoredPageInitializerBase
     {
         return new PersonFormCollector();   // example overrides SimpleDomElementCollector
     }
-    protected createExternalIssueConverter(): IExternalIssueConverter
+    protected createExternalIssueConverter(): IExternalIssuesConverter
     {
         return new MyBusinessApiIssuesConverter();  // often one for an API
     }
@@ -456,7 +466,7 @@ PHP server-generated page:
 </script>
 ```
 
-When the server supplies issues, the initializer passes the serialized server errors and the application's converter to the proposed `addExternalIssuesFound()` overload, with `determinedLocally: false`. When no issues are supplied, it does not apply server issues. The converter handles the server's error format and conversion failures throw.
+When the server supplies issues, the initializer passes the serialized server errors and the application's converter to the `addExternalIssuesFound()` converter overload, with `determinedLocally: false`. When no issues are supplied, it does not apply server issues. The converter handles the server's error format and conversion failures throw.
 
 The server encodes each complete string as a JavaScript literal that is safe in an inline `<script>`. Do not insert raw values or use HTML-attribute encoding.
 
@@ -476,7 +486,7 @@ Restoring the state gives each field its previous value, text, and validation st
 | Point | How the application customizes it |
 | --- | --- |
 | Captured state | Server returns the exact opaque state posted in `_jivsCapturedState`. |
-| Server validation format | The subclass supplies an `IExternalIssueConverter` for the server's error format. |
+| Server validation format | The subclass supplies an `IExternalIssuesConverter` for the server's error format. |
 | Rules and collector | Same as W02; the returned page can use application-specific implementations. |
 | Transport | Server safely serializes strings for the generated script; transport encoding is application-owned. |
 
@@ -492,27 +502,38 @@ This workflow is identified for future design, not included in the current W03 i
 
 ## Submission workflows intro
 
-Jivs accompanies the application's submission process rather than owning its API call or success action. The application configures a shared Submitter on the manager and obtains a fresh `Submission` for each attempt. The attempt holds its own state and delegates workflow operations to the shared Submitter, which coordinates concurrency. W10 describes this client API pattern and its open design questions.
+Jivs accompanies the application's submission process rather than owning its API call or success action. The application configures a shared Submitter on the manager and obtains a fresh `Submission` for each attempt. The `Submission` itself holds its own state and delegates workflow operations to the shared Submitter, which coordinates concurrency. There is no separate per-attempt record or Jivs-owned context wrapper; application context lives directly on `Submission.context`. W10 describes this client API pattern and the remaining response-contract and lifecycle questions.
 
-`ISubmitter` sketches the operations available around an API call:
+The shared `ISubmitter` owns the workflow. Its attempt operations receive the `ISubmission` they operate on so they can update that attempt's state. `ISubmission` is the application's attempt-bound wrapper; its methods delegate to the attached Submitter and pass itself:
 
 ```ts
-interface ISubmitter
-{
-    tryResolveValidatedModel(context?: unknown): Promise<void>;
-    applyResponse(response: unknown): Promise<void>;
-    applyError(error: unknown): Promise<void>;
-    finish(): void;
+interface ISubmitter {
+    startSubmission<TModel, TContext = unknown>(context?: TContext): ISubmission<TModel, TContext>;
+    tryResolveValidatedModel<TModel>(submission: ISubmission<TModel>): Promise<void>;
+    applyResponse<TModel>(submission: ISubmission<TModel>, response: unknown): Promise<void>;
+    applyError<TModel>(submission: ISubmission<TModel>, error: unknown): void;
+    finish<TModel>(submission: ISubmission<TModel>): void;
+}
+
+interface ISubmission<TModel = unknown, TContext = unknown> {
+    context: TContext | undefined;
+    doNotSave: boolean;
+    error: Error | null;
+    model: TModel;
+    tryResolveValidatedModel(): Promise<void>; // delegates with this
+    applyResponse(response: unknown): Promise<void>;             // delegates with this
+    applyError(error: unknown): void;                            // delegates with this
+    finish(): void;                                               // delegates with this
 }
 ```
 
-`Submission` implements this interface. The relationship between its attempt-bound methods and the shared Submitter's workflow methods remains to be designed, as does the class hierarchy for W05–W07. Native form posts and server-side processing have different handoffs and will be revisited separately.
+`Submission` implements `ISubmission`. The manager retains the shared Submitter non-publicly; applications use `setSubmitter()` to attach it and `startSubmission()` to obtain an `ISubmission`. The Submitter tracks the single guard-owning active `Submission` from creation until `finish()` releases its guard. An overlapping attempt is a distinct wrapper with `doNotSave` already true; it does not become the active owner and receives no separate overlap property, synthetic error, or issue.
 
 ### Broad steps of submission workflows
-- **Prepare the client attempt:** Validate the whole manager, resolve the Model from its values, and optionally run business validation. Apply business errors through `addExternalIssuesFound()` with an `IExternalIssueConverter`. Stop when the resulting validation state blocks saving; non-blocking warnings may continue.
+- **Prepare the client attempt:** Validate the whole manager, resolve the Model from its values, and optionally run business validation. Apply business errors through `addExternalIssuesFound()` with an `IExternalIssuesConverter`. Stop when the resulting validation state blocks saving; non-blocking warnings may continue.
 - **Call the API:** The application sends the resolved Model using its own request and transport. The server independently validates it and performs its operation.
 - **Handle the response:** The Submission delegates response checks using the application's contract. Jivs applies server validation issues or a general failure issue as appropriate. The application owns the success action, other failure handling, and diagnostic logging; Jivs records an Info entry when it reports a general failure.
-- **Finish the attempt:** Release the shared guard after response or error handling. An attempt blocked during preparation releases any guard it acquired before returning.
+- **Finish the attempt:** Always call `finish()` in a `finally` block that begins immediately after `startSubmission()` and includes the initial `doNotSave` check, preparation, and every early return. This applies to overlapping and preparation-blocked attempts too; only the guard-owning attempt releases the shared guard.
 
 ### SubmitterBase notes
 - Before submission, the shared workflow checks for ValueHost changes during asynchronous work and restarts stale preparation a limited number of times.
@@ -529,28 +550,34 @@ The server independently validates the request.
 
 The application owns the surrounding process: when and how to call its API, its response contract, success behavior, other failure handling, and diagnostic logging. The response-processing workflow uses application-supplied knowledge of the response format and handles its checks internally. The application supplies the Model resolved by Jivs to the API rather than independently assembling the submitted values.
 
-The application configures one shared Submitter on the manager. For each attempt, `startSubmission()` returns a fresh `Submission` that holds the attempt's state and delegates its operations to that Submitter. The application uses the Submission, not the shared Submitter, around the API call. This is a conceptual sketch; delegation and state access are still to be designed.
+The application configures one shared Submitter on the manager. For each attempt, `startSubmission()` returns a fresh `Submission` that holds the attempt's state and delegates its operations to that Submitter, passing itself as the attempt. The application uses the Submission, not the shared Submitter, around the API call.
 ```ts
-class Submission<TModel> implements ISubmitter
+class Submission<TModel, TContext> implements ISubmission<TModel, TContext>
 {
     constructor(private readonly _submitter: ISubmitter)
     {
     }
+    public get context(): TContext | undefined { /* attempt state */ }
+    public set context(value: TContext | undefined) { /* attempt state */ }
     public get doNotSave(): boolean { /* attempt state */ }
+    public set doNotSave(value: boolean) { /* attempt state */ }
+    public get error(): Error | null { /* attempt state */ }
+    public set error(value: Error | null) { /* attempt state */ }
     public get model(): TModel { /* attempt state */ } // available when preparation allows saving
-    // plus members of ISubmitter
+    public set model(value: TModel) { /* attempt state */ }
+    // plus methods of ISubmission
         // before API call
-    public tryResolveValidatedModel(context?: unknown): Promise<void> { /* delegate with attempt state */ }
+    public tryResolveValidatedModel(): Promise<void> { /* _submitter.tryResolveValidatedModel(this) */ }
         // after API call with its response
-    public applyResponse(response: unknown): Promise<void> { /* delegate with attempt state */ }
+    public applyResponse(response: unknown): Promise<void> { /* _submitter.applyResponse(this, response) */ }
         // in a catch block
-    public applyError(error: unknown): Promise<void> { /* delegate with attempt state */ }
+    public applyError(error: unknown): void { /* _submitter.applyError(this, error) */ }
         // in a finally block
-    public finish(): void { /* delegate with attempt state */ }
+    public finish(): void { /* _submitter.finish(this) */ }
 }
 ```
 
-`Submission` implements `ISubmitter` but is distinct from the shared Submitter: its methods bind the attempt state instead of asking the caller to pass it. A simple call such as `_submitter.finish()` cannot identify which attempt owns the guard; the delegation mechanism must convey that identity and state without relying on a shared mutable current-attempt property. How this fits the shared `ISubmitter` interface remains for design. The model's precise type and availability before or after a blocked preparation also remain for design.
+`Submission` implements `ISubmission` and is distinct from the shared `ISubmitter`: its methods delegate with the `Submission` itself identifying the attempt. Its Model, blocking state, error, and optional context belong to that `Submission`, not a separate record or a shared mutable current-attempt slot. The Submitter tracks which `Submission` owns its guard. Its properties are writable so Submitter implementations can update attempt state. The Model getter is non-nullable and throws if no Model has been resolved. Call `tryResolveValidatedModel()` once per attempt; repeated calls are a programming error and are not guarded internally.
 
 We provide base classes of `ISubmitter` that know how to implement specific workflows underneath. The user must have:
 - subclassed a base Submitter class
@@ -572,10 +599,9 @@ flowchart TD
     R -- Validation records --> F["Jivs applies validation issues"]
     R -- Other failure --> G["Jivs applies a general failure issue"]
     R -- Success --> S["Application handles success"]
-    E -- Request throws --> T["Jivs error workflow<br/>checks for a response"]
-    T -- Validation blocks --> V["Jivs applies validation issues"]
-    T -- Other failure --> G
-    V --> H
+    E -- Request throws --> T["Application extracts any response;<br/>otherwise calls applyError"]
+    T -- Response --> R
+    T -- Operational error --> G
     G --> I["Finish the attempt"]
     F -- Saving blocked --> H["Finish the attempt"]
     F -- Saving allowed --> S
@@ -585,40 +611,47 @@ flowchart TD
 ### Mock code
 
 ```ts
-const submission = vhm.startSubmission();
-await submission.tryResolveValidatedModel(applicationContext); // context is optional; will never throw
-if (submission.doNotSave) // is true when inProgress is true
-    return;
-try {
-    const response = await APIcall(submission.model);
-    await submission.applyResponse(response);    // will never throw
-    if (!submission.doNotSave)
-    {
-        // success!! take your success action
-        return;
+async function submitPerson(applicationContext?: unknown): Promise<void>
+{
+    const submission = vhm.startSubmission<Person>(applicationContext);
+    try {
+        if (submission.doNotSave)
+            return;
+        await submission.tryResolveValidatedModel();
+        if (submission.doNotSave)
+            return;
+        try {
+            const response = await APIcall(submission.model);
+            await submission.applyResponse(response);
+            if (!submission.doNotSave)
+            {
+                // success!! take your success action
+                return;
+            }
+            // doNotSave = true has already updated the UI with new validation state
+        }
+        catch (error) {
+            submission.applyError(error);
+        }
     }
-    // doNotSave = true has already updated the UI with new validation state
-}
-catch (error) {
-    await submission.applyError(error);
-}
-finally {
-    submission.finish();
+    finally {
+        submission.finish();
+    }
 }
 ```
 
-The response workflow performs its checks using the application's response contract; those checks are not written into the outer workflow. For an HTTP client that throws a response, `applyError()` can extract and process it using the same response rules.
+The response workflow performs its checks using the application's response contract; those checks are not written into the outer workflow. If an HTTP client throws an error carrying a response, the application extracts that response and passes it to `applyResponse()`. `applyError()` synchronously records operational errors and does not throw.
 
 ### Documentation
 
 The outer workflow coordinates existing workflows rather than exposing every internal step:
 
-1. **Before the API call:** `startSubmission()` creates an attempt object. Its `tryResolveValidatedModel(context?)` represents [R01 — Client Pre-Submission](./Submission_planning.md#r01--client-pre-submission). It validates the whole manager, prepares a Model when needed, and runs optional business validation. Optional per-attempt context supplies application data needed during Model resolution without storing it on the shared Submitter. It applies business issues and permits non-blocking warnings. It also checks for changed values during asynchronous work and retries stale preparation within the planned limit.
+1. **Before the API call:** `startSubmission(context?)` creates an attempt object. Its `tryResolveValidatedModel()` represents [R01 — Client Pre-Submission](./Submission_planning.md#r01--client-pre-submission). It validates the whole manager, prepares a Model when needed, and runs optional business validation. Optional per-attempt context is available as `submission.context` to Model resolution without being stored on the shared Submitter. It applies business issues and permits non-blocking warnings. It also checks for changed values during asynchronous work and retries stale preparation within the planned limit. A caught operational error takes precedence over staleness and stops retries.
 2. **Application API call:** If `submission.doNotSave` is true, the caller returns without invoking the API. Otherwise, the application sends the resolved Model in its own request without needing a non-throwing wrapper.
-3. **After the API call:** `applyResponse()` represents the Jivs-facing part of [R02 — API Submission Result Handling](./Submission_planning.md#r02--api-submission-result-handling). It uses the application's response contract to handle failures and validation results before allowing success. A Jivs Validation Payload and another server's errors follow their respective payload and converter paths. `applyError()` can extract a response from a thrown API error and use the same response rules; otherwise it reports a general failure. For a general failure, Jivs adds one issue using the message configured in global settings and logs an Info entry that reporting occurred, not the technical details; diagnostic logging belongs to the application. The application handles success.
-4. **Cleanup:** The shared Submitter acquires its guard before asynchronous preparation begins. `submission.finish()` releases the guard owned by that attempt, including when the API call throws. A concurrent attempt gets `doNotSave` true and an explicit already-in-progress outcome, and cannot release the active attempt's guard; the outcome's exact shape remains for design. If preparation returns `doNotSave` after acquiring the guard, it releases that guard before returning; the caller does not invoke `finish()` on that path. Repeated and out-of-order attempt operations must not release another attempt's guard; their exact handling remains for design.
+3. **After the API call:** `applyResponse()` represents the Jivs-facing part of [R02 — API Submission Result Handling](./Submission_planning.md#r02--api-submission-result-handling). It uses the application's response contract to handle failures and validation results before allowing success. A Jivs Validation Payload and another server's errors follow their respective payload and converter paths. The application extracts a response from a thrown HTTP-client error, if applicable, and passes it to `applyResponse()`. `applyError()` synchronously records an operational error and blocks the attempt without throwing. For a general failure, Jivs adds one issue using the message configured in global settings and logs an Info entry that reporting occurred, not the technical details; diagnostic logging belongs to the application. The application handles success.
+4. **Cleanup:** `startSubmission()` creates the attempt and synchronously checks the shared guard. If no attempt is active, the Submitter records this `Submission` as guard owner before returning. If another attempt already owns the guard, the new `Submission` has `doNotSave` set; it receives no overlap property, synthetic error, or issue, and cannot release the active attempt's guard. The caller checks `doNotSave` before preparation and must put that check, preparation, and the subsequent operation inside a `try` whose `finally` calls `finish()`, including for blocked attempts. `finish()` releases the guard only when called for its owner. Call `tryResolveValidatedModel()` once per attempt; repeated calls are a programming error and are not guarded internally.
 
-The sketch proposes that `tryResolveValidatedModel()` and `applyResponse()` do not throw. Unexpected failures still need explicit reporting; their outcomes and the mechanism for reporting them remain to be designed. This differs from the earlier planning direction that unexpected pre-submission failures reject and must be reconciled before formal design.
+Handled preparation failures, including retry exhaustion, resolve with `doNotSave` and a user-facing failure issue. Jivs-owned submission catches expose an `Error` on the attempt. Manager validation retains responsibility for errors it handles. Whether all response-processing operations are non-throwing remains for design; response failures must be reported and must not become success.
 
 The workflow keeps the application's API call visible and avoids requiring the caller to spell out Jivs validation and response-processing steps. Native form posts and server-side processing have different handoffs and will be considered in their own workflows.
 
@@ -636,14 +669,14 @@ The workflow keeps the application's API call visible and avoids requiring the c
 The workflow validates the manager, resolves a Model, and optionally runs business validation. The proposed protected methods below show where an application supplies or replaces behavior; their names, signatures, and abstract-versus-overridable status remain for design.
 
 ```text
-tryResolveValidatedModel(optional application context):
+tryResolveValidatedModel():
     validate the manager
     if validation blocks saving: set doNotSave and return
-    model = resolveModel(application context)
+    model = resolveModel(submission)    // application context is submission.context
         default: createModel() and populate it with createModelWriter()
     errors = validateBusinessModel(model)    // optional
     if errors were returned:
-        use addExternalIssuesFound with an IExternalIssueConverter resolved using createBusinessIssueConverter()
+        use addExternalIssuesFound with an IExternalIssuesConverter resolved using createBusinessIssueConverter()
     if the resulting validation state blocks saving: set doNotSave and return
     store the resolved model on the submission
 ```
@@ -654,11 +687,11 @@ tryResolveValidatedModel(optional application context):
 | `createModel()` | Supply the destination Model; the planned default is a plain object. |
 | `createModelWriter()` | Supply a custom Writer; the default uses `ModelWriter`. |
 | `validateBusinessModel()` | Optionally perform application business validation on the resolved Model, asynchronously when needed. |
-| `createBusinessIssueConverter()` | Supply an `IExternalIssueConverter` for business-validation errors. A Jivs converter is planned for errors already shaped as `IssueFound[]`. |
+| `createBusinessIssueConverter()` | Supply an `IExternalIssuesConverter` for business-validation errors. A Jivs converter is planned for errors already shaped as `IssueFound[]`. |
 
-The shared Submitter also owns the guard, whole-manager blocking checks, freshness checks, and retries described above; these are not application methods in this sketch. An attempt that acquired the guard releases it before returning blocked; an allowed attempt retains it until `finish()`. Unexpected failures and retry exhaustion must be reported explicitly; their exact result details remain open.
+The shared Submitter also owns the guard, whole-manager blocking checks, freshness checks, and retries described above; these are not application methods in this sketch. The attempt retains its guard until the caller invokes `finish()` in `finally`, whether preparation allows or blocks saving. Handled preparation failures and retry exhaustion block the attempt and produce a user-facing failure issue.
 
-The optional `context?: unknown` is per call, rather than a mutable property shared by consumers of the Submitter. It carries application state needed to resolve the Model and is available to Model resolution and its default creation/Writer steps. The same context is available on retries; ValueHost change tracking does not detect changes inside it, so the application must supply stable context for the attempt. The application is also responsible for validating any additional data it adds to the Model.
+The optional context is supplied when `startSubmission()` creates the attempt and stored on `submission.context`. It is available to Model resolution and its default creation/Writer steps. The same context is available on retries; ValueHost change tracking does not detect changes inside it, so the application must supply stable context for the attempt. The application is also responsible for validating any additional data it adds to the Model.
 
 ### `applyResponse()` workflow
 
@@ -681,10 +714,10 @@ applyResponse(response):    // operates on this submission's state
 | --- | --- |
 | `handleResponseFailure()` | Identify a non-validation failure using the application's response contract, such as an operational failure or an unexpected response. If found, call the supporting `reportSubmissionFailure()` method and return a handled result so `applyResponse()` stops immediately. |
 | `isHttpStatusError()` | Check a supplied status code against accepted status codes. For an unaccepted code, use `reportSubmissionFailure()` and return true so processing stops; otherwise return false. Applications can use this helper for other response formats. |
-| `reportSubmissionFailure()` | Add one Jivs issue using the global settings message, set `type` to `Failure`, mark the attempt as blocked, and log an Info entry that reporting occurred. Return a handled result to the caller. This supporting method can also be used by `applyError()`. |
-| `handleIssuesFound()` | Identify and apply server validation results using the application's response format. Return true when the response or resulting validation state blocks saving. A Jivs-server subclass uses `fromValidationPayload()`; a non-Jivs-server subclass uses `addExternalIssuesFound()` with the server issue converter. |
+| `reportSubmissionFailure()` | Add one Jivs issue using the global settings message, set `type` to `Failure`, mark the attempt as blocked, and log an Info entry that reporting occurred. This supporting method can also be used by `applyError()`. |
+| `handleIssuesFound()` | Identify and apply server validation results using the application's response format. Return true when the response or resulting validation state blocks saving, including a blocking response with no issues; return false for no issues or non-blocking issues. An unrecognized response must be reported as a failure, not treated as false. A Jivs-server subclass uses `fromValidationPayload()`; a non-Jivs-server subclass uses `addExternalIssuesFound()` with the server issue converter. |
 | `extractServerErrors()` | For a non-Jivs server, extract the server's errors from its response format, or return `null` when the response contract says there are none. The name and signature are proposed in W05. |
-| `createServerIssueConverter()` | Supply an `IExternalIssueConverter` for non-Jivs server errors. A Jivs Validation Payload uses `fromValidationPayload()` instead. |
+| `createServerIssueConverter()` | Supply an `IExternalIssuesConverter` for non-Jivs server errors. A Jivs Validation Payload uses `fromValidationPayload()` instead. |
 
 For a Fetch `Response`, the workflow automatically checks `response.status` against configurable **accepted status codes**, without consuming the response body. This list can include a validation status such as 422: acceptance lets the response reach `handleIssuesFound()`; it does not mean submission succeeded. The configuration API, defaults, and detection details remain for design.
 
@@ -696,25 +729,16 @@ Jivs does not log technical failure details; the application owns diagnostic log
 
 ### `applyError()` workflow
 
-Some HTTP clients reject their request promise when the server returns a non-success status, even when that response contains validation errors. The caller still passes the thrown error to `applyError()`; it does not need to classify the error itself.
+`applyError()` is a local, synchronous, non-throwing handler for an operational error. It records the error on the attempt, blocks saving, and reports the configured failure issue. It does not inspect or extract a response.
 
 ```text
 applyError(error):    // operates on this submission's state
-    response = extractResponseFromError(error)
-    if a response was extracted:
-        applyResponse(response)
-        if the response workflow blocked the attempt:
-            return    // validation or other failure already handled
-    reportSubmissionFailure()    // no usable response or unexpected success-shaped response
+    record error
+    block this attempt
+    report the configured failure issue
 ```
 
-| Proposed protected method | Customization |
-| --- | --- |
-| `extractResponseFromError()` | Optionally recognize the application's HTTP-client error shape and return its response, or `null` when no response is available. The default returns `null`. |
-
-An extracted response is processed using the same failure and validation hooks as a returned response, including the Jivs-payload or external-converter path. Configure accepted status codes and failure handling so a validation response can reach `handleIssuesFound()`; other responses follow the normal failure checks. The extraction hook must recognize the HTTP client's error shape rather than assuming every caught error contains a validation response: the surrounding catch can also receive an error thrown by application success handling.
-
-A thrown error must not become success just because its response is accepted or contains no blocking issues. If response processing falls through as success, `applyError()` reports a general failure and blocks the attempt instead. The caller's success action is not run from the catch path. Extraction or response-processing failures must also be reported explicitly and must not become success; their exact reporting mechanism and method signatures remain for design. The application's diagnostic logging remains its responsibility.
+Some HTTP clients reject their request promise when the server returns a non-success status, even when that response contains validation errors. If the caught error carries a response, the application extracts it and calls `applyResponse()` so the response contract can be applied. Otherwise, the application calls `applyError(error)`. The caller's success action is never run from the error path. The application's diagnostic logging remains its responsibility.
 
 ---
 
@@ -724,7 +748,7 @@ A thrown error must not become success just because its response is accepted or 
 
 The application keeps its existing page and API submission process. Jivs validates and resolves the Model from the manager before the application sends it. The Node.js server independently validates the request. When its response contains a Jivs Validation Payload, the client restores the server's validation issues into the existing manager.
 
-This is the Jivs-server variation of [W10](#w10--client-api-submission-outer-workflow). The application owns the API call, response contract, success action, and diagnostic logging; the submitter provides the Jivs-specific preparation and response workflows.
+This is the Jivs-server variation of [W10](#w10--client-api-submission-outer-workflow). `NodeJsApiSubmitterBase` extends `ApiSubmitterBase`, replacing non-Jivs issue conversion with Jivs payload handling; its name refers to the server, not the client runtime. The application owns the API call, response contract, success action, and diagnostic logging; the submitter provides the Jivs-specific preparation and response workflows.
 
 ### Diagram
 
@@ -738,7 +762,7 @@ flowchart TD
     E -- Continue --> F["Handle any Jivs validation payload"]
     F -- Saving blocked --> I["Finish attempt"]
     F -- Saving allowed --> H["Application handles success"]
-    D -- Request throws --> T["Apply error; check for response"]
+    D -- Request throws --> T["Application extracts any response;<br/>otherwise calls applyError"]
     T -- Validation response --> V["Apply Jivs payload"]
     V --> I
     T -- Other failure --> G
@@ -751,7 +775,7 @@ flowchart TD
 This sketch uses one application-defined contract: an HTTP 200 JSON response has an `outcome` of `success` or `validation-blocked`; the latter also contains the serialized payload in `validationPayload`. Other APIs may use different status codes or response shapes. The submitter's accepted status codes include 200; acceptance alone does not establish success. The configuration API is still to be designed.
 
 ```ts
-class PersonSubmitter extends NodeJsServerApiSubmitterBase<Person>
+class PersonSubmitter extends NodeJsApiSubmitterBase<Person>
 {
     protected createModel(): Person
     {
@@ -780,23 +804,27 @@ personVhm.setSubmitter(personSubmitter);
 
 async function savePerson(applicationContext?: unknown): Promise<void>
 {
-    const submission = personVhm.startSubmission();
-    await submission.tryResolveValidatedModel(applicationContext);
-    if (submission.doNotSave)
-        return;
-
+    const submission = personVhm.startSubmission<Person>(applicationContext);
     try {
-        const response = await fetch('/api/person', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(submission.model)
-        });
-        await submission.applyResponse(response);
-        if (!submission.doNotSave)
-            showSaved(submission.model);
-    }
-    catch (error) {
-        await submission.applyError(error);
+        if (submission.doNotSave)
+            return;
+        await submission.tryResolveValidatedModel();
+        if (submission.doNotSave)
+            return;
+
+        try {
+            const response = await fetch('/api/person', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(submission.model)
+            });
+            await submission.applyResponse(response);
+            if (!submission.doNotSave)
+                showSaved(submission.model);
+        }
+        catch (error) {
+            submission.applyError(error);
+        }
     }
     finally {
         submission.finish();
@@ -804,7 +832,7 @@ async function savePerson(applicationContext?: unknown): Promise<void>
 }
 ```
 
-The base class and method signatures are illustrative, not existing APIs. This example reads the API's JSON response envelope and checks the contract, including that a validation response has a string payload; it rejects malformed or unrecognized responses rather than treating them as success. Reading a clone leaves the original response available to the application's success action. The optional context supplies application data needed during Model resolution. The application connects `savePerson()` to its existing submission trigger.
+The base class and method signatures are illustrative, not existing APIs. This example reads the API's JSON response envelope and checks the contract, including that a validation response has a string payload; it rejects malformed or unrecognized responses rather than treating them as success. Reading a clone leaves the original response available to the application's success action. The optional context is stored on the attempt as `submission.context` for Model resolution. The application connects `savePerson()` to its existing submission trigger.
 
 ### Documentation
 
@@ -833,7 +861,7 @@ In this example, the response contract supplies a payload only for a validation-
 
 ### Intro
 
-This is the non-Jivs-server variation of [W10](#w10--client-api-submission-outer-workflow). The application owns the API call, response contract, success action, other failure handling, and diagnostic logging. Jivs prepares the Model and applies server validation results to the existing manager.
+This is the non-Jivs-server variation of [W10](#w10--client-api-submission-outer-workflow). `ApiSubmitterBase` extends `SubmitterBase`, providing shared API response and error handling and the non-Jivs converter path. The application owns the API call, response contract, success action, other failure handling, and diagnostic logging. Jivs prepares the Model and applies server validation results to the existing manager.
 
 Unlike W04, the server returns validation errors in its own format rather than a Jivs Validation Payload. The application supplies response extraction and an external issue converter so Jivs can present those errors, including in the Validation Summary.
 
@@ -849,7 +877,7 @@ flowchart TD
     E -- Continue --> F["Extract and convert any server validation errors"]
     F -- Saving blocked --> I["Finish attempt"]
     F -- Saving allowed --> H["Application handles success"]
-    D -- Request throws --> T["Apply error; check for response"]
+    D -- Request throws --> T["Application extracts any response;<br/>otherwise calls applyError"]
     T -- Validation response --> V["Convert and apply server errors"]
     V --> I
     T -- Other failure --> G
@@ -885,7 +913,7 @@ class PersonSubmitter extends ApiSubmitterBase<Person>
         throw new Error('Unrecognized API response');
     }
 
-    protected createServerIssueConverter(): IExternalIssueConverter
+    protected createServerIssueConverter(): IExternalIssuesConverter
     {
         return new PersonServerIssueConverter();
     }
@@ -895,23 +923,27 @@ personVhm.setSubmitter(new PersonSubmitter());
 
 async function savePerson(applicationContext?: unknown): Promise<void>
 {
-    const submission = personVhm.startSubmission();
-    await submission.tryResolveValidatedModel(applicationContext);
-    if (submission.doNotSave)
-        return;
-
+    const submission = personVhm.startSubmission<Person>(applicationContext);
     try {
-        const response = await fetch('/api/person', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(submission.model)
-        });
-        await submission.applyResponse(response);
-        if (!submission.doNotSave)
-            showSaved(submission.model);
-    }
-    catch (error) {
-        await submission.applyError(error);
+        if (submission.doNotSave)
+            return;
+        await submission.tryResolveValidatedModel();
+        if (submission.doNotSave)
+            return;
+
+        try {
+            const response = await fetch('/api/person', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(submission.model)
+            });
+            await submission.applyResponse(response);
+            if (!submission.doNotSave)
+                showSaved(submission.model);
+        }
+        catch (error) {
+            submission.applyError(error);
+        }
     }
     finally {
         submission.finish();
@@ -920,29 +952,29 @@ async function savePerson(applicationContext?: unknown): Promise<void>
 ```
 > Note how similar this is to W04! The workflow isn't different from the savePerson perspective.
 
-`PersonServerIssueConverter` is an application-supplied converter for this server's error format. The extraction method checks the response envelope and rejects malformed or unrecognized responses; the converter checks and converts the individual errors. Reading a clone preserves the original response body for the application's success action. The optional context supplies application data needed during Model resolution.
+`PersonServerIssueConverter` is an application-supplied converter for this server's error format. The extraction method checks the response envelope and rejects malformed or unrecognized responses; the converter checks and converts the individual errors. Reading a clone preserves the original response body for the application's success action. The optional context is available through `submission.context` during Model resolution.
 
 ### Documentation
 
-The non-Jivs-server submitter's `handleIssuesFound()` uses the proposed `extractServerErrors()` hook to obtain the server's errors, then obtains the application's converter through `createServerIssueConverter()`. It applies supplied errors through the proposed `addExternalIssuesFound()` converter overload with `determinedLocally: false`. Unlike W04, this path does not use `fromValidationPayload()`.
+The non-Jivs-server submitter's `handleIssuesFound()` uses the proposed `extractServerErrors()` hook to obtain the server's errors, then obtains the application's converter through `createServerIssueConverter()`. It applies supplied errors through the `addExternalIssuesFound()` converter overload with `determinedLocally: false`. Unlike W04, this path does not use `fromValidationPayload()`.
 
 In this example, only a validation-blocked response carries an errors array, so even an empty array identifies a blocked response. An application whose successful responses may also carry issues, such as warnings, must customize handling to follow its contract and the resulting validation state. Returning `null` for no errors does not by itself establish success: the extraction method checks this example's contract before returning it. Unaccepted HTTP statuses take W10's general failure path. Extraction or conversion failures must be reported and must not fall through to success; the exact reporting mechanism remains for design.
 
-`ValueHostsManager.addExternalIssuesFound()` is proposed to have overloads:
+`ValueHostsManager.addExternalIssuesFound()` has overloads:
 
 1. Accept an array of `IssueFound` objects, preserving the existing use case.
-2. Accept serialized application errors, an array, or an object, plus a companion `externalIssueConverter: IExternalIssueConverter`, which converts them to Jivs issues and applies the converter's message handling, including HTML encoding. Conceptually:
+2. Accept serialized application errors, an array, or an object, plus a companion `externalIssueConverter: IExternalIssuesConverter`, which converts them to Jivs issues and applies the converter's message handling, including HTML encoding:
 
    ```ts
    addExternalIssuesFound(
        externalErrors: string | unknown[] | object,
-       externalIssueConverter: IExternalIssueConverter,
+       externalIssueConverter: IExternalIssuesConverter,
        determinedLocally: boolean,
        options?: ValidateOptions
    ): boolean;
    ```
 
-This keeps conversion and the desired external-issue behavior close to Jivs, while allowing different converters for server errors, client business errors, and special cases. The proposed converter contract described in [Submission_planning.md](./Submission_planning.md) accepts serialized or decoded error data and returns `IssueFound[]`; when it creates an `IssueFound` from a non-validation error, it sets `type` to `Failure`. Input messages are plain text; the converter handles encoding for client HTML presentation, while server-side output remains plain text. The exact overload parameter order and how locality/options fit alongside the converter remain to be designed. The manager currently accepts `IssueFound[]` only; the overload is a proposal, not current API. Its boolean result indicates whether validation state changed, not whether submission succeeded.
+This keeps conversion and the desired external-issue behavior close to Jivs, while allowing different converters for server errors, client business errors, and special cases. The converter contract described in [Submission_planning.md](./Submission_planning.md) accepts serialized or decoded error data and returns `IssueFound[]`; when it creates an `IssueFound` from a non-validation error, it sets `type` to `Failure`. Input messages are plain text; the converter handles encoding for client HTML presentation, while server-side output remains plain text. The overload's boolean result indicates whether validation state changed, not whether submission succeeded.
 
 ### Customization points
 
@@ -992,12 +1024,14 @@ personVhm.setSubmitter(new PersonNativeSubmitter());
 
 async function postPerson(applicationContext?: unknown): Promise<void>
 {
-    const submission = personVhm.startSubmission();
-    await submission.tryResolveValidatedModel(applicationContext);
-    if (submission.doNotSave)
-        return;
-
+    const submission = personVhm.startSubmission<Person>(applicationContext);
     try {
+        if (submission.doNotSave)
+            return;
+        await submission.tryResolveValidatedModel();
+        if (submission.doNotSave)
+            return;
+
         // If this server-page workflow needs captured state, prepare its form field here.
         form.requestSubmit();
     }
@@ -1019,14 +1053,14 @@ The application owns the trigger and native post. The example uses a `type="butt
 
 When the server-page workflow needs captured state, the application includes the latest manager state in the `_jivsCapturedState` field before posting; the exact integration with preparation remains for design. This handoff is not a responsibility of page restoration or server-response processing within the Submitter.
 
-As in W10, a blocked attempt returns without posting and releases any guard it acquired. An allowed attempt holds the shared guard through `requestSubmit()` and calls `finish()` afterward, including if initiating the post throws. This cannot prevent another post while navigation is pending; preventing duplicate server operations remains the server's responsibility. The application handles post-initiation errors.
+As in W10, the application calls `finish()` in a `finally` block covering the overlap check, preparation, and post initiation. A blocked or overlapping attempt also reaches `finish()`; only the guard-owning attempt releases the shared guard. This cannot prevent another post while navigation is pending; preventing duplicate server operations remains the server's responsibility. The application handles post-initiation errors.
 
 ### Customization points
 
 | Point | How the application customizes it |
 | --- | --- |
 | Client business checks | Supplies a Model and async validation hook only if needed; may pass per-attempt context. |
-| External business errors | Chooses an `IExternalIssueConverter`. |
+| External business errors | Chooses an `IExternalIssuesConverter`. |
 | Captured-state transport | Prepares the reserved field before posting when the server-page workflow needs it. |
 | Submission triggering | Owns the form submission triggers and initiates the native post when saving is allowed. |
 
@@ -1232,7 +1266,7 @@ class PersonServerSubmission extends NodeJsServerSubmissionBase<Person>
 
     protected createRules(): PersonModelRules
     {
-        return new PersonModelRules(this.jivsServices);
+        return new PersonModelRules(this.services);
     }
 
     protected createReader(vhm: IValueHostsManager): IReader
@@ -1245,12 +1279,12 @@ class PersonServerSubmission extends NodeJsServerSubmissionBase<Person>
         return (await checkPerson(this.model)).issues;
     }
 
-    protected createBusinessIssueConverter(): IExternalIssueConverter
+    protected createBusinessIssueConverter(): IExternalIssuesConverter
     {
         return new PersonBusinessIssueConverter();
     }
 
-    protected createOperationIssueConverter(): IExternalIssueConverter
+    protected createOperationIssueConverter(): IExternalIssuesConverter
     {
         return new PersonSaveIssueConverter();
     }
@@ -1283,11 +1317,11 @@ app.post('/api/person', async (req, res, next) => {
 });
 ```
 
-In this proposal, `tryResolveValidatedModel()` creates and populates the request's manager, validates it, and applies any business issues using the business converter. `addOperationIssues()` converts the operation's returned errors with the separate operation converter and adds them to the same request-scoped issue collection; errors converted into `IssueFound` objects have `type` set to `Failure`. `toValidationPayload()` packages Jivs issues and the final converted application-issue list for the application to place in its response. This preserves earlier business issues, including non-blocking warnings, without requiring an additive manager API. These public methods are part of the desired direction; their exact signatures remain to be designed.
+In this proposal, `tryResolveValidatedModel()` creates and populates the request's manager, validates it, and applies any business issues using the business converter. `addOperationIssues()` converts the operation's returned errors with the separate operation converter and adds them to the same request-scoped issue collection. The converter sets `IssueFound.type` to `Failure` for non-validation errors, not merely because an issue came from the operation. `toValidationPayload()` packages Jivs issues and the final converted application-issue list for the application to place in its response. This preserves earlier business issues, including non-blocking warnings, without requiring an additive manager API. These public methods are part of the desired direction; their exact signatures remain to be designed.
 
 **Create a new server Submission instance for each request; do not share or reuse it between requests.** Its Model, manager, validation, and issues are request-specific. Even on a single Node.js thread, requests can overlap while asynchronous validation or application work is in progress.
 
-When extension points need request-specific application data, pass it to the subclass constructor and store it on that instance, as this example does with `person`. Unlike the shared client Submitter in W10, this request-scoped instance does not need a `context?: unknown` parameter on `tryResolveValidatedModel()`. Do not store request-specific data on shared services.
+When extension points need request-specific application data, pass it to the subclass constructor and store it on that instance, as this example does with `person`. The client stores per-attempt context on `Submission.context`; the request-scoped server instance stores its own context on itself. Neither workflow passes context through `tryResolveValidatedModel()`. Do not store request-specific data on shared services.
 
 The application remains responsible for ensuring the submitted Model and its business rules are appropriate for the operation. For form-text input, request decoding and conversion into a Model happen before constructing the submission. If they fail, the application handles the malformed request, generally with an HTTP BadFormat or similar response. Unexpected failures within the Jivs server submission follow the application's error handling.
 
@@ -1322,7 +1356,7 @@ The proposed Node.js companion's API and relationship to the client Submitter ar
 
 ### Q06 — External issue conversion at the manager boundary
 
-**Peter's decision:** Overload `ValueHostsManager.addExternalIssuesFound()`. One overload accepts `IssueFound[]`; another accepts serialized application errors, an array, or an object, and a companion `externalIssueConverter: IExternalIssueConverter`. This puts Jivs-defined conversion and behaviors close to Jivs while allowing distinct converters for server errors, client business errors, and special cases. The exact overload signature and how the converter composes with existing locality/options parameters remain open.
+**Peter's decision:** Overload `ValueHostsManager.addExternalIssuesFound()`. One overload accepts `IssueFound[]`; another accepts serialized application errors, an array, or an object, and a companion `externalIssueConverter: IExternalIssuesConverter`. This puts Jivs-defined conversion and behaviors close to Jivs while allowing distinct converters for server errors, client business errors, and special cases. Both overloads are implemented.
 
 ### Q13 — Initial-value source and Reader
 
@@ -1342,7 +1376,7 @@ These are carried into the sketches as working directions. Items called out as c
 
 - Use an abstract page-initialization base class with configured services in its constructor and an `execute()` method that returns the manager. Use abstract methods for rules and submission-object creation. A subclass accepts any initial-value source it needs and determines the Reader; the base constructor has no generic source parameter for now. Prefer abstract customization methods over callback functions nested in options objects.
 - Wrap `new ValueHostsManager(config)` in an overridable method that accepts the complete manager configuration. A server-page specialization can add `capturedState` without duplicating manager construction. `DomPageInitializerBase` separately exposes overridable installation and dispatcher-attachment steps.
-- Treat client-only startup as the baseline workflow; server-generated-page startup specializes it. Place engine-level initialization through manager creation in jivs-engine, then extend it with DOM installation and editor initialization in jivs-dom.
+- Treat client-only startup as the baseline workflow; server-generated-page startup specializes it. The rules-based `PageInitializerBase` will likely live in jivs-builder, with DOM installation and editor initialization in jivs-dom. The latter can depend on jivs-builder.
 - Put `ISubmitter` / `SubmitterBase` in jivs-engine because the manager owns the attached submitter. Keep page initialization as a standalone workflow class, not an interface-attached object. API/native-post and server-page integrations may specialize it in jivs-dom.
 - Show direct Jivs composition as well as workflow-assisted code so developers understand both how to achieve the goal and what the helper contributes. Include a customization-points table for every workflow.
 - Treat operational and other non-validation failures as application-owned black boxes in workflow diagrams.
@@ -1378,7 +1412,7 @@ These are review items, not changes to the workflows or settled answers. Record 
 
 **Proposed:** An application could associate the manager with its form so descendants can find it.
 
-**Resolved:** See [Submission_Planning](./Submission_planning.md#proposed-dom-container-to-manager-lookup)
+**Resolved:** A DOM-container-to-manager lookup is planned in jivs-dom; see [Submission planning](./Submission_planning.md#dom-container-to-manager-lookup).
 
 ### T05 — Initial server-page initializer (W02)
 
@@ -1402,7 +1436,7 @@ These are review items, not changes to the workflows or settled answers. Record 
 
 **Proposed:** A restored-page initializer supplies an external issue converter for non-Jivs server errors.
 
-**Resolved:** W03 restores a server-generated page, not an API response. Its application subclass must provide an `IExternalIssueConverter` for server issues, even though a particular restored page may have no issues. When supplied, the serialized issues are passed to the proposed `addExternalIssuesFound()` overload with the converter and `determinedLocally: false`. Q06's converter overload accepts serialized strings, arrays, and objects. W09 identifies a future restored-page variation for a Node.js server using Jivs.
+**Resolved:** W03 restores a server-generated page, not an API response. Its application subclass must provide an `IExternalIssuesConverter` for server issues, even though a particular restored page may have no issues. When supplied, the serialized issues are passed to the `addExternalIssuesFound()` overload with the converter and `determinedLocally: false`. Q06's converter overload accepts serialized strings, arrays, and objects. W09 identifies a future restored-page variation for a Node.js server using Jivs.
 
 ### T09 — Restored behaviors and culture (W03)
 
@@ -1414,31 +1448,31 @@ These are review items, not changes to the workflows or settled answers. Record 
 
 **Proposed:** Share pre-submission work in `SubmitterBase`, extend it for result handling and API submission, specialize native form posts separately, and consider a Node.js submitter based on result handling.
 
-**Updated direction:** W10 uses a shared Submitter and a fresh Submission for each client attempt; the application owns the API call. W06 accompanies an application-owned native post, and W07 proposes a request-scoped server companion. Their class hierarchy, delegation, and package ownership remain for design; the earlier starter-helper hierarchy is not the current plan.
+**Updated direction:** W10 uses a shared Submitter and a fresh Submission for each client attempt; the application owns the API call. `ApiSubmitterBase` extends `SubmitterBase`, and `NodeJsApiSubmitterBase` extends `ApiSubmitterBase` for Jivs payload handling (Q86). W06 accompanies an application-owned native post, and W07 proposes a request-scoped server companion. Other hierarchy details and package ownership remain for design; attempt delegation is described in W10. The earlier starter-helper hierarchy is not the current plan.
 
 ### T11 — API request and result orchestration (W04–W05)
 
 **Proposed:** The application hook performs the API call and returns a response; the workflow handles the response through companion methods rather than putting the entire workflow in `submitModel()`.
 
-**Updated direction:** W04 and W05 use the W10 companion workflow. The application calls its API and handles success; the Submission prepares the validated Model and processes the response or thrown error using application-supplied response rules. The starter helper is prior art, not the required orchestration or response contract.
+**Updated direction:** W04 and W05 use the W10 companion workflow. The application calls its API and handles success; the Submission prepares the validated Model and processes returned responses using application-supplied response rules. If a thrown HTTP-client error carries a response, the application extracts it and passes it to `applyResponse()`; other operational errors go to the local `applyError()` handler. The starter helper is prior art, not the required orchestration or response contract.
 
 ### T12 — External business and server errors (submission intro, W04–W07)
 
 **Proposed:** Business-validation errors and server errors can have different shapes and therefore need separate converters.
 
-**Updated direction:** W10 and W05 show separate business and server-error converters, while W07 also distinguishes business and operation-error converters. The proposed manager overload and locality decisions are recorded in [Submission planning](./Submission_planning.md#shared-conversion-of-external-validation-errors); warnings remain non-blocking unless their resulting state blocks saving. The server companion must preserve earlier business issues when adding operation issues.
+**Updated direction:** W10 and W05 show separate business and server-error converters, while W07 also distinguishes business and operation-error converters. The manager overload and locality decisions are recorded in [Submission planning](./Submission_planning.md#shared-conversion-of-external-validation-errors); warnings remain non-blocking unless their resulting state blocks saving. The server companion must preserve earlier business issues when adding operation issues.
 
 ### T13 — Freshness, concurrency, and outcomes (submission intro, W04–W06)
 
 **Proposed:** Compare ValueHost change counters across asynchronous pre-submission work and retry a limited number of times.
 
-**Updated direction:** W10 validates the whole manager, retries stale preparation within a limit, and holds one shared guard through an allowed attempt. An overlapping attempt has an explicit already-in-progress outcome. The non-throwing preparation sketch still needs reconciliation with the earlier rejection decisions for unexpected failures and retry exhaustion; see [Submission planning Q54–Q55](./Submission_planning.md#q54--reporting-a-validation-blocked-attempt-to-the-caller). Changes after the API request is sent do not cause the request to be retried.
+**Updated direction:** W10 validates the whole manager, retries stale preparation within a limit, and holds one shared guard through an allowed attempt. An overlapping attempt starts with `doNotSave` set; there is no separate overlap property, synthetic error, or issue. Call preparation once per attempt; repeated calls are a programming error and are not guarded internally. A caught operational error takes precedence over stale-input retries. Handled preparation failures and retry exhaustion resolve with `doNotSave` and a user-facing failure issue, as decided in [Submission planning Q68](./Submission_planning.md#q68--client-preparation-failures-and-retry-exhaustion). Changes after the API request is sent do not cause the request to be retried.
 
 ### T14 — Non-validation failure handling (submission intro, W04–W07)
 
 **Proposed:** Request exceptions, HTTP failures, and server-side failures may be logged and may produce a user-facing Jivs issue; application-specific handling remains important.
 
-**Updated direction:** W10 processes returned responses and responses extracted from thrown HTTP-client errors using application-supplied rules. For a general API failure, Jivs reports a configured issue and logs an Info entry; the application owns technical diagnostics. The earlier logging and rejection decisions for unexpected pre-submission failures remain to be reconciled, as recorded in [Submission planning Q53–Q55](./Submission_planning.md#q53--unexpected-pre-submission-failures).
+**Updated direction:** W10 processes returned responses using application-supplied rules. The application extracts a response from a thrown HTTP-client error, if applicable, and passes it to `applyResponse()`; `applyError()` is a synchronous, non-throwing local handler for operational errors. For a general API failure, Jivs reports a configured issue and logs an Info entry; the application owns technical diagnostics. Handled pre-submission failures also produce a failure issue without rejecting, per [Submission planning Q68–Q69](./Submission_planning.md#q68--client-preparation-failures-and-retry-exhaustion); technical errors caught by Jivs submission functions are exposed on the attempt.
 
 ### T15 — Native form submission (W06)
 

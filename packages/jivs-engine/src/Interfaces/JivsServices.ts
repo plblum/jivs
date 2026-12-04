@@ -28,6 +28,7 @@ import { IValueHostConfigMergeService } from './ConfigMergeService';
 import { IValueAdapterService } from './ValueAdapterService';
 import { IObjectFinderService } from './ObjectFinderService';
 import { ValidationSeverity } from './Validation';
+import { SubmissionWorkflowSettings } from './Submitter';
 
 /**
  * Full interface representation of JivsServices.
@@ -267,6 +268,7 @@ export interface JivsGlobalSettings
 {
     environment: JivsEnvironment;
     asyncValidation: AsyncValidationSettings;
+    submissionWorkflow: SubmissionWorkflowSettings;
 }
 
 export enum JivsEnvironment
@@ -316,8 +318,13 @@ export function initJivsGlobalSettings(): JivsGlobalSettings
         asyncValidation: {
             timeout: 5000,  // in ms
             failedToResolveErrorCode: 'AsyncValidationFailed',
-            failedToResolveErrorMessage: "We couldn't complete this check right now. Please try again.",
+            failedToResolveErrorMessage: 'We couldn\'t complete this check right now. Please try again.',
             failedToResolveSeverity: ValidationSeverity.Error
+        },
+        submissionWorkflow: {
+            maxPreparationRetries: 5,
+            failureErrorCode: 'OperationalFailure',
+            failureErrorMessage: 'An unexpected error occurred. Please try again later.'
         }
     };
 }

@@ -11,6 +11,7 @@ import { toIDisposable } from '../Interfaces/General_Purpose';
 import { IJivsServices } from '../Interfaces/JivsServices';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IStaticValueHost } from '../Interfaces/StaticValueHost';
+import { ISubmission, ISubmitter } from '../Interfaces/Submitter';
 import type { IValidatableValueHost, ValueHostValidationStateChangedHandler } from '../Interfaces/ValidatableValueHostBase';
 import { IExternalIssuesConverter, type IssueFound, type ValidateOptions, ValidationState } from '../Interfaces/Validation';
 import { IValidatorsValueHost, toIValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
@@ -1246,7 +1247,71 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
     {
         return this.config.containerIdentifier;
     }
+//#region Submitter support
+    private _submitter: ISubmitter | null = null;    
+    /**
+     * Establish a Submitter to handle the submission workflow.
+     * Each ValueHostsManager can have only one, set through this method
+     * as you create the ValueHostsManager instance.
+     * When needed, use startSubmission() to create a new submission attempt
+     * which will interact with your submitter.
+     * Throws if one is already attached or if
+     * the submitter is attached to another manager.
+     */
+    public setSubmitter(submitter: ISubmitter): void
+    {
+        if (this._submitter !== null)
+            throw new CodingError('Submitter is already attached.');
+        if (submitter!.valueHostsManager !== null)
+            throw new CodingError('Submitter is already attached to another manager.');
 
+        this._submitter = submitter;
+        submitter.attachValueHostsManager(this);
+    }
+
+
+    /**
+     * Starts a submission workflow, using the attached submitter.
+     * This function expects to be called by multiple submission attempts
+     * because the user may request multiple submissions in succession, 
+     * especially while previous submissions are still being processed asynchronously.
+     * Only the first active one is useful. Yet, subsequent calls will still create new attempts 
+     * that will have their doNotSave flag set accordingly. In that case,
+     * do not proceed with the save operation.
+     * Throws when no submitter has been attached.
+     * 
+     * ```ts
+     * const submission = vhm.startSubmission<Person, AppContext>(context);
+     * try {
+     *     if (submission.doNotSave)
+     *         return;
+     *     await submission.tryResolveValidatedModel();
+     *     if (submission.doNotSave) {
+     *         // The attempt already released any guard it acquired.
+     *         return;
+     *     }
+     * 
+     *     const response = await savePerson(submission.model); // app specific function
+     *     await submission.applyResponse(response);
+     *     if (!submission.doNotSave)
+     *         showSaved(submission.model);    // app specific function
+     * }
+     * catch (error) {
+     *     submission.applyError(error);
+     * }
+     * finally {
+     *     submission.finish();
+     * }
+     * ```
+     */
+    public startSubmission<TModel = undefined, TContext = undefined>(context?: TContext): ISubmission<TModel, TContext>
+    {
+        if (this._submitter === null)
+            throw new CodingError('No submitter attached.');
+        return this._submitter.startSubmission<TModel, TContext>(context);
+    }
+    //#endregion
+    
     //#region Metadata
     /**
  * Metadata allows storing arbitrary key-value pairs associated with the ValueHostsManager instance.
