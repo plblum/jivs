@@ -170,7 +170,7 @@ class TestSubmitterBase extends SubmitterBase
         return super.createErrorIssueConverter(submission);
     }
 
-    public override async applyResponse(_submission: ISubmission, _response: unknown): Promise<void>
+    public override applyResponse(_submission: ISubmission, _response: unknown): void
     {
     }
 }
@@ -253,10 +253,10 @@ describe('SubmitterBase.startSubmission', () => {
             let second = testItem.startSubmission();
             try {
                 expect(first.context).toBe(context);
-                expect(first.doNotSave).toBe(false);
+                expect(first.canProceed).toBe(true);
                 expect(second).not.toBe(first);
                 expect(second.context).toBeUndefined();
-                expect(second.doNotSave).toBe(true);
+                expect(second.canProceed).toBe(false);
                 expect(second.error).toBeNull();
                 expect(manager.externalCalls).toEqual([]);
             }
@@ -279,7 +279,7 @@ describe('SubmitterBase.startSubmission', () => {
             try {
                 let overlap = testItem.startSubmission();
                 try {
-                    expect(overlap.doNotSave).toBe(true);
+                    expect(overlap.canProceed).toBe(false);
                 }
                 finally {
                     testItem.finish(overlap);
@@ -292,8 +292,8 @@ describe('SubmitterBase.startSubmission', () => {
 
             let overlapAfterPreparation = testItem.startSubmission();
             try {
-                expect(owner.doNotSave).toBe(false);
-                expect(overlapAfterPreparation.doNotSave).toBe(true);
+                expect(owner.canProceed).toBe(true);
+                expect(overlapAfterPreparation.canProceed).toBe(false);
             }
             finally {
                 testItem.finish(overlapAfterPreparation);
@@ -311,7 +311,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
         let { testItem, manager } = setupSubmitter();
         let blocked = testItem.startSubmission();
         try {
-            blocked.doNotSave = true;
+            blocked.canProceed = false;
             await expect(testItem.tryResolveValidatedModel(blocked)).resolves.toBeUndefined();
         }
         finally {
@@ -321,7 +321,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
         let errored = testItem.startSubmission();
         try {
             errored.error = new Error('Already failed');
-            errored.doNotSave = false;
+            errored.canProceed = true;
             await expect(testItem.tryResolveValidatedModel(errored)).resolves.toBeUndefined();
             expect(manager.validationOptions).toEqual([]);
             expect(testItem.createdModels).toEqual([]);
@@ -345,7 +345,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             expect(testItem.businessCalls).toHaveLength(1);
             expect(testItem.businessCalls[0].submission).toBe(submission);
             expect(testItem.businessCalls[0].model).toBe(submission.model);
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
             expect(submission.error).toBeNull();
         }
         finally
@@ -366,7 +366,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
         try {
             await testItem.tryResolveValidatedModel(submission);
             expect(manager.validationOptions).toHaveLength(1);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(submission.error).toBeNull();
             expect(testItem.createdModels).toEqual([]);
             expect(testItem.businessCalls).toEqual([]);
@@ -388,7 +388,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             await testItem.tryResolveValidatedModel(submission);
             expect(manager.validationOptions).toHaveLength(2);
             expect(testItem.businessCalls).toHaveLength(1);
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
         }
         finally {
             testItem.finish(submission);
@@ -434,7 +434,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             expect(testItem.businessCalls[0].model).toEqual({ Name: 'Ada' });
             expect(testItem.businessCalls[1].model).toBe(submission.model);
             expect(submission.model).toEqual({ Name: 'Grace' });
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
         }
         finally {
             testItem.finish(submission);
@@ -464,7 +464,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             await testItem.tryResolveValidatedModel(submission);
             expect(manager.validationOptions).toHaveLength(2);
             expect(submission.model).toEqual({ Name: 'Grace' });
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
         }
         finally {
             testItem.finish(submission);
@@ -492,7 +492,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             expect(manager.externalCalls).toHaveLength(2);
             expect(manager.externalCalls[1].issues).toBe(currentIssues);
             expect(submission.model).toEqual({ Name: 'Grace' });
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(submission.error).toBeNull();
         }
         finally {
@@ -514,7 +514,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             await expect(testItem.tryResolveValidatedModel(submission)).resolves.toBeUndefined();
             expect(manager.validationOptions).toHaveLength(1);
             expect(testItem.businessCalls).toHaveLength(1);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(submission.error?.message).toBe('Maximum preparation attempts reached.');
             expect(manager.externalCalls).toHaveLength(1);
             expectSubmissionErrorLog(logger, 'Maximum preparation attempts reached.');
@@ -534,7 +534,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             await expect(testItem.tryResolveValidatedModel(submission)).resolves.toBeUndefined();
             expect(manager.validationOptions).toHaveLength(retries + 1);
             expect(submission.error?.message).toBe('Maximum preparation attempts reached.');
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(manager.externalCalls).toHaveLength(1);
             expectSubmissionErrorLog(logger, 'Maximum preparation attempts reached.');
         }
@@ -555,7 +555,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             await testItem.tryResolveValidatedModel(submission);
             expect(manager.validationOptions).toHaveLength(3);
             expect(testItem.businessCalls).toHaveLength(1);
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
             expect(submission.error).toBeNull();
             expect(manager.externalCalls).toEqual([]);
             expect(logger.captured.filter(entry => entry.feature === 'Submitter')).toEqual([]);
@@ -574,7 +574,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
         try {
             await expect(testItem.tryResolveValidatedModel(submission)).resolves.toBeUndefined();
             expect(submission.error).toBe(error);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(manager.validationOptions).toHaveLength(1);
             expect(manager.externalCalls).toHaveLength(1);
             expect(manager.externalCalls[0].issues).toBe(error);
@@ -596,7 +596,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             expect(manager.validationOptions).toHaveLength(1);
             expect(testItem.businessCalls).toEqual([]);
             expect(submission.error).toBe(error);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(manager.externalCalls).toHaveLength(1);
             expect(manager.externalCalls[0].issues).toBe(error);
             expectSubmissionErrorLog(logger, error.message);
@@ -620,7 +620,7 @@ describe('SubmitterBase.tryResolveValidatedModel', () => {
             await testItem.tryResolveValidatedModel(submission);
             expect(manager.validationOptions).toHaveLength(1);
             expect(submission.error).toBe(error);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(manager.externalCalls).toHaveLength(1);
             expectSubmissionErrorLog(logger, error.message);
         }
@@ -688,7 +688,7 @@ describe('SubmitterBase.validateBusinessModel', () => {
             expect(testItem.businessCalls[0].model).toBe(model);
             expect(testItem.businessConverterCalls).toEqual([]);
             expect(manager.externalCalls).toEqual([]);
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
         }
         finally {
             testItem.finish(submission);
@@ -708,7 +708,7 @@ describe('SubmitterBase.validateBusinessModel', () => {
             expect(manager.externalCalls).toHaveLength(1);
             expect(manager.externalCalls[0].issues).toBe(issues);
             expect(manager.externalCalls[0].converterOrLocal).toBe(true);
-            expect(submission.doNotSave).toBe(blocked);
+            expect(submission.canProceed).toBe(!blocked);
         }
         finally {
             testItem.finish(submission);
@@ -762,7 +762,7 @@ describe('SubmitterBase.validateBusinessModel', () => {
         try {
             await expect(testItem.publicify_validateBusinessModel(submission, {})).resolves.toBeUndefined();
             expect(submission.error).toBe(error);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(manager.externalCalls[0].issues).toBe(error);
             expectSubmissionErrorLog(logger, error.message);
         }
@@ -782,7 +782,7 @@ describe('SubmitterBase.validateBusinessModel', () => {
             await expect(testItem.publicify_validateBusinessModel(submission, {})).resolves.toBeUndefined();
             expect(testItem.businessConverterCalls).toEqual([submission]);
             expect(submission.error).toBe(error);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(manager.externalCalls).toHaveLength(1);
             expect(manager.externalCalls[0].issues).toBe(error);
             expect(manager.externalCalls[0].converterOrLocal).toBeInstanceOf(ErrorIssuesConverter);
@@ -817,7 +817,7 @@ describe('SubmitterBase.applyError', () => {
             testItem.applyError(submission, null);
             testItem.applyError(submission, undefined);
             expect(submission.error).toBeNull();
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
             expect(testItem.errorConverterCalls).toEqual([]);
             expect(manager.externalCalls).toEqual([]);
             expect(logger.captured).toEqual([]);
@@ -835,7 +835,7 @@ describe('SubmitterBase.applyError', () => {
         try {
             expect(testItem.applyError(submission, error)).toBeUndefined();
             expect(submission.error).toBe(error);
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(testItem.errorConverterCalls[0]).toBe(submission);
             expect(manager.externalCalls).toHaveLength(1);
             expect(manager.externalCalls[0].issues).toBe(error);
@@ -856,7 +856,7 @@ describe('SubmitterBase.applyError', () => {
             testItem.applyError(submission, 'Network failed');
             expect(submission.error).toBeInstanceOf(CodingError);
             expect(submission.error?.message).toBe('Network failed');
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(manager.externalCalls[0].issues).toBe('Network failed');
             expectSubmissionErrorLog(logger, 'Network failed');
         }
@@ -884,7 +884,7 @@ describe('SubmitterBase.finish', () => {
 
             let anotherOverlap = testItem.startSubmission();
             try {
-                expect(anotherOverlap.doNotSave).toBe(true);
+                expect(anotherOverlap.canProceed).toBe(false);
             }
             finally {
                 testItem.finish(anotherOverlap);
@@ -896,7 +896,7 @@ describe('SubmitterBase.finish', () => {
         expect(owner.isDisposed).toBe(true);
         let next = testItem.startSubmission();
         try {
-            expect(next.doNotSave).toBe(false);
+            expect(next.canProceed).toBe(true);
         }
         finally {
             testItem.finish(next);
@@ -907,7 +907,7 @@ describe('SubmitterBase.finish', () => {
         let { testItem } = setupSubmitter();
         let first = testItem.startSubmission();
         try {
-            expect(first.doNotSave).toBe(false);
+            expect(first.canProceed).toBe(true);
         }
         finally {
             testItem.finish(first);
@@ -917,9 +917,9 @@ describe('SubmitterBase.finish', () => {
             testItem.finish(first);
             let overlap = testItem.startSubmission();
             try {
-                expect(second.doNotSave).toBe(false);
+                expect(second.canProceed).toBe(true);
                 expect(second.isDisposed).toBe(false);
-                expect(overlap.doNotSave).toBe(true);
+                expect(overlap.canProceed).toBe(false);
             }
             finally {
                 testItem.finish(overlap);
@@ -946,7 +946,7 @@ describe('SubmitterBase business validation integration', () => {
 
         try {
             await submission.tryResolveValidatedModel();
-            expect(submission.doNotSave).toBe(true);
+            expect(submission.canProceed).toBe(false);
             expect(submission.error).toBeNull();
             expect(manager.getIssuesFound()).toEqual([
                 expect.objectContaining({ errorCode: 'BusinessRule', errorMessage: 'Business issue' })
@@ -986,7 +986,7 @@ describe('SubmitterBase business validation integration', () => {
             expect(testItem.businessCalls[0].model).toEqual({ Name: 'Ada' });
             expect(submission.model).toEqual({ Name: 'Grace' });
             expect(manager.getIssuesFound()).toBeNull();
-            expect(submission.doNotSave).toBe(false);
+            expect(submission.canProceed).toBe(true);
             expect(submission.error).toBeNull();
             expect(logger.captured.filter(entry => entry.feature === 'Submitter')).toEqual([]);
         }
@@ -1059,7 +1059,7 @@ describe('SubmitterBase multi-field submission integration', () => {
         let invalidFields = manager.startSubmission<MemberModel>();
         try {
             await invalidFields.tryResolveValidatedModel();
-            expect(invalidFields.doNotSave).toBe(true);
+            expect(invalidFields.canProceed).toBe(false);
             expect(invalidFields.error).toBeNull();
             expect(() => invalidFields.model).toThrow(/Model has not been resolved yet/);
             expect(testItem.businessCalls).toHaveLength(0);
@@ -1078,7 +1078,7 @@ describe('SubmitterBase multi-field submission integration', () => {
         let invalidBusiness = manager.startSubmission<MemberModel>();
         try {
             await invalidBusiness.tryResolveValidatedModel();
-            expect(invalidBusiness.doNotSave).toBe(true);
+            expect(invalidBusiness.canProceed).toBe(false);
             expect(invalidBusiness.error).toBeNull();
             expect(invalidBusiness.model).toEqual({ name: 'Ada', age: 16, active: true, joined });
             expect(testItem.businessCalls).toHaveLength(1);
@@ -1096,7 +1096,7 @@ describe('SubmitterBase multi-field submission integration', () => {
         let valid = manager.startSubmission<MemberModel>();
         try {
             await valid.tryResolveValidatedModel();
-            expect(valid.doNotSave).toBe(false);
+            expect(valid.canProceed).toBe(true);
             expect(valid.error).toBeNull();
             expect(valid.model).toEqual({ name: 'Ada', age: 25, active: true, joined });
             expect(testItem.businessCalls).toHaveLength(2);

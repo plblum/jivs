@@ -49,17 +49,17 @@ import { IValueHostsManager } from './ValueHostsManager';
  * ```ts
  * const submission = vhm.startSubmission<Person>(applicationContext);
  * try {
- *     if (submission.doNotSave)
+ *     if (!submission.canProceed)
  *         return;
  *     await submission.tryResolveValidatedModel();
- *     if (submission.doNotSave) {
+ *     if (!submission.canProceed) {
  *         // finally releases any guard owned by this attempt.
  *         return;
  *     }
  * 
  *     const response = await savePerson(submission.model); // app specific function
- *     await submission.applyResponse(response);
- *     if (!submission.doNotSave)
+ *     submission.applyResponse(response);
+ *     if (submission.canProceed)
  *         showSaved(submission.model);    // app specific function
  * }
  * catch (error) {
@@ -103,7 +103,7 @@ export interface ISubmitter
      * 2. Create the model from ValueHostsManager
      * 3. Optional business logic validation using the model.
      * 
-     * Failures caught by submission preparation resolve with doNotSave and
+     * Failures caught by submission preparation resolve with canProceed=false and
      * a failure issue. Manager validation retains its own error handling.
      */
     tryResolveValidatedModel(submission: ISubmission): Promise<void>;
@@ -113,7 +113,7 @@ export interface ISubmitter
      * Apply the application's API response contract and any validation issues.
      * The application owns the request and its success action.
      */
-    applyResponse(submission: ISubmission, response: unknown): Promise<void>;
+    applyResponse(submission: ISubmission, response: unknown): void;
 
     /**
      * Record an operational error from the application's API call.
@@ -158,12 +158,13 @@ export interface ISubmission<TModel = unknown, TContext = unknown>
     model: TModel;
     
     /** 
-     * True when the application must not continue with the operation. 
-     * Always check prior to actually attempting the save operation
-     * to ensure validation has passed.
-     * When starting a submission, it may immediately be true because another submission is already in progress.
+     * True when the application may continue to the next step of this attempt,
+     * such as sending the request before the response or running its success
+     * action afterward. False when Jivs or the response contract says to stop.
+     * When starting a submission, it may immediately be false because another
+     * submission is already in progress.
      */
-    doNotSave: boolean;
+    canProceed: boolean;
 
     /**
      * Error caught by a Jivs-owned submission operation, or null when none
@@ -184,7 +185,7 @@ export interface ISubmission<TModel = unknown, TContext = unknown>
      * The application owns the request and its success action.
      * Calls upon ISubmitter.applyResponse() to handle the response.
      */
-    applyResponse(response: unknown): Promise<void>;
+    applyResponse(response: unknown): void;
 
     /**
      * Record an operational error from the application's API call.

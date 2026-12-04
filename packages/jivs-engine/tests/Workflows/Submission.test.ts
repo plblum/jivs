@@ -14,7 +14,7 @@ class RecordingSubmitter implements ISubmitter
     public errorCalls: Array<{ submission: ISubmission, error: unknown }> = [];
     public finishCalls: ISubmission[] = [];
     public preparationResult: Promise<void> = Promise.resolve();
-    public responseResult: Promise<void> = Promise.resolve();
+    public responseError: Error | null = null;
 
     public attachValueHostsManager(manager: IValueHostsManager): void
     {
@@ -34,10 +34,11 @@ class RecordingSubmitter implements ISubmitter
         return this.preparationResult;
     }
 
-    public applyResponse(submission: ISubmission, response: unknown): Promise<void>
+    public applyResponse(submission: ISubmission, response: unknown): void
     {
         this.responseCalls.push({ submission, response });
-        return this.responseResult;
+        if (this.responseError)
+            throw this.responseError;
     }
 
     public applyError(submission: ISubmission, error: unknown): void
@@ -80,7 +81,7 @@ describe('Submission.constructor', () => {
         expect(() => testItem.model).toThrow(CodingError);
         expect(() => testItem.model).toThrow(/Model has not been resolved yet/);
         expect(testItem.error).toBeNull();
-        expect(testItem.doNotSave).toBe(false);
+        expect(testItem.canProceed).toBe(true);
         expect(testItem.isDisposed).toBe(false);
     });
 });
@@ -109,7 +110,7 @@ describe('Submission.model', () => {
 
         testItem.model = model;
         expect(testItem.model).toBe(model);
-        testItem.doNotSave = true;
+        testItem.canProceed = false;
         expect(testItem.model).toBe(model);
     });
 
@@ -123,14 +124,14 @@ describe('Submission.model', () => {
 });
 
 // The submitter can update the stop signal as the attempt progresses.
-describe('Submission.doNotSave', () => {
+describe('Submission.canProceed', () => {
     test('allows the blocker to be set and cleared', () => {
         let { testItem } = setupSubmission();
 
-        testItem.doNotSave = true;
-        expect(testItem.doNotSave).toBe(true);
-        testItem.doNotSave = false;
-        expect(testItem.doNotSave).toBe(false);
+        testItem.canProceed = false;
+        expect(testItem.canProceed).toBe(false);
+        testItem.canProceed = true;
+        expect(testItem.canProceed).toBe(true);
     });
 });
 
@@ -141,10 +142,10 @@ describe('Submission.error', () => {
         let error = new Error('Preparation failed');
 
         testItem.error = null;
-        expect(testItem.doNotSave).toBe(false);
+        expect(testItem.canProceed).toBe(true);
         testItem.error = error;
         expect(testItem.error).toBe(error);
-        expect(testItem.doNotSave).toBe(true);
+        expect(testItem.canProceed).toBe(false);
         testItem.error = null;
         expect(testItem.error).toBeNull();
     });
@@ -169,27 +170,23 @@ describe('Submission.tryResolveValidatedModel', () => {
 
 // Response processing is delegated with both the attempt and the original response.
 describe('Submission.applyResponse', () => {
-    test('forwards the attempt and response and waits for response handling', async () => {
+    test('forwards the attempt and response synchronously', () => {
         let { testItem, submitter } = setupSubmission();
         let response = { status: 200 };
-        submitter.responseResult = Promise.resolve().then(() => {
-            testItem.doNotSave = true;
-        });
         let result = testItem.applyResponse(response);
 
+        expect(result).toBeUndefined();
         expect(submitter.responseCalls).toHaveLength(1);
         expect(submitter.responseCalls[0].submission).toBe(testItem);
         expect(submitter.responseCalls[0].response).toBe(response);
-        await expect(result).resolves.toBeUndefined();
-        expect(testItem.doNotSave).toBe(true);
     });
 
-    test('preserves a rejection from the submitter response handler', async () => {
+    test('propagates a synchronous error from the submitter response handler', () => {
         let { testItem, submitter } = setupSubmission();
         let error = new Error('Response handling failed');
-        submitter.responseResult = Promise.reject(error);
+        submitter.responseError = error;
 
-        await expect(testItem.applyResponse(null)).rejects.toBe(error);
+        expect(() => testItem.applyResponse(null)).toThrow(error);
         expect(submitter.responseCalls[0].submission).toBe(testItem);
         expect(submitter.responseCalls[0].response).toBeNull();
     });

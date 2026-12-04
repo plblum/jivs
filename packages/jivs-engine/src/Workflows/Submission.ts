@@ -60,21 +60,22 @@ export class Submission<TModel = unknown, TContext = unknown>
     }
     private _model: TModel | null = null;
 
-    /** 
-     * True when the application must not continue with the operation. 
-     * Always check prior to actually attempting the save operation
-     * to ensure validation has passed.
-     * When starting a submission, it may immediately be true because another submission is already in progress.
+    /**
+     * True when the application may continue to the next step of this attempt,
+     * such as sending the request before the response or running its success
+     * action afterward. False when Jivs or the response contract says to stop.
+     * When starting a submission, it may immediately be false because another
+     * submission is already in progress.
      */
-    public get doNotSave(): boolean
+    public get canProceed(): boolean
     {
-        return this._doNotSave;
+        return this._canProceed;
     }
-    public set doNotSave(value: boolean)
+    public set canProceed(value: boolean)
     {
-        this._doNotSave = value;
+        this._canProceed = value;
     }
-    private _doNotSave: boolean = false;
+    private _canProceed: boolean = true;
 
     /**
      * Error caught by a Jivs-owned submission operation, or null when none
@@ -89,7 +90,7 @@ export class Submission<TModel = unknown, TContext = unknown>
     {
         this._error = error;
         if (error) {
-            this.doNotSave = true;
+            this.canProceed = false;
         }
     }
     private _error: Error | null = null;
@@ -100,7 +101,7 @@ export class Submission<TModel = unknown, TContext = unknown>
      * 2. Create the model from ValueHostsManager
      * 3. Optional business logic validation using the model.
      * 
-     * Failures caught by submission preparation resolve with doNotSave and
+     * Failures caught by submission preparation resolve with canProceed=false and
      * a failure issue. Manager validation retains its own error handling.
      */
     public tryResolveValidatedModel(): Promise<void>
@@ -113,9 +114,9 @@ export class Submission<TModel = unknown, TContext = unknown>
      * Apply the application's API response contract and any validation issues.
      * The application owns the request and its success action.
      */
-    public applyResponse(response: unknown): Promise<void>
+    public applyResponse(response: unknown): void
     {
-        return this.submitter.applyResponse(this, response);
+        this.submitter.applyResponse(this, response);
     }
 
     /**

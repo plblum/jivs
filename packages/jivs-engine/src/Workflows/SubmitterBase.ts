@@ -12,6 +12,7 @@ import { IValueHost } from '../Interfaces/ValueHost';
 import { IValueHostsManager } from '../Interfaces/ValueHostsManager';
 import { ModelWriter } from '../ReaderWriter/Writer_classes';
 import { assertNotNull, CodingError, ensureError } from '../Utilities/ErrorHandling';
+import { LoggingFacade } from '../Utilities/LoggingFacade';
 import { ErrorIssuesConverter } from '../Validation/ErrorIssuesConverter';
 import { ChangeTracker } from '../ValueHosts/ChangeTracker';
 import { IExternalIssuesConverter } from './../Interfaces/Validation';
@@ -50,11 +51,21 @@ export abstract class SubmitterBase implements ISubmitter
         }
         return this._valueHostsManager.services;
     }
-
+    /**
+     * Provides an API for logging, sending entries to the loggingService.
+     */
+    protected get logger(): LoggingFacade
+    {
+        if (!this._logger)
+            this._logger = new LoggingFacade(this.services.loggingService,
+                'Submitter', this, null, false);
+        return this._logger;
+    }
+    private _logger: LoggingFacade | null = null;
     /**
      * Only one submission is tracked at a time.
-     * Any attempts to startSubmission while another submission is being tracked will 
-     * create one with its doNotSave set to true.
+     * Any attempts to startSubmission while another submission is being tracked will
+     * create one with canProceed set to false.
      */
     private _trackedSubmission: ISubmission | null = null;
 
@@ -73,7 +84,7 @@ export abstract class SubmitterBase implements ISubmitter
         const submission = new Submission<TModel, TContext>(this);
         submission.context = context;
         if (this._trackedSubmission) {
-            submission.doNotSave = true;
+            submission.canProceed = false;
         }
         else 
         {
@@ -86,11 +97,11 @@ export abstract class SubmitterBase implements ISubmitter
      * Runs the pre-submission validation and preparation steps for the given submission.
      * Handles using ValuesHostManager.validate() to perform validation on the value hosts before building the model.
      * Then offloads optional business logic validation using the model.
-     * If all is fine, it provides the model back to the submission object and leaves submission.doNotSave as false.
-     * If there are validation errors, submission.doNotSave will be set to true and the ui will have
+     * If all is fine, it provides the model back to the submission object and leaves submission.canProceed as true.
+     * If there are validation errors, submission.canProceed will be set to false and the ui will have
      * any issues found from either the value hosts validation or the business logic validation.
      * 
-     * The validation process returns immediately if doNotSave or error is already set.
+     * The validation process returns immediately if canProceed is false or error is set.
      * Call once per submission; repeated calls are a programming error and are not guarded.
      * It observes each ValueHost's changeCounter at each step
      * looking for changes to ensure the model is built from the most up-to-date values.
@@ -105,7 +116,7 @@ export abstract class SubmitterBase implements ISubmitter
     {
         return new Promise<void>(async (resolve, reject) =>
         {
-            if (submission.doNotSave || submission.error != null)
+            if (!submission.canProceed || submission.error != null)
             {
                 resolve();
                 return;
@@ -147,7 +158,7 @@ export abstract class SubmitterBase implements ISubmitter
      */
     protected async processOneAttempt(submission: ISubmission, changeTracker: ChangeTracker): Promise<boolean>
     {
-        submission.doNotSave = false;
+        submission.canProceed = true;
         // 1. Perform value hosts validation
         let validationState = await this.validateValueHosts(submission);
         if (validationState.runOutcome === ValidationRunOutcome.Obsolete)
@@ -157,7 +168,7 @@ export abstract class SubmitterBase implements ISubmitter
         }
         if (validationState.runOutcome !== ValidationRunOutcome.Completed || validationState.doNotSave)
         {
-            submission.doNotSave = true;
+            submission.canProceed = false;
             return true;
         }
         if (changeTracker.inputChanged())
@@ -172,7 +183,7 @@ export abstract class SubmitterBase implements ISubmitter
         // 3. Validate the business model
         await this.validateBusinessModel(submission, model);
         if (submission.error == null && changeTracker.inputChanged())
-        { // error takes precedence over input changes, but doNotSave does not because its the result of out of date data.
+        { // error takes precedence over input changes, but canProceed does not because it reflects out-of-date data.
             changeTracker.refresh();
             return false;
         }
@@ -244,7 +255,7 @@ export abstract class SubmitterBase implements ISubmitter
      * If supported, override validateBusinessModelWorker to implement custom business model validation logic.
      * Any validation errors will be converted to IssueFound objects and delivered
      * to the UI through the standard issue reporting mechanism.
-     * Once complete, the submission.doNotSave flag will be set accordingly based on the validation results.
+     * Once complete, the submission.canProceed flag will be set accordingly based on the validation results.
      * @param submission The submission instance being validated.
      * @param model The resolved model object to validate.
      * @returns A promise that resolves when the validation is complete.
@@ -261,7 +272,7 @@ export abstract class SubmitterBase implements ISubmitter
                     this.valueHostsManager?.addExternalIssuesFound(issues, converter, true);
                 else
                     this.valueHostsManager?.addExternalIssuesFound(issues as Array<IssueFound>, true);
-                submission.doNotSave = this.valueHostsManager!.doNotSave; // because a single IssueFound with severity = warning can affect the overall save decision   
+                submission.canProceed = !this.valueHostsManager!.doNotSave; // because a single IssueFound with severity = warning can affect the overall save decision
             }
         }
         catch (error)
@@ -310,14 +321,12 @@ export abstract class SubmitterBase implements ISubmitter
      * Applies the application's API response contract and any validation issues.
      * The application owns the request and its success action.
      * 
-     * If this ISubmitter does not support processing the response, it should still implement to 
-     * return Promise.resolve().
+     * If this ISubmitter does not support processing the response, it should still implement an empty function.
      * 
      * @param submission The submission instance to apply the response to.
      * @param response The response received from the application's API call.
-     * @returns A promise that resolves when the response has been processed.
      */
-    public abstract applyResponse(submission: ISubmission, response: unknown): Promise<void>;
+    public abstract applyResponse(submission: ISubmission, response: unknown): void;
 
     /**
      * Report any thrown error or operational (non-validation) error encountered during the submission process.
@@ -340,12 +349,7 @@ export abstract class SubmitterBase implements ISubmitter
             return;
         }
         submission.error = ensureError(error);
-        this.services.loggingService.logError(submission.error, ()=> {
-            return {
-                feature: 'Submitter',
-                type: this,
-            };
-        });
+        this.logger.error(submission.error);
         const converter = this.createErrorIssueConverter(submission);
         this.valueHostsManager?.addExternalIssuesFound(error, converter, true)
     }

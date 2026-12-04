@@ -443,17 +443,17 @@ export interface IValueHostsManager extends IValueHostResolver, IValueHostsManag
      * ```ts
      * const submission = vhm.startSubmission<Person, AppContext>(context);
      * try {
-     *     if (submission.doNotSave)
+     *     if (!submission.canProceed)
      *         return;
      *     await submission.tryResolveValidatedModel();
-     *     if (submission.doNotSave) {
+     *     if (!submission.canProceed) {
      *         // The attempt already released any guard it acquired.
      *         return;
      *     }
      * 
      *     const response = await savePerson(submission.model); // app specific function
-     *     await submission.applyResponse(response);
-     *     if (!submission.doNotSave)
+     *     submission.applyResponse(response);
+     *     if (submission.canProceed)
      *         showSaved(submission.model);    // app specific function
      * }
      * catch (error) {

@@ -3481,7 +3481,7 @@ describe('toIValueHostsManager function', () => {
             {
                 throw new Error('Function not implemented.');
             },
-            startSubmission: function <TModel>(): ISubmission<TModel>
+            startSubmission: function <TModel, TContext>(): ISubmission<TModel, TContext>
             {
                 throw new Error('Function not implemented.');
             }
@@ -3638,7 +3638,7 @@ describe('toIValueHostsManagerAccessor function', () => {
                 {
                     throw new Error('Function not implemented.');
                 },
-                startSubmission: function <TModel>(): ISubmission<TModel>
+                startSubmission: function <TModel, TContext>(): ISubmission<TModel, TContext>
                 {
                     throw new Error('Function not implemented.');
                 }
