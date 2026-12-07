@@ -105,7 +105,7 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
         const label = (this.config.label ?? '') as string;
         const labell10n: string | null = (this.config.labell10n ?? null) as string | null;
         if (labell10n)
-            return this.services.errorMessagesService.localize(this.services.cultureService.defaultCultureId, labell10n, label)!;
+            return this.services.errorMessagesService.localize(this.valueHostsManager.behaviors.activeCultureId!, labell10n, label)!;
         return label;
     }
 
@@ -243,7 +243,7 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
                 dt = this.services.dataTypeIdentifierService.identify(value);
             }
         }
-        return dt ? (this.services.errorMessagesService.getDataTypeLabel(this.services.cultureService.defaultCultureId, dt)!) : '';
+        return dt ? (this.services.errorMessagesService.getDataTypeLabel(this.valueHostsManager.behaviors.activeCultureId!, dt)!) : '';
     }
 
     /**

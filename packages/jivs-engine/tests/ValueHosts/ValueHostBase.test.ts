@@ -261,6 +261,31 @@ describe('constructor and resulting property values', () =>
             config, null!)).toThrow(/state/);
     });
 });
+
+// Verify that labels follow the manager's current culture rather than the services default.
+describe('ValueHostBase.getLabel culture', () =>
+{
+    test('Localized label follows active culture changes and falls back to the configured label', () =>
+    {
+        let setup = setupValueHost({ label: 'Fallback label', labell10n: 'Label1-key' });
+        let messages = setup.services.errorMessagesService as ErrorMessagesService;
+        messages.register('Label1-key', {
+            'en': 'English label',
+            'fr': 'French label'
+        });
+        let testItem = setup.valueHost;
+
+        expect(setup.services.cultureService.defaultCultureId).toBe('en');
+        expect(testItem.getLabel()).toBe('English label');
+        setup.valueHostsManager.behaviors.activeCultureId = 'fr';
+        expect(testItem.getLabel()).toBe('French label');
+        setup.valueHostsManager.behaviors.activeCultureId = 'de';
+        expect(testItem.getLabel()).toBe('Fallback label');
+        setup.valueHostsManager.behaviors.activeCultureId = 'en';
+        expect(testItem.getLabel()).toBe('English label');
+    });
+});
+
 describe('ValidatableValueHostBase.getValue', () =>
 {
     test('Set instanceState.Value to undefined; getValue is undefined', () =>
@@ -881,6 +906,37 @@ describe('getDataTypeLabel', () =>
     {
         testGetDataTypeLabel(true, false, true, 'Localized Integer');
         testGetDataTypeLabel(true, true, true, 'Localized Integer'); // value does not matter
+    });
+    test('Assigned datatype label follows active culture changes rather than the services default', () =>
+    {
+        let setup = setupValueHost({ dataType: LookupKey.Integer });
+        let messages = setup.services.errorMessagesService as ErrorMessagesService;
+        messages.registerDataTypeLabel(LookupKey.Integer, {
+            'en': 'English integer',
+            'fr': 'French integer'
+        });
+        let testItem = setup.valueHost;
+
+        expect(setup.services.cultureService.defaultCultureId).toBe('en');
+        expect(testItem.getDataTypeLabel()).toBe('English integer');
+        setup.valueHostsManager.behaviors.activeCultureId = 'fr';
+        expect(testItem.getDataTypeLabel()).toBe('French integer');
+        setup.valueHostsManager.behaviors.activeCultureId = 'de';
+        expect(testItem.getDataTypeLabel()).toBe(LookupKey.Integer);
+        setup.valueHostsManager.behaviors.activeCultureId = 'en';
+        expect(testItem.getDataTypeLabel()).toBe('English integer');
+    });
+    test('Datatype identified from the value is localized using the active culture', () =>
+    {
+        let setup = setupValueHost({ dataType: undefined }, 10);
+        let messages = setup.services.errorMessagesService as ErrorMessagesService;
+        messages.registerDataTypeLabel(LookupKey.Number, {
+            'en': 'English number',
+            'fr': 'French number'
+        });
+        setup.valueHostsManager.behaviors.activeCultureId = 'fr';
+
+        expect(setup.valueHost.getDataTypeLabel()).toBe('French number');
     });
 });
 
