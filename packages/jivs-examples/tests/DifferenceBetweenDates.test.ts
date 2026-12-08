@@ -49,10 +49,18 @@ describe('Difference between dates is less than 10', () => {
         {
             isValid: false,
             doNotSave: true,
-
+            group: undefined,
             issuesFound:  [{
-                errorMessage: 'Less than 10 days apart',
-                summaryMessage: 'Less than 10 days apart',
+                errorMessage: [
+                    { text: 'Less than ' },
+                    { formatted: '10', purpose: 'value' },
+                    { text: ' days apart' }
+                ],
+                summaryMessage: [
+                    { text: 'Less than ' },
+                    { formatted: '10', purpose: 'value' },
+                    { text: ' days apart' }
+                ],
                 errorCode: 'NumOfDays',
                 severity: ValidationSeverity.Error,
                 valueHostName: 'StartDate',

@@ -96,10 +96,9 @@ export abstract class IssuesFoundFormatterServiceBase extends DomServiceBase
      * Each supply a default the suggested attribute name and value.
      * Override them to change or return no string for the attribute.
      * 
-     * The content is the value from IssueFound.errorMessage or summaryMessage verbatim,
-     * including any HTML tags already there. 
-     * (Jivs supplies <span> tags with attributes around each token's value
-     * and handles encoding values from user input.)
+     * The content is prepared from IssueFound.errorMessage or summaryMessage
+     * through the configured token resolver. Literal text and formatted token
+     * values are encoded appropriately for the resolver's output context.
      * 
      * @param tagName - the HTML tag name to use for wrapping the issue.
      * @param issue - the issue found to be formatted as HTML.

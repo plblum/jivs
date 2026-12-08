@@ -584,7 +584,9 @@ export abstract class RendererActionBase implements IRendererAction {
      * @param errorMessage 
      */
     protected addErrorMessageToElement(element: HTMLElement, renderer: Renderer2, issueFound: IssueFound, jivsFormat: IJivsForm): void {
-        renderer.setProperty(element, 'innerHTML', issueFound.errorMessage);    // NOTE: errorMessage is already in HTML format
+        const message = jivsFormat.valueHostsManager.services.tokenResolverService
+            .prepareForOutput(issueFound.errorMessage);
+        renderer.setProperty(element, 'innerHTML', message);
         const severity: ValidationSeverity = issueFound.severity ?? ValidationSeverity.Error;
         renderer.setAttribute(element, 'data-severity', ValidationSeverity[severity].toLowerCase());
         //!!!PENDING: ARIA attributes
@@ -738,7 +740,7 @@ export class ShowWhenRequiredRenderer extends RendererActionBase {
  * The outer tag encloses the list.
  * The inner tag contains the error message.
  * If there are no issues found, the element is hidden and existing error messages are discarded.
- * Expects issueFound.errorMessage to contain HTML. 
+ * Prepares IssueFound.errorMessage through the form's configured token resolver.
  * 
  * You can provide alternative tags through the constructor. You can omit the outer tag by setting it to null.
  * You can also provide CSS classes for the outer and inner tags through the constructor. They have defaults
