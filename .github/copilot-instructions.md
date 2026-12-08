@@ -1,5 +1,8 @@
 # Copilot instructions for Jivs
 
+## Writing or modifying library code
+Before writing or changing library code, read `docs/assets/Jivs-Library-Code-and-API-Documentation-Guide.md` and follow it. Library source comments are user-facing TypeDoc documentation; document API contracts and extension points, not just implementation details.
+
 ## Writing or modifying unit tests (any package)
 Before writing, changing, or reviewing any unit test, read `docs/assets/Testing_Approach.md` and follow it. It defines the owner's ground rules (one class at a time, `expect()` with Jest 30, near-full coverage with edge cases, mandatory logging assertions, teaching-oriented comments), the test layout, mocking style (hand-written fakes and `Publicify_` subclasses, not `jest.fn`), and a jsdom/event primer for jivs-dom.
 
