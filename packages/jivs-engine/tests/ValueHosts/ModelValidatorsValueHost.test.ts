@@ -79,6 +79,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "ERROR",
+            summaryMessage: "ERROR",
             severity: ValidationSeverity.Error,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: true
@@ -99,6 +100,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "ERROR",
+            summaryMessage: "ERROR",
             severity: ValidationSeverity.Error,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: true
@@ -119,6 +121,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "ERROR",
+            summaryMessage: "ERROR",
             severity: ValidationSeverity.Severe,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: true
@@ -139,6 +142,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "WARNING",
+            summaryMessage: "WARNING",
             severity: ValidationSeverity.Warning,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: false
@@ -160,6 +164,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "EC1",
             errorMessage: "ERROR",
+            summaryMessage: "ERROR",
             severity: ValidationSeverity.Error,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: true
@@ -184,6 +189,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "WARNING",
+            summaryMessage: "WARNING",
             severity: ValidationSeverity.Warning,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: false
@@ -191,6 +197,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![1]).toEqual(<IssueFound>{
             errorCode: "GENERATED_1",
             errorMessage: "ERROR",
+            summaryMessage: "ERROR",
             severity: ValidationSeverity.Error,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: true
@@ -215,6 +222,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "WARNING",
+            summaryMessage: "WARNING",
             severity: ValidationSeverity.Warning,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: false
@@ -222,6 +230,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![1]).toEqual(<IssueFound>{
             errorCode: "GENERATED_1",
             errorMessage: "WARNING2",
+            summaryMessage: "WARNING2",
             severity: ValidationSeverity.Warning,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: false
@@ -242,6 +251,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "ERROR",
+            summaryMessage: "ERROR",
             severity: ValidationSeverity.Error,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: true
@@ -262,6 +272,7 @@ describe('ModelValidatorsValueHost.validate', () => {
         expect(vr!.issuesFound![0]).toEqual(<IssueFound>{
             errorCode: "GENERATED_0",
             errorMessage: "ERROR",
+            summaryMessage: "ERROR",
             severity: ValidationSeverity.Error,
             valueHostName: ModelValidatorsValueHostName,
             doNotSave: false

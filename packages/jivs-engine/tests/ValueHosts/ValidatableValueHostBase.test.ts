@@ -473,11 +473,13 @@ describe('addExternalIssuesFound', () => {
             {
                 errorMessage: 'ERROR 1',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR 1',
                 doNotSave: true
             },
             {
                 errorMessage: 'WARNING 1',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'WARNING 1',
                 doNotSave: false
             }
         ]);
@@ -502,11 +504,13 @@ describe('addExternalIssuesFound', () => {
             {
                 errorMessage: 'ERROR',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: false
             },
             {
                 errorMessage: 'WARNING',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'WARNING',
                 doNotSave: false
             }
         ]);
@@ -519,11 +523,13 @@ describe('addExternalIssuesFound', () => {
             {
                 errorMessage: 'ERROR',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: false
             },
             {
                 errorMessage: 'WARNING',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'WARNING',
                 doNotSave: true
             }
         ], true);
@@ -533,11 +539,13 @@ describe('addExternalIssuesFound', () => {
             {
                 errorMessage: 'ERROR',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: false
             },
             {
                 errorMessage: 'WARNING',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'WARNING',
                 doNotSave: true
             }
         ]);
@@ -565,6 +573,7 @@ describe('addExternalIssuesFound', () => {
                 errorMessage: 'ERROR 2',
                 errorCode: 'EC1',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'ERROR 2',
                 doNotSave: false
             }
         ]);
@@ -592,12 +601,14 @@ describe('addExternalIssuesFound', () => {
                 errorMessage: 'ERROR 1',
                 errorCode: 'EC1',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR 1',
                 doNotSave: true
             },
             {
                 errorMessage: 'ERROR 2',
                 errorCode: 'EC2',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR 2',
                 doNotSave: true
             }
         ]);
@@ -659,12 +670,14 @@ describe('addExternalIssuesFound', () => {
                 errorMessage: 'ERROR',
                 errorCode: 'EC1',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: true
             },
             {
                 errorMessage: 'WARNING',
                 errorCode: 'EC2',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'WARNING',
                 doNotSave: false
             }
         ]);
@@ -707,12 +720,14 @@ describe('addExternalIssuesFound', () => {
                 errorMessage: 'ERROR',
                 errorCode: 'EC1',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: true
             },
             {
                 errorMessage: 'WARNING',
                 errorCode: 'EC2',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'WARNING',
                 doNotSave: false
             }
         ]);
@@ -801,6 +816,7 @@ describe('addExternalIssuesFound', () => {
                 errorMessage: 'EXTERNAL ERROR',
                 errorCode: 'EXT1',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'EXTERNAL ERROR',
                 doNotSave: true
             }
         ]);
@@ -818,7 +834,7 @@ describe('addExternalIssueFound', () => {
 
         let state = restoreCapturedState(setup.valueHostsManager);
         let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
-        expect(valueChange.externalIssuesFound![0].summaryMessage).toBeUndefined();
+        expect(valueChange.externalIssuesFound![0].summaryMessage).toBe('Server error');
     });
 
     test('Local direct intake retains an incoming summary', () => {
@@ -845,7 +861,7 @@ describe('addExternalIssueFound', () => {
 
         let state = restoreCapturedState(setup.valueHostsManager);
         let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
-        expect(valueChange.externalIssuesFound![0].summaryMessage).toBeUndefined();
+        expect(valueChange.externalIssuesFound![0].summaryMessage).toEqual([{ text: 'Server error' }]);
     });
 
     test('Local direct intake retains a structured summary', () => {
@@ -916,6 +932,23 @@ describe('addExternalIssueFound', () => {
         expect(issues![1].summaryMessage).toBe('Local error');
     });
 
+    test('Stores the resolved error as the summary for an unswapped external issue', () => {
+        let setup = setupValidatableValueHostBase();
+
+        setup.valueHost.addExternalIssueFound({
+            errorMessage: [{ text: 'Resolved ' }, { formatted: 'error', purpose: 'value' }]
+        }, false);
+
+        let state = restoreCapturedState(setup.valueHostsManager);
+        let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
+        let stored = valueChange.externalIssuesFound![0];
+        expect(stored.summaryMessage).toEqual(stored.errorMessage);
+        expect(stored.summaryMessage).toEqual([
+            { text: 'Resolved ' },
+            { formatted: 'error', purpose: 'value' }
+        ]);
+    });
+
     test('One call with error adds to the list', () => {
         let setup = setupValidatableValueHostBase();
 
@@ -930,6 +963,7 @@ describe('addExternalIssueFound', () => {
             <IssueFound>{
                 errorMessage: 'ERROR',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: true
             });
     });
@@ -977,12 +1011,14 @@ describe('addExternalIssueFound', () => {
             <IssueFound>{
                 errorMessage: 'ERROR',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: true
             });
         expect(valueChange.externalIssuesFound![1]).toEqual(
             <IssueFound>{
                 errorMessage: 'WARNING',
                 severity: ValidationSeverity.Warning,
+                summaryMessage: 'WARNING',
                 doNotSave: false
             });
     });
@@ -1010,6 +1046,7 @@ describe('addExternalIssueFound', () => {
             <IssueFound> {
                 errorMessage: 'ERROR',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'ERROR',
                 doNotSave: true
             });
 
@@ -1032,6 +1069,7 @@ describe('addExternalIssueFound', () => {
         expect(valueChange.externalIssuesFound![0]).toEqual(<IssueFound>{
             errorMessage: 'ERROR',
             severity: ValidationSeverity.Error,
+            summaryMessage: 'ERROR',
             doNotSave: false
         });
     });
@@ -1053,6 +1091,7 @@ describe('addExternalIssueFound', () => {
         expect(valueChange.externalIssuesFound![0]).toEqual(<IssueFound>{
             errorMessage: 'ERROR',
             severity: ValidationSeverity.Error,
+            summaryMessage: 'ERROR',
             doNotSave: false
         });
     });
@@ -1081,6 +1120,7 @@ describe('addExternalIssueFound', () => {
             errorMessage: 'ERROR 2',
             errorCode: 'EC1',
             severity: ValidationSeverity.Warning,
+            summaryMessage: 'ERROR 2',
             doNotSave: false
         });
     });
@@ -1109,12 +1149,14 @@ describe('addExternalIssueFound', () => {
             errorMessage: 'ERROR 1',
             errorCode: 'EC1',
             severity: ValidationSeverity.Error,
+            summaryMessage: 'ERROR 1',
             doNotSave: true
         });
         expect(valueChange2.externalIssuesFound![1]).toEqual(<IssueFound>{
             errorMessage: 'ERROR 2',
             errorCode: 'EC2',
             severity: ValidationSeverity.Error,
+            summaryMessage: 'ERROR 2',
             doNotSave: true
         });
     });
@@ -1232,6 +1274,7 @@ describe('addExternalIssueFound', () => {
         expect(valueChange.externalIssuesFound![0]).toEqual(<IssueFound>{
             errorMessage: 'ERROR',
             severity: ValidationSeverity.Error,
+            summaryMessage: 'ERROR',
             doNotSave: true
         });
     });  
@@ -1501,6 +1544,7 @@ describe('clearExternalIssuesFound', () => {
                 errorMessage: 'EXTERNAL ERROR',
                 errorCode: 'EXT1',
                 severity: ValidationSeverity.Error,
+                summaryMessage: 'EXTERNAL ERROR',
                 doNotSave: true
             }
         ]);

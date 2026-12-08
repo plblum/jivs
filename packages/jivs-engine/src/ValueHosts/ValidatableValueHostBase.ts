@@ -494,6 +494,9 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
                         issueFound.summaryMessage, validatorsValueHost, this.valueHostsManager, tokenSource);
             }
 
+            if (!this.messageHasContent(issueFound.summaryMessage))
+                issueFound.summaryMessage = issueFound.errorMessage;
+
             if (!this.isEnabled())
             {
                 this.logger.message(LoggingLevel.Warn, () => `External IssueFound applied on disabled ValueHost "${this.getName()}"`);
