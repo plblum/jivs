@@ -2357,6 +2357,104 @@ describe('ValidatorsValueHostBase async issue external replacement', () => {
         ]);
     });
 
+    test('An empty parts summary is discarded and falls back to the external error', () => {
+        let setup = setupAsyncIssueHost([], []);
+        let incoming: IssueFound = {
+            errorCode: 'UnmatchedExternalCode',
+            errorMessage: [{ text: 'Server error' }],
+            summaryMessage: []
+        };
+
+        expect(setup.valueHost.addExternalIssueFound(incoming, false)).toBe(true);
+        let issues = setup.valueHost.getIssuesFound();
+        expect(issues).not.toBeNull();
+        expect(issues![0].errorMessage).toEqual([{ text: 'Server error' }]);
+        expect(issues![0].summaryMessage).toEqual([{ text: 'Server error' }]);
+    });
+
+    test('A standard validator swap discards a server summary', () => {
+        let standard = createValidatorConfig({ conditionType: NeverMatchesConditionType });
+        standard.errorCode = 'NameTaken';
+        let setup = setupAsyncIssueHost([], [], [standard]);
+        let incoming: IssueFound = {
+            errorCode: 'NameTaken',
+            errorMessage: 'Server error',
+            summaryMessage: 'Server summary'
+        };
+
+        expect(setup.valueHost.addExternalIssueFound(incoming, false)).toBe(true);
+        expect(incoming.summaryMessage).toBeUndefined();
+        expect(setup.valueHost.exposeState.issuesFound).toEqual([
+            expect.objectContaining({
+                errorCode: 'NameTaken',
+                errorMessage: 'Local',
+                summaryMessage: 'Summary'
+            })
+        ]);
+        expect(setup.valueHost.exposeState.externalIssuesFound ?? null).toBeNull();
+    });
+
+    test('A standard validator swap retains a local summary', () => {
+        let standard = createValidatorConfig({ conditionType: NeverMatchesConditionType });
+        standard.errorCode = 'NameTaken';
+        let setup = setupAsyncIssueHost([], [], [standard]);
+        let incoming: IssueFound = {
+            errorCode: 'NameTaken',
+            errorMessage: 'Local external error',
+            summaryMessage: 'Local external summary'
+        };
+
+        expect(setup.valueHost.addExternalIssueFound(incoming, true)).toBe(true);
+        expect(incoming.summaryMessage).toBe('Local external summary');
+        expect(setup.valueHost.exposeState.issuesFound).toEqual([
+            expect.objectContaining({
+                errorCode: 'NameTaken',
+                errorMessage: 'Local',
+                summaryMessage: 'Summary'
+            })
+        ]);
+    });
+
+    test('Resolves common ValueHost tokens for an unswapped external issue', () => {
+        let setup = setupAsyncIssueHost([], []);
+
+        expect(setup.valueHost.addExternalIssueFound({
+            errorCode: 'UnmatchedExternalCode',
+            errorMessage: '{Label}: value',
+            summaryMessage: 'Summary for {Label}'
+        }, true)).toBe(true);
+
+        let issues = setup.valueHost.getIssuesFound();
+        expect(issues).not.toBeNull();
+        expect(issues![0].errorMessage).toEqual([
+            { formatted: 'Label1', purpose: 'label' },
+            { text: ': value' }
+        ]);
+        expect(issues![0].summaryMessage).toEqual([
+            { text: 'Summary for ' },
+            { formatted: 'Label1', purpose: 'label' }
+        ]);
+    });
+
+    test('Preserves already structured unswapped external messages', () => {
+        let setup = setupAsyncIssueHost([], []);
+        let errorMessage = [
+            { formatted: '<Server>', purpose: 'value' },
+            { text: ' needs review' }
+        ];
+        let summaryMessage = [{ text: 'Server summary' }];
+
+        expect(setup.valueHost.addExternalIssueFound({
+            errorCode: 'UnmatchedExternalCode',
+            errorMessage,
+            summaryMessage
+        }, true)).toBe(true);
+
+        let issues = setup.valueHost.getIssuesFound();
+        expect(issues![0].errorMessage).toBe(errorMessage);
+        expect(issues![0].summaryMessage).toBe(summaryMessage);
+    });
+
     test('Repeating the same async swap does not add an external issue or notify again', () => {
         let setup = setupAsyncIssueHost([{ identity: 'AvailabilityCheck', handler: match }],
             [asyncIssue('AvailabilityCheck', 'NameTaken', 'Already taken')]);

@@ -15,6 +15,9 @@ import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IJivsServices } from '../Interfaces/JivsServices';
 import { CodingError, assertNotNull } from '../Utilities/ErrorHandling';
 import { FieldValueHostSetValueOptions } from '../Interfaces/FieldValueHost';
+import { toIValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
+import { MessageText } from '../Interfaces/TokenResolverService';
+import { ValueHostMessageTokenSource } from '../Validation/ValueHostMessageTokenSource';
 
 
 /**
@@ -467,6 +470,30 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
             // so any setup there isn't relevant and should be removed
             if (!determinedLocally)
                 delete issueFound.summaryMessage;
+
+            if (issueFound.errorCode)
+            {
+                const culture = this.valueHostsManager.behaviors.activeCultureId!;
+                const messages = this.valueHostsManager.services.errorMessagesService;
+                const dataType = this.getDataType();
+                issueFound.errorMessage = messages.getErrorMessage(culture, issueFound.errorCode, dataType)
+                    ?? issueFound.errorMessage;
+                issueFound.summaryMessage = messages.getSummaryMessage(culture, issueFound.errorCode, dataType)
+                    ?? issueFound.summaryMessage;
+            }
+
+            const validatorsValueHost = toIValidatorsValueHost(this);
+            if (validatorsValueHost)
+            {
+                const tokenSource = new ValueHostMessageTokenSource();
+                if (typeof issueFound.errorMessage === 'string')
+                    issueFound.errorMessage = this.valueHostsManager.services.tokenResolverService.resolveTokens(
+                        issueFound.errorMessage, validatorsValueHost, this.valueHostsManager, tokenSource);
+                if (typeof issueFound.summaryMessage === 'string')
+                    issueFound.summaryMessage = this.valueHostsManager.services.tokenResolverService.resolveTokens(
+                        issueFound.summaryMessage, validatorsValueHost, this.valueHostsManager, tokenSource);
+            }
+
             if (!this.isEnabled())
             {
                 this.logger.message(LoggingLevel.Warn, () => `External IssueFound applied on disabled ValueHost "${this.getName()}"`);
@@ -687,11 +714,27 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
                 errorCode: cleanString(issueFound.errorCode)  ?? `GENERATED_${issueCount}`,
                 severity: severity,
                 errorMessage: issueFound.errorMessage,
-                summaryMessage: (issueFound.summaryMessage && issueFound.summaryMessage.length) ?
-                    issueFound.summaryMessage : issueFound.errorMessage,
+                summaryMessage: this.messageHasContent(issueFound.summaryMessage)
+                    ? issueFound.summaryMessage
+                    : issueFound.errorMessage,
                 doNotSave: issueFound.doNotSave ?? severity !== ValidationSeverity.Warning,
                 type: issueFound.type
             };        
+    }
+
+    /**
+     * Determines whether message text contains user-facing content.
+     * Empty strings and empty structured-part arrays are both treated as absent.
+     * @param message - Message text or structured message parts.
+     * @returns True when message text or at least one message part is present.
+     */
+    private messageHasContent(message: MessageText | undefined): boolean
+    {
+        if (typeof message === 'string')
+            return message.length > 0;
+        if (Array.isArray(message))
+            return message.length > 0;
+        return false;
     }
 
 

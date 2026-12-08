@@ -1,7 +1,5 @@
-import { JivsEnvironment } from '../Interfaces/JivsServices';
 import { IExternalIssuesConverter, IssueFound } from '../Interfaces/Validation';
 import { IValueHostsManager } from '../Interfaces/ValueHostsManager';
-import { encodeHtml } from '../Services/HtmlMessageTokenResolverService';
 
 /**
  * Abstract base class for implementing external issues converters.
@@ -16,20 +14,17 @@ export abstract class ExternalIssuesConverterBase implements IExternalIssuesConv
         valueHostsManager: IValueHostsManager
     ): IssueFound[]
     {
-        let issues = this.toIssuesFound(externalErrors, valueHostsManager);
-        for( let issue of issues)
-        {
+        const issues = this.toIssuesFound(externalErrors, valueHostsManager);
+        for (const issue of issues)
             this.cleanupIssueFound(issue, valueHostsManager);
-        }
         return issues;
-
     }
 
     /**
      * Create an IssueFound for each external error provided.
      * Property values will be processed later using these rules:
      * - errorCode: mapping from mapErrorCode property. If not found, it will remain unchanged.
-     * - errorMessage: will be HTML encoded if the environment is not the server.
+     * - errorMessage: common intake localizes, resolves tokens, and prepares output later.
      * @param externalError 
      * @param valueHostsManager 
      */
@@ -37,36 +32,20 @@ export abstract class ExternalIssuesConverterBase implements IExternalIssuesConv
         valueHostsManager: IValueHostsManager): Array<IssueFound>;
 
     /**
-     * Reviews the properties of the IssueFound and performs any necessary cleanup or adjustments based on the value hosts manager.
-     * - errorCode: no change. Required
-     * - errorMessage: gets HTML encoded when the environment is not the server.
-     * @param issue 
-     * @param valueHostsManager 
+     * Reviews an converted IssueFound before it enters common external-issue intake.
+     *
+     * Common intake now owns localization, token resolution, and output preparation,
+     * so this base implementation intentionally makes no changes. Subclasses may
+     * override this hook to apply converter-specific cleanup.
+     * @param issue - IssueFound produced by {@link toIssuesFound}.
+     * @param valueHostsManager - Manager that supplied the conversion request.
+     * @returns The IssueFound, unchanged unless an override replaces or adjusts it.
      */
-    protected cleanupIssueFound(issue: IssueFound, valueHostsManager: IValueHostsManager): IssueFound
+    protected cleanupIssueFound(
+        issue: IssueFound,
+        valueHostsManager: IValueHostsManager
+    ): IssueFound
     {
-        const services = valueHostsManager.services;
-        // revise error messages through the ErrorMessagesService.
-        if (issue.errorCode)
-        {
-            let temp = services.errorMessagesService.getErrorMessage(valueHostsManager.behaviors.activeCultureId!,
-                issue.errorCode, null);
-            if (temp)
-                issue.errorMessage = temp;
-            temp = services.errorMessagesService.getSummaryMessage(valueHostsManager.behaviors.activeCultureId!,
-                issue.errorCode, null);
-            if (temp)
-                issue.summaryMessage = temp;
-
-        }
-        // determine if encoding is needed
-        if (services.settings.environment !== JivsEnvironment.Server)
-        {
-            if (typeof issue.errorMessage === 'string' && issue.errorMessage)
-                issue.errorMessage = encodeHtml(issue.errorMessage);
-            if (typeof issue.summaryMessage === 'string' && issue.summaryMessage)
-                issue.summaryMessage = encodeHtml(issue.summaryMessage);
-        }
         return issue;
     }
 }

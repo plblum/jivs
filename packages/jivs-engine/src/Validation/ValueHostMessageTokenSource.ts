@@ -6,7 +6,7 @@
 import { IMessageTokenSource, TokenLabelAndValue } from '../Interfaces/MessageTokenSource';
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { IValueHostResolver } from '../Interfaces/ValueHostResolver';
-import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
+import { IFieldValueHost } from '../Interfaces/FieldValueHost';
 
 /**
  * Supplies the tokens available directly from a ValueHost:
@@ -49,8 +49,8 @@ export class ValueHostMessageTokenSource implements IMessageTokenSource
 
         if (tokens[1].associatedValue === undefined)
         {
-            const fieldValueHost = toIFieldValueHost(valueHost);
-            if (fieldValueHost)
+            const fieldValueHost = valueHost as IFieldValueHost;
+            if (typeof fieldValueHost.getTextValue === 'function')
                 tokens[1].associatedValue = fieldValueHost.getTextValue();
         }
 

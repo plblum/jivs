@@ -34,9 +34,9 @@ function setupExternalIssuesConverter(environment: JivsEnvironment = JivsEnviron
     return { valueHostsManager, converter, services };
 }
 
-// Converted issues must use localized messages when available and preserve supplied text otherwise.
-describe('ExternalIssuesConverterBase.convert message localization', () => {
-    test('replaces messages from the error code and preserves custom messages when no localization exists', () => {
+// Converted issues remain templates until common external-issue intake processes them.
+describe('ExternalIssuesConverterBase.convert message processing', () => {
+    test('preserves supplied messages and performs no converter-side localization or encoding', () => {
         let setup = setupExternalIssuesConverter();
         let messages = setup.services.errorMessagesService as ErrorMessagesService;
         messages.registerErrorMessage('LocalizedCode', null, { en: '<localized & error>' });
@@ -60,29 +60,29 @@ describe('ExternalIssuesConverterBase.convert message localization', () => {
         expect(converted).toEqual([
             {
                 errorCode: 'LocalizedCode',
-                errorMessage: '&lt;localized &amp; error&gt;',
-                summaryMessage: 'Summary &quot;localized&quot;'
+                errorMessage: 'Original error',
+                summaryMessage: 'Original summary'
             },
             {
                 errorCode: 'UnregisteredCode',
-                errorMessage: '&lt;custom &amp; error&gt;',
-                summaryMessage: 'Summary &quot;custom&quot;'
+                errorMessage: '<custom & error>',
+                summaryMessage: 'Summary "custom"'
             }
         ]);
         expect((setup.services.loggingService as TestingLoggingService).captured).toEqual([]);
     });
 });
 
-// Client conversion encodes both messages once; Server conversion leaves them as plain text.
+// Conversion does not apply environment-specific output encoding.
 describe('ExternalIssuesConverterBase.convert environment handling', () => {
-    test('encodes in DOM and All environments and leaves Server messages unchanged', () => {
-        let cases: Array<[JivsEnvironment, string]> = [
-            [JivsEnvironment.DOM, '&lt;error&gt; &amp; &quot;'],
-            [JivsEnvironment.All, '&lt;error&gt; &amp; &quot;'],
-            [JivsEnvironment.Server, '<error> & "']
+    test('leaves string messages unchanged in every environment', () => {
+        let cases = [
+            JivsEnvironment.DOM,
+            JivsEnvironment.All,
+            JivsEnvironment.Server
         ];
 
-        for (let [environment, expectedMessage] of cases) {
+        for (let environment of cases) {
             let setup = setupExternalIssuesConverter(environment);
             let issue: IssueFound = {
                 errorMessage: '<error> & "',
@@ -92,10 +92,8 @@ describe('ExternalIssuesConverterBase.convert environment handling', () => {
             let converted = setup.converter.convert(issue, setup.valueHostsManager);
 
             expect(converted).toEqual([{
-                errorMessage: expectedMessage,
-                summaryMessage: environment === JivsEnvironment.Server
-                    ? '<summary> & "'
-                    : '&lt;summary&gt; &amp; &quot;'
+                errorMessage: '<error> & "',
+                summaryMessage: '<summary> & "'
             }]);
             expect(converted[0]).toBe(issue);
             expect((setup.services.loggingService as TestingLoggingService).captured).toEqual([]);

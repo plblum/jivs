@@ -62,9 +62,9 @@ describe('ErrorIssuesConverter.convert error replacement', () => {
     });
 });
 
-// The configured code must flow into the inherited localization and HTML cleanup.
+// The configured code is preserved for common external-issue intake.
 describe('ErrorIssuesConverter.convert localized messages', () => {
-    test('localizes the configured code and encodes the resulting messages for the DOM', () => {
+    test('preserves the code and fallback template for intake processing', () => {
         let { services, valueHostsManager, testItem } = setupErrorIssuesConverter();
         services.settings.submissionWorkflow.failureErrorCode = 'SaveUnavailable';
         services.settings.submissionWorkflow.failureErrorMessage = 'Fallback message';
@@ -74,8 +74,7 @@ describe('ErrorIssuesConverter.convert localized messages', () => {
 
         expect(testItem.convert(new Error('Private detail'), valueHostsManager)).toEqual([{
             errorCode: 'SaveUnavailable',
-            errorMessage: '&lt;Try &amp; again&gt;',
-            summaryMessage: 'Save &quot;failed&quot;'
+            errorMessage: 'Fallback message'
         }]);
     });
 });

@@ -19,6 +19,7 @@ import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import { TestValidatableValueHost, addTestValidatableValueHostGeneratorToServices, setupValidatableValueHostBase } from '../TestSupport/TestValidatableValueHost';
 import { InjectedError } from '../../src/Interfaces/ValidatorsValueHostBase';
 import { restoreCapturedState } from '../TestSupport/utilities';
+import { ErrorMessagesService } from '../../src/Services/ErrorMessagesService';
 
 
 
@@ -859,6 +860,60 @@ describe('addExternalIssueFound', () => {
         let state = restoreCapturedState(setup.valueHostsManager);
         let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
         expect(valueChange.externalIssuesFound![0].summaryMessage).toEqual(summary);
+    });
+
+    test('Localizes unswapped external messages by error code', () => {
+        let setup = setupValidatableValueHostBase();
+        let messages = setup.services.errorMessagesService as ErrorMessagesService;
+        messages.registerErrorMessage('ExternalCode', null, { en: 'Localized error' });
+        messages.registerSummaryMessage('ExternalCode', null, { en: 'Localized summary' });
+
+        setup.valueHost.addExternalIssueFound({
+            errorCode: 'ExternalCode',
+            errorMessage: 'Fallback error',
+            summaryMessage: 'Fallback summary'
+        }, true);
+
+        let state = restoreCapturedState(setup.valueHostsManager);
+        let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
+        expect(valueChange.externalIssuesFound![0]).toEqual(expect.objectContaining({
+            errorMessage: 'Localized error',
+            summaryMessage: 'Localized summary'
+        }));
+    });
+
+    test('Retains supplied external messages when localization has no result', () => {
+        let setup = setupValidatableValueHostBase();
+
+        setup.valueHost.addExternalIssueFound({
+            errorCode: 'UnregisteredCode',
+            errorMessage: 'Supplied error',
+            summaryMessage: 'Supplied summary'
+        }, true);
+
+        let state = restoreCapturedState(setup.valueHostsManager);
+        let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
+        expect(valueChange.externalIssuesFound![0]).toEqual(expect.objectContaining({
+            errorMessage: 'Supplied error',
+            summaryMessage: 'Supplied summary'
+        }));
+    });
+
+    test('External snapshot falls back to the resolved error when summary is absent or empty', () => {
+        let setup = setupValidatableValueHostBase();
+
+        setup.valueHost.addExternalIssueFound({
+            errorMessage: 'Server error'
+        }, false);
+        setup.valueHost.addExternalIssueFound({
+            errorMessage: 'Local error',
+            summaryMessage: ''
+        }, true);
+
+        let issues = setup.valueHost.getIssuesFound();
+        expect(issues).not.toBeNull();
+        expect(issues![0].summaryMessage).toBe('Server error');
+        expect(issues![1].summaryMessage).toBe('Local error');
     });
 
     test('One call with error adds to the list', () => {
