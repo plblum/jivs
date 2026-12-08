@@ -285,8 +285,9 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
     }
     protected override updateIssueFoundWhenNoMatch(issueFound: IssueFound, valueHost: IValueHost): void
     {
-        issueFound.errorMessage = this.services.messageTokenResolverService.resolveTokens(
-            issueFound.errorMessage, this.valueHost, this.valueHostsManager, this);       
+        if (typeof issueFound.errorMessage === 'string')
+            issueFound.errorMessage = this.services.tokenResolverService.resolveTokens(
+                issueFound.errorMessage, this.valueHost, this.valueHostsManager, this);
     }
     
 

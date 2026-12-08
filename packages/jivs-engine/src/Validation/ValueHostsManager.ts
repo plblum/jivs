@@ -1159,8 +1159,9 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
             }
             if (encode)
             {
-                i.errorMessage = encode(i.errorMessage);
-                if (i.summaryMessage)
+                if (typeof i.errorMessage === 'string')
+                    i.errorMessage = encode(i.errorMessage);
+                if (typeof i.summaryMessage === 'string')
                     i.summaryMessage = encode(i.summaryMessage);
             }
         });

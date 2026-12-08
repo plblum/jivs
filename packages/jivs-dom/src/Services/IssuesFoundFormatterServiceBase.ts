@@ -185,9 +185,13 @@ export abstract class IssuesFoundFormatterServiceBase extends DomServiceBase
     {
         let message = '';
         if (useSummaryMessage && issue.summaryMessage)
-            message = issue.summaryMessage;
+        {
+            message = this.domServices.services.tokenResolverService.prepareForOutput(issue.summaryMessage);
+        }
         else if (issue.errorMessage)
-            message = issue.errorMessage;
+        {
+            message = this.domServices.services.tokenResolverService.prepareForOutput(issue.errorMessage);
+        }
         return message;
     }
 

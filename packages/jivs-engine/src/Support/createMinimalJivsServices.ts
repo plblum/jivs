@@ -22,6 +22,7 @@ import { DataTypeFormatterService } from '../Services/DataTypeFormatterService';
 import { DataTypeIdentifierService } from '../Services/DataTypeIdentifierService';
 import { DataTypeParserService } from '../Services/DataTypeParserService';
 import { MessageTokenResolverService } from '../Services/MessageTokenResolverService';
+import { TokenResolverService } from '../Services/TokenResolverService';
 import { ErrorMessagesService } from '../Services/ErrorMessagesService';
 import { JivsServices } from '../Services/JivsServices';
 
@@ -76,6 +77,7 @@ export function createMinimalJivsServices(defaultCultureId: string, environment:
     services.errorMessagesService = new ErrorMessagesService();
 
     services.messageTokenResolverService = new MessageTokenResolverService();
+    services.tokenResolverService = new TokenResolverService();
 
     services.valueHostConfigMergeService = new ValueHostConfigMergeService();
     services.validatorConfigMergeService = new ValidatorConfigMergeService();

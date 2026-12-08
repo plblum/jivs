@@ -122,6 +122,8 @@ import { JivsServices } from '@plblum/jivs-engine/build/Services/JivsServices';
 import { LookupKeyFallbackService } from '@plblum/jivs-engine/build/Services/LookupKeyFallbackService';
 import { MessageTokenResolverService } from '@plblum/jivs-engine/build/Services/MessageTokenResolverService';
 import { HtmlMessageTokenResolverService } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
+import { ServerToClientTokenResolverService } from '@plblum/jivs-engine/build/Services/ServerToClientTokenResolverService';
+import { HtmlEncodedTokenResolverResolver } from '@plblum/jivs-engine/build/Services/HtmlEncodedTokenResolverResolver';
 import { ErrorMessagesService } from '@plblum/jivs-engine/build/Services/ErrorMessagesService';
 import { registerStandardValueHostGenerators, ValueHostFactory } from '@plblum/jivs-engine/build/ValueHosts/ValueHostFactory';
 
@@ -231,6 +233,18 @@ export function createJivsServices(defaultCultureId: string,
     services.messageTokenResolverService = environment === JivsEnvironment.Server ?
         new MessageTokenResolverService() :
         new HtmlMessageTokenResolverService();  // always use in HTML environments to prevent XSS
+
+    // --- TokenResolverService -------------------------
+    // There are 3 possible implementations of TokenResolverService:
+    // 1. ServerToClientTokenResolverService - when running on the server that
+    //    passes its data up to the client. Leaves tokens intact for client-side resolution.
+    // 2. HtmlEncodedTokenResolverResolver - when running in an HTML environment 
+    //    to prevent XSS attacks. Encodes tokens as HTML entities.
+    // 3. TokenResolverService - For server or non-HTML environments
+    //    where you want tokens to be resolved.
+    services.tokenResolverService = environment === JivsEnvironment.Server
+        ? new ServerToClientTokenResolverService() // Server sending issues to client verbatim
+        : new HtmlEncodedTokenResolverResolver(); // html encoded token resolution
 
     // --- ConfigMergeServices for ValueHostConfig and ValidatorConfig -------
     createConfigMergeServices(services);

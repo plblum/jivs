@@ -62,9 +62,9 @@ export abstract class ExternalIssuesConverterBase implements IExternalIssuesConv
         // determine if encoding is needed
         if (services.settings.environment !== JivsEnvironment.Server)
         {
-            if (issue.errorMessage)
+            if (typeof issue.errorMessage === 'string' && issue.errorMessage)
                 issue.errorMessage = encodeHtml(issue.errorMessage);
-            if (issue.summaryMessage)
+            if (typeof issue.summaryMessage === 'string' && issue.summaryMessage)
                 issue.summaryMessage = encodeHtml(issue.summaryMessage);
         }
         return issue;

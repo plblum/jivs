@@ -5,6 +5,7 @@
 import { ValueHostName } from '../DataTypes/BasicTypes';
 import { IPendingContext } from './AsyncValidator';
 import { IValueHostsManager } from './ValueHostsManager';
+import { MessageText } from './TokenResolverService';
 
 /**
  * Parameter for the validate() function on Validatable ValueHosts and ValueHostsManager.
@@ -238,19 +239,18 @@ export interface IssueFound
     severity?: ValidationSeverity;
 
     /**
-     * The error message nearby the input field/element, ready to display in the UI.
-     * With all of the processing for tokens and added formatting 
-     * (for example, HTML tags around some tokens if the platform supports HTML).
+     * The error message stored for the input field or element.
+     * The text is unencoded and contains no output markup. It may be a literal
+     * string or structured message parts with resolved token boundaries.
      */
-    errorMessage: string;
+    errorMessage: MessageText;
     /**
-     * The error message shown in a validation summary. It often contains a
-     * user friendly name of the ValueHost due to being a distance from the input field/element.
-     * With all of the processing for tokens and added formatting 
-     * (for example, HTML tags around some tokens if the platform supports HTML).
+     * The error message stored for a validation summary. It often contains a
+     * user-friendly ValueHost name because it is shown away from the input.
+     * The text is unencoded and contains no output markup.
      * If null/undefined, summary viewer should use errorMessage.
      */
-    summaryMessage?: string;
+    summaryMessage?: MessageText;
 
     /**
      * Determines if this IssueFound contributes to ValidationState.doNotSave.

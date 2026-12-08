@@ -11,6 +11,7 @@ import { ConditionFactory } from '@plblum/jivs-engine/build/Conditions/Condition
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
 import { ConsoleLoggingService } from '@plblum/jivs-engine/build/Services/ConsoleLoggingService';
 import { MessageTokenResolverService } from '@plblum/jivs-engine/build/Services/MessageTokenResolverService';
+import { TokenResolverService } from '@plblum/jivs-engine/build/Services/TokenResolverService';
 import { DataTypeCheckCondition, DataTypeCheckConditionConfig } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { BuildersFactoryInstaller } from '@plblum/jivs-builder/build/Services/BuildersFactoryInstaller';
@@ -56,6 +57,7 @@ export function createMinimalJivsServices(defaultCultureId: string): JivsService
     vs.loggingService = new ConsoleLoggingService(LoggingLevel.Error);
 
     vs.messageTokenResolverService = new MessageTokenResolverService();
+    vs.tokenResolverService = new TokenResolverService();
 
     vs.valueHostConfigMergeService = new ValueHostConfigMergeService();
     vs.validatorConfigMergeService = new ValidatorConfigMergeService();

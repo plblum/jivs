@@ -50,6 +50,7 @@ import { DataTypeConverterService } from "../../src/Services/DataTypeConverterSe
 import { DataTypeFormatterService } from "../../src/Services/DataTypeFormatterService";
 import { DataTypeIdentifierService } from "../../src/Services/DataTypeIdentifierService";
 import { MessageTokenResolverService } from "../../src/Services/MessageTokenResolverService";
+import { TokenResolverService } from "../../src/Services/TokenResolverService";
 import { ErrorMessagesService } from "../../src/Services/ErrorMessagesService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import { registerTestingOnlyConditions } from "../../src/Support/conditionsForTesting";
@@ -380,6 +381,7 @@ export class MockJivsServices implements IJivsServices
 
         this.errorMessagesService = new ErrorMessagesService();
         this.messageTokenResolverService = new MessageTokenResolverService();
+        this.tokenResolverService = new TokenResolverService();
         this.valueHostConfigMergeService = new ValueHostConfigMergeService();
         this.validatorConfigMergeService = new ValidatorConfigMergeService();
         this.cachingService = new CachingService();
