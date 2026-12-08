@@ -23,6 +23,7 @@ import { ValidatorFactory } from '../Validation/ValidatorFactory';
 import { IDataTypeCheckGeneratorService } from '../Interfaces/DataTypeCheckGeneratorService';
 import { IDataTypeFormatterService } from '../Interfaces/DataTypeFormatterService';
 import { IMessageTokenResolverService } from '../Interfaces/MessageTokenResolverService';
+import { ITokenResolverService } from '../Interfaces/TokenResolverService';
 import { IDataTypeParserService } from '../Interfaces/DataTypeParserService';
 import { IValidatorConfigMergeService, IValueHostConfigMergeService } from '../Interfaces/ConfigMergeService';
 import { ValidatorConfigMergeService } from './ConfigMergeService';
@@ -311,6 +312,20 @@ export class JivsServices extends Services implements IJivsServices
     }
     public set messageTokenResolverService(service: IMessageTokenResolverService) {
         this.setService(ServiceName.messageTokenResolver, service);
+    }
+
+    /**
+     * Service that resolves message tokens and prepares structured message text
+     * for the active output context.
+     */
+    public get tokenResolverService(): ITokenResolverService {
+        const service = this.getService<ITokenResolverService>(ServiceName.tokenResolver);
+        if (!service)
+            throw new CodingError('Must assign JivsServices.tokenResolverService.');
+        return service;
+    }
+    public set tokenResolverService(service: ITokenResolverService) {
+        this.setService(ServiceName.tokenResolver, service);
     }
 
     /**

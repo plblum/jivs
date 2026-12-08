@@ -16,6 +16,7 @@ import
 import { initJivsGlobalSettings, JivsGlobalSettings, type IJivsServices } from "../../src/Interfaces/JivsServices";
 import { LoggingLevel, type ILoggingService } from "../../src/Interfaces/LoggingService";
 import { IMessageTokenResolverService } from "../../src/Interfaces/MessageTokenResolverService";
+import { ITokenResolverService } from "../../src/Interfaces/TokenResolverService";
 import { IErrorMessagesService } from "../../src/Interfaces/ErrorMessagesService";
 import { ValueHostValidationState, ValueHostValidationStateChangedHandler } from "../../src/Interfaces/ValidatableValueHostBase";
 import
@@ -549,6 +550,17 @@ export class MockJivsServices implements IJivsServices
         service.services = this;
     }    
     private _messageTokenResolverService!: IMessageTokenResolverService;
+
+    public get tokenResolverService(): ITokenResolverService {
+        return this._tokenResolverService;
+    }
+    public set tokenResolverService(service: ITokenResolverService)
+    {
+        this._tokenResolverService = service;
+        service.services = this;
+    }
+    private _tokenResolverService!: ITokenResolverService;
+
     public get valueHostConfigMergeService(): IValueHostConfigMergeService
     {
         return this._valueHostConfigMergeService

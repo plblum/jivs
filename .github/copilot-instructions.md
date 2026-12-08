@@ -1,5 +1,12 @@
 # Copilot instructions for Jivs
 
+## User interaction
+For implementation work, proceed task-by-task through the selected planning document unless the user asks otherwise.
+
+Prefer normal chat for questions. Use the Question prompt only for a simple, easy-to-digest question that has a clear, limited set of answers. When a mid-task question needs discussion or clarification, use normal chat instead.
+
+Number mid-task questions sequentially as `Q01`, `Q02`, and so on. This numbering applies within the active task or discussion; restart only for a new, explicitly separate task or discussion.
+
 ## Writing or modifying library code
 Before writing or changing library code, read `docs/assets/Jivs-Library-Code-and-API-Documentation-Guide.md` and follow it. Library source comments are user-facing TypeDoc documentation; document API contracts and extension points, not just implementation details.
 

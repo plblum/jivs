@@ -51,7 +51,8 @@ describe('constructor and initial properties, many taken from ValGlobals', () =>
         expect(() => x = testItem.dataTypeFormatterService).toThrow(/dataTypeFormatterService/);
         expect(() => x = testItem.dataTypeParserService).toThrow(/dataTypeParserService/);
         expect(() => x = testItem.dataTypeCheckGeneratorService).toThrow(/dataTypeCheckGeneratorService/);
-        expect(() => x = testItem.messageTokenResolverService).toThrow(/MessageTokenResolverService/);       
+        expect(() => x = testItem.messageTokenResolverService).toThrow(/MessageTokenResolverService/);
+        expect(() => x = testItem.tokenResolverService).toThrow(/tokenResolverService/);
         expect(testItem.validatorFactory).toBeInstanceOf(ValidatorFactory);
         expect(testItem.validatorConfigMergeService).toBeInstanceOf(ValidatorConfigMergeService);
         expect(testItem.cachingService).toBeInstanceOf(CachingService);

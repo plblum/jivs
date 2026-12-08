@@ -15,6 +15,18 @@ import { IServiceWithFallback } from './Services';
  * - A lookup key. A short code that maps to the actual string for each culture.
  * - Fallback text. The text supplied when the lookup key does not have
  *   anything to offer for the given culture.
+ * 
+ * Big picture of error message handling:
+ * - Start with raw message strings and error codes, which may come from ValidatorConfig entries when using our validators
+ *   and IssueFound objects when supplied through ValueHostsManager.addExternalIssuesFound.
+ *   The tokens are supported within the raw strings.
+ * - Use ErrorMessagesService to take raw message strings and error codes and revise them, using 
+ *   the ErrorMessagesService library that maps error codes to message templates. It applies culture-specific formatting and localization as needed.
+ *   The resulting string may still contain tokens that need to be resolved.
+ * - Use ITokenResolverService.resolveTokens to transform them into structured message parts if tokens are present,
+ *   assigning their results to an IssueFound object.
+ * All of that happens together in the validator and addExternalIssuesFound. Much later...
+ * - Use ITokenResolverService.prepareForOutput to convert structured message parts into a final string for display.
  */
 export interface IErrorMessagesService extends IServiceWithFallback<IErrorMessagesService>
 {
