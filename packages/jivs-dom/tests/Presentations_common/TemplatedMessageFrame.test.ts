@@ -1,6 +1,5 @@
 /** @jest-environment jsdom */
 import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
-import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import type { IssueFound } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import type { IJivsDomServices } from '../../src/Interfaces/JivsDomServices';
@@ -11,7 +10,7 @@ import {
 } from '../../src/Presentations_common/TemplatedMessageFrame';
 import { IssuesFoundFormatterService } from '../../src/Services/IssuesFoundFormatterService';
 import { ErrorMessagesService } from '@plblum/jivs-engine/build/Services/ErrorMessagesService';
-import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
+import { createMockJivsDomServices, createMockValueHostsManager } from '../TestSupport/MockJivsDomServices';
 
 class Publicify_TemplatedMessageFrame extends TemplatedMessageFrame
 {
@@ -56,13 +55,10 @@ function setup(
     domServices: IJivsDomServices
 }
 {
-    let errorMessagesService = new ErrorMessagesService();
+    let domServices = createMockJivsDomServices();
+    let errorMessagesService = domServices.services.errorMessagesService as ErrorMessagesService;
     for (let key of Object.keys(localizedTexts))
         errorMessagesService.register(key, { 'fr-CA': localizedTexts[key] });
-    let services = {
-        errorMessagesService: errorMessagesService
-    } as unknown as IJivsServices;
-    let domServices = createMockJivsDomServices({ services: services });
     domServices.options.templatedMessageFrame = globalOptions;
     domServices.issuesFoundFormatterService = new IssuesFoundFormatterService(domServices);
 
@@ -75,9 +71,13 @@ function setup(
 /**
  * Supplies the active culture consumed by localized header and footer text.
  */
-function createValueHostsManager(activeCultureId: string = 'en-US'): IValueHostsManager
+function createValueHostsManager(
+    domServices: IJivsDomServices,
+    activeCultureId: string = 'en-US'
+): IValueHostsManager
 {
     return {
+        ...createMockValueHostsManager(domServices),
         behaviors: { activeCultureId: activeCultureId }
     } as unknown as IValueHostsManager;
 }
@@ -105,7 +105,7 @@ describe('TemplatedMessageFrame constructor', () => {
         testItem.apply(
             containerElement,
             [{ errorMessage: 'Invalid' }] as IssueFound[],
-            createValueHostsManager(),
+            createValueHostsManager(domServices),
             null
         );
 
@@ -121,7 +121,7 @@ describe('TemplatedMessageFrame constructor', () => {
         expect(() => testItem.apply(
             document.createElement('div'),
             [],
-            createValueHostsManager(),
+            createValueHostsManager(domServices),
             null
         )).toThrow('Subclasses must implement generateTemplate() to provide the HTML template.');
     });
@@ -188,17 +188,17 @@ describe('TemplatedMessageFrame.apply', () => {
             }
         );
         let containerElement = document.createElement('div');
-        let issues = [{ errorCode: 'Required', errorMessage: '<em>Missing</em>' }] as IssueFound[];
+        let issues = [{ errorCode: 'Required', errorMessage: [{ text: 'Missing' }] }] as IssueFound[];
         let fieldValueHost = {
             getLabel: () => 'A <B>'
         } as unknown as IFieldValueHost;
 
         testItem.setDomServices(domServices);
-        testItem.apply(containerElement, issues, createValueHostsManager('fr-CA'), fieldValueHost);
+        testItem.apply(containerElement, issues, createValueHostsManager(domServices, 'fr-CA'), fieldValueHost);
 
         expect(containerElement.innerHTML).toBe(
             '<section><header><strong>Issues (1) for A &lt;B&gt;</strong></header>' +
-            '<main><span data-errorcode="Required" data-severity="error"><em>Missing</em></span></main>' +
+            '<main><span data-errorcode="Required" data-severity="error">Missing</span></main>' +
             '<footer>Please correct 1 items</footer></section>'
         );
     });
@@ -213,7 +213,7 @@ describe('TemplatedMessageFrame.apply', () => {
         testItem.apply(
             containerElement,
             [{ errorMessage: 'Invalid' }] as IssueFound[],
-            createValueHostsManager(),
+            createValueHostsManager(domServices),
             null
         );
 
@@ -240,7 +240,7 @@ describe('TemplatedMessageFrame.apply', () => {
         testItem.apply(
             containerElement,
             [{ errorMessage: 'Invalid' }] as IssueFound[],
-            createValueHostsManager(),
+            createValueHostsManager(domServices),
             null
         );
 
@@ -263,7 +263,7 @@ describe('TemplatedMessageFrame.apply', () => {
         testItem.apply(
             containerElement,
             [{ errorMessage: 'Invalid' }] as IssueFound[],
-            createValueHostsManager(),
+            createValueHostsManager(domServices),
             null
         );
 
@@ -294,7 +294,7 @@ describe('TemplatedMessageFrame.apply', () => {
         ] as IssueFound[];
 
         testItem.setDomServices(domServices);
-        testItem.apply(containerElement, issues, createValueHostsManager('en-US'), null);
+        testItem.apply(containerElement, issues, createValueHostsManager(domServices, 'en-US'), null);
 
         expect(containerElement.innerHTML).toBe(
             '<section>Fallback header for 2 issues|' +
@@ -305,18 +305,18 @@ describe('TemplatedMessageFrame.apply', () => {
     });
 
     test('Throws when the container is null or services are not initialized', () => {
-        let { testItem } = setup('<section>{IssuesFound}</section>');
+        let { testItem, domServices } = setup('<section>{IssuesFound}</section>');
 
         expect(() => testItem.apply(
             null as unknown as HTMLElement,
             [],
-            createValueHostsManager(),
+            createValueHostsManager(domServices),
             null
         )).toThrow(/containerElement/);
         expect(() => testItem.apply(
             document.createElement('div'),
             [],
-            createValueHostsManager(),
+            createValueHostsManager(domServices),
             null
         )).toThrow('DOM services not initialized.');
     });

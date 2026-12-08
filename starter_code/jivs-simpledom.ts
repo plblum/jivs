@@ -225,7 +225,7 @@ export function labelValidationChanged(
  */
 export function inlineErrorDisplayChanged(
     element: HTMLElement,
-    _valueHost: IFieldValueHost,
+    valueHost: IFieldValueHost,
     validationState: ValueHostValidationState
 ): void
 {
@@ -239,7 +239,7 @@ export function inlineErrorDisplayChanged(
 
     element.innerHTML =
         issues?.length
-            ? buildErrorMessagesHtml(issues)
+            ? buildErrorMessagesHtml(issues, false, valueHost.valueHostsManager)
             : '';
 }
 
@@ -272,7 +272,7 @@ export function errorIconChanged(
     }
 
     element.title =
-        buildErrorMessagesText(issues);
+        buildErrorMessagesText(issues, valueHost.valueHostsManager);
 }
 
 /**
@@ -282,7 +282,7 @@ export function errorIconChanged(
  */
 export function editorTooltipChanged(
     element: HTMLElement,
-    _valueHost: IFieldValueHost,
+    valueHost: IFieldValueHost,
     validationState: ValueHostValidationState
 ): void
 {
@@ -296,7 +296,7 @@ export function editorTooltipChanged(
     }
 
     element.title =
-        buildErrorMessagesText(issues);
+        buildErrorMessagesText(issues, valueHost.valueHostsManager);
 }
 
 /**
@@ -500,7 +500,7 @@ export function attachFormPresentations(
  */
 export function validationSummaryChanged(
     element: HTMLElement,
-    _vhm: IValueHostsManager,
+    vhm: IValueHostsManager,
     validationState: ValidationState
 ): void
 {
@@ -516,7 +516,8 @@ export function validationSummaryChanged(
         issues?.length
             ? buildErrorMessagesHtml(
                 issues,
-                true
+                true,
+                vhm
             )
             : '';
 }

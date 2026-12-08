@@ -1,5 +1,8 @@
 import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import { createJivsServicesForTesting } from '@plblum/jivs-engine/build/Support/createJivsServicesForTesting';
+import { HtmlEncodedTokenResolverResolver } from '@plblum/jivs-engine/build/Services/HtmlEncodedTokenResolverResolver';
 import type { ILoggingService } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
+import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import type { IAriaService } from '../../src/Interfaces/AriaService';
 import type { IDispatcherService } from '../../src/Interfaces/Dispatchers';
 import type { IEditorAdapterDefinitionFactory } from '../../src/Interfaces/EditorAdapterDefinitions';
@@ -46,18 +49,25 @@ export function createMockJivsDomServices(
     overrides: Partial<IJivsDomServices> = {}
 ): IJivsDomServices
 {
-    let loggingService = createUnexpectedUseMock<ILoggingService>('IJivsServices.loggingService', {
-        serviceName: 'MockLoggingService'
-    });
-    let defaultServices = createUnexpectedUseMock<IJivsServices>('IJivsServices', {
-        loggingService
-    });
+    let defaultServices = createJivsServicesForTesting();
+    defaultServices.tokenResolverService = new HtmlEncodedTokenResolverResolver();
+    let loggingService = defaultServices.loggingService;
     let services = overrides.services ?? defaultServices;
+    if (overrides.services)
+    {
+        const customServices = overrides.services as IJivsServices;
+        if (!customServices.loggingService)
+            (customServices as IJivsServices).loggingService = defaultServices.loggingService;
+        if (!customServices.errorMessagesService)
+            (customServices as IJivsServices).errorMessagesService = defaultServices.errorMessagesService;
+        if (!customServices.tokenResolverService)
+            (customServices as IJivsServices).tokenResolverService = defaultServices.tokenResolverService;
+    }
 
     let mock: IJivsDomServices = {
         serviceName: 'MockJivsDomServices',
         dispose: unexpectedUse('dispose'),
-        services: services,
+        services: services as IJivsServices,
         options: initJivsDomGlobalOptions(),
         editorInstaller: createUnexpectedUseMock<IEditorInstaller>('IJivsDomServices.editorInstaller'),
         fieldPresentationInstaller: createUnexpectedUseMock<IFieldPresentationInstaller>(
@@ -69,7 +79,7 @@ export function createMockJivsDomServices(
         issuesFoundFormatterService: createUnexpectedUseMock<IIssuesFoundFormatterService>(
             'IJivsDomServices.issuesFoundFormatterService'),
         popupMechanism: null,
-        loggingFacade: overrides.loggingFacade ?? new DomLoggingFacade(services),
+        loggingFacade: overrides.loggingFacade ?? new DomLoggingFacade(services as IJivsServices),
         resolveContainerElement: unexpectedUse('resolveContainerElement'),
         resolveFieldElement: unexpectedUse('resolveFieldElement'),
         getElementRegistry: unexpectedUse('getElementRegistry'),
@@ -98,4 +108,20 @@ export function createMockJivsDomServices(
             throw new Error(`Mock IJivsDomServices.${property} was accessed without an override.`);
         }
     });
+}
+
+/**
+ * Creates a lightweight manager fake backed by the DOM test services.
+ * @param domServices - DOM services whose engine service collection owns the resolver.
+ * @returns A manager fake suitable for issue formatting and presentation tests.
+ */
+export function createMockValueHostsManager(
+    domServices: IJivsDomServices
+): IValueHostsManager
+{
+    let services = domServices.services;
+    (services as IJivsServices & { domServices?: IJivsDomServices }).domServices = domServices;
+    return {
+        services
+    } as unknown as IValueHostsManager;
 }

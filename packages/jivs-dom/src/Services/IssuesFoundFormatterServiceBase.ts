@@ -5,6 +5,7 @@
  */
 import { IssueFound, ValidationSeverity } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
+import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { encodeHtml } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
 import { IIssuesFoundFormatterService } from '../Interfaces/IssuesFoundFormatterService';
 import { IJivsDomServices } from '../Interfaces/JivsDomServices';
@@ -15,7 +16,7 @@ import { DomServiceBase } from './DomServiceBase';
  * either as HTML or plain text.
  * 
  * The engine service prepares an issue’s message, including message-token resolution. 
- * The DOM service formats already-prepared messages for presentation, and is 
+ * The DOM service prepares unencoded IssueFound messages for presentation, and is 
  * used by FieldPresentations for Field Error Display widgets and 
  * by FormPresentations for Validation Summary widgets.
  * 
@@ -111,7 +112,7 @@ export abstract class IssuesFoundFormatterServiceBase extends DomServiceBase
         const errorCodeAttribute = this.buildErrorCodeAttribute(valueHostsManager, issue);
         const severityAttribute = this.buildSeverityAttribute(valueHostsManager, issue);
         const valueHostAttribute = this.buildValueHostAttribute(valueHostsManager, issue);
-        const message = this.retrieveMessage(issue, useSummaryMessage);
+        const message = this.retrieveMessage(valueHostsManager, issue, useSummaryMessage);
 
         return `<${tagName} ${errorCodeAttribute} ${severityAttribute} ${valueHostAttribute}>${message}</${tagName}>`;
     }
@@ -174,25 +175,31 @@ export abstract class IssuesFoundFormatterServiceBase extends DomServiceBase
     /**
      * Retrieves the appropriate message for the given issue.
      * This is the content of the message that will be displayed for the issue.
-     * It may have HTML tags embedded within it.
+     * The method prepares unencoded string or structured message text for output.
      * If `useSummaryMessage` is true, the summary message is returned; 
      * otherwise, the individual issue message is returned.
      * If no summary message is found, the error message is returned.
+     * @param valueHostsManager - Manager providing the configured message resolver.
      * @param issue - the issue found to be formatted.
      * @param useSummaryMessage - whether to use the summary message instead of the individual issue message.
      */
-    protected retrieveMessage(issue: IssueFound, useSummaryMessage: boolean): string
+    protected retrieveMessage(
+        valueHostsManager: IValueHostsManager,
+        issue: IssueFound,
+        useSummaryMessage: boolean
+    ): string
     {
-        let message = '';
-        if (useSummaryMessage && issue.summaryMessage)
-        {
-            message = this.domServices.services.tokenResolverService.prepareForOutput(issue.summaryMessage);
-        }
-        else if (issue.errorMessage)
-        {
-            message = this.domServices.services.tokenResolverService.prepareForOutput(issue.errorMessage);
-        }
-        return message;
+        const message = useSummaryMessage && issue.summaryMessage?.length
+            ? issue.summaryMessage
+            : issue.errorMessage;
+        const managerServices = valueHostsManager.services as IJivsServices & {
+            domServices?: { services: IJivsServices }
+        };
+        const resolver =
+            managerServices?.tokenResolverService ??
+            managerServices?.domServices?.services?.tokenResolverService ??
+            this.domServices.services.tokenResolverService;
+        return resolver.prepareForOutput(message);
     }
 
     /**

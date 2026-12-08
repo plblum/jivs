@@ -258,7 +258,8 @@ export const severityNames: Array<string | null> = [
  */
 export function buildErrorMessagesHtml(
     issues: IssueFound[],
-    useSummaryMessage = false
+    useSummaryMessage = false,
+    valueHostsManager?: IValueHostsManager
 ): string
 {
     if (issues.length === 0)
@@ -271,7 +272,8 @@ export function buildErrorMessagesHtml(
         return buildErrorMessageHtml(
             'span',
             issues[0],
-            useSummaryMessage
+            useSummaryMessage,
+            valueHostsManager
         );
     }
 
@@ -281,7 +283,8 @@ export function buildErrorMessagesHtml(
                 buildErrorMessageHtml(
                     'li',
                     issue,
-                    useSummaryMessage
+                    useSummaryMessage,
+                    valueHostsManager
                 )
             )
             .join('');
@@ -297,7 +300,8 @@ export function buildErrorMessagesHtml(
 export function buildErrorMessageHtml(
     tagName: 'span' | 'li',
     issue: IssueFound,
-    useSummaryMessage: boolean
+    useSummaryMessage: boolean,
+    valueHostsManager?: IValueHostsManager
 ): string
 {
     const attributes: string[] = [];
@@ -326,8 +330,13 @@ export function buildErrorMessageHtml(
             ? ` ${ attributes.join(' ') }`
             : '';
 
-    const message =
-        useSummaryMessage
+    const message = valueHostsManager
+        ? valueHostsManager.services.tokenResolverService.prepareForOutput(
+            useSummaryMessage && issue.summaryMessage?.length
+                ? issue.summaryMessage
+                : issue.errorMessage
+        )
+        : useSummaryMessage
             ? issue.summaryMessage ?? issue.errorMessage
             : issue.errorMessage;
 
@@ -344,13 +353,16 @@ export function buildErrorMessageHtml(
  * @see [Generate Error Message Text](docs/Learning_Jivs/Home.md#generate-error-message-text)
  */
 export function buildErrorMessagesText(
-    issues: IssueFound[]
+    issues: IssueFound[],
+    valueHostsManager?: IValueHostsManager
 ): string
 {
     return issues
         .map(issue =>
             errorMessageToText(
-                issue.errorMessage
+                valueHostsManager
+                    ? valueHostsManager.services.tokenResolverService.prepareForOutput(issue.errorMessage)
+                    : issue.errorMessage
             )
         )
         .join(' • ');

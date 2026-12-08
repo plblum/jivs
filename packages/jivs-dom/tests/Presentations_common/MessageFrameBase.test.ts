@@ -8,7 +8,7 @@ import {
     MessageFrameBaseOptions
 } from '../../src/Presentations_common/MessageFrameBase';
 import { IssuesFoundFormatterService } from '../../src/Services/IssuesFoundFormatterService';
-import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
+import { createMockJivsDomServices, createMockValueHostsManager } from '../TestSupport/MockJivsDomServices';
 
 class Publicify_MessageFrameBase extends MessageFrameBase<MessageFrameBaseOptions>
 {
@@ -103,7 +103,7 @@ describe('MessageFrameBase.getErrorMessageContent', () => {
             { errorCode: 'First', errorMessage: 'first' },
             { errorCode: 'Second', errorMessage: 'second' }
         ] as IssueFound[];
-        let valueHostsManager = {} as IValueHostsManager;
+        let valueHostsManager = createMockValueHostsManager(domServices);
         let fieldValueHost = {} as IFieldValueHost;
 
         let result = testItem.publicify_getErrorMessageContent(issues, valueHostsManager, fieldValueHost);
@@ -121,7 +121,7 @@ describe('MessageFrameBase.getErrorMessageContent', () => {
             { errorCode: 'First', errorMessage: 'first detail', summaryMessage: 'first summary' },
             { errorCode: 'Second', errorMessage: 'second detail', summaryMessage: 'second summary' }
         ] as IssueFound[];
-        let valueHostsManager = {} as IValueHostsManager;
+        let valueHostsManager = createMockValueHostsManager(domServices);
 
         let result = testItem.publicify_getErrorMessageContent(issues, valueHostsManager, null);
 
@@ -131,11 +131,11 @@ describe('MessageFrameBase.getErrorMessageContent', () => {
     });
 
     test('Throws before DOM services are initialized', () => {
-        let { testItem } = setup();
+        let { testItem, domServices } = setup();
 
         expect(() => testItem.publicify_getErrorMessageContent(
             [],
-            {} as IValueHostsManager,
+            createMockValueHostsManager(domServices),
             null
         )).toThrow('DOM services not initialized.');
     });

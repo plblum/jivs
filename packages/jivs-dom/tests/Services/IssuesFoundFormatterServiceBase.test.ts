@@ -3,6 +3,7 @@ import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/Field
 import { ValidationSeverity, type IssueFound } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { CodingError } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
+import { HtmlEncodedTokenResolverResolver } from '@plblum/jivs-engine/build/Services/HtmlEncodedTokenResolverResolver';
 import type { IJivsDomServices } from '../../src/Interfaces/JivsDomServices';
 import { IssuesFoundFormatterServiceBase } from '../../src/Services/IssuesFoundFormatterServiceBase';
 import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
@@ -75,9 +76,13 @@ class TestIssuesFoundFormatterService extends IssuesFoundFormatterServiceBase
         return this.buildValueHostAttribute(valueHostsManager, issue, attributeName);
     }
 
-    public publicify_retrieveMessage(issue: IssueFound, useSummaryMessage: boolean): string
+    public publicify_retrieveMessage(
+        valueHostsManager: IValueHostsManager,
+        issue: IssueFound,
+        useSummaryMessage: boolean
+    ): string
     {
-        return this.retrieveMessage(issue, useSummaryMessage);
+        return this.retrieveMessage(valueHostsManager, issue, useSummaryMessage);
     }
 
     public publicify_retrieveSeverityName(severity: ValidationSeverity | undefined): string
@@ -102,11 +107,14 @@ function createIssue(overrides: Partial<IssueFound> = {}): IssueFound
  */
 function createValueHostsManager(
     resolveFieldValueHost: (name: Parameters<IValueHostsManager['getFieldValueHost']>[0]) =>
-        IFieldValueHost | null
+        IFieldValueHost | null = () => null
 ): IValueHostsManager
 {
     return {
-        getFieldValueHost: resolveFieldValueHost
+        getFieldValueHost: resolveFieldValueHost,
+        services: {
+            tokenResolverService: new HtmlEncodedTokenResolverResolver()
+        }
     } as unknown as IValueHostsManager;
 }
 
@@ -193,14 +201,14 @@ describe('IssuesFoundFormatterServiceBase.buildIssueAsHtml', () => {
             errorCode: 'Bad<&',
             severity: ValidationSeverity.Error,
             valueHostName: 'FirstName',
-            summaryMessage: '<strong>Summary</strong>'
+            summaryMessage: [{ text: 'Summary' }]
         });
 
         let result = testItem.publicify_buildIssueAsHtml(manager, 'li', issue, true);
 
         expect(result).toBe(
             '<li data-errorcode="Bad&lt;&amp;" data-severity="error" ' +
-            'data-identifier="first&amp;name"><strong>Summary</strong></li>'
+            'data-identifier="first&amp;name">Summary</li>'
         );
     });
 
@@ -213,7 +221,7 @@ describe('IssuesFoundFormatterServiceBase.buildIssueAsHtml', () => {
             errorCode: 'Required',
             severity: ValidationSeverity.Error,
             valueHostName: 'FirstName',
-            errorMessage: '<em>Nearby</em>',
+            errorMessage: [{ text: 'Nearby' }],
             summaryMessage: 'Summary'
         });
 
@@ -226,7 +234,7 @@ describe('IssuesFoundFormatterServiceBase.buildIssueAsHtml', () => {
 
         expect(result).toBe(
             '<div data-errorcode="Required" data-severity="error" ' +
-            'data-identifier="first-name"><em>Nearby</em></div>'
+            'data-identifier="first-name">Nearby</div>'
         );
     });
 });
@@ -331,8 +339,10 @@ describe('IssuesFoundFormatterServiceBase.buildValueHostAttribute', () => {
 describe('IssuesFoundFormatterServiceBase.retrieveMessage', () => {
     test('Returns the individual message when the summary is not requested', () => {
         let { testItem } = setup();
+        let manager = createValueHostsManager();
 
         expect(testItem.publicify_retrieveMessage(
+            manager,
             createIssue({ errorMessage: 'Nearby', summaryMessage: 'Summary' }),
             false
         )).toBe('Nearby');
@@ -340,8 +350,10 @@ describe('IssuesFoundFormatterServiceBase.retrieveMessage', () => {
 
     test('Returns the summary message when requested and available', () => {
         let { testItem } = setup();
+        let manager = createValueHostsManager();
 
         expect(testItem.publicify_retrieveMessage(
+            manager,
             createIssue({ errorMessage: 'Nearby', summaryMessage: 'Summary' }),
             true
         )).toBe('Summary');
@@ -349,15 +361,18 @@ describe('IssuesFoundFormatterServiceBase.retrieveMessage', () => {
 
     test('Falls back to the individual message when the requested summary is unavailable', () => {
         let { testItem } = setup();
+        let manager = createValueHostsManager();
 
-        expect(testItem.publicify_retrieveMessage(createIssue(), true))
+        expect(testItem.publicify_retrieveMessage(manager, createIssue(), true))
             .toBe('The field is invalid.');
     });
 
     test('Returns empty content when both messages are empty', () => {
         let { testItem } = setup();
+        let manager = createValueHostsManager();
 
         expect(testItem.publicify_retrieveMessage(
+            manager,
             createIssue({ errorMessage: '', summaryMessage: '' }),
             true
         )).toBe('');

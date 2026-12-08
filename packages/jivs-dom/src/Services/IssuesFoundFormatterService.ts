@@ -47,9 +47,8 @@ import { htmlToText } from '../Utilities/Helpers';
  *          ```
  * - order of issues found is controlled through subclassing. This class
  *   uses the IssuesFound array as is.
- * - Tokens within error messages are wrapped in HTML elements for styling and emphasis.
- *   (This happens externally as a result of JivsService.messageTokenResolverService set
- *   to HtmlMessageTokenResolverService.)
+ * - Token purpose spans are added when the configured token resolver prepares
+ *   unencoded IssueFound message parts for HTML output.
  */
 export class IssuesFoundFormatterService extends IssuesFoundFormatterServiceBase
 {
@@ -119,7 +118,7 @@ export class IssuesFoundFormatterService extends IssuesFoundFormatterServiceBase
 
         const limitedIssues = limit && limit > 0 ? issues.slice(0, limit) : issues;
         const issueTexts = limitedIssues.map(issue => {
-            return htmlToText(this.retrieveMessage(issue, useSummaryMessage));
+            return htmlToText(this.retrieveMessage(valueHostsManager, issue, useSummaryMessage));
         });
         return issueTexts.join(separator);
     }

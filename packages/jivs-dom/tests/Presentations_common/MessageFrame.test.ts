@@ -9,7 +9,7 @@ import {
     MessageFrameOptions
 } from '../../src/Presentations_common/MessageFrame';
 import { IssuesFoundFormatterService } from '../../src/Services/IssuesFoundFormatterService';
-import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
+import { createMockJivsDomServices, createMockValueHostsManager } from '../TestSupport/MockJivsDomServices';
 
 /**
  * Creates a Message Frame backed by the real issue formatter.
@@ -52,7 +52,7 @@ describe('MessageFrame.apply', () => {
         containerElement.classList.add('authored-class');
         containerElement.innerHTML = '<p>old content</p>';
         let issues = [{ errorCode: 'Required', errorMessage: 'invalid value' }] as IssueFound[];
-        let valueHostsManager = {} as IValueHostsManager;
+        let valueHostsManager = createMockValueHostsManager(domServices);
         let fieldValueHost = {} as IFieldValueHost;
 
         testItem.setDomServices(domServices);
@@ -75,7 +75,7 @@ describe('MessageFrame.apply', () => {
             { errorCode: 'First', errorMessage: 'first detail', summaryMessage: 'first summary' },
             { errorCode: 'Second', errorMessage: 'second detail', summaryMessage: 'second summary' }
         ] as IssueFound[];
-        let valueHostsManager = {} as IValueHostsManager;
+        let valueHostsManager = createMockValueHostsManager(domServices);
 
         testItem.setDomServices(domServices);
         testItem.apply(containerElement, issues, valueHostsManager, null);
@@ -100,7 +100,7 @@ describe('MessageFrame.apply', () => {
         testItem.apply(
             containerElement,
             issues,
-            {} as IValueHostsManager,
+            createMockValueHostsManager(domServices),
             null
         );
 
@@ -110,12 +110,12 @@ describe('MessageFrame.apply', () => {
     });
 
     test('Throws before DOM services are initialized', () => {
-        let { testItem } = setup();
+        let { testItem, domServices } = setup();
 
         expect(() => testItem.apply(
             document.createElement('div'),
             [],
-            {} as IValueHostsManager,
+            createMockValueHostsManager(domServices),
             null
         )).toThrow('DOM services not initialized.');
     });

@@ -3,6 +3,7 @@ import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/Field
 import { ValidationSeverity, type IssueFound } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { CodingError } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
+import { HtmlEncodedTokenResolverResolver } from '@plblum/jivs-engine/build/Services/HtmlEncodedTokenResolverResolver';
 import type { IJivsDomServices } from '../../src/Interfaces/JivsDomServices';
 import { IssuesFoundFormatterService } from '../../src/Services/IssuesFoundFormatterService';
 import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
@@ -34,7 +35,10 @@ function createValueHostsManager(): IValueHostsManager
     return {
         getFieldValueHost: (_name: Parameters<IValueHostsManager['getFieldValueHost']>[0]) => ({
             getElementIdentifier: () => 'first-name'
-        } as unknown as IFieldValueHost)
+        } as unknown as IFieldValueHost),
+        services: {
+            tokenResolverService: new HtmlEncodedTokenResolverResolver()
+        }
     } as unknown as IValueHostsManager;
 }
 
@@ -95,12 +99,53 @@ describe('IssuesFoundFormatterService.buildAsHtml single issue', () => {
         let issue = createIssue({
             errorCode: 'Required',
             valueHostName: 'FirstName',
-            errorMessage: '<strong>Nearby message</strong>'
+            errorMessage: [{ text: 'Nearby message' }]
         });
 
         expect(testItem.buildAsHtml(valueHostsManager, [issue])).toBe(
             '<span data-errorcode="Required" data-severity="error" ' +
-            'data-identifier="first-name"><strong>Nearby message</strong></span>'
+            'data-identifier="first-name">Nearby message</span>'
+        );
+    });
+
+    test('Prepares structured token parts once for HTML output', () => {
+        let { testItem, valueHostsManager } = setup();
+        let issue = createIssue({
+            errorCode: 'Required',
+            valueHostName: 'FirstName',
+            errorMessage: [
+                { text: 'For <' },
+                { formatted: '<Ada>', purpose: 'value' }
+            ]
+        });
+
+        expect(testItem.buildAsHtml(valueHostsManager, [issue])).toBe(
+            '<span data-errorcode="Required" data-severity="error" ' +
+            'data-identifier="first-name">For &lt;' +
+            '<span class="token value">&lt;Ada&gt;</span></span>'
+        );
+    });
+
+    test('HTML-encodes a plain string message once', () => {
+        let { testItem, valueHostsManager } = setup();
+        let issue = createIssue({
+            errorMessage: '<Ada>'
+        });
+
+        expect(testItem.buildAsHtml(valueHostsManager, [issue], false, 1)).toBe(
+            '<span data-errorcode="" data-severity="error" >&lt;Ada&gt;</span>'
+        );
+    });
+
+    test('Uses an empty summary fallback to the individual structured message', () => {
+        let { testItem, valueHostsManager } = setup();
+        let issue = createIssue({
+            errorMessage: [{ text: 'Nearby' }],
+            summaryMessage: []
+        });
+
+        expect(testItem.buildAsHtml(valueHostsManager, [issue], true)).toBe(
+            '<span data-errorcode="" data-severity="error" >Nearby</span>'
         );
     });
 
@@ -266,8 +311,8 @@ describe('IssuesFoundFormatterService.buildAsText', () => {
     test('Joins all individual messages using the default separator', () => {
         let { testItem, valueHostsManager } = setup();
         let issues = [
-            createIssue({ errorMessage: '<strong>First</strong> issue' }),
-            createIssue({ errorMessage: 'Second <em>issue</em>' })
+            createIssue({ errorMessage: [{ text: 'First issue' }] }),
+            createIssue({ errorMessage: [{ text: 'Second issue' }] })
         ];
 
         expect(testItem.buildAsText(valueHostsManager, issues)).toBe('First issue • Second issue');
@@ -282,6 +327,34 @@ describe('IssuesFoundFormatterService.buildAsText', () => {
 
         expect(testItem.buildAsText(valueHostsManager, issues, true))
             .toBe('Summary one • Nearby two');
+    });
+
+    test('Uses structured summary tokens and converts their prepared HTML to text', () => {
+        let { testItem, valueHostsManager } = setup();
+        let issue = createIssue({
+            errorMessage: [{ text: 'Nearby' }],
+            summaryMessage: [
+                { text: 'Summary ' },
+                { formatted: 'Ada', purpose: 'value' }
+            ]
+        });
+
+        expect(testItem.buildAsText(valueHostsManager, [issue], true))
+            .toBe('Summary Ada');
+    });
+
+    test('Empty structured summary falls back to the individual structured message', () => {
+        let { testItem, valueHostsManager } = setup();
+        let issue = createIssue({
+            errorMessage: [
+                { text: 'Nearby ' },
+                { formatted: 'Ada', purpose: 'value' }
+            ],
+            summaryMessage: []
+        });
+
+        expect(testItem.buildAsText(valueHostsManager, [issue], true))
+            .toBe('Nearby Ada');
     });
 
     test('Uses a caller-supplied separator including an empty separator', () => {
@@ -325,8 +398,8 @@ describe('IssuesFoundFormatterService.buildAsText', () => {
     test('Converts selected HTML messages to plain text before joining and preserves the plain-text separator', () => {
         let { testItem, valueHostsManager } = setup();
         let issues = [
-            createIssue({ errorMessage: '<b>First</b> &amp; one' }),
-            createIssue({ errorMessage: '<span>Second</span> issue' })
+            createIssue({ errorMessage: [{ text: 'First & one' }] }),
+            createIssue({ errorMessage: [{ text: 'Second issue' }] })
         ];
 
         expect(testItem.buildAsText(valueHostsManager, issues, false, '<hr>'))
@@ -336,9 +409,9 @@ describe('IssuesFoundFormatterService.buildAsText', () => {
     test('Uses the subclass ordering hook before limiting text results without changing the input array', () => {
         let { domServices, valueHostsManager } = setup();
         let testItem = new ReverseOrderedIssuesFoundFormatterService(domServices);
-        let firstIssue = createIssue({ errorMessage: '<b>First</b>' });
-        let secondIssue = createIssue({ errorMessage: '<i>Second</i>' });
-        let thirdIssue = createIssue({ errorMessage: '<span>Third</span>' });
+        let firstIssue = createIssue({ errorMessage: [{ text: 'First' }] });
+        let secondIssue = createIssue({ errorMessage: [{ text: 'Second' }] });
+        let thirdIssue = createIssue({ errorMessage: [{ text: 'Third' }] });
         let issues = [firstIssue, secondIssue, thirdIssue];
 
         expect(testItem.buildAsText(valueHostsManager, issues, false, ' / ', 2))
