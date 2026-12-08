@@ -6,7 +6,7 @@
 import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import type { IssueFound } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
-import { encodeHtml } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
+import { encodeHtml } from '@plblum/jivs-engine/build/Utilities/Utilities';
 import { IPresentationContent } from '../Interfaces/IPresentationContent';
 import { IJivsDomServices } from '../Interfaces/JivsDomServices';
 

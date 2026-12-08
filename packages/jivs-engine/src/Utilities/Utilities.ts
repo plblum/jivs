@@ -4,6 +4,24 @@
  */
 
 /**
+ * Encodes characters for safe insertion into HTML text or attributes.
+ * @param value - Text to encode.
+ * @returns HTML-encoded text.
+ */
+export function encodeHtml(value: string): string
+{
+    const entities: Record<string, string> = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    };
+
+    return value.replace(/[&<>"']/g, character => entities[character]);
+}
+
+/**
  * Escape function for strings to retain their original characters when used
  * inside of a regexp pattern.
  * @param text 

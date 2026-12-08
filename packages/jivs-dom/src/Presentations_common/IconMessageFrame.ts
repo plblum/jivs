@@ -3,7 +3,7 @@
  * It extends the LayoutMessageFrameBase and adds specific handling for the icon and content sections.
  * @module jivs-dom/Presentations_common/ConcreteClasses/IconMessageFrame
  */
-import { encodeHtml } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
+import { encodeHtml } from '@plblum/jivs-engine/build/Utilities/Utilities';
 import { LayoutMessageFrameBase, LayoutMessageFrameBaseGlobalOptions, LayoutMessageFrameBaseOptions } from './LayoutMessageFrameBase';
 
 

@@ -15,7 +15,7 @@
 import { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
 import { ValueHostValidationState } from '@plblum/jivs-engine/build/Interfaces/ValidatableValueHostBase';
-import { encodeHtml } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
+import { encodeHtml } from '@plblum/jivs-engine/build/Utilities/Utilities';
 import { assertNotNull, assertNotEmptyString } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
 import { IAriaService } from '../Interfaces/AriaService';
 import { IAriaStaticUpdater, IAriaValidationStateUpdater } from '../Interfaces/AriaUpdaters';

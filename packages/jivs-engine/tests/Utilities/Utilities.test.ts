@@ -1,5 +1,24 @@
 import { ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
-import { deepClone, deepEquals, groupsMatch, isValueOfStringEnum, isPlainObject, isSupportedAsValue, valueForLog, findCaseInsensitiveValueInStringEnum, deepCleanForJson, hasLetters, onlyTheseCharacters, hasMultipleOccurances, cleanString, objectKeysCount } from '../../src/Utilities/Utilities';
+import { deepClone, deepEquals, groupsMatch, isValueOfStringEnum, isPlainObject, isSupportedAsValue, valueForLog, findCaseInsensitiveValueInStringEnum, deepCleanForJson, hasLetters, onlyTheseCharacters, hasMultipleOccurances, cleanString, objectKeysCount, encodeHtml } from '../../src/Utilities/Utilities';
+
+
+// encodeHtml is a shared utility for authored HTML attributes and presentation templates.
+describe('Utilities.encodeHtml', () => {
+    test('Encodes all supported special characters once', () => {
+        expect(encodeHtml('&<>\'"'))
+            .toBe('&amp;&lt;&gt;&#39;&quot;');
+    });
+
+    test('Leaves plain text unchanged and supports an empty string', () => {
+        expect(encodeHtml('plain text')).toBe('plain text');
+        expect(encodeHtml('')).toBe('');
+    });
+
+    test('Encodes text embedded in an attribute-style string', () => {
+        expect(encodeHtml('A & "B" < C'))
+            .toBe('A &amp; &quot;B&quot; &lt; C');
+    });
+});
 
 
 

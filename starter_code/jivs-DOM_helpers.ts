@@ -39,7 +39,7 @@ import { type IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/Field
 import { type IssueFound } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { type IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { ModelWriter } from '@plblum/jivs-engine/build/ReaderWriter/Writer_classes';
-import { encodeHtml } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
+import { encodeHtml } from '@plblum/jivs-engine/build/Utilities/Utilities';
 
 /**
  * Retrieves the HTML element associated with the given FieldValueHost and optional pattern.

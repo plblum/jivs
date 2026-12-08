@@ -5,7 +5,7 @@
 
 import { TokenLabelAndValue } from '../Interfaces/MessageTokenSource';
 import { MessagePart, MessageText } from '../Interfaces/TokenResolverService';
-import { encodeHtml } from './HtmlMessageTokenResolverService';
+import { encodeHtml } from '../Utilities/Utilities';
 import { TokenResolverService } from './TokenResolverService';
 
 /**

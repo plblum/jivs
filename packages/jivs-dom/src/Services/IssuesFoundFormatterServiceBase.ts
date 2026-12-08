@@ -6,7 +6,7 @@
 import { IssueFound, ValidationSeverity } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
-import { encodeHtml } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
+import { encodeHtml } from '@plblum/jivs-engine/build/Utilities/Utilities';
 import { IIssuesFoundFormatterService } from '../Interfaces/IssuesFoundFormatterService';
 import { IJivsDomServices } from '../Interfaces/JivsDomServices';
 import { DomServiceBase } from './DomServiceBase';
