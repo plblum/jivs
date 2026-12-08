@@ -460,7 +460,13 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
      */
     public addExternalIssueFound(issueFound: IssueFound, determinedLocally: boolean, options?: ValidateOptions): boolean
     {
-        if (issueFound) {
+        if (issueFound)
+        {
+            // the summary message is considered for the UI layer
+            // In this case, it came from an external source, not determined locally
+            // so any setup there isn't relevant and should be removed
+            if (!determinedLocally)
+                delete issueFound.summaryMessage;
             if (!this.isEnabled())
             {
                 this.logger.message(LoggingLevel.Warn, () => `External IssueFound applied on disabled ValueHost "${this.getName()}"`);

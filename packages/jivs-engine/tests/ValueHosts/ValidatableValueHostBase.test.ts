@@ -806,6 +806,61 @@ describe('addExternalIssuesFound', () => {
     });    
 });
 describe('addExternalIssueFound', () => {
+    test('Nonlocal direct intake discards an incoming summary', () => {
+        let setup = setupValidatableValueHostBase();
+
+        setup.valueHost.addExternalIssueFound({
+            errorMessage: 'Server error',
+            summaryMessage: 'Server summary',
+            severity: ValidationSeverity.Error
+        }, false);
+
+        let state = restoreCapturedState(setup.valueHostsManager);
+        let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
+        expect(valueChange.externalIssuesFound![0].summaryMessage).toBeUndefined();
+    });
+
+    test('Local direct intake retains an incoming summary', () => {
+        let setup = setupValidatableValueHostBase();
+
+        setup.valueHost.addExternalIssueFound({
+            errorMessage: 'Local error',
+            summaryMessage: 'Local summary',
+            severity: ValidationSeverity.Error
+        }, true);
+
+        let state = restoreCapturedState(setup.valueHostsManager);
+        let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
+        expect(valueChange.externalIssuesFound![0].summaryMessage).toBe('Local summary');
+    });
+
+    test('Nonlocal direct intake discards a structured summary', () => {
+        let setup = setupValidatableValueHostBase();
+
+        setup.valueHost.addExternalIssueFound({
+            errorMessage: [{ text: 'Server error' }],
+            summaryMessage: [{ text: 'Server summary' }]
+        }, false);
+
+        let state = restoreCapturedState(setup.valueHostsManager);
+        let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
+        expect(valueChange.externalIssuesFound![0].summaryMessage).toBeUndefined();
+    });
+
+    test('Local direct intake retains a structured summary', () => {
+        let setup = setupValidatableValueHostBase();
+        let summary = [{ text: 'Local summary' }];
+
+        setup.valueHost.addExternalIssueFound({
+            errorMessage: [{ text: 'Local error' }],
+            summaryMessage: summary
+        }, true);
+
+        let state = restoreCapturedState(setup.valueHostsManager);
+        let valueChange = <ValidatableValueHostBaseInstanceState> state.vh[0];
+        expect(valueChange.externalIssuesFound![0].summaryMessage).toEqual(summary);
+    });
+
     test('One call with error adds to the list', () => {
         let setup = setupValidatableValueHostBase();
 

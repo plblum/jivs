@@ -2270,6 +2270,93 @@ describe('ValidatorsValueHostBase async issue external replacement', () => {
         expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
     });
 
+    test('Discards a server summary before an async identity swap', () => {
+        let setup = setupAsyncIssueHost([{ identity: 'AvailabilityCheck', handler: match }],
+            [asyncIssue('AvailabilityCheck', 'NameTaken', 'Already taken')]);
+        let incoming: IssueFound = {
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameReserved',
+            errorMessage: 'Server message',
+            summaryMessage: 'Server summary'
+        };
+
+        expect(setup.valueHost.addExternalIssueFound(incoming, false)).toBe(true);
+        expect(incoming.summaryMessage).toBeUndefined();
+        expect(setup.valueHost.exposeState.issuesFound).toEqual([
+            expect.objectContaining({
+                asyncIdentity: 'AvailabilityCheck',
+                errorMessage: 'Server message',
+                summaryMessage: 'Server message'
+            })
+        ]);
+        expect(setup.valueHost.exposeState.externalIssuesFound ?? null).toBeNull();
+    });
+
+    test('Retains a local summary before an async identity swap', () => {
+        let setup = setupAsyncIssueHost([{ identity: 'AvailabilityCheck', handler: match }],
+            [asyncIssue('AvailabilityCheck', 'NameTaken', 'Already taken')]);
+        let incoming: IssueFound = {
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameReserved',
+            errorMessage: 'Local error',
+            summaryMessage: 'Local summary'
+        };
+
+        expect(setup.valueHost.addExternalIssueFound(incoming, true)).toBe(true);
+        expect(incoming.summaryMessage).toBe('Local summary');
+        expect(setup.valueHost.exposeState.issuesFound).toEqual([
+            expect.objectContaining({
+                asyncIdentity: 'AvailabilityCheck',
+                errorMessage: 'Local error',
+                summaryMessage: 'Local summary'
+            })
+        ]);
+        expect(setup.valueHost.exposeState.externalIssuesFound ?? null).toBeNull();
+    });
+
+    test('Discards a server structured summary before an async identity swap', () => {
+        let setup = setupAsyncIssueHost([{ identity: 'AvailabilityCheck', handler: match }],
+            [asyncIssue('AvailabilityCheck', 'NameTaken', 'Already taken')]);
+        let incoming: IssueFound = {
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameReserved',
+            errorMessage: [{ text: 'Server error' }],
+            summaryMessage: [{ text: 'Server summary' }]
+        };
+
+        expect(setup.valueHost.addExternalIssueFound(incoming, false)).toBe(true);
+        expect(incoming.summaryMessage).toBeUndefined();
+        expect(setup.valueHost.exposeState.issuesFound).toEqual([
+            expect.objectContaining({
+                asyncIdentity: 'AvailabilityCheck',
+                errorMessage: [{ text: 'Server error' }],
+                summaryMessage: [{ text: 'Server error' }]
+            })
+        ]);
+    });
+
+    test('Retains a local structured summary before an async identity swap', () => {
+        let setup = setupAsyncIssueHost([{ identity: 'AvailabilityCheck', handler: match }],
+            [asyncIssue('AvailabilityCheck', 'NameTaken', 'Already taken')]);
+        let localSummary = [{ text: 'Local summary' }];
+        let incoming: IssueFound = {
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameReserved',
+            errorMessage: [{ text: 'Local error' }],
+            summaryMessage: localSummary
+        };
+
+        expect(setup.valueHost.addExternalIssueFound(incoming, true)).toBe(true);
+        expect(incoming.summaryMessage).toBe(localSummary);
+        expect(setup.valueHost.exposeState.issuesFound).toEqual([
+            expect.objectContaining({
+                asyncIdentity: 'AvailabilityCheck',
+                errorMessage: [{ text: 'Local error' }],
+                summaryMessage: localSummary
+            })
+        ]);
+    });
+
     test('Repeating the same async swap does not add an external issue or notify again', () => {
         let setup = setupAsyncIssueHost([{ identity: 'AvailabilityCheck', handler: match }],
             [asyncIssue('AvailabilityCheck', 'NameTaken', 'Already taken')]);
