@@ -347,8 +347,8 @@ describe('ValueHostsManagerValidationOperation async integration', () => {
             isValid: false, doNotSave: true, asyncProcessing: false,
             issuesFound: [expect.objectContaining({
                 valueHostName: 'Field1', asyncIdentity: 'Field1Check', errorCode: 'AsyncValidationFailed',
-                errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
-                summaryMessage: 'We couldn&#39;t complete this check right now. Please try again.',
+                errorMessage: 'We couldn\'t complete this check right now. Please try again.',
+                summaryMessage: 'We couldn\'t complete this check right now. Please try again.',
                 doNotSave: true
             })]
         }));

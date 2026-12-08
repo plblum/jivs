@@ -38,6 +38,8 @@ import { deepClone } from '../../src/Utilities/Utilities';
 import { ValidatableValueHostBase } from '../../src/ValueHosts/ValidatableValueHostBase';
 import { StaticValueHost, StaticValueHostGenerator } from '../../src/ValueHosts/StaticValueHost';
 import { CalcValueHost } from '../../src/ValueHosts/CalcValueHost';
+import { HtmlEncodedTokenResolverResolver } from '../../src/Services/HtmlEncodedTokenResolverResolver';
+import { ServerToClientTokenResolverService } from '../../src/Services/ServerToClientTokenResolverService';
 import {
     TestValidatableValueHost,
     addTestValidatableValueHostGeneratorToServices,
@@ -3453,7 +3455,7 @@ describe('toIValueHostsManager function', () => {
             {
                 throw new Error('Function not implemented.');
             },
-            fromValidationPayload: function (payload: string, encode?: ((text: string) => string) | null | undefined): boolean
+            fromValidationPayload: function (payload: string): boolean
             {
                 throw new Error('Function not implemented.');
             },
@@ -3572,7 +3574,7 @@ describe('toIValueHostsManagerAccessor function', () => {
                 {
                     throw new Error("Function not implemented.");
                 },
-                fromValidationPayload: function (payload: string, encode?: ((text: string) => string) | null | undefined): boolean
+                fromValidationPayload: function (payload: string): boolean
                 {
                     throw new Error("Function not implemented.");
                 },
@@ -4150,8 +4152,8 @@ describe('addExternalIssuesFound() with a converter', () => {
         expect(converter.lastValueHostsManager).toBe(testItem);
         expect(testItem.getIssuesFound()).toEqual([
             expect.objectContaining({
-                errorMessage: '&lt;First error&gt;',
-                summaryMessage: 'Summary &amp; one',
+                errorMessage: '<First error>',
+                summaryMessage: '<First error>',
                 doNotSave: false
             }),
             expect.objectContaining({
@@ -4179,8 +4181,8 @@ describe('addExternalIssuesFound() with a converter', () => {
         expect(stringConverter.lastExternalErrors).toBe(stringInput);
         expect(stringSetup.valueHostsManager.getIssuesFound()).toEqual([
             expect.objectContaining({
-                errorMessage: 'String &lt;error&gt;',
-                summaryMessage: 'String &lt;error&gt;',
+                errorMessage: 'String <error>',
+                summaryMessage: 'String <error>',
                 doNotSave: true
             })
         ]);
@@ -4201,8 +4203,8 @@ describe('addExternalIssuesFound() with a converter', () => {
         expect(objectConverter.lastExternalErrors).toBe(objectInput);
         expect(objectSetup.valueHostsManager.getIssuesFound()).toEqual([
             expect.objectContaining({
-                errorMessage: 'Object &lt;error&gt;',
-                summaryMessage: 'Summary &amp; two',
+                errorMessage: 'Object <error>',
+                summaryMessage: 'Object <error>',
                 doNotSave: false
             })
         ]);
@@ -4363,6 +4365,100 @@ describe('toValidationPayload()', () => {
         let visibleIssues = testItem.getIssuesFound();
 
         expect(payloadIssues).toEqual(visibleIssues);
+    });
+
+    test('prepares structured messages for payload serialization', () => {
+        let services = createJivsServicesForTesting();
+        services.tokenResolverService = new HtmlEncodedTokenResolverResolver();
+        let testItem = new ValueHostsManager({
+            services,
+            valueHostConfigs: []
+        });
+        testItem.addExternalIssueFound({
+            errorMessage: [
+                { text: 'For <' },
+                { formatted: '<Ada>', purpose: 'value' }
+            ],
+            summaryMessage: [
+                { formatted: '<Ada>', purpose: 'value' }
+            ]
+        }, true);
+
+        let issues = JSON.parse(testItem.toValidationPayload(null)) as IssueFound[];
+        expect(issues[0].errorMessage).toBe('For &lt;<span class="token value">&lt;Ada&gt;</span>');
+        expect(issues[0].summaryMessage).toBe('<span class="token value">&lt;Ada&gt;</span>');
+    });
+
+    test('preserves null payload when no issues exist', () => {
+        let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
+
+        expect(setup.valueHostsManager.toValidationPayload(null)).toBe('null');
+    });
+
+    test('server resolver leaves templates unresolved and unencoded in payload', () => {
+        let services = createJivsServicesForTesting();
+        services.tokenResolverService = new ServerToClientTokenResolverService();
+        let testItem = new ValueHostsManager({
+            services,
+            valueHostConfigs: []
+        });
+        testItem.addExternalIssueFound({
+            errorMessage: '<strong>{Label}</strong>',
+            summaryMessage: '{Label} summary'
+        }, true);
+
+        let issues = JSON.parse(testItem.toValidationPayload(null)) as IssueFound[];
+        expect(issues[0].errorMessage).toBe('<strong>{Label}</strong>');
+        expect(issues[0].summaryMessage).toBe('{Label} summary');
+    });
+
+    test('HTML resolver encodes plain payload messages', () => {
+        let services = createJivsServicesForTesting();
+        services.tokenResolverService = new HtmlEncodedTokenResolverResolver();
+        let testItem = new ValueHostsManager({
+            services,
+            valueHostConfigs: []
+        });
+        testItem.addExternalIssueFound({
+            errorMessage: '<strong>Server & "error"</strong>',
+            summaryMessage: '<i>Summary</i>'
+        }, true);
+
+        let issues = JSON.parse(testItem.toValidationPayload(null)) as IssueFound[];
+        expect(issues[0].errorMessage).toBe('&lt;strong&gt;Server &amp; &quot;error&quot;&lt;/strong&gt;');
+        expect(issues[0].summaryMessage).toBe('&lt;i&gt;Summary&lt;/i&gt;');
+    });
+
+    test('payload preparation does not mutate stored structured issues', () => {
+        let services = createJivsServicesForTesting();
+        services.tokenResolverService = new HtmlEncodedTokenResolverResolver();
+        let testItem = new ValueHostsManager({
+            services,
+            valueHostConfigs: []
+        });
+        let errorMessage = [
+            { text: 'For <' },
+            { formatted: '<Ada>', purpose: 'value' }
+        ];
+        testItem.addExternalIssueFound({
+            errorMessage,
+            summaryMessage: [{ formatted: '<Ada>', purpose: 'value' }]
+        }, true);
+
+        testItem.toValidationPayload(null);
+
+        let visible = testItem.getIssuesFound();
+        expect(visible![0].errorMessage).toBe(errorMessage);
+        expect(visible![0].errorMessage).toEqual([
+            { text: 'For <' },
+            { formatted: '<Ada>', purpose: 'value' }
+        ]);
+    });
+
+    test('empty external issue list produces a null payload', () => {
+        let setup = setupValueHostsManagerForAddExternalIssueFoundTests();
+
+        expect(setup.valueHostsManager.toValidationPayload([])).toBe('null');
     });
 });
 
@@ -4675,53 +4771,7 @@ describe('fromValidationPayload()', () => {
         expect(importedIssue!.doNotSave).toBe(false);
     });
 
-    test('encodes both the error message and a distinct supplied summary message', () => {
-        let payload = JSON.stringify([{
-            errorMessage: '<b>MODEL_ERROR</b>',
-            summaryMessage: '<i>MODEL_SUMMARY</i>'
-        }]);
-        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
-        let encodedInputs: string[] = [];
-
-        let result = target.valueHostsManager.fromValidationPayload(payload, text => {
-            encodedInputs.push(text);
-            return `encoded:${text}`;
-        });
-
-        expect(result).toBe(true);
-        expect(encodedInputs).toEqual(['<b>MODEL_ERROR</b>', '<i>MODEL_SUMMARY</i>']);
-        expect(target.valueHostsManager.getIssuesFound()).toEqual([
-            expect.objectContaining({
-                errorMessage: 'encoded:<b>MODEL_ERROR</b>',
-                summaryMessage: 'encoded:<i>MODEL_SUMMARY</i>'
-            })
-        ]);
-    });
-
-    test.each([
-        { summaryMessage: undefined },
-        { summaryMessage: '' }
-    ])('falls back to the encoded error message when the summary is $summaryMessage', ({ summaryMessage }) => {
-        let payload = JSON.stringify([{ errorMessage: '<b>ERROR</b>', summaryMessage }]);
-        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
-        let encodedInputs: string[] = [];
-
-        let result = target.valueHostsManager.fromValidationPayload(payload, text => {
-            encodedInputs.push(text);
-            return `encoded:${text}`;
-        });
-
-        expect(result).toBe(true);
-        expect(encodedInputs).toEqual(['<b>ERROR</b>']);
-        expect(target.valueHostsManager.getIssuesFound()).toEqual([
-            expect.objectContaining({
-                errorMessage: 'encoded:<b>ERROR</b>',
-                summaryMessage: 'encoded:<b>ERROR</b>'
-            })
-        ]);
-    });
-
-    test('preserves both message fields when no encoder is provided', () => {
+    test('preserves both message fields on import', () => {
         let payload = JSON.stringify([{
             errorMessage: '<b>MODEL_ERROR</b>',
             summaryMessage: '<i>MODEL_SUMMARY</i>'
@@ -4734,7 +4784,78 @@ describe('fromValidationPayload()', () => {
         expect(target.valueHostsManager.getIssuesFound()).toEqual([
             expect.objectContaining({
                 errorMessage: '<b>MODEL_ERROR</b>',
-                summaryMessage: '<i>MODEL_SUMMARY</i>'
+                summaryMessage: '<b>MODEL_ERROR</b>'
+            })
+        ]);
+    });
+
+    test('removes server asyncIdentity before importing issue alignment', () => {
+        let payload = JSON.stringify([{
+            asyncIdentity: 'ServerAsyncIdentity',
+            errorCode: 'NameTaken',
+            errorMessage: 'Server async issue',
+            summaryMessage: 'Server summary'
+        }]);
+        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
+
+        let result = target.valueHostsManager.fromValidationPayload(payload);
+        let issues = target.valueHostsManager.getIssuesFound();
+
+        expect(result).toBe(true);
+        expect(issues).not.toBeNull();
+        expect(issues![0].asyncIdentity).toBeUndefined();
+        expect(issues![0].errorMessage).toBe('Server async issue');
+    });
+
+    test('keeps asyncIdentity out of imported payload state after round trip', () => {
+        let source = setupValueHostsManagerForAddExternalIssueFoundTests();
+        source.valueHostsManager.addExternalIssueFound({
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameTaken',
+            errorMessage: 'Server issue'
+        }, false);
+        let payload = source.valueHostsManager.toValidationPayload(null);
+
+        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
+        expect(target.valueHostsManager.fromValidationPayload(payload)).toBe(true);
+        let imported = target.valueHostsManager.getIssuesFound();
+        expect(imported).not.toBeNull();
+        expect(imported![0].asyncIdentity).toBeUndefined();
+    });
+
+    test('empty structured summary falls back to the imported error message', () => {
+        let payload = JSON.stringify([{
+            errorMessage: [{ text: 'Server ' }, { formatted: '<Ada>', purpose: 'value' }],
+            summaryMessage: []
+        }]);
+        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
+
+        expect(target.valueHostsManager.fromValidationPayload(payload)).toBe(true);
+        expect(target.valueHostsManager.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: [{ text: 'Server ' }, { formatted: '<Ada>', purpose: 'value' }],
+                summaryMessage: [{ text: 'Server ' }, { formatted: '<Ada>', purpose: 'value' }]
+            })
+        ]);
+    });
+
+    test.each([
+        { summaryMessage: undefined },
+        { summaryMessage: '' }
+    ])('falls back to imported error message when summary is $summaryMessage', ({ summaryMessage }) => {
+        let payload = JSON.stringify([{
+            errorMessage: '<b>ERROR</b>',
+            summaryMessage
+        }]);
+        let target = setupValueHostsManagerForAddExternalIssueFoundTests();
+
+        let result = target.valueHostsManager.fromValidationPayload(payload);
+
+        expect(result).toBe(true);
+        expect(target.valueHostsManager.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorMessage: '<b>ERROR</b>',
+                summaryMessage: '<b>ERROR</b>'
             })
         ]);
     });

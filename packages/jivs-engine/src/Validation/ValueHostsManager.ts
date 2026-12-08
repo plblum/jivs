@@ -1126,7 +1126,15 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
     public toValidationPayload(externalIssues: Array<IssueFound> | null): string {
         if (externalIssues && externalIssues.length > 0)
             this.addExternalIssuesFound(externalIssues, true, { skipCallback: true }); // will clear prior external issues
-        const payload = this.getIssuesFound(); // combines validator-generated IssuesFound with user-supplied External IssuesFound
+        const issues = this.getIssuesFound();
+        const resolver = this.services.tokenResolverService;
+        const payload = issues?.map(issue => ({
+            ...issue,
+            errorMessage: resolver.prepareForOutput(issue.errorMessage),
+            summaryMessage: issue.summaryMessage === undefined
+                ? undefined
+                : resolver.prepareForOutput(issue.summaryMessage)
+        })) ?? null;
         return JSON.stringify(payload);
     }
 
@@ -1138,14 +1146,10 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * allowing the UI to use the validator's errorMessage with tokens replaced.
      * If they do not align, the imported IssueFound is used as-is, but with doNotSave=false 
      * to allow the next validation attempt to clear it.
-     * Optionally applies an encoding function to the error messages, such as HTML encoding for safe display on the client.
      * @param payload - Validation data from server
-     * @param encode - Targets HTML encoding. When supplied, the function takes the 
-     original errorMessage and returns a revised one. We will supply a function
-     called encodeHtml(string): string so the user just drops that name in as the parameter.
     * @returns true if state changed
     */
-    public fromValidationPayload(payload: string, encode?: null | ((text: string) => string)): boolean {
+    public fromValidationPayload(payload: string): boolean {
         this.clearExternalIssuesFound({ skipCallback: true }); // clear prior validation results because we are about to set new ones, and we don't want to trigger callbacks until the end.
         const parsed: Array<IssueFound> = JSON.parse(payload);
         if (!parsed) {
@@ -1157,13 +1161,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
             if (!i.valueHostName) {
                 i.valueHostName = ModelValidatorsValueHostName;
             }
-            if (encode)
-            {
-                if (typeof i.errorMessage === 'string')
-                    i.errorMessage = encode(i.errorMessage);
-                if (typeof i.summaryMessage === 'string')
-                    i.summaryMessage = encode(i.summaryMessage);
-            }
+            delete i.asyncIdentity;
         });
         if (this.addExternalIssuesFound(parsed, false))
             return true;

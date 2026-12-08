@@ -321,14 +321,10 @@ export interface IValueHostsManager extends IValueHostResolver, IValueHostsManag
      * allowing the UI to use the validator's errorMessage with tokens replaced.
      * If they do not align, the imported IssueFound is used as-is, but with doNotSave=false 
      * to allow the next validation attempt to clear it.
-     * Optionally applies an encoding function to the error messages, such as HTML encoding for safe display on the client.
      * @param payload - Validation data from server
-     * @param encode - Targets HTML encoding. When supplied, the function takes the 
-     original errorMessage and returns a revised one. We will supply a function
-     called encodeHtml(string): string so the user just drops that name in as the parameter.
     * @returns true if state changed
     */
-    fromValidationPayload(payload: string, encode?: null | ((text: string) => string)): boolean;    
+    fromValidationPayload(payload: string): boolean;
     //#region state management
 
     /**
