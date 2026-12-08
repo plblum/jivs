@@ -90,6 +90,7 @@ import { IValidator, ValidatorConfig, ValidatorConfigBase, ValidatorType, Valida
 import { IValidatorsValueHost } from './ValidatorsValueHostBase';
 import { IValueHost } from './ValueHost';
 import { IValueHostsManager } from './ValueHostsManager';
+import { MessageText } from './TokenResolverService';
 
 /**
  * ValidatorConfig implementation for AsyncValidator.
@@ -209,11 +210,10 @@ export interface AsyncValidatorEvaluationResult
      * optionally provides unlocalized fallback text for the operational-failure issue.
      * It can contain the "{Label}" token which will be replaced with the appropriate ValueHost.label during evaluation.
      * The caller will:
-     * - Apply HTML encoding.
      * - Localize or otherwise process the error message through the ErrorMessagesService based on the errorCode.
      * - Replace the "{Label}" token with the appropriate ValueHost.label.
      */
-    errorMessage?: string;
+    errorMessage?: MessageText;
     /**
      * The severity level of the validation result, if any.
      * If not supplied, it uses ValidationSeverity = Error.

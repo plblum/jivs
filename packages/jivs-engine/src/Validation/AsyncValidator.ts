@@ -6,7 +6,7 @@
 import { ValueHostName } from '../DataTypes/BasicTypes';
 import { AsyncValidatorConfig, AsyncValidatorEvaluationResult, IAsyncValidator, IPendingContext, RestartWhenPending } from '../Interfaces/AsyncValidator';
 import { ConditionCategory, ConditionEvaluateResult, ICondition } from '../Interfaces/Conditions';
-import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
+import { IJivsServices } from '../Interfaces/JivsServices';
 import { LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
 import { IssueFound, IssueType, ValidateOptions, ValidationSeverity } from '../Interfaces/Validation';
 import type { ValidatorValidateResult } from '../Interfaces/Validator';
@@ -14,7 +14,7 @@ import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { IValueHost } from '../Interfaces/ValueHost';
 import { IValueHostResolver } from '../Interfaces/ValueHostResolver';
 import { IValueHostsManager } from '../Interfaces/ValueHostsManager';
-import { encodeHtml } from '../Services/HtmlMessageTokenResolverService';
+import { MessageText } from '../Interfaces/TokenResolverService';
 import { assertNotEmptyString, assertNotNull, CodingError, ensureError } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
 import { ChangeTracker } from '../ValueHosts/ChangeTracker';
@@ -239,17 +239,17 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
 
     /**
      * Resolves the errorMessage using localization based on errorCode and resolving tokens.
-     * Expect HTML encoding when Services.settings.environment is JivsEnvironment.DOM.
      * @returns Error message from errorMessage property with localization applied
-     * if ErrorMessagel10n is setup.
+     * and token parts retained for later output preparation.
      */
-    protected resolveErrorMessage(result: AsyncValidatorEvaluationResult): string {
+    protected resolveErrorMessage(result: AsyncValidatorEvaluationResult): MessageText {
         const identity = this.config.handlerIdentity;
         let cultureId = this.valueHostsManager.behaviors.activeCultureId!;
         let errorCode = result.errorCode ?? this.errorCode;
 
-        let msg = this.services.errorMessagesService.getErrorMessage(cultureId,
-            errorCode, this.valueHost.getDataType()) ?? result.errorMessage;
+        const localized = this.services.errorMessagesService.getErrorMessage(cultureId,
+            errorCode, this.valueHost.getDataType());
+        let msg: MessageText | undefined = localized ?? result.errorMessage;
 
         if (msg == null) {
             msg = Validator.errorMessageMissing;
@@ -259,14 +259,11 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
                     category: LoggingCategory.Configuration
                 };
             });
-
         }
-        if (this.services.settings.environment === JivsEnvironment.DOM)
-            msg = encodeHtml(msg);
-        msg = this.services.messageTokenResolverService.resolveTokens(
-            msg, this.valueHost, this.valueHostsManager, this);                
-            
-        return msg;
+        if (Array.isArray(msg))
+            return msg;
+        return this.services.tokenResolverService.resolveTokens(
+            msg, this.valueHost, this.valueHostsManager, this);
     }
     private cancelPending(): void
     {
@@ -298,6 +295,66 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
     }
 
     /**
+     * Localizes and resolves an external error template before aligning it to this validator.
+     * Incoming structured message parts are already resolved and are preserved.
+     * @param errorCode - Error code used to look up localized message text.
+     * @param incoming - External error message, if supplied.
+     * @returns Resolved or preserved message text.
+     */
+    protected resolveExternalErrorMessage(
+        errorCode: string,
+        incoming: MessageText | undefined
+    ): MessageText
+    {
+        const cultureId = this.valueHostsManager.behaviors.activeCultureId!;
+        const localized = this.services.errorMessagesService.getErrorMessage(
+            cultureId,
+            errorCode,
+            this.valueHost.getDataType()
+        );
+        if (localized != null)
+            return this.services.tokenResolverService.resolveTokens(
+                localized, this.valueHost, this.valueHostsManager, this);
+        if (typeof incoming === 'string')
+            return this.services.tokenResolverService.resolveTokens(
+                incoming, this.valueHost, this.valueHostsManager, this);
+        return incoming ?? '';
+    }
+
+    /**
+     * Localizes and resolves an external summary template, falling back to the resolved error message.
+     * Incoming structured summary parts are already resolved and are preserved.
+     * @param errorCode - Error code used to look up localized summary text.
+     * @param incoming - External summary message, if supplied.
+     * @param resolvedError - Resolved error message used when no summary remains.
+     * @returns Resolved or preserved summary message text.
+     */
+    protected resolveExternalSummaryMessage(
+        errorCode: string,
+        incoming: MessageText | undefined,
+        resolvedError: MessageText
+    ): MessageText
+    {
+        const cultureId = this.valueHostsManager.behaviors.activeCultureId!;
+        const localized = this.services.errorMessagesService.getSummaryMessage(
+            cultureId,
+            errorCode,
+            this.valueHost.getDataType()
+        );
+        if (localized != null)
+            return this.services.tokenResolverService.resolveTokens(
+                localized, this.valueHost, this.valueHostsManager, this);
+        if (typeof incoming === 'string')
+            return incoming
+                ? this.services.tokenResolverService.resolveTokens(
+                    incoming, this.valueHost, this.valueHostsManager, this)
+                : resolvedError;
+        if (incoming != null)
+            return incoming;
+        return resolvedError;
+    }
+
+    /**
      * Maps an external issue to this validator when their async identities match.
      * @returns The mapped result, or null when the identities do not match.
      */
@@ -308,10 +365,15 @@ export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
         {
             const issueFound = this.createIssueFound();   // set up as if ConditionEvaluateResult.Undetermined
             issueFound.severity = this.resolveSeverity(externalIssueFound.severity);
-            issueFound.errorMessage = externalIssueFound.errorMessage;
-            issueFound.summaryMessage = externalIssueFound.summaryMessage;
+            const errorCode = externalIssueFound.errorCode ?? this.errorCode;
+            issueFound.errorMessage = this.resolveExternalErrorMessage(errorCode, externalIssueFound.errorMessage);
+            issueFound.summaryMessage = this.resolveExternalSummaryMessage(
+                errorCode,
+                externalIssueFound.summaryMessage,
+                issueFound.errorMessage
+            );
             issueFound.doNotSave = externalIssueFound.doNotSave || externalIssueFound.severity !== ValidationSeverity.Warning;
-            issueFound.errorCode = externalIssueFound.errorCode ?? this.errorCode;
+            issueFound.errorCode = errorCode;
             issueFound.type = externalIssueFound.type;
             const resultState: ValidatorValidateResult = {
                 conditionEvaluateResult: ConditionEvaluateResult.NoMatch,

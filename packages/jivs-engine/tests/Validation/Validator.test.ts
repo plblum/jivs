@@ -808,8 +808,8 @@ describe('Validator.validate', () => {
 
         let issueFound = vrResult!.issueFound;
         expect(issueFound!.errorCode).toBe(ConditionType.RequireText);
-        expect(issueFound!.errorMessage).toBe(expectedErrorMessage);
-        expect(issueFound!.summaryMessage).toBe(expectedSummaryMessage);
+        expect(issueFound!.errorMessage).toEqual(expectedErrorMessage);
+        expect(issueFound!.summaryMessage).toEqual(expectedSummaryMessage);
     }
     test('Issue found. Only errorMessage supplied. Summary is the same as errorMessage', () => {
         testErrorMessages('Local', null, 'Local', 'Local');
@@ -818,7 +818,12 @@ describe('Validator.validate', () => {
         testErrorMessages('Local', 'Summary', 'Local', 'Summary');
     });
     test('Issue found. errorMessage and summaryMessage supplied each with tokens. Error messages both have correctly replaced the tokens.', () => {
-        testErrorMessages('{Label} Local', '{Label} Summary', 'Label1 Local', 'Label1 Summary');
+        testErrorMessages(
+            '{Label} Local',
+            '{Label} Summary',
+            [{ formatted: 'Label1', purpose: 'label' }, { text: ' Local' }] as any,
+            [{ formatted: 'Label1', purpose: 'label' }, { text: ' Summary' }] as any
+        );
     });
     function testConditionHasIssueButDisabledReturnsNull(configChanges: Partial<ValidatorConfig>,
         loggedMessage: string, loggingLevel: LoggingLevel): void {

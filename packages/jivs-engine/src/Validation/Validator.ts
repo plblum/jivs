@@ -375,11 +375,11 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
         const services = this.services;
         issueFound.severity = this.resolveSeverity(this.config.severity);
         const errorMessage = this.getErrorMessageTemplate();
-        issueFound.errorMessage = services.messageTokenResolverService.resolveTokens(
+        issueFound.errorMessage = services.tokenResolverService.resolveTokens(
             errorMessage, this.valueHost, this.valueHostsManager, this);
         const summaryMessage = this.getSummaryMessageTemplate();
-        issueFound.summaryMessage = summaryMessage ?
-            services.messageTokenResolverService.resolveTokens(summaryMessage, this.valueHost, this.valueHostsManager, this) :
+        issueFound.summaryMessage = summaryMessage && summaryMessage !== errorMessage ?
+            services.tokenResolverService.resolveTokens(summaryMessage, this.valueHost, this.valueHostsManager, this) :
             issueFound.errorMessage;
         issueFound.doNotSave = issueFound.severity !== ValidationSeverity.Warning; // default to blocking save for errors, but not warnings. This can be overridden by the caller by directly setting doNotSave on the IssueFound.
     }

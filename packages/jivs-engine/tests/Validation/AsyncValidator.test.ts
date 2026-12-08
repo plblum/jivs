@@ -214,9 +214,9 @@ describe('AsyncValidator.validate severity', () => {
     });
 });
 
-// Localized messages use the issue code, are HTML-encoded, then have tokens resolved.
+// Localized messages use the issue code and then retain resolved token parts for output preparation.
 describe('AsyncValidator.validate message resolution', () => {
-    test('Uses the issue code and data type to select a localized template before encoding and resolving tokens', async () => {
+    test('Uses the issue code and data type to select a localized template before resolving tokens', async () => {
         let setup = setupValidator(async () => ({
             conditionEvaluateResult: ConditionEvaluateResult.NoMatch,
             errorCode: 'NameTaken',
@@ -234,13 +234,21 @@ describe('AsyncValidator.validate message resolution', () => {
 
         expect(result.issueFound).toEqual(expect.objectContaining({
             errorCode: 'NameTaken',
-            errorMessage: '&lt;strong&gt;Label1&lt;/strong&gt; is unavailable',
-            summaryMessage: '&lt;strong&gt;Label1&lt;/strong&gt; is unavailable'
+            errorMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> is unavailable' }
+            ],
+            summaryMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> is unavailable' }
+            ]
         }));
         expect(setup.logger.entryCount).toBe(0);
     });
 
-    test('HTML-encodes and resolves tokens in the handler fallback message', async () => {
+    test('Resolves tokens in the handler fallback message without output encoding', async () => {
         let setup = setupValidator(async () => ({
             conditionEvaluateResult: ConditionEvaluateResult.NoMatch,
             errorCode: 'NameTaken',
@@ -250,8 +258,16 @@ describe('AsyncValidator.validate message resolution', () => {
         let result = await setup.validator.validate({});
 
         expect(result.issueFound).toEqual(expect.objectContaining({
-            errorMessage: '&lt;strong&gt;Label1&lt;/strong&gt; is unavailable',
-            summaryMessage: '&lt;strong&gt;Label1&lt;/strong&gt; is unavailable'
+            errorMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> is unavailable' }
+            ],
+            summaryMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> is unavailable' }
+            ]
         }));
         expect(setup.logger.entryCount).toBe(0);
     });
@@ -267,8 +283,16 @@ describe('AsyncValidator.validate message resolution', () => {
         let result = await setup.validator.validate({});
 
         expect(result.issueFound).toEqual(expect.objectContaining({
-            errorMessage: '<strong>Label1</strong> is unavailable',
-            summaryMessage: '<strong>Label1</strong> is unavailable'
+            errorMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> is unavailable' }
+            ],
+            summaryMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> is unavailable' }
+            ]
         }));
         expect(setup.logger.entryCount).toBe(0);
     });
@@ -341,8 +365,16 @@ describe('AsyncValidator.validate failures', () => {
             asyncIdentity: 'AvailabilityCheck',
             valueHostName: 'Field1',
             errorCode: 'AvailabilityCheckUnavailable',
-            errorMessage: '&lt;strong&gt;Label1&lt;/strong&gt; could not be verified',
-            summaryMessage: '&lt;strong&gt;Label1&lt;/strong&gt; could not be verified',
+            errorMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> could not be verified' }
+            ],
+            summaryMessage: [
+                { text: '<strong>' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '</strong> could not be verified' }
+            ],
             severity: ValidationSeverity.Error,
             doNotSave: true,
             type: IssueType.Failure
@@ -373,8 +405,16 @@ describe('AsyncValidator.validate failures', () => {
         let result = await setup.validator.validate({});
         expect(result.issueFound).toEqual(expect.objectContaining({
             errorCode: 'ConfiguredFailure',
-            errorMessage: 'Unable to verify Label1.',
-            summaryMessage: 'Unable to verify Label1.',
+            errorMessage: [
+                { text: 'Unable to verify ' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '.' }
+            ],
+            summaryMessage: [
+                { text: 'Unable to verify ' },
+                { formatted: 'Label1', purpose: 'label' },
+                { text: '.' }
+            ],
             severity: ValidationSeverity.Error,
             doNotSave: true
         }));
@@ -401,7 +441,7 @@ describe('AsyncValidator.validate failures', () => {
             expect(result.conditionEvaluateResult).toBe(ConditionEvaluateResult.Undetermined);
             expect(result.issueFound).toEqual(expect.objectContaining({
                 errorCode: 'AsyncValidationFailed',
-                errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
+                errorMessage: "We couldn't complete this check right now. Please try again.",
                 severity: ValidationSeverity.Error,
                 doNotSave: true,
                 type: IssueType.Failure
@@ -479,7 +519,7 @@ describe('AsyncValidator.validate failures', () => {
         expect(result.conditionEvaluateResult).toBe(ConditionEvaluateResult.Undetermined);
         expect(result.issueFound).toEqual(expect.objectContaining({
             errorCode: 'AsyncValidationFailed',
-            errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
+            errorMessage: "We couldn't complete this check right now. Please try again.",
             severity: ValidationSeverity.Error,
             doNotSave: true
         }));
@@ -583,6 +623,77 @@ describe('AsyncValidator dependencies and external issue swaps', () => {
             errorCode: 'NameReserved',
             errorMessage: 'Already reserved'
         })).toBeNull();
+    });
+
+    test('Localizes and resolves swapped error and summary templates', () => {
+        let setup = setupValidator(async () => ({
+            conditionEvaluateResult: ConditionEvaluateResult.Match
+        }));
+        let messages = setup.services.errorMessagesService as ErrorMessagesService;
+        messages.registerErrorMessage('NameReserved', LookupKey.String, {
+            en: '{Label} is already reserved'
+        });
+        messages.registerSummaryMessage('NameReserved', LookupKey.String, {
+            en: 'Reserved: {Label}'
+        });
+
+        let result = setup.validator.tryValidatorSwap({
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameReserved',
+            errorMessage: 'Incoming fallback',
+            summaryMessage: 'Incoming summary'
+        });
+
+        expect(result?.issueFound?.errorMessage).toEqual([
+            { formatted: 'Label1', purpose: 'label' },
+            { text: ' is already reserved' }
+        ]);
+        expect(result?.issueFound?.summaryMessage).toEqual([
+            { text: 'Reserved: ' },
+            { formatted: 'Label1', purpose: 'label' }
+        ]);
+    });
+
+    test('Preserves incoming structured messages instead of resolving them again', () => {
+        let setup = setupValidator(async () => ({
+            conditionEvaluateResult: ConditionEvaluateResult.Match
+        }));
+        let errorMessage = [
+            { formatted: 'Already reserved', purpose: 'value' },
+            { text: ' now' }
+        ];
+        let summaryMessage = [
+            { text: 'Reserved: ' },
+            { formatted: 'Field1', purpose: 'label' }
+        ];
+
+        let result = setup.validator.tryValidatorSwap({
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameReserved',
+            errorMessage,
+            summaryMessage
+        });
+
+        expect(result?.issueFound?.errorMessage).toBe(errorMessage);
+        expect(result?.issueFound?.summaryMessage).toBe(summaryMessage);
+    });
+
+    test('Uses the resolved error message when a swapped issue has no summary', () => {
+        let setup = setupValidator(async () => ({
+            conditionEvaluateResult: ConditionEvaluateResult.Match
+        }));
+
+        let result = setup.validator.tryValidatorSwap({
+            asyncIdentity: 'AvailabilityCheck',
+            errorCode: 'NameReserved',
+            errorMessage: '{Label} is reserved'
+        });
+
+        expect(result?.issueFound?.summaryMessage).toBe(result?.issueFound?.errorMessage);
+        expect(result?.issueFound?.summaryMessage).toEqual([
+            { formatted: 'Label1', purpose: 'label' },
+            { text: ' is reserved' }
+        ]);
     });
 
     test.each([IssueType.Failure, IssueType.Validation, undefined])(
@@ -919,7 +1030,7 @@ describe('AsyncValidator pending operation policies', () => {
         expect(result.failedToResolve?.message).toBe('Async validation timed out');
         expect(result.issueFound).toEqual(expect.objectContaining({
             errorCode: 'AsyncValidationFailed',
-            errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
+            errorMessage: "We couldn't complete this check right now. Please try again.",
             severity: ValidationSeverity.Error,
             doNotSave: true,
             type: IssueType.Failure
@@ -943,7 +1054,7 @@ describe('AsyncValidator pending operation policies', () => {
         expect(result.conditionEvaluateResult).toBe(ConditionEvaluateResult.Undetermined);
         expect(result.issueFound).toEqual(expect.objectContaining({
             errorCode: 'AsyncValidationFailed',
-            errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
+            errorMessage: "We couldn't complete this check right now. Please try again.",
             severity: ValidationSeverity.Error,
             doNotSave: true
         }));
@@ -991,7 +1102,7 @@ describe('AsyncValidator pending operation policies', () => {
                 expect(result.conditionEvaluateResult).toBe(ConditionEvaluateResult.Undetermined);
                 expect(result.issueFound).toEqual(expect.objectContaining({
                     errorCode: 'AsyncValidationFailed',
-                    errorMessage: 'We couldn&#39;t complete this check right now. Please try again.',
+                    errorMessage: "We couldn't complete this check right now. Please try again.",
                     severity: ValidationSeverity.Error,
                     doNotSave: true
                 }));
