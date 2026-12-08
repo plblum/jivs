@@ -19,8 +19,8 @@ import type { IValueHostResolver } from '../Interfaces/ValueHostResolver';
 import { IValueHostsManager, toIValueHostsManager, toIValueHostsManagerAccessor } from '../Interfaces/ValueHostsManager';
 import { CodingError, assertNotNull, assertWeakRefExists } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
-import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
 import { ValueHostsManager } from './ValueHostsManager';
+import { ValueHostMessageTokenSource } from './ValueHostMessageTokenSource';
 
 /**
  * Abstract base class for validators.
@@ -286,32 +286,12 @@ export abstract class ValidatorBase<TConfig extends ValidatorConfigBase> impleme
      * {DataType} - the name of the data type. Uses values registered with ErrorMessagesService and LookupKey enum's strings as a fallback.
      */
     public getValuesForTokens(valueHost: IValidatorsValueHost, valueHostResolver: IValueHostResolver): Array<TokenLabelAndValue> {
-        let tlv: Array<TokenLabelAndValue> = [
-            {
-                tokenLabel: 'Label',
-                associatedValue: valueHost.getLabel(),
-                purpose: 'label'
-            },
-            {
-                tokenLabel: 'Value',
-                associatedValue: valueHost.getValue(),
-                purpose: 'value'
-            },
-            {
-                tokenLabel: 'DataType',
-                associatedValue: valueHost.getDataTypeLabel(),
-                purpose: 'message'
-            }
-        ];
-        if (tlv[1].associatedValue === undefined)   // fallback to input value if available
-        {
-            const ivh = toIFieldValueHost(valueHost);
-            if (ivh)
-                tlv[1].associatedValue = ivh?.getTextValue();
-        }
-        if (toIMessageTokenSource(this.condition))   // since we cannot test for the IMessageTokenSource interface at runtime
-            tlv = tlv.concat((this.condition as unknown as IMessageTokenSource).getValuesForTokens(valueHost, valueHostResolver));
-        return tlv;
+        const tokens = new ValueHostMessageTokenSource()
+            .getValuesForTokens(valueHost, valueHostResolver);
+        const conditionSource = toIMessageTokenSource(this.condition);
+        if (conditionSource)
+            tokens.push(...conditionSource.getValuesForTokens(valueHost, valueHostResolver));
+        return tokens;
     }
 
 }

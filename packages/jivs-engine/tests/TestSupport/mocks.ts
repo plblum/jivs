@@ -85,7 +85,7 @@ import { ValidatorsValueHostBase } from "../../src/ValueHosts/ValidatorsValueHos
 
 export function createMockValueHostsManagerForMessageTokenResolver(registerLookupKeys: boolean = true,
     defaultCultureId: string = 'en'
-): IValueHostsManager
+): MockValueHostsManager
 {
     let services = new MockJivsServices(false, false, defaultCultureId);
     populateServicesWithManyCultures(services, registerLookupKeys);
