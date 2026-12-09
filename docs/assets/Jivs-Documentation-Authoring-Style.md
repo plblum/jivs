@@ -23,24 +23,24 @@ Assume readers understand normal concepts such as models, dependency injection, 
 
 Explain Jivs concepts and distinctions, not general programming fundamentals.
 
-## Use the Author's Voice Selectively
+## Let the Author's Voice Come Through
 
-The documentation should sound like a technically experienced person who cares whether the reader understands the material.
+The documentation should feel like it comes from the author: a technically experienced person who cares whether the reader understands the material. The goal is concise, direct writing in the author's natural voice, not generic or deliberately dry prose.
 
 The voice should be:
 
 - technically precise
 - concise
-- warm when warmth helps
+- naturally warm
 - empathetic toward likely reader confusion
 - comfortable acknowledging when something is subtle or has several legitimate approaches
-- occasionally conversational when that makes an idea easier to understand
+- conversational when that feels natural and helps the explanation
 
-Do not force personality into every paragraph.
+The author's voice can come through in ordinary explanations, not only in introductions or asides. There is no need to perform personality in every sentence, but do not remove warmth or natural phrasing just to make the prose sound more formal.
 
-Section introductions, transitions into difficult concepts, `*Hint:*` and `*Note:*` passages, and places where readers may feel uncertain are often good places for a little more voice.
+Section introductions, transitions into difficult concepts, `*Hint:*` and `*Note:*` passages, and places where readers may feel uncertain are especially natural opportunities for a little more voice.
 
-Brief humor or an aside is welcome when it helps the reader connect with the subject. Avoid humor, cleverness, or personality that competes with the technical point.
+Brief humor or an aside is welcome when it fits the author's voice and helps the reader connect with the subject. Avoid filler or cleverness that competes with the technical point.
 
 A good revision should sound like the author **after editing**, not like generic documentation prose and not like an unedited first draft.
 
@@ -90,7 +90,7 @@ Do not remove:
 
 Concise does not mean abrupt.
 
-## Preserve Author Intent, but Edit Aggressively
+## Preserve Author Intent, but Edit with Care
 
 When the author provides prose, first understand what it is trying to communicate.
 
@@ -103,7 +103,7 @@ Preserve:
 - deliberate terminology
 - meaningful emphasis
 
-Then freely:
+Then revise as needed to improve clarity:
 
 - tighten
 - restructure
@@ -112,9 +112,7 @@ Then freely:
 - reorder
 - replace wording
 
-when that improves clarity.
-
-Author-written text is not assumed to be final wording. It may be intentionally rough or verbose.
+Author-written text is not assumed to be final wording. It may be intentionally rough or verbose, but editing should improve clarity without sanding away the author's voice.
 
 Do not preserve verbosity merely because the author wrote it.
 
@@ -339,6 +337,12 @@ Stop when additional detail belongs more naturally in:
 - framework-specific documentation
 - specialized UI-library documentation
 - another focused learning document
+
+The Markdown documentation in `docs/` is a guide to Jivs, not a comprehensive inventory of its API. Its primary job is to make the major concepts, workflows, and decisions easy to understand. It should rarely cover supporting classes or APIs that users do not normally call.
+
+Code comments serve a complementary role. They are published through TypeDoc and are expected to explain API contracts and extension points in detail, including behavior that a user needs when calling an API, subclassing a class, or implementing an interface. Keep those details with the relevant code rather than expanding user guides into an API reference.
+
+When reviewing or creating user documentation, consult both the relevant Markdown and the code. Use the source to verify behavior and identify missing or unclear explanations, then decide whether each detail belongs in a user guide or in the TypeDoc comments for the API.
 
 ## Keep Working Copies and Authoritative Copies Distinct
 

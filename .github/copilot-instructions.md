@@ -7,6 +7,16 @@ Prefer normal chat for questions. Use the Question prompt only for a simple, eas
 
 Number mid-task questions sequentially as `Q01`, `Q02`, and so on. This numbering applies within the active task or discussion; restart only for a new, explicitly separate task or discussion.
 
+## Writing or reviewing user documentation
+Before writing or reviewing user-facing documentation, read and apply:
+
+- `docs/assets/Jivs-Documentation-Authoring-Style.md`
+- `docs/assets/Jivs-Documentation-Writing-Guidance-for-ChatGPT.md`
+- `docs/assets/Jivs-Learning-Documentation-Principles.md` when the work concerns the Learning series
+- `docs/assets/Jivs-API-Documentation-Structure-and-Style.md` when the work concerns `docs/API`
+
+Review both the relevant Markdown and source code. Keep user documentation focused on digestible major concepts and workflows; document detailed API contracts and extension points in code comments for TypeDoc.
+
 ## Writing or modifying library code
 Before writing or changing library code, read `docs/assets/Jivs-Library-Code-and-API-Documentation-Guide.md` and follow it. Library source comments are user-facing TypeDoc documentation; document API contracts and extension points, not just implementation details.
 

@@ -12,31 +12,41 @@ The goal here is simple:
 
 > Help the author produce concise, technically precise documentation that still sounds like the author.
 
-## Preserve the Author's Personality
+## Keep User Documentation and TypeDoc Complementary
 
-The author's personality matters, but it should not be forced into every paragraph.
+The Markdown documentation in `docs/` guides users through Jivs's major concepts, workflows, and decisions. It is not a comprehensive catalog of the API, and it should keep those concepts easy to digest. Do not expand a user guide to describe every supporting class or less commonly called API.
+
+Code comments are published as TypeDoc and have a different job: they should provide detailed, accurate descriptions of API behavior and contracts. This includes the information a user needs to call an API correctly or to subclass a class or implement an interface. Keep that lower-level API guidance with the relevant code rather than moving it into a general user guide.
+
+When asked to review or generate user documentation, inspect both the relevant Markdown and the relevant code. Check the source to verify behavior, find gaps or inaccuracies, and decide which layer should address each issue: explain major concepts in user documentation, and document detailed API contracts and extension points in TypeDoc.
+
+For work in `docs/API/`, also apply the [API documentation structure and style guide](./Jivs-API-Documentation-Structure-and-Style.md).
+
+## Preserve the Author's Voice
+
+The writing should feel like it comes from the author, not from a generic or deliberately dry documentation template. Keep the prose concise and direct without sanding away the author's natural warmth, conversational phrasing, or helpful asides.
 
 The author is:
 
 - highly technical
 - empathetic toward readers who are trying to make sense of unfamiliar material
-- warm without being chatty
+- naturally warm without being chatty
 - concise after editing, even when first drafts are verbose
 - comfortable with brief humor, asides, or conversational phrasing when they clarify or humanize a concept
 - interested in reducing reader uncertainty, especially when a subject is subtle or several approaches are legitimate
 
-Personality is often most useful in:
+The author's voice can appear throughout the document. These are especially natural places to let it come through more clearly:
 
 - section introductions
 - transitions into difficult concepts
 - short `*Hint:*` and `*Note:*` passages
 - places where the reader may be wondering why something matters or which approach applies
 
-Routine explanatory prose should usually stay direct and compact.
+Routine explanations should stay direct and compact without becoming impersonal. Concision means removing clutter, not removing the author's voice.
 
 Do not make the writing more formal, neutral, or impersonal merely because that sounds more conventional.
 
-When revising author-supplied text, preserve its intent and personality while tightening it aggressively.
+When revising author-supplied text, preserve its intent and voice while tightening it.
 
 The target is:
 

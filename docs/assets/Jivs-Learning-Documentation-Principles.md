@@ -134,7 +134,7 @@ Keep the teaching centered on:
 
 Each Learning document should have a clear job and stop when that job is complete.
 
-Do not turn an introductory document into a configuration guide or API survey.
+Do not turn an introductory document into a configuration guide or API survey. The `docs/` Markdown guides are not meant to enumerate every Jivs API. Keep the Learning series centered on major concepts and workflows; supporting classes and less commonly called APIs usually belong in TypeDoc rather than in the teaching narrative.
 
 Prefer this pattern:
 
@@ -144,7 +144,7 @@ Prefer this pattern:
 4. stop before advanced variations take over
 5. link to detailed documentation when the reader is ready for it
 
-Existing detailed documentation such as configuration guides, `Jivs_API.md`, and TypeDoc should remain the place for exhaustive technical coverage.
+Use focused configuration guides and `Jivs_API.md` for deeper user-facing guidance. TypeDoc, generated from code comments, is the detailed reference for API behavior and contracts, including details needed to call an API, subclass a class, or implement an interface. The source code and its comments should provide that detail without requiring Learning documents to become exhaustive.
 
 ## Use Diagrams as Teaching Tools
 
