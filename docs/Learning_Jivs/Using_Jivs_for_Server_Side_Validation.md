@@ -452,22 +452,13 @@ In particular, `savePerson()` can remain independent of Jivs and return the appl
 
 The server sends the Jivs Validation Payload as an opaque string. On the client, pass that string directly to the form's `ValueHostsManager`.
 
-When transferred validation messages will be displayed in HTML, use the supplied `encodeHtml`:
-
-```ts
-vhm.fromValidationPayload(
-    response.validationPayload,
-    encodeHtml
-);
-```
-
-If HTML encoding is not needed, the payload can also be restored without an encoder:
-
 ```ts
 vhm.fromValidationPayload(response.validationPayload);
 ```
 
 `fromValidationPayload()` restores the transferred validation state. As described in [Error Messages, Error Codes, and Field Names](Understanding_Server_Side_Validation.md#error-messages-error-codes-and-field-names), `valueHostName` determines where an imported issue belongs, while a compatible `errorCode` can align it with an existing validator on that ValueHost.
+> Be sure that `jivsServices.tokenResolverService` is set to `ServerToClientTokenResolverService`.
+
 
 The complete client submission flow is covered in [Submitting the Client Form](Submitting_the_Client_Form.md).
 

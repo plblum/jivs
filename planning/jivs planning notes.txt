@@ -61,21 +61,6 @@
 
 * Document LookupKeyFallback in the Lookup Key section
 
-
-
-* BusinessLogic error message feedback loop
-- Users should be able to supply native values for any tokens you might support, like {Value} will include:
-<ExternalIssueFound>{
-	errorMessage: string;
-	tokenSupport: [ { tokenName: "Value", nativeValue: 10 } ]
-}
-The addExternalIssueFound will:	
-
-- Run the tokenSupport values against the tokens of errorMessage and summaryErrorMessage
-- Run the MessageTokenResolverService against the remaining tokens
-- Retain the finalized errormessages
-
-
 * Expand ModelValidatorsValueHost to support validators at the model level.
   - Model level validation needs:
       - Evaluation of model properties (which are in ValueHosts) after the model itself has had field level validation.

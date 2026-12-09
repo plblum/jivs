@@ -170,9 +170,6 @@ Jivs supplies Error Message strings that may contain internal HTML markup around
 ```html
 The <span class="token label">First name</span> is invalid.
 ```
-
-The [Protect Error Messages from XSS](Jivs_Presentation_Prerequisites.md#protect-error-messages-from-xss) setup HTML-encodes the replacement value before adding these tags. The HTML generator is deliberately designed to preserve this prepared markup when building the final Error Message content.
-
 By default, the generator uses `IssueFound.errorMessage`, making it suitable for Field Error Displays. Pass `true` for `useSummaryMessage` to use `summaryMessage` for a Validation Summary. When `summaryMessage` is not supplied, the generator falls back to `errorMessage`.
 
 The following functions are also available in the companion [`jivs-DOM_helpers.ts`](../../../starter_code/jivs-DOM_helpers.ts) file:
@@ -224,7 +221,7 @@ export function buildErrorMessageHtml(
     if (issue.errorCode) {
         attributes.push(
             `data-error-code="${encodeHtml(issue.errorCode)}"`
-        );
+        ); // import {encodeHtml} from 'Utilities/Utilities'
     }
 
     const severity =

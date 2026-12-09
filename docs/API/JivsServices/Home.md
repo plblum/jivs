@@ -52,7 +52,7 @@ interface IJivsServices {
     valueHostConfigMergeService: IValueHostConfigMergeService;
     validatorConfigMergeService: IValidatorConfigMergeService;    
     buildersFactory: IBuildersFactory;
-    messageTokenResolverService: IMessageTokenResolverService;    
+    tokenResolverService: ITokenResolverService;    
     cachingService: ICachingService;
     objectFinderService: IObjectFinderService;
 
