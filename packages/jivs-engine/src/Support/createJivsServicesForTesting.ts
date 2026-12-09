@@ -79,7 +79,6 @@ import { DataTypeFormatterService } from '../Services/DataTypeFormatterService';
 import { DataTypeIdentifierService } from '../Services/DataTypeIdentifierService';
 import { DataTypeParserService } from '../Services/DataTypeParserService';
 import { JivsServices } from '../Services/JivsServices';
-import { MessageTokenResolverService } from '../Services/MessageTokenResolverService';
 import { TokenResolverService } from '../Services/TokenResolverService';
 import { ErrorMessagesService } from '../Services/ErrorMessagesService';
 import { TestingLoggingService } from './TestingLoggingService';
@@ -162,7 +161,6 @@ export function createJivsServicesForTesting(options?: TestingJivsServicesOption
     vs.dataTypeCheckGeneratorService = ag;
 
     vs.errorMessagesService = new ErrorMessagesService();
-    vs.messageTokenResolverService = new MessageTokenResolverService();
     vs.tokenResolverService = new TokenResolverService();
     vs.valueHostConfigMergeService = new ValueHostConfigMergeService();
     vs.validatorConfigMergeService = new ValidatorConfigMergeService();

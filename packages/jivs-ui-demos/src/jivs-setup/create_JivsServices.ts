@@ -120,8 +120,6 @@ import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTy
 import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { JivsServices } from '@plblum/jivs-engine/build/Services/JivsServices';
 import { LookupKeyFallbackService } from '@plblum/jivs-engine/build/Services/LookupKeyFallbackService';
-import { MessageTokenResolverService } from '@plblum/jivs-engine/build/Services/MessageTokenResolverService';
-import { HtmlMessageTokenResolverService } from '@plblum/jivs-engine/build/Services/HtmlMessageTokenResolverService';
 import { ServerToClientTokenResolverService } from '@plblum/jivs-engine/build/Services/ServerToClientTokenResolverService';
 import { HtmlEncodedTokenResolverResolver } from '@plblum/jivs-engine/build/Services/HtmlEncodedTokenResolverResolver';
 import { ErrorMessagesService } from '@plblum/jivs-engine/build/Services/ErrorMessagesService';
@@ -227,12 +225,6 @@ export function createJivsServices(defaultCultureId: string,
     services.dataTypeIdentifierService = dtis;
     registerDataTypeIdentifiers(dtis);
 
-
-    // --- MessageTokenResolverService ----------------------
-    // Generally you don't have to modify this.
-    services.messageTokenResolverService = environment === JivsEnvironment.Server ?
-        new MessageTokenResolverService() :
-        new HtmlMessageTokenResolverService();  // always use in HTML environments to prevent XSS
 
     // --- TokenResolverService -------------------------
     // There are 3 possible implementations of TokenResolverService:

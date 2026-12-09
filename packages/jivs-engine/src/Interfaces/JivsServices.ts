@@ -9,7 +9,6 @@
 import { IDataTypeCheckGeneratorService } from './DataTypeCheckGeneratorService';
 import { IDataTypeFormatterService } from './DataTypeFormatterService';
 import { IValidatorFactory } from './Validator';
-import { IMessageTokenResolverService } from './MessageTokenResolverService';
 import { ITokenResolverService } from './TokenResolverService';
 import { IDataTypeParserService } from './DataTypeParserService';
 import { IValidatorConfigMergeService } from './ConfigMergeService';
@@ -133,12 +132,6 @@ export interface IJivsServices extends IServices {
     dataTypeCheckGeneratorService: IDataTypeCheckGeneratorService;
 
     /**
-     * Service to get the IMessageTokenResolver instance that replaces
-     * tokens in messages.
-     */
-    messageTokenResolverService: IMessageTokenResolverService;
-
-    /**
      * Service that resolves message tokens while retaining literal and formatted
      * message parts for the active output context.
      */
@@ -228,10 +221,6 @@ export enum ServiceName {
      * IErrorMessagesService
      */
     errorMessages = 'ErrorMessages',
-     /**
-     * IMessageTokenResolver
-     */
-    messageTokenResolver = 'MessageTokenResolver',
     /**
      * ITokenResolverService
      */

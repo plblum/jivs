@@ -1,24 +1,23 @@
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 
 import { ValueHostName } from "../../src/DataTypes/BasicTypes";
-import { IDataTypeCheckGeneratorService } from "../../src/Interfaces/DataTypeCheckGeneratorService";
 import { IConditionFactory } from "../../src/Interfaces/Conditions";
+import { IDataTypeCheckGeneratorService } from "../../src/Interfaces/DataTypeCheckGeneratorService";
 import { IDataTypeComparerService } from "../../src/Interfaces/DataTypeComparerService";
 import { IDataTypeConverterService } from "../../src/Interfaces/DataTypeConverterService";
 import { IDataTypeFormatterService } from "../../src/Interfaces/DataTypeFormatterService";
 import { IDataTypeIdentifierService } from "../../src/Interfaces/DataTypeIdentifierService";
+import { IErrorMessagesService } from "../../src/Interfaces/ErrorMessagesService";
 import
     {
         FieldValueHostConfig, FieldValueHostInstanceState,
         FieldValueHostSetValueOptions,
-        IFieldValueHost, TextValueChangedHandler
+        IFieldValueHost
     } from "../../src/Interfaces/FieldValueHost";
 import { initJivsGlobalSettings, JivsGlobalSettings, type IJivsServices } from "../../src/Interfaces/JivsServices";
 import { LoggingLevel, type ILoggingService } from "../../src/Interfaces/LoggingService";
-import { IMessageTokenResolverService } from "../../src/Interfaces/MessageTokenResolverService";
 import { ITokenResolverService } from "../../src/Interfaces/TokenResolverService";
-import { IErrorMessagesService } from "../../src/Interfaces/ErrorMessagesService";
-import { ValueHostValidationState, ValueHostValidationStateChangedHandler } from "../../src/Interfaces/ValidatableValueHostBase";
+import { ValueHostValidationState } from "../../src/Interfaces/ValidatableValueHostBase";
 import
     {
         IssueFound,
@@ -30,18 +29,15 @@ import
 import { IValidator, IValidatorFactory } from "../../src/Interfaces/Validator";
 import type {
     IValueHost, SetValueOptions,
-    ValueChangedHandler,
     ValueHostConfig,
     ValueHostInstanceState
 } from "../../src/Interfaces/ValueHost";
 import { IValueHostResolver } from "../../src/Interfaces/ValueHostResolver";
 import
     {
-        IValueHostsManager, IValueHostsManagerCallbacks,
+        IValueHostsManager,
         StateContainer,
-        ValidationStateChangedHandler,
         ValueHostsManagerConfig,
-        ValueHostsManagerConfigChangedHandler,
         ValueHostsManagerInstanceState
     } from "../../src/Interfaces/ValueHostsManager";
 import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckGeneratorService";
@@ -49,9 +45,8 @@ import { DataTypeComparerService } from "../../src/Services/DataTypeComparerServ
 import { DataTypeConverterService } from "../../src/Services/DataTypeConverterService";
 import { DataTypeFormatterService } from "../../src/Services/DataTypeFormatterService";
 import { DataTypeIdentifierService } from "../../src/Services/DataTypeIdentifierService";
-import { MessageTokenResolverService } from "../../src/Services/MessageTokenResolverService";
-import { TokenResolverService } from "../../src/Services/TokenResolverService";
 import { ErrorMessagesService } from "../../src/Services/ErrorMessagesService";
+import { TokenResolverService } from "../../src/Services/TokenResolverService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import { registerTestingOnlyConditions } from "../../src/Support/conditionsForTesting";
 import { registerAllConditions, registerDataTypeConverters, registerDataTypeFormatters } from "../../src/Support/createJivsServicesForTesting";
@@ -380,7 +375,6 @@ export class MockJivsServices implements IJivsServices
         this.dataTypeCheckGeneratorService.enabled = false;
 
         this.errorMessagesService = new ErrorMessagesService();
-        this.messageTokenResolverService = new MessageTokenResolverService();
         this.tokenResolverService = new TokenResolverService();
         this.valueHostConfigMergeService = new ValueHostConfigMergeService();
         this.validatorConfigMergeService = new ValidatorConfigMergeService();
@@ -542,16 +536,6 @@ export class MockJivsServices implements IJivsServices
         this._errorMessagesService = service;
     }
     private _errorMessagesService: IErrorMessagesService | null = null;     
-
-    public get messageTokenResolverService(): IMessageTokenResolverService {
-        return this._messageTokenResolverService;
-    }
-    public set messageTokenResolverService(service: IMessageTokenResolverService)
-    {
-        this._messageTokenResolverService = service;
-        service.services = this;
-    }    
-    private _messageTokenResolverService!: IMessageTokenResolverService;
 
     public get tokenResolverService(): ITokenResolverService {
         return this._tokenResolverService;

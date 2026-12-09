@@ -11,7 +11,6 @@ import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/Dat
 import { DataTypeFormatterService } from '@plblum/jivs-engine/build/Services/DataTypeFormatterService';
 import { DataTypeIdentifierService } from '@plblum/jivs-engine/build/Services/DataTypeIdentifierService';
 import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTypeParserService';
-import { MessageTokenResolverService } from "@plblum/jivs-engine/build/Services/MessageTokenResolverService";
 import { TokenResolverService } from '@plblum/jivs-engine/build/Services/TokenResolverService';
 import { ErrorMessagesService } from '@plblum/jivs-engine/build/Services/ErrorMessagesService';
 import { JivsServices } from "@plblum/jivs-engine/build/Services/JivsServices";
@@ -57,7 +56,6 @@ export function createMinimalJivsServices(defaultCultureId: string): JivsService
 
     vs.loggingService = new ConsoleLoggingService(LoggingLevel.Error);
 
-    vs.messageTokenResolverService = new MessageTokenResolverService();
     vs.tokenResolverService = new TokenResolverService();
 
     vs.valueHostConfigMergeService = new ValueHostConfigMergeService();

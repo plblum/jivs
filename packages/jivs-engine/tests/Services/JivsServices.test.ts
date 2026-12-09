@@ -3,7 +3,6 @@ import { ValidatorFactory } from "../../src/Validation/ValidatorFactory";
 
 import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckGeneratorService";
 import { DataTypeFormatterService } from "../../src/Services/DataTypeFormatterService";
-import { MessageTokenResolverService } from "../../src/Services/MessageTokenResolverService";
 import { TokenResolverService } from "../../src/Services/TokenResolverService";
 import { HtmlEncodedTokenResolverResolver } from "../../src/Services/HtmlEncodedTokenResolverResolver";
 import { ServerToClientTokenResolverService } from "../../src/Services/ServerToClientTokenResolverService";
@@ -54,7 +53,6 @@ describe('constructor and initial properties, many taken from ValGlobals', () =>
         expect(() => x = testItem.dataTypeFormatterService).toThrow(/dataTypeFormatterService/);
         expect(() => x = testItem.dataTypeParserService).toThrow(/dataTypeParserService/);
         expect(() => x = testItem.dataTypeCheckGeneratorService).toThrow(/dataTypeCheckGeneratorService/);
-        expect(() => x = testItem.messageTokenResolverService).toThrow(/MessageTokenResolverService/);
         expect(() => x = testItem.tokenResolverService).toThrow(/tokenResolverService/);
         expect(testItem.validatorFactory).toBeInstanceOf(ValidatorFactory);
         expect(testItem.validatorConfigMergeService).toBeInstanceOf(ValidatorConfigMergeService);
@@ -189,13 +187,6 @@ describe('Replace factories and services', () => {
         testItem.dataTypeCheckGeneratorService = replacement;
         expect(testItem.dataTypeCheckGeneratorService).toBe(replacement);
     });    
-    test('Replace messageTokenResolverService', () => {
-        let replacement = new MessageTokenResolverService();
-
-        let testItem = new JivsServices();
-        testItem.messageTokenResolverService = replacement;
-        expect(testItem.messageTokenResolverService).toBe(replacement);
-    });
     test('Replace tokenResolverService', () => {
         let replacement = new TokenResolverService();
 
@@ -204,23 +195,17 @@ describe('Replace factories and services', () => {
         expect(testItem.tokenResolverService).toBe(replacement);
         expect(replacement.services).toBe(testItem);
     });
-    test('Registering one resolver does not replace or dispose the other', () => {
+    test('Replacing tokenResolverService uses the new instance', () => {
         let testItem = new JivsServices();
-        let oldResolver = new MessageTokenResolverService();
         let plainResolver = new HtmlEncodedTokenResolverResolver();
-
-        testItem.messageTokenResolverService = oldResolver;
         testItem.tokenResolverService = plainResolver;
 
-        expect(testItem.messageTokenResolverService).toBe(oldResolver);
         expect(testItem.tokenResolverService).toBe(plainResolver);
-        expect(oldResolver.services).toBe(testItem);
         expect(plainResolver.services).toBe(testItem);
 
         let replacementResolver = new ServerToClientTokenResolverService();
         testItem.tokenResolverService = replacementResolver;
 
-        expect(testItem.messageTokenResolverService).toBe(oldResolver);
         expect(testItem.tokenResolverService).toBe(replacementResolver);
     });
     test('Replace validatorConfigMergeService', () => {
@@ -467,7 +452,6 @@ describe('dispose', () => {
         testItem.dataTypeCheckGeneratorService = new DataTypeCheckGeneratorService();
         testItem.dataTypeFormatterService = new DataTypeFormatterService();
         testItem.dataTypeParserService = new DataTypeParserService();
-        testItem.messageTokenResolverService = new MessageTokenResolverService();
         testItem.tokenResolverService = new TokenResolverService();
         testItem.validatorConfigMergeService = new ValidatorConfigMergeService();
         testItem.validatorFactory = new ValidatorFactory();
@@ -477,7 +461,6 @@ describe('dispose', () => {
         expect(() => testItem.dataTypeCheckGeneratorService).toThrow(TypeError);
         expect(() => testItem.dataTypeFormatterService).toThrow(TypeError);
         expect(() => testItem.dataTypeParserService).toThrow(TypeError);
-        expect(() => testItem.messageTokenResolverService).toThrow(TypeError);
         expect(() => testItem.tokenResolverService).toThrow(TypeError);
         expect(() => testItem.validatorConfigMergeService).toThrow(TypeError);
         expect(() => testItem.validatorFactory).toThrow(TypeError);

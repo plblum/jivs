@@ -366,8 +366,8 @@ export class AnalysisResultsHelper<TServices extends IJivsServices>
     }    
 
     /**
-     * Uses similar parser to MessageTokenResolverService to find tokens in the message.
-     * However, it cannot use MessageTokenResolverService because it only works
+     * Uses similar parser to TokenResolverService to find tokens in the message.
+     * However, it cannot use TokenResolverService because it only works
      * with live instances of ValidatorValueHostBase and Validator.
      * Here we only look for syntax errors and validate the formatterKeys
      * in tokens like "text {token:formatterKey} more text".

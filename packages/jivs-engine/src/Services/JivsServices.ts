@@ -22,7 +22,6 @@ import { JivsGlobalSettings, ServiceName, type IJivsServices } from '../Interfac
 import { ValidatorFactory } from '../Validation/ValidatorFactory';
 import { IDataTypeCheckGeneratorService } from '../Interfaces/DataTypeCheckGeneratorService';
 import { IDataTypeFormatterService } from '../Interfaces/DataTypeFormatterService';
-import { IMessageTokenResolverService } from '../Interfaces/MessageTokenResolverService';
 import { ITokenResolverService } from '../Interfaces/TokenResolverService';
 import { IDataTypeParserService } from '../Interfaces/DataTypeParserService';
 import { IValidatorConfigMergeService, IValueHostConfigMergeService } from '../Interfaces/ConfigMergeService';
@@ -297,21 +296,6 @@ export class JivsServices extends Services implements IJivsServices
     }
     public set dataTypeCheckGeneratorService(service: IDataTypeCheckGeneratorService) {
         this.setService(ServiceName.autoGenerator, service);
-    }
-
-    /**
-     * Service to get the IMessageTokenResolver instance that replaces
-     * tokens in messages.
-     */
-    public get messageTokenResolverService(): IMessageTokenResolverService {
-        const service = this.getService<IMessageTokenResolverService>(ServiceName.messageTokenResolver);
-        if (!service)
-            throw new CodingError('Must assign JivsServices.MessageTokenResolverService.');
-
-        return service;
-    }
-    public set messageTokenResolverService(service: IMessageTokenResolverService) {
-        this.setService(ServiceName.messageTokenResolver, service);
     }
 
     /**
