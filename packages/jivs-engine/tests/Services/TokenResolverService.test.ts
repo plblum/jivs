@@ -45,6 +45,23 @@ describe('TokenResolverService.resolveTokens', () => {
         expect(testItem.resolveTokens('', null!, vhm, source)).toBe('');
     });
 
+    test('Message parts are returned as the same instance without resolving tokens inside them', () => {
+        let vhm = createMockValueHostsManagerForMessageTokenResolver(false);
+        let source: IMessageTokenSource = {
+            getValuesForTokens(): Array<TokenLabelAndValue> {
+                return [{ tokenLabel: 'Label', associatedValue: 'X' }];
+            }
+        };
+        let testItem = new TokenResolverService();
+        testItem.services = vhm.services;
+        let parts = [{ text: 'Has {Label} literal' }, { formatted: '{Label}', purpose: 'label' }];
+
+        expect(testItem.resolveTokens(parts, null!, vhm, source)).toBe(parts);
+        expect(parts).toEqual([{ text: 'Has {Label} literal' }, { formatted: '{Label}', purpose: 'label' }]);
+        let empty: any[] = [];
+        expect(testItem.resolveTokens(empty, null!, vhm, source)).toBe(empty);
+    });
+
     test('An empty token source array is safe and unresolved tokens are retained', () => {
         let vhm = createMockValueHostsManagerForMessageTokenResolver(false);
         let source: IMessageTokenSource = {

@@ -49,6 +49,15 @@ describe('ServerToClientTokenResolverService.resolveTokens', () => {
             .toBe('Plain <message>');
     });
 
+    test('Message parts are returned as the same instance', () => {
+        let vhm = createMockValueHostsManagerForMessageTokenResolver(false);
+        let testItem = new ServerToClientTokenResolverService();
+        testItem.services = vhm.services;
+        let parts = [{ text: 'a {Label}' }, { formatted: 'b' }];
+
+        expect(testItem.resolveTokens(parts, null!, vhm)).toBe(parts);
+    });
+
     test('No hosts are required', () => {
         let vhm = createMockValueHostsManagerForMessageTokenResolver(false);
         let testItem = new ServerToClientTokenResolverService();

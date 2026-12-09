@@ -55,14 +55,16 @@ export interface ITokenResolverService extends IServiceWithAccessor {
     /**
      * Resolve and format tokens, retaining their boundaries as message parts.
      * A message without tokens is returned as a string.
-     * @param message - Message template to resolve.
+     * Message parts are already resolved, so they are returned as-is (same reference) without
+     * resolving anything inside them.
+     * @param message - Message template to resolve, or message parts that are returned unchanged.
      * @param valueHost - Provides stateful information to message token sources.
      * @param valueHostsManager - Provides services and active culture information.
      * @param hosts - Sources that supply token names and values.
      * @returns The resolved message text.
      */
     resolveTokens(
-        message: string,
+        message: MessageText,
         valueHost: IValidatorsValueHost,
         valueHostsManager: IValueHostsManager,
         ...hosts: IMessageTokenSource[]

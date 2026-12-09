@@ -486,10 +486,9 @@ export abstract class ValidatableValueHostBase<TConfig extends ValidatableValueH
             if (validatorsValueHost)
             {
                 const tokenSource = new ValueHostMessageTokenSource();
-                if (typeof issueFound.errorMessage === 'string')
-                    issueFound.errorMessage = this.valueHostsManager.services.tokenResolverService.resolveTokens(
-                        issueFound.errorMessage, validatorsValueHost, this.valueHostsManager, tokenSource);
-                if (typeof issueFound.summaryMessage === 'string')
+                issueFound.errorMessage = this.valueHostsManager.services.tokenResolverService.resolveTokens(
+                    issueFound.errorMessage, validatorsValueHost, this.valueHostsManager, tokenSource);
+                if (issueFound.summaryMessage != null)
                     issueFound.summaryMessage = this.valueHostsManager.services.tokenResolverService.resolveTokens(
                         issueFound.summaryMessage, validatorsValueHost, this.valueHostsManager, tokenSource);
             }

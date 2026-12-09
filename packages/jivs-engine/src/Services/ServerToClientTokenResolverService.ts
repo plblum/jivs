@@ -24,7 +24,7 @@ export class ServerToClientTokenResolverService extends TokenResolverService
      * @returns The unchanged message template.
      */
     public override resolveTokens(
-        message: string,
+        message: MessageText,
         valueHost: IValidatorsValueHost,
         valueHostsManager: IValueHostsManager,
         ...hosts: IMessageTokenSource[]

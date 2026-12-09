@@ -27,20 +27,22 @@ export class TokenResolverService extends ServiceWithAccessorBase implements ITo
 
     /**
      * Resolve tokens in a message and retain their boundaries.
-     * @param message - Message template to resolve.
+     * @param message - Message template to resolve. Message parts are returned unchanged.
      * @param valueHost - Provides stateful information to token sources.
      * @param valueHostsManager - Provides formatting and culture services.
      * @param hosts - Sources supplying token names and values.
      * @returns A string when no tokens are present; otherwise structured message parts.
      */
     public resolveTokens(
-        message: string,
+        message: MessageText,
         valueHost: IValidatorsValueHost,
         valueHostsManager: IValueHostsManager,
         ...hosts: IMessageTokenSource[]
     ): MessageText
     {
         assertNotNull(message, 'message');
+        if (typeof message !== 'string')
+            return message;
         assertNotNull(valueHostsManager, 'valueHostResolver');
         if (!hosts || !hosts.length || hosts[0] == null)
             throw new CodingError('hosts required');
