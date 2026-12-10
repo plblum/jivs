@@ -73,9 +73,28 @@
   - Limited set of top level conditions: customRule, any, all, none. Because these generally require multiple fields. Actually when consuming calc() values, comparison evaluators can be top level.
   - builder.model().customRule().any(), etc.
 
-Product name: Fivase
+Product name: Fivase (OBSOLETE)
 Field Validation Service - FiVaSe Fivase "Fee-Vah-Seh" "Fih-Vah-See"
 
+Product rebranding: Make this about "Input Patterns" or "Data Entry Patterns" because the tool expresses a lot of tooling surrounding the editors and models being get and set.
+"Input Patterns Service" (IPS)
+"Data Entry Patterns Service" (DEPS)
+We'd focus most documentation on what pattern is involved, often showing a workflow diagram.
+We may be inventing names for patterns that don't already exist.
+Marketing may become a guide to patterns, with specifics on how Jivs tackles it.
+Core idea of jivs are single responsibility and separation of concerns patterns, which imposes the architecture
+where the validator, parser and formatter are editor agnostic, and can operate entirely separate from having a UI.
+Therefore, writing a form becomes one of attaching objects and providing your business rules + editors.
+We need an identity for the separate layer. It is reflected in jivs-engine as ValueHostsManager but
+when talking about pattern names, we may need a more universal name. For now, let's call it "Data entry manage"
+
+- Move values from model to text editor. value -> format to text -> assign to editor
+- Move values from text editor to model. text value -> parse to native type -> validate -> if successful, move into model
+- As the user edits: same as Move values from editor to model.
+- As the user submits: repeat for all editors
+- As the page initializes: get model, supply to both editors and Data entry manager
+- Creating error messages: resolve localized template/use supplied template -> replace tokens -> apply HTML encoding
+- etc
 
 
 * New ValueHost that is for a child model: ChildModelValueHost
