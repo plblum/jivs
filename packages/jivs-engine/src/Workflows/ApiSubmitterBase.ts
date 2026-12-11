@@ -13,9 +13,7 @@ import { SubmitterBase } from './SubmitterBase';
  * The high level workflow has 3 main steps: 
  * - preparing and validating the model. Executed within ApiSubmitterBase.tryResolveValidatedModel
  * - submitting the model to the API. Implemented by application logic
- * - handing the outcome to Jivs. The application extracts the server's validation errors
- *   from its response and passes them to applyResponse(). Errors that are not validation
- *   issues (such as an HTTP 500) are the application's to throw and pass to applyError().
+ * - handing the outcome to Jivs. The application passes the API response to applyResponse().
  * 
  * There are several abstract methods that the application must implement to handle the specifics of its API, such as creating the response issues converter and submitting the request.
  * Expect the following to setup your class:
@@ -25,11 +23,12 @@ import { SubmitterBase } from './SubmitterBase';
  *   This is external to the ApiSubmitterBase class and must be implemented by the application.
  *   See the Submission object's workflow for guidance on where it fits.
  * - Prepare and process the response issues for Jivs to consume.
+ *      - Implement resolveResponse() to evaluate the Response object and extract validation issues.
+ *          - If there are no issues, return null.
+ *          - If there are non-validation errors, throw an Error. It will be handled by applyError() which will route it appropriately within Jivs.
+ *          - Otherwise, return the extracted validation errors in its native shape.
  *      - Create a converter, inheriting from ExternalIssuesConverterBase, and return it from createResponseIssuesConverter().
- *      - Implement a way to process the API response data and pass its result into applyResponse().
- *          - If there are no issues, pass null to applyResponse().
- *          - If there are non-validation errors, throw an Error to be handled by applyError() which will route it appropriately within Jivs.
- *          - Otherwise, pass the extracted validation errors to applyResponse(). The ExternalIssuesConverter must be able to handle the structure of the error data provided by the API.
+ *          It will be used to convert the extracted validation errors into IssueFound objects for Jivs to process.
  */
 export abstract class ApiSubmitterBase extends SubmitterBase
 {
@@ -48,12 +47,18 @@ export abstract class ApiSubmitterBase extends SubmitterBase
      * Pass an Error to applyError() instead, which presents the configured failure issue.
      * 
      * @param submission 
+     * @param response - The application's API response to be processed.
+     * It is often a fetch Response object, but it can be any shape.
+     * When it is a fetch Response object, it should be the raw response from the API call,
+     * requiring await response.json() or similar to extract the data.
+
      * @param errorData The server's validation errors in the structure supported by
      * createResponseIssuesConverter(), or null when there are none.
      * If createResponseIssuesConverter() returns null, it must be an array of IssueFound objects.
      */
-    public override applyResponse(submission: ISubmission, errorData: unknown | null): void
+    public override async applyResponse(submission: ISubmission, response: unknown): Promise<void>
     {
+        const errorData = await this.resolveResponse(submission, response);
         if (errorData != null && this.handleIssuesFound(submission, errorData))
         {
             submission.canProceed = false;
@@ -64,10 +69,46 @@ export abstract class ApiSubmitterBase extends SubmitterBase
     }
 
     /**
+     * Resolves the raw API response into data for Jivs:
+     * - No errors: Return null.
+     * - Validation errors: Return the error data in its native form to Jivs. Later we'll use a Converter for Jivs to consume it.
+     * - Any HTTP status that does not reflect a successful call: throw an Error.
+     * - Any information on the response that indicates a non-validation error: throw an Error.
+     * 
+     * Example:
+     * ```ts
+     * // Example implementation
+     * // In this API, all API calls return HTTP 200 when successful, even if there are validation errors.
+     * protected async resolveResponse(submission: ISubmission, response: unknown): Promise<unknown | null> {
+     *      if (response.status !== 200)
+     *          throw new Error(`Unexpected HTTP status ${response.status}`);
+     *      
+     *      const body: ApiResponse = await response.json();
+     *      if (body.success || body.errors?.length === 0)
+     *          return Promise.resolve(null);
+     *      return Promise.resolve(body.errors);
+     * }
+     * interface ApiError {
+     *     code: string;
+     *     message: string;
+     * }
+     * 
+     * type ApiResponse = {
+     *    success: boolean;
+     *    errors?: ApiError[];
+     *    model?: any;
+     * };
+     * ```
+     * 
+     * @param submission The submission instance being processed.
+     * @param response The application's API response to be resolved into error data.
+     */
+    protected abstract resolveResponse(submission: ISubmission, response: unknown): Promise<unknown | null>;
+
+    /**
      * Converts the errors into IssueFound objects using the IExternalIssuesConverter
      * from createResponseIssuesConverter() and passes them to
      * ValueHostsManager.addExternalIssuesFound, which directs them into the UI.
-     * Applies an empty list too, replacing any previous external issues.
      * Override to support a different contract, such as a Jivs Validation Payload.
      * An override must report whether it found issues so applyResponse can decide
      * whether to block progression.

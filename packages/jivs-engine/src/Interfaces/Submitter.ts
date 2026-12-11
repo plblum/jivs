@@ -58,7 +58,7 @@ import { IValueHostsManager } from './ValueHostsManager';
  *     }
  * 
  *     const response = await savePerson(submission.model); // app specific function
- *     submission.applyResponse(extractErrors(response)); // app specific extraction; null when none
+ *     await submission.applyResponse(response);
  *     if (submission.canProceed)
  *         showSaved(submission.model);    // app specific function
  * }
@@ -112,11 +112,16 @@ export interface ISubmitter
      * The steps that process the response.
      * Apply the validation errors the application extracted from its API response.
      * The application owns the request, the response contract, and its success action.
-     * @param errorData The extracted validation errors, or null when there are none.
-     * If non-null, the conversion into IssueFound objects may result in no issues being found
-     * which is in effect the same as having passed in null.
+     * 
+     * An API call will implement this. An HTTP form call never supplies its response,
+     * and so this method will simply return Promise.resolve().
+     * 
+     * @param response - The application's API response to be processed.
+     * It is often a fetch Response object, but it can be any shape.
+     * When it is a fetch Response object, it should be the raw response from the API call,
+     * requiring await response.json() or similar to extract the data.
      */
-    applyResponse(submission: ISubmission, errorData: unknown | null): void;
+    applyResponse(submission: ISubmission, response: unknown): Promise<void>;
 
     /**
      * Record an operational error from the application's API call.
@@ -187,11 +192,17 @@ export interface ISubmission<TModel = unknown, TContext = unknown>
      * Apply the validation errors the application extracted from its API response.
      * The application owns the request, the response contract, and its success action.
      * Calls upon ISubmitter.applyResponse() to handle the errors.
-     * @param errorData The extracted validation errors, or null when there are none.
-     * If non-null, the conversion into IssueFound objects may result in no issues being found,
-     * which is in effect the same as having passed in null.
+     * 
+     * An API call will implement this. An HTTP form call never supplies its response,
+     * and so this method will simply return Promise.resolve().
+     * 
+     * @param response - The application's API response to be processed.
+     * It is often a fetch Response object, but it can be any shape.
+     * When it is a fetch Response object, it should be the raw response from the API call,
+     * requiring await response.json() or similar to extract the data.
+
      */
-    applyResponse(errorData: unknown | null): void;
+    applyResponse(response: unknown): Promise<void>;
 
     /**
      * Record an operational error from the application's API call.

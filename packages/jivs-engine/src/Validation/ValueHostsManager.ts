@@ -1275,7 +1275,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * because the user may request multiple submissions in succession, 
      * especially while previous submissions are still being processed asynchronously.
      * Only the first active one is useful. Yet, subsequent calls will still create new attempts 
-     * that will have their doNotSave flag set accordingly. In that case,
+     * that will have their canProceed flag set accordingly. In that case,
      * do not proceed with the save operation.
      * Throws when no submitter has been attached.
      * 
@@ -1291,7 +1291,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      *     }
      * 
      *     const response = await savePerson(submission.model); // app specific function
-     *     submission.applyResponse(response);
+     *     await submission.applyResponse(response);
      *     if (submission.canProceed)
      *         showSaved(submission.model);    // app specific function
      * }

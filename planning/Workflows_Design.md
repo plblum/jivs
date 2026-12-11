@@ -309,7 +309,7 @@ The table lists workflow types to design, not application subclasses. Names, sig
 | `ISubmission<TModel>` | Public handle for one client attempt. | jivs-engine; planned |
 | `Submission<TModel>` | Holds one attempt's state and delegates to the shared submitter. | jivs-engine; planned |
 | `SubmitterBase<TModel>` | Shared attachment, preparation, freshness, and attempt coordination. | jivs-engine; planned |
-| `ApiSubmitterBase` | Shared synchronous API response handling; applies non-Jivs server issues through a converter and inherits local error recording. | implemented in jivs-engine; W05 |
+| `ApiSubmitterBase` | Shared asynchronous API response handling; resolves application responses and applies non-Jivs server issues through a converter. | implemented in jivs-engine; W05 |
 | `NodeJsApiSubmitterBase<TModel>` | Specializes API response handling for Jivs Validation Payloads returned by a Node.js server. | package proposed; W04 |
 | `NativePostSubmitterBase<TModel>` | Client preparation for an application-owned native post. | jivs-dom or engine; proposed name and placement |
 | `INodeJsServerSubmission<TModel>` | Request-scoped server preparation, operation-issue, payload, and cleanup contract. | package undecided; W07 proposal |
@@ -410,7 +410,7 @@ export interface ISubmitter {
     applyResponse(
         submission: ISubmission,
         response: unknown
-    ): void;
+    ): Promise<void>;
 
     /** Record an application request error on this attempt; does not throw. */
     applyError(
@@ -461,12 +461,12 @@ export interface ISubmission<TModel = unknown, TContext = unknown> {
      * Apply the application's API response contract and any validation issues.
      * The application owns the request and its success action.
      */
-    applyResponse(response: unknown): void;
+    applyResponse(response: unknown): Promise<void>;
 
     /**
      * Record an operational error from the application's API call.
-     * Response extraction is application-owned; this method records the
-     * error and blocks saving without throwing.
+     * The caller passes request or response-processing failures here;
+     * this method records the error and blocks saving without throwing.
      */
     applyError(error: unknown): void;
 
@@ -556,7 +556,7 @@ export declare class Submission<TModel = unknown, TContext = unknown> implements
     tryResolveValidatedModel(): Promise<void>;
 
     /** Delegate response handling to the Submitter, passing this attempt. */
-    applyResponse(response: unknown): void;
+    applyResponse(response: unknown): Promise<void>;
 
     /** Delegate request-error handling to the Submitter, passing this attempt. */
     applyError(error: unknown): void;
@@ -599,7 +599,7 @@ export declare abstract class SubmitterBase
     applyResponse(
         attempt: ISubmission,
         response: unknown
-    ): void;
+    ): Promise<void>;
 
     /** Apply a request error to the identified Submission. */
     applyError(
@@ -663,21 +663,27 @@ The shared Submitter methods receive the `ISubmission` they operate on; the wrap
 
 ### API response handling
 
-`ApiSubmitterBase` extends `SubmitterBase` with shared API response handling and the non-Jivs converter path. Jivs does not define the shape of the application's response. The application inspects its own response (HTTP status, body, and so on), extracts the server's validation errors, and passes only those to `applyResponse()`. Jivs needs nothing else: it blocks progression based on the presence of `IssueFound` objects. The method is synchronous. `ApiSubmitterBase` inherits the synchronous, non-throwing `applyError()` handler. A Jivs Validation Payload specialization remains a proposal, not part of the current class.
+`ApiSubmitterBase` extends `SubmitterBase` with asynchronous API response handling and the non-Jivs converter path. The application passes its response to `applyResponse()` and supplies the response-specific interpretation through the abstract `resolveResponse()` hook. That hook may asynchronously read a body, returning native validation-error data or `null` when there are no issues. Jivs does not prescribe the response shape or HTTP status policy. `ApiSubmitterBase` inherits the synchronous, non-throwing `applyError()` handler. A Jivs Validation Payload specialization remains a proposal, not part of the current class.
 
 ```ts
 export declare abstract class ApiSubmitterBase
     extends SubmitterBase {
     /**
-     * Apply the server's validation errors, already extracted by the application.
-     * null (or undefined) means no issues and leaves canProceed unchanged.
-     * Any other value is converted and applied. It sets canProceed to false
-     * only when there are resulting issues.
+     * Resolve the application's response and apply any resulting issues.
      */
     public applyResponse(
         submission: ISubmission,
-        errorData: unknown | null
-    ): void;
+        response: unknown
+    ): Promise<void>;
+
+    /**
+     * Interpret the response and return validation-error data, or null.
+     * Reject operational failures instead of treating them as success.
+     */
+    protected abstract resolveResponse(
+        submission: ISubmission,
+        response: unknown
+    ): Promise<unknown | null>;
 
     /**
      * Convert errorData into IssueFound objects with the converter, when supplied,
@@ -696,10 +702,11 @@ export declare abstract class ApiSubmitterBase
 }
 ```
 
-- `applyResponse()` does nothing when `errorData` is `null`. Otherwise it calls `handleIssuesFound()` and sets `canProceed` false and logs Info only when issues are found. An empty result leaves `canProceed` unchanged. Warning-only issues also block `canProceed` so they remain visible on the current page.
-- `createResponseIssuesConverter()` is the only member a subclass must implement. It returns the converter or `null` when the values are already `IssueFound[]`.
-- Operational failures are not passed to `applyResponse()`. A response with an HTTP 500, an unrecognized body, or a network problem is the application's to detect; it throws an `Error` and passes it to `applyError()`, which records it and presents the configured failure issue. A failure that cannot be expressed as an `IssueFound` (a bare "block with nothing to show") is intentionally unsupported.
-- If an HTTP client puts a response on a thrown error, the application extracts the validation errors from it and calls `applyResponse()`; other errors go to `applyError()`.
+- `applyResponse()` awaits `resolveResponse()` and skips issue handling when it returns `null` or `undefined`. Otherwise it calls `handleIssuesFound()` and sets `canProceed` false and logs Info only when issues are found. An empty result leaves `canProceed` unchanged. Warning-only issues also block `canProceed` so they remain visible on the current page.
+- The subclass must implement both `resolveResponse()` and `createResponseIssuesConverter()`. The latter returns the converter or `null` when the resolved values are already `IssueFound[]`.
+- The response hook interprets the application's contract and throws for an operational failure or unrecognized response. Rejections from response resolution or conversion propagate to the caller; the application's catch passes them to `applyError()`. Request failures are likewise handled by the application. A failure that cannot be expressed as an `IssueFound` (a bare "block with nothing to show") is intentionally unsupported.
+- If an HTTP client puts a validation response on a thrown error, the application can recognize that response and await `applyResponse()` with it; other errors go to `applyError()`. Errors from that response handling must also reach the application's error path.
+- Await response processing before checking `canProceed` or calling `finish()`. Reading a fetch response body consumes it; applications needing the body afterward must arrange to retain it or read a clone.
 - The application owns any additional technical diagnostics. The base logs Info when `applyResponse()` blocks on issues. `applyError()` logs the operational error at Error level while presenting the configured user-facing issue.
 
 ### Example: application-owned API call
@@ -719,8 +726,7 @@ async function submitPerson(applicationContext?: unknown): Promise<void>
 
         try {
             const response = await savePerson(submission.model); // app specific function
-            const errorsData = await getErrors(response);   // app specific
-            submission.applyResponse(errorsData);
+            await submission.applyResponse(response);
             if (submission.canProceed)
                 showSaved(submission.model);    // app specific function
         }
@@ -734,7 +740,7 @@ async function submitPerson(applicationContext?: unknown): Promise<void>
 }
 ```
 
-The application's catch may also receive an error from its success action. If an HTTP-client error carries a response, the application recognizes and extracts it before calling `applyResponse()`; other operational errors go to the non-throwing `applyError()`.
+The application's catch may also receive an error from its success action. If an HTTP-client error carries a validation response, the application can pass that response to `applyResponse()`; other operational errors go to the non-throwing `applyError()`.
 
 ## 4. Native form-post submission
 
@@ -1180,9 +1186,9 @@ export interface JivsGlobalSettings {
 }
 ```
 
-Use the shared message for retry exhaustion and handled unexpected client preparation failures. For API response failures, the application throws an `Error` to `applyError()` to present that configured issue. `applyError()` logs the operational error at Error level. Do not expose technical details in the user-facing message; the application owns any additional diagnostics. Startup conversion and unexpected Node.js submission failures instead propagate to the application.
+Use the shared message for retry exhaustion and handled unexpected client preparation failures. For API request or response-processing failures, the application catches the error and calls `applyError()` to present that configured issue. `applyError()` logs the operational error at Error level. Do not expose technical details in the user-facing message; the application owns any additional diagnostics. Startup conversion and unexpected Node.js submission failures instead propagate to the application.
 
-The settings location, fallback text, and behavior for invalid retry settings remain open. `ApiSubmitterBase` no longer inspects HTTP status; the application decides which responses are validation errors and which are operational failures. The existing `JivsGlobalSettings.environment` controls environment-specific formatting; do not introduce a separate workflow usage setting.
+The settings location, fallback text, and behavior for invalid retry settings remain open. `ApiSubmitterBase` does not prescribe HTTP status handling; the application-supplied response hook decides which responses contain validation errors and which represent operational failures. The existing `JivsGlobalSettings.environment` controls environment-specific formatting; do not introduce a separate workflow usage setting.
 
 ### Existing converter contract
 
@@ -1225,7 +1231,7 @@ The client API and native post examples are in Sections 3 and 4; the server oper
 The following are open; the proposed signatures above should not be mistaken for decisions:
 
 - How Submitter-owned code updates read-only attempt properties without exposing application setters, including handling repeated or out-of-order attempt operations.
-- Whether response processing is non-throwing for all handled errors, and the accepted HTTP-status defaults and configuration.
+- Application-specific response interpretation, including accepted HTTP statuses; response-processing rejections propagate to the caller.
 - Whether a workflow explicitly retains failure issues on later validation; the engine's existing `retainFailureIssues` option makes that a choice.
 - How native-post preparation determines that business validation is enabled, and how the application fills captured state.
 - Package placement and exact hierarchy of API, native-post, and Node.js server workflow classes.

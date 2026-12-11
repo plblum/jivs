@@ -109,16 +109,19 @@ export class Submission<TModel = unknown, TContext = unknown>
     }
 
     /**
-     * The steps that process the response.
+     * The steps that process the response for an API call. It is ignored when
+     * using an HTTP form call.
      * Apply the application's API response contract and any validation issues.
      * The application owns the request and its success action.
-     * @param errorData The extracted validation errors, or null when there are none.
-     * If non-null, the conversion into IssueFound objects may result in no issues being found,
-     * which is in effect the same as having passed in null.
+     * 
+     * @param response - The application's API response to be processed.
+     * It is often a fetch Response object, but it can be any shape.
+     * When it is a fetch Response object, it should be the raw response from the API call,
+     * requiring await response.json() or similar to extract the data.
      */
-    public applyResponse(errorData: unknown | null): void
+    public applyResponse(response: unknown): Promise<void>
     {
-        this.submitter.applyResponse(this, errorData);
+        return this.submitter.applyResponse(this, response);
     }
 
     /**

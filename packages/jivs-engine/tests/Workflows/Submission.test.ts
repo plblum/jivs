@@ -14,7 +14,7 @@ class RecordingSubmitter implements ISubmitter
     public errorCalls: Array<{ submission: ISubmission, error: unknown }> = [];
     public finishCalls: ISubmission[] = [];
     public preparationResult: Promise<void> = Promise.resolve();
-    public responseError: Error | null = null;
+    public responseResult: Promise<void> = Promise.resolve();
 
     public attachValueHostsManager(manager: IValueHostsManager): void
     {
@@ -34,11 +34,10 @@ class RecordingSubmitter implements ISubmitter
         return this.preparationResult;
     }
 
-    public applyResponse(submission: ISubmission, response: unknown): void
+    public applyResponse(submission: ISubmission, response: unknown): Promise<void>
     {
         this.responseCalls.push({ submission, response });
-        if (this.responseError)
-            throw this.responseError;
+        return this.responseResult;
     }
 
     public applyError(submission: ISubmission, error: unknown): void
@@ -170,23 +169,27 @@ describe('Submission.tryResolveValidatedModel', () => {
 
 // Response processing is delegated with both the attempt and the original response.
 describe('Submission.applyResponse', () => {
-    test('forwards the attempt and response synchronously', () => {
+    test('forwards the attempt and response and returns the submitter promise', async () => {
         let { testItem, submitter } = setupSubmission();
         let response = { status: 200 };
+        let completeResponse!: () => void;
+        submitter.responseResult = new Promise(resolve => { completeResponse = resolve; });
         let result = testItem.applyResponse(response);
 
-        expect(result).toBeUndefined();
+        expect(result).toBe(submitter.responseResult);
         expect(submitter.responseCalls).toHaveLength(1);
         expect(submitter.responseCalls[0].submission).toBe(testItem);
         expect(submitter.responseCalls[0].response).toBe(response);
+        completeResponse();
+        await expect(result).resolves.toBeUndefined();
     });
 
-    test('propagates a synchronous error from the submitter response handler', () => {
+    test('propagates a rejection from the submitter response handler', async () => {
         let { testItem, submitter } = setupSubmission();
         let error = new Error('Response handling failed');
-        submitter.responseError = error;
+        submitter.responseResult = Promise.reject(error);
 
-        expect(() => testItem.applyResponse(null)).toThrow(error);
+        await expect(testItem.applyResponse(null)).rejects.toBe(error);
         expect(submitter.responseCalls[0].submission).toBe(testItem);
         expect(submitter.responseCalls[0].response).toBeNull();
     });

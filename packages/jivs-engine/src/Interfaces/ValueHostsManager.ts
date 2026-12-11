@@ -448,7 +448,7 @@ export interface IValueHostsManager extends IValueHostResolver, IValueHostsManag
      *     }
      * 
      *     const response = await savePerson(submission.model); // app specific function
-     *     submission.applyResponse(response);
+     *     await submission.applyResponse(response);
      *     if (submission.canProceed)
      *         showSaved(submission.model);    // app specific function
      * }

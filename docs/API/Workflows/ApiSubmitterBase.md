@@ -92,10 +92,8 @@ async function resolveResponseForJivs(response: Response): Promise<unknown | nul
         throw new Error(`Unexpected HTTP status ${response.status}`);
 
     const body: ApiResponse<unknown> = await response.json();
-    if (body.success)
+    if (body.success || body.errors?.length === 0)
         return null;
-    if (!body.errors?.length)
-        throw new Error('Validation response contains no errors.');
     return body.errors;
 }
 ```

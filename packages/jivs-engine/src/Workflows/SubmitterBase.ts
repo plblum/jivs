@@ -285,15 +285,13 @@ export abstract class SubmitterBase implements ISubmitter
      * Override to implement custom business model validation logic.
      * It must check aspects of the model that were not covered by the ValueHostsManager
      * and ensure that all business rules and constraints are satisfied.
-     * If not needed, the default implementation can be used which does nothing.
+     * If not needed, implement to return Promise.resolve().
      * 
      * The task is to return a structure representing validation issues found in the model
      * or null which means no issues found. That structure is converted into IssueFound objects
      * using the IExternalIssuesConverter interface supplied by the application
      * in the createBusinessIssueConverter, or if it is already an array of IssueFound objects, 
      * it will be used directly.
-     * 
-     * If you do not support business model validation, implement to return Promise.resolve().
      * 
      * @param submission The submission instance being validated.
      * @param model The resolved model object to validate.
@@ -321,12 +319,17 @@ export abstract class SubmitterBase implements ISubmitter
      * Applies the application's API response contract and any validation issues.
      * The application owns the request and its success action.
      * 
-     * If this ISubmitter does not support processing the response, it should still implement an empty function.
+     * An API call will implement this. An HTTP form call never supplies its response,
+     * and so this method will simply return Promise.resolve().
      * 
      * @param submission The submission instance to apply the response to.
-     * @param errorData The extracted validation errors, or null when there are none.
+     * @param response - The application's API response to be processed.
+     * It is often a fetch Response object, but it can be any shape.
+     * When it is a fetch Response object, it should be the raw response from the API call,
+     * requiring await response.json() or similar to extract the data.
+
      */
-    public abstract applyResponse(submission: ISubmission, errorData: unknown | null): void;
+    public abstract applyResponse(submission: ISubmission, response: unknown): Promise<void>;
 
     /**
      * Report any thrown error or operational (non-validation) error encountered during the submission process.
@@ -345,13 +348,14 @@ export abstract class SubmitterBase implements ISubmitter
      */
     public applyError(submission: ISubmission, error: unknown): void
     {
-        if (error == null) {
-            return;
+        if (error == null)
+        {
+            error = new Error('Unknown error');
         }
         submission.error = ensureError(error);
         this.logger.error(submission.error);
         const converter = this.createErrorIssueConverter(submission);
-        this.valueHostsManager?.addExternalIssuesFound(error, converter, true)
+        this.valueHostsManager?.addExternalIssuesFound(error!, converter, true)
     }
     /**
      * Supports applyError to convert its payload --- error --- into an IssueFound.

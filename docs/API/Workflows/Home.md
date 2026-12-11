@@ -68,7 +68,7 @@ async function submitPerson(vhm: ValueHostsManager): Promise<void> {
             const response: PersonSaveResponse = await savePerson(submission.model); 
              // let Jivs report the server's validation errors back to the UI.
              // The application extracts them from its response; null when there are none.
-            submission.applyResponse(extractErrors(response));
+            await submission.applyResponse(response);
         }
         catch (error) {
             // let Jivs report this error back to the UI, if you like

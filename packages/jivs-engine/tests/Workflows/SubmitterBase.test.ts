@@ -170,8 +170,9 @@ class TestSubmitterBase extends SubmitterBase
         return super.createErrorIssueConverter(submission);
     }
 
-    public override applyResponse(_submission: ISubmission, _response: unknown): void
+    public override applyResponse(_submission: ISubmission, _response: unknown): Promise<void>
     {
+        return Promise.resolve();
     }
 }
 
