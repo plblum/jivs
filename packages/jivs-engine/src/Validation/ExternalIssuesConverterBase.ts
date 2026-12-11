@@ -25,10 +25,10 @@ export abstract class ExternalIssuesConverterBase implements IExternalIssuesConv
      * Property values will be processed later using these rules:
      * - errorCode: mapping from mapErrorCode property. If not found, it will remain unchanged.
      * - errorMessage: common intake localizes, resolves tokens, and prepares output later.
-     * @param externalError 
+     * @param externalErrors 
      * @param valueHostsManager 
      */
-    protected abstract toIssuesFound(externalError: string | unknown | object,
+    protected abstract toIssuesFound(externalErrors: string | unknown | object,
         valueHostsManager: IValueHostsManager): Array<IssueFound>;
 
     /**

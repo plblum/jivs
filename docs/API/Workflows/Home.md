@@ -25,7 +25,7 @@ An attempt can stop before the request or after its response, for example when v
 
 There are two parts involved:
 - `ISubmitter` - Subclass a Submitter implementation to add application-specific steps.
-    - `ApiSubmitterBase` - Subclass when using API calls. It handles validation and helps Jivs process issues in the response. See [Submitting to an API](./Submitting_to_an_API.md).
+    - `ApiSubmitterBase` - Subclass when using API calls. It handles validation and helps Jivs process issues in the response. See [Submitting with an API](./ApiSubmitterBase.md).
 - `Submission` - Represents one submission attempt and provides its workflow methods.
 
 One Submitter is shared by the `ValueHostsManager`, while each attempt gets its own Submission.
@@ -35,7 +35,7 @@ There are 4 tasks involved:
     ```ts
     class PersonSubmitter extends ApiSubmitterBase
     {
-        // details can be seen in "Submitting to an API"
+        // See "Submitting with an API" for the implementation.
     }
     ```
 2. Register it with `ValueHostsManager` upon its creation.
@@ -58,16 +58,15 @@ async function submitPerson(vhm: ValueHostsManager): Promise<void> {
     try {
         if (!submission.canProceed)
             return;
-        // ValueHostsManager.validate + business logic validation + model creation
+        // ValueHostsManager validation, Model creation, and business logic validation
         await submission.tryResolveValidatedModel();   
         if (!submission.canProceed)
             return;
 
         try {
-             // application submits to the server
-            const response: PersonSaveResponse = await savePerson(submission.model); 
-             // let Jivs report the server's validation errors back to the UI.
-             // The application extracts them from its response; null when there are none.
+            // The application submits to the server.
+            const response = await savePerson(submission.model);
+            // The Submitter interprets the response and reports its validation issues.
             await submission.applyResponse(response);
         }
         catch (error) {
@@ -138,9 +137,9 @@ Use these methods to run and finish the submission workflow:
 - `tryResolveValidatedModel(): Promise<void>` - Asynchronous process to validate and create the model.
 
     Upon completion, check `submission.canProceed`. If true, use `submission.model` for later steps.
-- `applyResponse(errorData: unknown | null): void` - Call after your API call has finished, with the validation errors you extracted from the response, or `null` when there are none. The errors must match the converter your `Submitter` supplies.
+- `applyResponse(response: unknown): Promise<void>` - Await this after your API call, passing its response. For `ApiSubmitterBase`, your `resolveResponse()` implementation interprets the response and returns validation errors or `null`; the Submitter converts and reports any issues. Check `canProceed` after it completes.
 - `applyError(error: unknown): void` - Call this from a catch block when Jivs should report the failure. It substitutes the text of the error. See [Global Customization](#global-customization).
-- `finish(): void` - Always invoke at the end to let the `ValueHostsManager` know. Prior to this point, `ValueHostsManager.startSubmission()` will block further attempts by setting `submission.canProceed` to false.
+- `finish(): void` - Always invoke in `finally`, even if the attempt starts blocked or exits early. It releases the Submitter's guard only if this attempt owns it.
 
 ### Global Customization
 
@@ -148,7 +147,7 @@ The `JivsServices.settings.submissionWorkflow` properties control preparation re
 
 - `maxPreparationRetries` - If validation becomes obsolete or values change during preparation, Jivs can retry with the latest values. This sets the number of retries after the initial attempt; it defaults to five. It does not retry the application request.
 - `failureErrorCode` - The error code used to look up a localized failure message through `ErrorMessagesService`. It defaults to `OperationalFailure`.
-- `failureErrorMessage` - The message used when an Error was thrown to avoid showing internal and techincal details to the user. It can be supplied by the [`ErrorMessagesService`](../JivsServices/ErrorMessagesService.md) based on the `failureErrorCode`. It defaults to `An unexpected error occurred. Please try again later.`
+- `failureErrorMessage` - The message used when an Error was thrown to avoid showing internal and technical details to the user. It can be supplied by the [`ErrorMessagesService`](../JivsServices/ErrorMessagesService.md) based on the `failureErrorCode`. It defaults to `An unexpected error occurred. Please try again later.`
 
 ---
 Go to [API Home](../Home.md)
