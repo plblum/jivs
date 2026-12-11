@@ -324,9 +324,9 @@ export abstract class SubmitterBase implements ISubmitter
      * If this ISubmitter does not support processing the response, it should still implement an empty function.
      * 
      * @param submission The submission instance to apply the response to.
-     * @param response The response received from the application's API call.
+     * @param errorData The extracted validation errors, or null when there are none.
      */
-    public abstract applyResponse(submission: ISubmission, response: unknown): void;
+    public abstract applyResponse(submission: ISubmission, errorData: unknown | null): void;
 
     /**
      * Report any thrown error or operational (non-validation) error encountered during the submission process.

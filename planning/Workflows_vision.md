@@ -532,7 +532,7 @@ interface ISubmission<TModel = unknown, TContext = unknown> {
 ### Broad steps of submission workflows
 - **Prepare the client attempt:** Validate the whole manager, resolve the Model from its values, and optionally run business validation. Apply business errors through `addExternalIssuesFound()` with an `IExternalIssuesConverter`. Stop when the resulting validation state blocks saving; non-blocking warnings may continue.
 - **Call the API:** The application sends the resolved Model using its own request and transport. The server independently validates it and performs its operation.
-- **Handle the response:** The Submission delegates synchronous response checks using the application's contract and pre-parsed response data. Unacceptable HTTP statuses and identified failures block progression; a subclass chooses whether an identified failure should also be presented through `applyError()`. Extracted issues, including warnings, are applied and keep the user on the current page. The application owns the success action, other failure handling, and any additional diagnostic logging.
+- **Handle the response:** The application inspects its own response and passes only the extracted validation errors (or `null`) to `applyResponse()`. Errors, including warnings, are applied and keep the user on the current page. Operational failures such as an HTTP 500 are thrown by the application to `applyError()`. The application owns the success action and any additional diagnostic logging.
 - **Finish the attempt:** Always call `finish()` in a `finally` block that begins immediately after `startSubmission()` and includes the initial `canProceed` check, preparation, and every early return. This applies to overlapping and preparation-blocked attempts too; only the guard-owning attempt releases the shared guard.
 
 ### SubmitterBase notes
@@ -595,18 +595,14 @@ flowchart TD
     B --> C{"Saving allowed?"}
     C -- No --> D["Return without calling the API"]
     C -- Yes --> E["Application calls its API"]
-    E -- Response --> R["Jivs response workflow<br/>uses application response rules"]
-    R -- Issues found --> F["Jivs applies issues;<br/>keeps attempt on current page"]
-    R -- HTTP status rejected --> G["Block; log Info;<br/>no Jivs issue"]
-    R -- Other response failure --> J["Block; subclass may call applyError"]
-    R -- Success --> S["Application handles success"]
-    E -- Request throws --> T["Application extracts any response;<br/>otherwise calls applyError"]
-    T -- Response --> R
+    E -- Response --> R["Application extracts validation errors<br/>and calls applyResponse(errorData)"]
+    R -- Errors found --> F["Jivs applies issues;<br/>keeps attempt on current page"]
+    R -- No errors --> S["Application handles success"]
+    E -- Request throws, or response unrecognized --> T["Application extracts errors from any response;<br/>otherwise calls applyError"]
+    T -- Errors --> F
     T -- Operational error --> O["applyError reports configured issue"]
-    G --> I["Finish the attempt"]
-    J --> I
+    F --> I["Finish the attempt"]
     O --> I
-    F --> I
     S --> I
 ```
 
@@ -624,7 +620,8 @@ async function submitPerson(applicationContext?: unknown): Promise<void>
             return;
         try {
             const response = await APIcall(submission.model);
-            submission.applyResponse(response);
+            const errorsData = await getErrors(response);   // app specific
+            submission.applyResponse(errorsData);
             if (submission.canProceed)
             {
                 // success!! take your success action
@@ -642,7 +639,7 @@ async function submitPerson(applicationContext?: unknown): Promise<void>
 }
 ```
 
-The response workflow performs its checks using the application's response contract; those checks are not written into the outer workflow. `applyResponse()` is synchronous and expects response data to be ready for inspection. If an HTTP client throws an error carrying a response, the application extracts and prepares that response before passing it to `applyResponse()`. `applyError()` synchronously records operational errors and does not throw.
+The application interprets its own response contract. `applyResponse()` is synchronous and receives only the extracted validation errors, or `null` when there are none. If an HTTP client throws an error carrying a response, the application extracts the validation errors from it before calling `applyResponse()`. `applyError()` synchronously records operational errors and does not throw.
 
 ### Documentation
 
@@ -650,7 +647,7 @@ The outer workflow coordinates existing workflows rather than exposing every int
 
 1. **Before the API call:** `startSubmission(context?)` creates an attempt object. Its `tryResolveValidatedModel()` represents [R01 — Client Pre-Submission](./Submission_planning.md#r01--client-pre-submission). It validates the whole manager, prepares a Model when needed, and runs optional business validation. Optional per-attempt context is available as `submission.context` to Model resolution without being stored on the shared Submitter. It applies business issues and permits non-blocking warnings. It also checks for changed values during asynchronous work and retries stale preparation within the planned limit. A caught operational error takes precedence over staleness and stops retries.
 2. **Application API call:** If `submission.canProceed` is false, the caller returns without invoking the API. Otherwise, the application sends the resolved Model in its own request without needing a non-throwing wrapper.
-3. **After the API call:** `applyResponse()` is synchronous and uses the application's response contract before allowing success. An unacceptable HTTP-like status stops processing and logs an Info entry; it does not add a Jivs issue. `handleResponseFailure()` identifies other application-specific failures; the subclass may call `applyError()` when it wants Jivs to present the configured failure issue. `handleIssuesFound()` applies converted server issues and stops progression when issues are found, including warning issues that should remain visible on the current page. The application extracts a response from a thrown HTTP-client error, if applicable, and passes it to `applyResponse()`; other request errors go to `applyError()`. The application handles success.
+3. **After the API call:** The application inspects its response and calls `applyResponse(errorData)` with the extracted validation errors, or `null`. `handleIssuesFound()` applies converted server issues and stops progression when errors are present, including warning issues that should remain visible on the current page. Operational failures (HTTP 500, unrecognized responses) are thrown by the application to `applyError()`. The application extracts errors from a thrown HTTP-client error's response, if applicable, and passes them to `applyResponse()`. The application handles success.
 4. **Cleanup:** `startSubmission()` creates the attempt and synchronously checks the shared guard. If no attempt is active, the Submitter records this `Submission` as guard owner before returning. If another attempt already owns the guard, the new `Submission` has `canProceed` set to false; it receives no overlap property, synthetic error, or issue, and cannot release the active attempt's guard. The caller checks `canProceed` before preparation and must put that check, preparation, and the subsequent operation inside a `try` whose `finally` calls `finish()`, including for blocked attempts. `finish()` releases the guard only when called for its owner. Call `tryResolveValidatedModel()` once per attempt; repeated calls are a programming error and are not guarded internally.
 
 Handled preparation failures, including retry exhaustion, resolve with `canProceed` false and a user-facing failure issue. Jivs-owned submission catches expose an `Error` on the attempt. Manager validation retains responsibility for errors it handles. Response extraction is synchronous and may throw for an unrecognized response; callers must not run success behavior unless `canProceed` remains true.
@@ -697,35 +694,24 @@ The optional context is supplied when `startSubmission()` creates the attempt an
 
 ### `applyResponse()` workflow
 
-`ApiSubmitterBase.applyResponse()` is synchronous. The application owns the request and must pass response data that is already available for inspection; the method does not parse or consume a Fetch response body.
+`ApiSubmitterBase.applyResponse(submission, errorData)` is synchronous. Jivs does not define the shape of the application's response. The application owns the request, inspects its own response (status, body, and so on), extracts the server's validation errors, and passes only those. Jivs blocks progression based on the presence of `IssueFound` objects, so it needs nothing else.
 
 ```text
-applyResponse(response):
-    if isHttpStatusError(response):
-        canProceed = false
-        log Info and return
-    if handleResponseFailure(response):
-        canProceed = false
-        log Info and return
-    if handleIssuesFound(response):
+applyResponse(errorData):
+    if errorData is null: return          // no issues; canProceed unchanged
+    if handleIssuesFound(errorData):
         canProceed = false
         log Info
 ```
 
 | Current protected method | Behavior/customization |
 | --- | --- |
-| `tryGetHttpStatus()` | Recognizes an HTTP-like object structurally when it has numeric `status` and also has `statusText` and `url`. It does not depend on the global `Response` constructor. |
-| `acceptedHttpStatusCodes()` | Returns `[200, 201, 422]` by default. Override to change the accepted status codes. Acceptance only allows later response handling; it does not mean the operation succeeded. |
-| `httpResponseAccepted()` | Checks whether a status appears in `acceptedHttpStatusCodes()`. |
-| `isHttpStatusError()` | Uses the status helpers above. An unacceptable status blocks processing and logs Info without adding an `IssueFound`. If the response is not recognized, the default throws and the subclass must override this method. |
-| `handleResponseFailure()` | Abstract application-specific check for a non-validation failure. Returning true blocks progression. The subclass chooses whether to call `applyError()` to add the configured user-facing failure issue. |
-| `extractIssuesFromResponse()` | Abstract synchronous extraction of `unknown[]`, or `null` when there are no issues. The application must prepare any response data before calling `applyResponse()`. |
-| `createResponseIssuesConverter()` | Abstract converter provider; return `null` when extracted values are already `IssueFound[]`. |
-| `handleIssuesFound()` | Applies every non-null array with `addExternalIssuesFound()`. An empty array also counts as found, and warning-only issues block `canProceed` so they remain visible on the current page. Override this method for a different response format or application policy. |
+| `createResponseIssuesConverter()` | Abstract converter provider; return `null` when `errorData` is already `IssueFound[]`. |
+| `handleIssuesFound()` | Converts `errorData` and applies it with `addExternalIssuesFound()`. Returns whether it found issues. An empty result leaves `canProceed` unchanged, and warning-only issues block it so they remain visible on the current page. Override this method for a different response format or application policy. |
 
-The order is intentional: rejected HTTP status is handled before application failure and validation hooks; a true result from `handleResponseFailure()` also stops before issue extraction. For response-bearing errors thrown by an HTTP client, the application extracts and prepares the response first, then calls `applyResponse()`. Other request errors use `applyError()`. The success action belongs to the application and runs only when `canProceed` remains true.
+Operational failures never go through `applyResponse()`. If the application sees an HTTP 500, an unrecognized body, or a network failure, it throws an `Error` and passes it to `applyError()`, which presents the configured failure issue. For response-bearing errors thrown by an HTTP client, the application extracts the validation errors and calls `applyResponse()`. The success action belongs to the application and runs only when `canProceed` remains true.
 
-The base logs Info when status, failure, or extracted issues block progression. `applyError()` is a separate synchronous, non-throwing path that records and logs the operational error at Error level, then reports the configured failure issue; the application remains responsible for any additional diagnostics.
+The base logs Info when issues block progression. `applyError()` is a separate synchronous, non-throwing path that records and logs the operational error at Error level, then reports the configured failure issue; the application remains responsible for any additional diagnostics.
 
 ### `applyError()` workflow
 
@@ -738,7 +724,7 @@ applyError(error):    // operates on this submission's state
     report the configured failure issue
 ```
 
-Some HTTP clients reject their request promise when the server returns a non-success status, even when that response contains validation errors. If the caught error carries a response, the application extracts and prepares its data, then calls `applyResponse()` so the response contract can be applied. Otherwise, the application calls `applyError(error)`. The caller's success action is never run from the error path. Jivs logs the operational error at Error level; the application remains responsible for any additional diagnostics.
+Some HTTP clients reject their request promise when the server returns a non-success status, even when that response contains validation errors. If the caught error carries a response, the application extracts the validation errors from it, then calls `applyResponse()`. Otherwise, the application calls `applyError(error)`. The caller's success action is never run from the error path. Jivs logs the operational error at Error level; the application remains responsible for any additional diagnostics.
 
 ---
 
@@ -757,23 +743,21 @@ flowchart TD
     A["Resolve validated Model"] --> B{"Saving allowed?"}
     B -- No --> C["Stay on page"]
     B -- Yes --> D["Application calls its API"]
-    D -- Response --> E["Apply response using application contract"]
-    E -- HTTP status rejected --> G["Block; log Info;<br/>no Jivs issue"]
-    E -- Other response failure --> J["Block; subclass may call applyError"]
-    E -- Jivs payload found --> F["Apply Jivs issues;<br/>keep attempt on current page"]
-    E -- Confirmed success --> H["Application handles success"]
-    D -- Request throws --> T["Application extracts any response;<br/>otherwise calls applyError"]
-    T -- Prepared response --> E
+    D -- Response --> E["Application inspects response;<br/>extracts the Jivs payload"]
+    E -- Payload found --> F["applyResponse(payload):<br/>apply Jivs issues; stay on current page"]
+    E -- No payload --> H["applyResponse(null);<br/>application handles success"]
+    E -- Operational failure --> J["Application throws;<br/>applyError presents failure issue"]
+    D -- Request throws --> T["Application extracts payload from<br/>any response; otherwise applyError"]
+    T -- Payload --> F
     T -- Other failure --> J
     F --> I
-    G --> I
     J --> I
     H --> I
 ```
 
 ### Mock code
 
-This sketch uses one application-defined contract: an HTTP 200 JSON response has an `outcome` of `success` or `validation-blocked`; the latter also contains the serialized payload in `validationPayload`. The application parses the body before calling the synchronous response handler and passes the body together with HTTP status metadata. The `NodeJsApiSubmitterBase` specialization shown here remains a proposal, not part of the current `ApiSubmitterBase`.
+This sketch uses one application-defined contract: an HTTP 200 JSON response has an `outcome` of `success` or `validation-blocked`; the latter also contains the serialized payload in `validationPayload`. The application extracts the payload itself and passes only it (or `null`) to `applyResponse()`. The `NodeJsApiSubmitterBase` specialization shown here remains a proposal, not part of the current `ApiSubmitterBase`.
 
 ```ts
 class PersonSubmitter extends NodeJsApiSubmitterBase<Person>
@@ -782,28 +766,22 @@ class PersonSubmitter extends NodeJsApiSubmitterBase<Person>
     {
         return new Person();
     }
-
-    protected extractValidationPayload(response: unknown): string | null
-    {
-        if (typeof response !== 'object' || response === null || !('body' in response))
-            throw new Error('Unrecognized API response');
-        const container = response.body;
-        if (typeof container !== 'object' || container === null || !('outcome' in container))
-            throw new Error('Unrecognized API response');
-
-        if (container.outcome === 'validation-blocked' &&
-            'validationPayload' in container && typeof container.validationPayload === 'string')
-            return container.validationPayload;
-
-        if (container.outcome === 'success' && !('validationPayload' in container))
-            return null;
-
-        throw new Error('Unrecognized API response');
-    }
 }
 
 const personSubmitter = new PersonSubmitter();
 personVhm.setSubmitter(personSubmitter);
+
+// Application code: interprets its own response contract.
+function extractValidationPayload(status: number, body: any): string | null
+{
+    if (status !== 200)
+        throw new Error(`Unexpected HTTP status ${status}`);
+    if (body?.outcome === 'validation-blocked' && typeof body.validationPayload === 'string')
+        return body.validationPayload;
+    if (body?.outcome === 'success' && !('validationPayload' in body))
+        return null;
+    throw new Error('Unrecognized API response');
+}
 
 async function savePerson(applicationContext?: unknown): Promise<void>
 {
@@ -822,12 +800,7 @@ async function savePerson(applicationContext?: unknown): Promise<void>
                 body: JSON.stringify(submission.model)
             });
             const body: unknown = await fetchResponse.json();
-            submission.applyResponse({
-                status: fetchResponse.status,
-                statusText: fetchResponse.statusText,
-                url: fetchResponse.url,
-                body
-            });
+            submission.applyResponse(extractValidationPayload(fetchResponse.status, body));
             if (submission.canProceed)
                 showSaved(submission.model);
         }
@@ -841,15 +814,15 @@ async function savePerson(applicationContext?: unknown): Promise<void>
 }
 ```
 
-The Node.js payload specialization and its hook signatures are proposed, not existing APIs. The application parses the response body and supplies it to `applyResponse()` with the status metadata needed by the default status check. Extraction then checks the response envelope, including that a validation response has a string payload; malformed or unrecognized responses are not treated as success. The optional context is stored on the attempt as `submission.context` for Model resolution. The application connects `savePerson()` to its existing submission trigger.
+The Node.js payload specialization is proposed, not an existing API. The application's extraction checks the response envelope, including that a validation response has a string payload; malformed or unrecognized responses are thrown to `applyError()` rather than treated as success. The optional context is stored on the attempt as `submission.context` for Model resolution. The application connects `savePerson()` to its existing submission trigger.
 
 ### Documentation
 
 The shared Submitter is attached to the manager through `setSubmitter()`. Each call to `startSubmission()` creates a new attempt object; its pre-submission workflow validates the whole manager, resolves the Model, and optionally runs business validation. The application sends that Model and passes the response back to the same attempt. W10 describes the guard, bounded freshness retries, failure reporting, and `finish()` cleanup.
 
-The Jivs-server submitter's `handleIssuesFound()` calls the application's required `extractValidationPayload()` method. The method returns the payload string from wherever the response contract carries it, or JavaScript `null` when there is no payload. Jivs does not prescribe that location; it could be a JSON property or an encoded header. The submitter applies a returned string using `fromValidationPayload()` and chooses the optional encoder using the planned Jivs usage setting. The exact encoder-selection API remains to be designed.
+The proposed Jivs-server submitter overrides `handleIssuesFound()` to treat the `errorData` passed to `applyResponse()` as the payload string. The application returns the payload string from wherever the response contract carries it, or JavaScript `null` when there is none. Jivs does not prescribe that location; it could be a JSON property or an encoded header. The submitter applies a returned string using `fromValidationPayload()` and chooses the optional encoder using the planned Jivs usage setting. The exact encoder-selection API remains to be designed.
 
-In this example, the response contract supplies a payload only for a validation-blocked response. The Jivs-server handler can therefore treat a supplied payload as blocking, even if it contains no issues. Any extracted issues, including warning-only issues, keep `canProceed` false so they remain visible on the current page. No payload does not by itself mean success: the extraction method checks the response contract before returning `null`. JavaScript `null` for no payload is distinct from a payload string containing JSON `null`. Other unaccepted statuses are blocked and logged by the base without adding a Jivs issue.
+In this example, the response contract supplies a payload only for a validation-blocked response. The proposed handler must report whether the payload contains issues; warning-only issues also block `canProceed` so they remain visible on the current page. No payload does not by itself mean success: the application's extraction checks the response contract before returning `null`. JavaScript `null` for no payload is distinct from a payload string containing JSON `null`.
 
 `fromValidationPayload()` applies the Jivs payload directly; a non-Jivs server error converter is not used for this path. Its boolean result indicates whether state changed, not whether the API operation succeeded. Payload parsing and encoding failures must not silently become success. The planned payload changes preserve existing issues if preparation fails and use the Jivs usage setting to select HTML encoding where appropriate.
 
@@ -860,8 +833,8 @@ In this example, the response contract supplies a payload only for a validation-
 | Model resolution | Supplies a Model and can customize the Writer or replace the resolution step; see W10. |
 | Business validation | Optionally supplies asynchronous business checks and a converter for their errors. |
 | Request | Owns the API call and sends the Model resolved by Jivs. |
-| Response contract | Supplies response data already parsed for Jivs and the checks needed to reject failures and unexpected responses. The base accepts HTTP statuses 200, 201, and 422 by default. |
-| Jivs payload | The proposed Jivs-server specialization implements `extractValidationPayload()` to return the payload string or `null`; it restores a supplied payload through `fromValidationPayload()`. Customize `handleIssuesFound()` if the response contract requires different blocking behavior. |
+| Response contract | Inspects its own response, throws unexpected ones to `applyError()`, and passes only the payload string (or `null`) to `applyResponse()`. |
+| Jivs payload | The proposed Jivs-server specialization overrides `handleIssuesFound()` to restore the supplied payload through `fromValidationPayload()`. |
 | Success and other failures | Owns the success action, application-specific failure handling, and diagnostic logging. |
 
 ---
@@ -881,23 +854,19 @@ flowchart TD
     A["Resolve validated Model"] --> B{"Saving allowed?"}
     B -- No --> C["Stay on page"]
     B -- Yes --> D["Application calls its API"]
-    D -- Response --> E["Apply response using application contract"]
-    E -- HTTP status rejected --> G["Block; log Info;<br/>no Jivs issue"]
-    E -- Other response failure --> J["Block; subclass may call applyError"]
-    E -- Server issues found --> F["Apply server issues;<br/>keep attempt on current page"]
-    E -- Confirmed success --> H["Application handles success"]
-    D -- Request throws --> T["Application extracts any response;<br/>otherwise calls applyError"]
-    T -- Prepared response --> E
+    D -- Response --> E["Application inspects response;<br/>extracts server errors"]
+    E -- Server errors found --> F["applyResponse(errorData):<br/>apply issues; stay on current page"]
+    E -- No errors --> H["applyResponse(null);<br/>application handles success"]
+    E -- Operational failure --> J["Application throws;<br/>applyError presents failure issue"]
+    D -- Request throws --> T["Application extracts errors from<br/>any response; otherwise applyError"]
+    T -- Server errors --> F
     T -- Other failure --> J
-    F --> I
-    G --> I
-    J --> I
     H --> I
 ```
 
 ### Mock code
 
-This sketch uses one application-defined contract: an HTTP 200 JSON response has an `outcome` of `success` or `validation-blocked`; the latter also contains an `errors` array in the server's own format. The application parses the body before calling the synchronous response handler and passes it with HTTP status metadata. The `ApiSubmitterBase` hooks shown are the current names; other APIs may use different response shapes or status codes.
+This sketch uses one application-defined contract: an HTTP 200 JSON response has an `outcome` of `success` or `validation-blocked`; the latter also contains an `errors` array in the server's own format. The application interprets the response itself and passes only the errors to `applyResponse()`; anything it does not recognize it throws to `applyError()`.
 
 ```ts
 class PersonSubmitter extends ApiSubmitterBase
@@ -917,30 +886,6 @@ class PersonSubmitter extends ApiSubmitterBase
         return null;
     }
 
-    protected handleResponseFailure(submission: ISubmission, response: unknown): boolean
-    {
-        // This response contract has no separate operational-failure outcome.
-        return false;
-    }
-
-    protected extractIssuesFromResponse(response: unknown): unknown[] | null
-    {
-        if (typeof response !== 'object' || response === null || !('body' in response))
-            throw new Error('Unrecognized API response');
-        const container = response.body;
-        if (typeof container !== 'object' || container === null || !('outcome' in container))
-            throw new Error('Unrecognized API response');
-
-        if (container.outcome === 'validation-blocked' &&
-            'errors' in container && Array.isArray(container.errors))
-            return container.errors;
-
-        if (container.outcome === 'success' && !('errors' in container))
-            return null;
-
-        throw new Error('Unrecognized API response');
-    }
-
     protected createResponseIssuesConverter(): IExternalIssuesConverter
     {
         return new PersonServerIssueConverter();
@@ -948,6 +893,20 @@ class PersonSubmitter extends ApiSubmitterBase
 }
 
 personVhm.setSubmitter(new PersonSubmitter());
+
+// Application code: interprets its own response contract.
+function async extractErrors(response: Response): unknown[] | null
+{
+    const status = response.status;
+    if (status !== 200 && status !== 422)
+        throw new Error(`Unexpected HTTP status ${status}`);
+    const body = await response.json();
+    if (body?.outcome === 'validation-blocked' && Array.isArray(body.errors) && body.errors.length > 0)
+        return body.errors;
+    if (body?.outcome === 'success' && !('errors' in body))
+        return null;
+    throw new Error('Unrecognized API response');
+}
 
 async function savePerson(applicationContext?: unknown): Promise<void>
 {
@@ -965,13 +924,9 @@ async function savePerson(applicationContext?: unknown): Promise<void>
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(submission.model)
             });
-            const body: unknown = await fetchResponse.json();
-            submission.applyResponse({
-                status: fetchResponse.status,
-                statusText: fetchResponse.statusText,
-                url: fetchResponse.url,
-                body
-            });
+            const errorsData = await extractErrors(fetchResponse);   // app specific
+            submission.applyResponse(errorsData);            
+
             if (submission.canProceed)
                 showSaved(submission.model);
         }
@@ -986,13 +941,13 @@ async function savePerson(applicationContext?: unknown): Promise<void>
 ```
 > Note how similar this is to W04! The workflow isn't different from the savePerson perspective.
 
-`PersonServerIssueConverter` is an application-supplied converter for this server's error format. The application parses the response body and supplies it to `applyResponse()` with the status metadata; the extraction method checks the envelope and rejects malformed or unrecognized responses, and the converter checks and converts individual errors. The optional context is available through `submission.context` during Model resolution.
+`PersonServerIssueConverter` is an application-supplied converter for this server's error format. The application's `extractErrors()` checks the envelope and rejects malformed or unrecognized responses; the converter checks and converts individual errors. The optional context is available through `submission.context` during Model resolution.
 
 ### Documentation
 
-The non-Jivs-server submitter's `handleIssuesFound()` uses `extractIssuesFromResponse()` to obtain the server's errors, then obtains the application's converter through `createResponseIssuesConverter()`. It applies supplied errors through the `addExternalIssuesFound()` converter overload with `determinedLocally: false`. Unlike W04, this path does not use `fromValidationPayload()`.
+The non-Jivs-server submitter's `handleIssuesFound()` obtains the application's converter through `createResponseIssuesConverter()` and applies the converted issues with `addExternalIssuesFound()` and `determinedLocally: false`. Unlike W04, this path does not use `fromValidationPayload()`.
 
-In this example, only a validation-blocked response carries an errors array, so even an empty array identifies a blocked response. Any non-null array blocks `canProceed`, including warning-only issues, so they remain visible on the current page. Returning `null` for no errors does not by itself establish success: the extraction method checks this example's contract before returning it. Unaccepted HTTP statuses are blocked and logged by the base without adding a Jivs issue. Extraction or conversion failures must not fall through to success.
+In this example, a validation-blocked response must carry a nonempty errors array; otherwise the application treats it as an unexpected response. Converted issues block `canProceed`, including warning-only issues, so they remain visible on the current page; an empty conversion result does not block. `null` means no errors; it does not by itself establish success, which is why the application's extraction checks this example's contract before returning it. Unexpected statuses and unrecognized responses are thrown to `applyError()` by the application, so they must not fall through to success.
 
 `ValueHostsManager.addExternalIssuesFound()` has overloads:
 
@@ -1017,8 +972,8 @@ This keeps conversion and the desired external-issue behavior close to Jivs, whi
 | Model resolution | Supplies a Model and can customize the Writer or replace the resolution step; see W10. |
 | Business validation | Optionally supplies business checks and a converter, which may differ from the server-error converter. |
 | Request | Owns the API call and sends the Model resolved by Jivs. |
-| Response contract | Supplies response data already parsed for Jivs and checks appropriate to the API, including rejection of unexpected responses. |
-| Server errors | Implements `extractIssuesFromResponse()` and `createResponseIssuesConverter()` for the server's error format. Customize `handleIssuesFound()` if the contract requires different blocking behavior. |
+| Response contract | Inspects its own response, rejects unexpected ones by throwing to `applyError()`, and passes only the extracted errors (or `null`) to `applyResponse()`. |
+| Server errors | Implements `createResponseIssuesConverter()` for the server's error format. Customize `handleIssuesFound()` if the contract requires different handling. |
 | Issue presentation | Converter handles message mapping/localization and HTML encoding. |
 | Success and other failures | Owns the success action, application-specific failure handling, and diagnostic logging. |
 
@@ -1488,7 +1443,7 @@ These are review items, not changes to the workflows or settled answers. Record 
 
 **Proposed:** The application hook performs the API call and returns a response; the workflow handles the response through companion methods rather than putting the entire workflow in `submitModel()`.
 
-**Updated direction:** W04 and W05 use the W10 companion workflow. The application calls its API and handles success; the Submission prepares the validated Model and synchronously processes already-available response data using application-supplied response rules. If a thrown HTTP-client error carries a response, the application extracts and prepares its data before passing it to `applyResponse()`; other operational errors go to the local `applyError()` handler. The starter helper is prior art, not the required orchestration or response contract.
+**Updated direction:** W04 and W05 use the W10 companion workflow. The application calls its API and handles success; the Submission prepares the validated Model and synchronously applies the validation errors the application extracted from its response. If a thrown HTTP-client error carries a response, the application extracts its errors before passing them to `applyResponse()`; other operational errors go to the local `applyError()` handler. The starter helper is prior art, not the required orchestration or response contract.
 
 ### T12 — External business and server errors (submission intro, W04–W07)
 
@@ -1506,7 +1461,7 @@ These are review items, not changes to the workflows or settled answers. Record 
 
 **Proposed:** Request exceptions, HTTP failures, and server-side failures may be logged and may produce a user-facing Jivs issue; application-specific handling remains important.
 
-**Updated direction:** W10 processes returned responses synchronously using application-supplied rules and data that is ready to inspect. The application extracts and prepares a response from a thrown HTTP-client error, if applicable, before passing it to `applyResponse()`; `applyError()` is a synchronous, non-throwing local handler for operational errors. An unacceptable HTTP status blocks and logs Info without adding an issue. For other response failures, the subclass decides whether to call `applyError()` to present the configured issue; the base logs Info when the handler reports failure or extracted issues. `applyError()` also logs the operational error at Error level; the application owns any additional diagnostics. Handled pre-submission failures also produce a failure issue without rejecting, per [Submission planning Q68–Q69](./Submission_planning.md#q68--client-preparation-failures-and-retry-exhaustion); technical errors caught by Jivs submission functions are exposed on the attempt.
+**Updated direction:** W10 synchronously applies the validation errors the application extracts from its response (`applyResponse(errorData)`; `null` means none). The application extracts errors from a thrown HTTP-client error's response, if applicable, before passing them to `applyResponse()`. `applyError()` is a synchronous, non-throwing local handler for operational errors, including response failures such as an HTTP 500, which the application throws to it. The base logs Info when errors block progression. `applyError()` also logs the operational error at Error level; the application owns any additional diagnostics. Handled pre-submission failures also produce a failure issue without rejecting, per [Submission planning Q68–Q69](./Submission_planning.md#q68--client-preparation-failures-and-retry-exhaustion); technical errors caught by Jivs submission functions are exposed on the attempt.
 
 ### T15 — Native form submission (W06)
 

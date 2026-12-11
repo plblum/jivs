@@ -663,78 +663,44 @@ The shared Submitter methods receive the `ISubmission` they operate on; the wrap
 
 ### API response handling
 
-`ApiSubmitterBase` extends `SubmitterBase` with shared API response handling and the non-Jivs converter path. Its current response contract is synchronous: the application supplies a response object whose data is ready for Jivs to inspect; the base does not read or consume a response body. It inherits the synchronous, non-throwing `applyError()` handler. A Jivs Validation Payload specialization remains a proposal, not part of the current class.
+`ApiSubmitterBase` extends `SubmitterBase` with shared API response handling and the non-Jivs converter path. Jivs does not define the shape of the application's response. The application inspects its own response (HTTP status, body, and so on), extracts the server's validation errors, and passes only those to `applyResponse()`. Jivs needs nothing else: it blocks progression based on the presence of `IssueFound` objects. The method is synchronous. `ApiSubmitterBase` inherits the synchronous, non-throwing `applyError()` handler. A Jivs Validation Payload specialization remains a proposal, not part of the current class.
 
 ```ts
-/**
- * Accompanies an application-owned API call. Response hooks must recognize
- * the application's contract; an unknown response must not become success.
- */
 export declare abstract class ApiSubmitterBase
     extends SubmitterBase {
-    /** Process the response synchronously for the identified attempt. */
+    /**
+     * Apply the server's validation errors, already extracted by the application.
+     * null (or undefined) means no issues and leaves canProceed unchanged.
+     * Any other value is converted and applied. It sets canProceed to false
+     * only when there are resulting issues.
+     */
     public applyResponse(
         submission: ISubmission,
-        response: unknown
+        errorData: unknown | null
     ): void;
 
     /**
-     * Identify an application-specific non-validation failure.
-     * Return true to stop processing; call applyError() if Jivs should present
-     * the configured failure issue.
-     */
-    protected abstract handleResponseFailure(
-        submission: ISubmission,
-        response: unknown
-    ): boolean;
-
-    /**
-     * The default handler applies a non-null extracted array using the
-     * converter, when supplied. A non-null empty array also counts as found
-     * and blocks progression.
+     * Convert errorData into IssueFound objects with the converter, when supplied,
+     * and add them to the ValueHostsManager. Override for a different contract.
      */
     protected handleIssuesFound(
         submission: ISubmission,
-        response: unknown
+        errorData: unknown
     ): boolean;
 
     /**
-     * Extract application-format issues, or null when none are present.
-     * The response data must already be available; this hook is synchronous.
-     */
-    protected abstract extractIssuesFromResponse(
-        response: unknown
-    ): unknown[] | null;
-
-    /**
-     * Supply the converter for extracted issues, or null when they are already
-     * IssueFound objects.
+     * Supply the converter for errorData, or null when it is already
+     * an array of IssueFound objects.
      */
     protected abstract createResponseIssuesConverter(): IExternalIssuesConverter | null;
-
-    /**
-     * Return whether the status is unacceptable. The default obtains status
-     * structurally and throws when it cannot identify an HTTP-like response.
-     */
-    protected isHttpStatusError(
-        submission: ISubmission,
-        response: unknown
-    ): boolean;
-
-    protected tryGetHttpStatus(response: unknown): number | null;
-    protected httpResponseAccepted(status: number): boolean;
-
-    /** Accepted by default: 200, 201, and 422. */
-    protected acceptedHttpStatusCodes(): number[];
 }
 ```
 
-- `applyResponse()` checks HTTP status first, then `handleResponseFailure()`, then `handleIssuesFound()`. The first two handlers returning true sets `canProceed` false and stops processing. A non-null issue array, including an empty array, is applied and likewise blocks `canProceed`; warning-only arrays also keep the user on the current page while the issues are shown.
-- HTTP status extraction is structural rather than `instanceof Response`: the default recognizes an object with numeric `status` and `statusText` and `url` properties. If that shape is unavailable, `isHttpStatusError()` throws and the subclass must override it. The default accepted statuses are `[200, 201, 422]`; acceptance only allows subsequent response handling and does not establish success. An unacceptable status blocks and logs Info without creating an `IssueFound`.
-- `handleResponseFailure()` is the subclass's decision point for other failures. It may call the inherited `applyError()` when a configured failure issue should be presented; returning true always blocks continuation, whether or not an issue was added.
-- `extractIssuesFromResponse()` returns application-format errors synchronously, or `null` when there are none. `createResponseIssuesConverter()` returns the converter or `null` when the values are already `IssueFound[]`. `handleIssuesFound()` can be overridden for a different contract, including a future Jivs Validation Payload specialization.
-- `applyError()` is synchronous and non-throwing. It records the operational error and reports the configured failure issue; it does not inspect or extract a response. If an HTTP client puts a response on a thrown error, the application extracts and prepares the response data before calling `applyResponse()`.
-- The application owns any additional technical diagnostics. The base logs Info when it blocks on an unacceptable HTTP status, a response failure, or extracted issues. If a subclass calls the inherited `applyError()`, that handler also logs the operational error at Error level while presenting the configured user-facing issue.
+- `applyResponse()` does nothing when `errorData` is `null`. Otherwise it calls `handleIssuesFound()` and sets `canProceed` false and logs Info only when issues are found. An empty result leaves `canProceed` unchanged. Warning-only issues also block `canProceed` so they remain visible on the current page.
+- `createResponseIssuesConverter()` is the only member a subclass must implement. It returns the converter or `null` when the values are already `IssueFound[]`.
+- Operational failures are not passed to `applyResponse()`. A response with an HTTP 500, an unrecognized body, or a network problem is the application's to detect; it throws an `Error` and passes it to `applyError()`, which records it and presents the configured failure issue. A failure that cannot be expressed as an `IssueFound` (a bare "block with nothing to show") is intentionally unsupported.
+- If an HTTP client puts a response on a thrown error, the application extracts the validation errors from it and calls `applyResponse()`; other errors go to `applyError()`.
+- The application owns any additional technical diagnostics. The base logs Info when `applyResponse()` blocks on issues. `applyError()` logs the operational error at Error level while presenting the configured user-facing issue.
 
 ### Example: application-owned API call
 
@@ -753,7 +719,8 @@ async function submitPerson(applicationContext?: unknown): Promise<void>
 
         try {
             const response = await savePerson(submission.model); // app specific function
-            submission.applyResponse(response);
+            const errorsData = await getErrors(response);   // app specific
+            submission.applyResponse(errorsData);
             if (submission.canProceed)
                 showSaved(submission.model);    // app specific function
         }
@@ -1213,9 +1180,9 @@ export interface JivsGlobalSettings {
 }
 ```
 
-Use the shared message for retry exhaustion and handled unexpected client preparation failures. For API response failures, the subclass decides whether to call `applyError()` to present that configured issue; the API base logs Info when `handleResponseFailure()` blocks. `applyError()` logs the operational error at Error level. Do not expose technical details in the user-facing message; the application owns any additional diagnostics. Startup conversion and unexpected Node.js submission failures instead propagate to the application.
+Use the shared message for retry exhaustion and handled unexpected client preparation failures. For API response failures, the application throws an `Error` to `applyError()` to present that configured issue. `applyError()` logs the operational error at Error level. Do not expose technical details in the user-facing message; the application owns any additional diagnostics. Startup conversion and unexpected Node.js submission failures instead propagate to the application.
 
-The settings location, fallback text, and behavior for invalid retry settings remain open. `ApiSubmitterBase` currently accepts statuses 200, 201, and 422 through its protected `acceptedHttpStatusCodes()` method; subclasses can override that list, and no global status-setting API is currently provided. The existing `JivsGlobalSettings.environment` controls environment-specific formatting; do not introduce a separate workflow usage setting.
+The settings location, fallback text, and behavior for invalid retry settings remain open. `ApiSubmitterBase` no longer inspects HTTP status; the application decides which responses are validation errors and which are operational failures. The existing `JivsGlobalSettings.environment` controls environment-specific formatting; do not introduce a separate workflow usage setting.
 
 ### Existing converter contract
 

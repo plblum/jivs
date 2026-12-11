@@ -85,7 +85,6 @@ export class Submission<TModel = unknown, TContext = unknown>
     {
         return this._error;
     }
-    // Not in ISubmission: setError is used to record an error caught during submission.
     public set error(error: Error | null)
     {
         this._error = error;
@@ -113,10 +112,13 @@ export class Submission<TModel = unknown, TContext = unknown>
      * The steps that process the response.
      * Apply the application's API response contract and any validation issues.
      * The application owns the request and its success action.
+     * @param errorData The extracted validation errors, or null when there are none.
+     * If non-null, the conversion into IssueFound objects may result in no issues being found,
+     * which is in effect the same as having passed in null.
      */
-    public applyResponse(response: unknown): void
+    public applyResponse(errorData: unknown | null): void
     {
-        this.submitter.applyResponse(this, response);
+        this.submitter.applyResponse(this, errorData);
     }
 
     /**
