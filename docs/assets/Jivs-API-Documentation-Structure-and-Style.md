@@ -58,6 +58,8 @@ Use focused notes or blockquotes to call out a consequential constraint or a lik
 
 Use TypeScript examples for API configuration and use. Introduce the example with enough context to identify application-provided objects, setup assumptions, and the task it demonstrates. Keep each example focused; add a more complete scenario when the simple example would hide an important integration detail.
 
+Normally omit import statements from examples so the reader can focus on the code being taught. IDEs can add the imports. Include them when the import itself is relevant to the topic, such as explaining where an API comes from. Omitting imports does not mean omitting setup or behavior needed to understand the example.
+
 When a signature or type shape helps explain how to use an operation, show a small relevant excerpt and explain its meaning. Label a simplified shape as illustrative rather than presenting it as the full API contract. Avoid repeating a large interface when a link to TypeDoc is clearer.
 
 Use code comments to explain non-obvious choices or identify application-owned behavior. Use prose around the code for the broader workflow, expected result, or alternatives. Use diagrams when they explain data flow, responsibilities, or relationships more clearly than prose alone.
