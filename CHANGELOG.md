@@ -1,5 +1,12 @@
 **Alert**: Due to this software being actively developed to finalize the architecture, please expect breaking changes along the way.
 The intent is to deliver a production release that will limit breaking changes, and communicate them within the versioning
+
+## 0.25.0
+- **Breaking API change** - Error message token resolution redesigned. Expect to use ITokenResolverService on IJivsServices.tokenResolverService
+instead of IMessageTokenResolverService on IJivsServices.messageTokenResolverService.
+- **New Feature** - Submission workflows. Provide a well-tested pattern to ensuring form submission interacts with Jivs at all steps.
+See [Submission](./docs/api/Workflows/Home.md).
+
 by bumping the major version number. [here].0.0.
 ## 0.24.0
 - **Breaking API change** - Relocated callbacks around ValueHostsManager from ValueHostsManagerConfig and the Builder
