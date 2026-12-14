@@ -142,12 +142,13 @@ export interface IJivsDomServices
     loggingFacade: DomLoggingFacade;
 
     /**
-     * Helper to align a ValueHostsManager with a specific form.
      * Returns an HTMLElement representing the container element such as the form
-     * based on ValueHostsManager. ValueHostsManagerConfig.ContainerIdentifier
-     * can be setup to specify a custom container element. If not setup, 
-     * it will return document.body.
-     * @param valueHostsManager 
+     * associated with the ValueHostsManager. 
+     * It is setup through the ValueHostsManagerConfig.containerIdentifier property
+     * or builder's containerIdentifier property.
+     * If not setup, it will look for a single 'form' element.
+     * Expect an error if no container element is found or if multiple elements match the selector.
+     * @param valueHostsManager - The ValueHostsManager instance for which to resolve the container element.
      */
     resolveContainerElement(valueHostsManager: IValueHostsManager): HTMLElement;
 
@@ -163,18 +164,38 @@ export interface IJivsDomServices
      */
     resolveFieldElement(valueHost: IFieldValueHost, role: ElementRole | string): HTMLElement[];
     
+
+    /** 
+     * An easy way to identify the ValueHostsManager that owns a particular DOM container
+     * is to attach the manager to its DOM container using this method.
+     * The ValueHostsManagerConfig.containerIdentifier must be setup to specify the container.
+     * Once this is called, use getValueHostsManager to retrieve the manager from any element
+     * within the container.
+     * @param valueHostsManager - The ValueHostsManager instance to attach to its container.
+     */
+    attachToContainerElement(valueHostsManager: IValueHostsManager): void;
+
+    /** 
+     * Finds the nearest associated container, starting at the supplied element. 
+     * Requires that the container has been previously associated with 
+     * a ValueHostsManager using attachToContainer.
+     * @param element - The DOM element from which to start the search for the associated container.
+     * @returns The ValueHostsManager instance associated with the nearest container, or undefined if none is found.
+     */
+    resolveValueHostsManager(element: Element): IValueHostsManager | undefined;    
+    
     /**
      * Retrieves the element registry associated with the specified ValueHostsManager instance.
      * ValueHostsManager retains it in metadata under the key 'elementRegistry'.
      * If not there, this function must create it and store it under the same key.
-     * @param valueHostsManager The ValueHostsManager instance for which to retrieve the element registry.
+     * @param valueHostsManager - The ValueHostsManager instance for which to retrieve the element registry.
      */
     getElementRegistry(valueHostsManager: IValueHostsManager): IElementRegistry;
 
     /**
      * Retrieves the popup service associated with the specified ValueHostsManager instance.
      * Use to close all open popups.
-     * @param valueHostsManager The ValueHostsManager instance for which to retrieve the popup service.
+     * @param valueHostsManager - The ValueHostsManager instance for which to retrieve the popup service.
      */
     getPopupService(valueHostsManager: IValueHostsManager): IPopupService;
 
@@ -186,14 +207,14 @@ export interface IJivsDomServices
      * values on editors that didn't get replaced.
      * Gets the current value of the 'installCounter' metadata element.
      * If not available, it gets assigned to 1.
-     * @param valueHostsManager The ValueHostsManager instance for which to retrieve the installer counter.
+     * @param valueHostsManager - The ValueHostsManager instance for which to retrieve the installer counter.
      */
     getInstallCounter(valueHostsManager: IValueHostsManager): number;
 
     /**
      * Increments the Install Counter for the specified ValueHostsManager instance in 'installCounter' metadata.
      * If not available, it gets initialized to 1, without incrementing.
-     * @param valueHostsManager The ValueHostsManager instance for which to increment the installer counter.
+     * @param valueHostsManager - The ValueHostsManager instance for which to increment the installer counter.
      */
     incrementInstallCounter(valueHostsManager: IValueHostsManager): void;
     

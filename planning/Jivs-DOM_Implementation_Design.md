@@ -5163,6 +5163,10 @@ interface IJivsDomServices
         valueHost: IFieldValueHost,
         role: ElementRole | string
     ): HTMLElement | null;
+    attachToContainerElement(valueHostsManager: IValueHostsManager): void;
+
+    resolveValueHostsManager(element: Element): IValueHostsManager | undefined;
+   
 }
 ```
 
@@ -5391,6 +5395,14 @@ interface IJivsDomServices {
         valueHostsManager: IValueHostsManager
     ): HTMLElement;
 
+    attachToContainerElement(
+        valueHostsManager: IValueHostsManager
+    ): void;
+
+    resolveValueHostsManager(
+        element: Element
+    ): IValueHostsManager | undefined;
+
     resolveFieldElement(
         valueHost: IFieldValueHost,
         role: ElementRole | string
@@ -5413,6 +5425,14 @@ document.body
 Otherwise, the Container Identifier is passed to `document.querySelector()`. It must therefore be a valid selector. If the first match is an `HTMLElement`, that element is returned.
 
 If there is no match, or the first match is not an `HTMLElement`, the service logs a warning and returns `document.body`. An invalid selector throws normally. When multiple elements match, the first match is considered.
+
+#### Container Association
+
+`attachToContainerElement()` associates a `ValueHostsManager` with the `HTMLElement` returned by `resolveContainerElement()`. The manager must have a `containerIdentifier` that resolves to its container before it can be attached.
+
+After attachment, `resolveValueHostsManager()` starts at the supplied element and walks through its `parentElement` chain until it finds an associated manager. This allows code handling a field or other descendant element to recover the manager that owns its DOM region. If nested containers are associated with different managers, the nearest association wins. If no association is found, the method returns `undefined`.
+
+Attaching another manager to a container that is already associated does not replace the existing association. This preserves the first manager's ownership of that DOM region.
 
 #### Field Element Resolution
 

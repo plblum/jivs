@@ -277,6 +277,42 @@ export class JivsDomServices extends ServiceWithAccessorBase
         throw new Error(msg);
 
     }
+    /** 
+     * An easy way to identify the ValueHostsManager that owns a particular DOM container
+     * is to attach the manager to its DOM container using this method.
+     * The ValueHostsManagerConfig.containerIdentifier must be setup to specify the container.
+     * Once this is called, use getValueHostsManager to retrieve the manager from any element
+     * within the container.
+     * @param valueHostsManager The ValueHostsManager instance to attach to its container.
+     */
+    public attachToContainerElement(valueHostsManager: IValueHostsManager): void
+    {
+        assertNotNull(valueHostsManager, 'valueHostsManager');
+        const containerElement = this.resolveContainerElement(valueHostsManager);   // throws
+        if ((containerElement as any)['__valueHostsManager'])
+            return;
+        (containerElement as any)['__valueHostsManager'] = valueHostsManager; 
+    }
+
+    /** 
+     * Finds the nearest associated container, starting at the supplied element. 
+     * Requires that the container has been previously associated with 
+     * a ValueHostsManager using attachToContainer.
+     * @param element The DOM element from which to start the search for the associated container.
+     * @returns The ValueHostsManager instance associated with the nearest container, or undefined if none is found.
+     */
+    public resolveValueHostsManager(element: Element): IValueHostsManager | undefined
+    {
+        assertNotNull(element, 'element');
+        let current: Element | null = element;
+        while (current) {
+            const valueHostsManager = (current as any)['__valueHostsManager'] as IValueHostsManager | undefined;
+            if (valueHostsManager)
+                return valueHostsManager;
+            current = current.parentElement;
+        }
+        return undefined;
+    }
 
     /**
      * Helper to resolve the field element based on the FieldValueHost and role.

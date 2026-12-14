@@ -355,6 +355,78 @@ describe('JivsDomServices DOM resolution', () => {
     });
 });
 
+// Container association lets callers recover the owning manager from any element inside the container.
+describe('JivsDomServices container association', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    test('Attaches a manager to its resolved container and resolves it from descendants', () => {
+        let testItem = new JivsDomServices();
+        let manager = createManager('#checkout');
+        let container = document.createElement('form');
+        let field = document.createElement('input');
+        container.id = 'checkout';
+        container.appendChild(field);
+        document.body.appendChild(container);
+
+        testItem.attachToContainerElement(manager);
+
+        expect(testItem.resolveValueHostsManager(container)).toBe(manager);
+        expect(testItem.resolveValueHostsManager(field)).toBe(manager);
+    });
+
+    test('Returns the nearest associated manager when containers are nested', () => {
+        let testItem = new JivsDomServices();
+        let outerManager = createManager('#outer');
+        let innerManager = createManager('#inner');
+        let outer = document.createElement('form');
+        let inner = document.createElement('div');
+        let field = document.createElement('input');
+        outer.id = 'outer';
+        inner.id = 'inner';
+        inner.appendChild(field);
+        outer.appendChild(inner);
+        document.body.appendChild(outer);
+
+        testItem.attachToContainerElement(outerManager);
+        testItem.attachToContainerElement(innerManager);
+
+        expect(testItem.resolveValueHostsManager(field)).toBe(innerManager);
+        expect(testItem.resolveValueHostsManager(outer)).toBe(outerManager);
+    });
+
+    test('Does not replace an existing association when attaching another manager to the same container', () => {
+        let testItem = new JivsDomServices();
+        let firstManager = createManager('#checkout');
+        let secondManager = createManager('#checkout');
+        let container = document.createElement('form');
+        container.id = 'checkout';
+        document.body.appendChild(container);
+
+        testItem.attachToContainerElement(firstManager);
+        testItem.attachToContainerElement(secondManager);
+
+        expect(testItem.resolveValueHostsManager(container)).toBe(firstManager);
+    });
+
+    test('Returns undefined when no associated container is found', () => {
+        let testItem = new JivsDomServices();
+        let element = document.createElement('input');
+
+        expect(testItem.resolveValueHostsManager(element)).toBeUndefined();
+    });
+
+    test('Rejects null managers and elements', () => {
+        let testItem = new JivsDomServices();
+
+        expect(() => testItem.attachToContainerElement(null as unknown as IValueHostsManager))
+            .toThrow(new CodingError('valueHostsManager required'));
+        expect(() => testItem.resolveValueHostsManager(null as unknown as Element))
+            .toThrow(new CodingError('element required'));
+    });
+});
+
 // Element registries and popup services are cached in ValueHostsManager metadata so each manager owns its instances.
 describe('JivsDomServices manager-scoped services', () => {
     test('Creates, stores, and reuses one element registry per manager', () => {

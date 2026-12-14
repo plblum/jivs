@@ -6,6 +6,7 @@ The intent is to deliver a production release that will limit breaking changes, 
 instead of IMessageTokenResolverService on IJivsServices.messageTokenResolverService.
 - **New Feature** - Submission workflows. Provide a well-tested pattern to ensuring form submission interacts with Jivs at all steps.
 See [Submission](./docs/api/Workflows/Home.md).
+- **New Feature** - Expanded tooling around CalcValueHost. By making FieldValueHost get its value from a CalcValueHost, we can validate the CalcValueHost and display its value in the UI. See [Using CalcValueHost](./docs/API/ValueHosts/Using_CalcValueHost.md).
 
 by bumping the major version number. [here].0.0.
 ## 0.24.0
