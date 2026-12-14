@@ -6,7 +6,7 @@ Working notes so the project can continue without the original chat.
 - Show jivs-dom HTML and CSS driven by the real Jivs engine.
 - Let visitors change configuration (state, messages, editor, presentation) and see the result.
 - Show popup error presentations (`PopupErrorMessageDisplayPresentation`) with a real `IPopupMechanism` (Tippy).
-- Demonstrate the complete submission lifecycle on each form, including client-side pre-submit work and server-side validation in Node.
+- Demonstrate the complete submission lifecycle, including client-side pre-submit work and server-side validation in Node.
 - Positioning of popups is the job of Tippy/Popper. We only verify it happens.
 
 ## Decisions
@@ -56,15 +56,11 @@ Open question: Validate on an untouched empty Text editor shows no "Requires a v
 
 ## Demo page design (in progress)
 
-The demo index and playground already exist. The remaining planned pages are:
-1. A simple registration form: one form, one model, one `ValueHostsManager`, and no Validation Groups.
-2. One form containing registration and order scenarios, with one `ValueHostsManager` and Validation Groups separating their validation.
-3. Two forms, registration and order, each with its own `ValueHostsManager` and no Validation Groups.
-4. A server-side validation-focused example using a model and business rules shared with client-side code. Since all forms now include server-side handling, revisit this page's distinct purpose during further design.
+The demo index and separate playground already exist. The four previously planned form examples are replaced by one tradeshow registration and order/payment demo. One form and one `ValueHostsManager` cover the registration and order parts, with a Validation Group for each part. A separate payment dialog has its own form and `ValueHostsManager`.
 
-### Submission lifecycle across forms
+### Submission lifecycle
 
-Each demo form should present the complete lifecycle, rather than stopping after client-side validation:
+The demo should present the complete lifecycle, rather than stopping after client-side validation:
 
 1. The submit button fires an event requesting pre-submit work. That phase includes client-side Jivs validation and other pre-submission actions; it must finish successfully before submitting to the server.
 2. A Node.js server receives the submitted data, handles the request, and performs server-side validation using the applicable shared model and business rules. Client-side success does not replace server-side validation.
@@ -72,9 +68,9 @@ Each demo form should present the complete lifecycle, rather than stopping after
 
 The user is developing code to help applications perform this phase; use that work in the demos when available. The specific event/API, ordering and content of other pre-submit actions, request/response contract, server implementation, error mapping, and demonstration controls remain to be designed after that work is available. Do not invent an API or treat a locally fabricated success as a server response. Simulated confirmations and payment are still appropriate, but successful form submission must include actual Node-side handling. The Node service and its integration are not implemented yet.
 
-Preserve the examples' distinctions: the wizard submits its combined form after its group validation; the two-manager page submits and validates the selected form independently. The payment dialog remains a separate form and simulated payment-service transaction, with its own manager and the previously agreed approval/decline and field-error behavior; design how that service participates in the Node-backed lifecycle without mixing card data into the parent order model. Whether and how the payment dialog shares the new submission helper is still open.
+The combined form has one final submission after group validation. The payment dialog remains a separate form and simulated payment-service transaction, with its own manager and the previously agreed approval/decline and field-error behavior; design how that service participates in the Node-backed lifecycle without mixing card data into the parent order model. Whether and how the payment dialog shares the submission helper is still open.
 
-**Agreed example scenarios:** a tradeshow attendee event registration and order/payment. Registration is the only scenario in the simple-form and server-side demos. Its model will include first name, last name, job title, home state, home country, company name, company email, business type (`Retail sales`, `Wholesaler`, `Distributor`, `Producer`), and role (`Senior management`, `Sales / business development`, `Marketing`, `Procurement / buying`, `Operations`, `Product / category management`, `Other`). Home state and country represent the attendee's residence, not the business location, to personalize the badge. Both country and state are text inputs. Home state is shown and enabled only for a US home country; an enabler rule will disable its `FieldValueHost` otherwise. State validation accepts case-insensitive two-character codes for the 50 US states, and `reformatTextValue` with a formatter normalizes the state to uppercase. A custom case-insensitive country parser maps supported country forms to full country names for US, CA, MX, and GB. Accepted aliases: `US`, `USA`, `United States`, `United States of America`; `CA`, `Canada`; `MX`, `Mexico`; `GB`, `UK`, `Great Britain`, `United Kingdom`. First name, last name, home country, company name, company email, business type, and role are required; job title is required only when role is `Senior management`, using a `WhenCondition` whose `when` checks the role and whose `then` is `RequireTextCondition`; home state is required only for a US home country. Company email validation checks syntax only.
+**Agreed example scenarios:** a tradeshow attendee event registration and order/payment. The registration model will include first name, last name, job title, home state, home country, company name, company email, business type (`Retail sales`, `Wholesaler`, `Distributor`, `Producer`), and role (`Senior management`, `Sales / business development`, `Marketing`, `Procurement / buying`, `Operations`, `Product / category management`, `Other`). Home state and country represent the attendee's residence, not the business location, to personalize the badge. Both country and state are text inputs. Home state is shown and enabled only for a US home country; an enabler rule will disable its `FieldValueHost` otherwise. State validation accepts case-insensitive two-character codes for the 50 US states, and `reformatTextValue` with a formatter normalizes the state to uppercase. A custom case-insensitive country parser maps supported country forms to full country names for US, CA, MX, and GB. Accepted aliases: `US`, `USA`, `United States`, `United States of America`; `CA`, `Canada`; `MX`, `Mexico`; `GB`, `UK`, `Great Britain`, `United Kingdom`. First name, last name, home country, company name, company email, business type, and role are required; job title is required only when role is `Senior management`, using a `WhenCondition` whose `when` checks the role and whose `then` is `RequireTextCondition`; home state is required only for a US home country. Company email validation checks syntax only.
 
 In the attendee section, place the home country code input after job title, followed by home state; hide and disable state when the country is not US.
 
@@ -95,9 +91,9 @@ The previously planned direct formatting/editor support on `StaticValueHost` and
 - Use an initially empty or whitespace-only `<span>` with the normal Jivs `editor` role for a non-editable display. The existing `PlaceholderAdapterDefinition`, `PlaceholderTextValueAdapter`, and `PlaceholderPresentation` write formatted text through `textContent` and do not send editor changes; no new `TextValueAdapter` is needed. The UI demos' `configureJivsDom.ts` already registers the placeholder adapter and `placeholderEditor` presentation. Alternatively use a text input supporting native `readonly`; `readonly` is not sufficient for checkbox, radio, or select controls. The placeholder adapter's undefined text is localized and cached at creation, so a live culture change requires a deliberate refresh/recreation strategy.
 - Configure the calculated field with `writerRule: { when: 'always', then: 'skip' }` where it is UI-only and a model writer would otherwise include it. `EditorWriter` uses the field's text adapter without applying model writer rules, so this does not suppress display. The model's actual business properties and transaction ID remain separate; do not let displayed discount/total fields inadvertently extend the shared model. Decide independently whether any business total should be persisted.
 - Initialize source values and install the display callbacks/editors, then ensure `ValueHostsManager.valuesInitialized()` runs so even an initially undefined calculation is published. Readers normally suppress intermediate notifications and call it on completion; `initializingValues: false` skips that step, so manual initialization must invoke it. This operation calculates fields in configuration order, publishes with reset semantics, then performs preliminary validation. Configure any calculated provider before its calculated consumer; initialization is not topologically sorted. Avoid an unnecessary extra initialization when the reader already performed it.
-- Country/culture changes must update the local amounts **and** reformat/republish fields even when their numeric values do not change; explicitly coordinate this across the two independent managers. `CurrencyFormatter` formats an amount but does not perform exchange conversion: configure its culture-to-currency mapping (the demo setup currently registers a USD default) and convert numeric USD amounts separately. Do not display a default currency for an unrecognized country. Verify refresh behavior, including the cached undefined placeholder, as part of implementation.
+- Country/culture changes must update the local amounts **and** reformat/republish fields even when their numeric values do not change. `CurrencyFormatter` formats an amount but does not perform exchange conversion: configure its culture-to-currency mapping (the demo setup currently registers a USD default) and convert numeric USD amounts separately. Do not display a default currency for an unrecognized country. Verify refresh behavior, including the cached undefined placeholder, as part of implementation.
 
-Implementation verification should cover initial/undefined display, each day-selection change, discount success/change/removal and stale asynchronous responses, country/currency changes, correct total and formatting, read-only display, calculated-field ordering, model-output exclusions, and both one-manager and two-manager flows. Define the expected discount and payment behavior before writing those scenarios.
+Implementation verification should cover initial/undefined display, each day-selection change, discount success/change/removal and stale asynchronous responses, country/currency changes, correct total and formatting, read-only display, calculated-field ordering, model-output exclusions, and the interaction between the main form and payment dialog managers. Define the expected discount and payment behavior before writing those scenarios.
 
 Open order-design details include day-selection controls and whether selection is required; discount-code examples, timing and behavior for invalid, cleared, pending, or superseded requests; conversion rates and rounding; and how an existing payment approval is handled if the payable total changes. Do not assume answers until these are designed.
 
@@ -111,43 +107,99 @@ The dialog will explain its Jivs features and provide annotated demo tools, incl
 
 The attendee experience will use the fictional event name **MarketingLife Expo** and a playful, colorful logo/wordmark on the demo screens. Avoid `MarketBridge`, which the user notes is a real company name.
 
-The simple registration page's control panel will only switch the error-message presentation between inline and popup. Visitors will interact with the form itself rather than use playground-style sample-value controls.
+The demo's presentation control will switch field-level error messages between inline and popup. Visitors will interact with the main form itself rather than use playground-style sample-value controls.
 
 The registration form will be presented in two clear sections: attendee information and company information. The detailed semantic markup and responsive CSS are delegated to implementation design.
 
 The Validation Summary will remain inline near the top of the form in both display modes; the inline/popup switch changes field-level error presentation only.
 
-The registration submit button requests the shared pre-submit lifecycle. After successful client-side validation and other pre-submit work, submit to Node for server-side validation and handling; show a simulated confirmation only after server success. No persistence is required.
+The final submit button requests the shared pre-submit lifecycle for the combined form. After successful client-side validation and other pre-submit work, submit to Node for server-side validation and handling; show a simulated confirmation only after server success. No persistence is required.
 
 The registration form will not add a UI-only confirmation field; it will use the shared registration model shape directly.
 
 All registration data rules (requiredness, conditional title/state requirements, email syntax, and country/state normalization) belong to the shared model rules so the server can reuse them. The form-specific rules subclass will adapt labels/messages or add genuinely form-specific configuration, not UI-only model properties.
 
-The Validation Groups example will be a two-view wizard in one form: registration first, order/payment second, with one `ValueHostsManager` and a group for each view. Next is enabled on the registration view and validates its group before advancing; Previous is disabled there and enabled on the order view; Submit is always visible but enabled only when both groups are valid, including an approved payment transaction. Previous validates the second view's group, then always navigates back even if invalid; Submit validates all groups. One shared Validation Summary will be visible across both views; a `ValidationSummaryPresentation` `IssueClicked` handler will switch to the view containing the clicked issue's field and focus the associated editor. The localized order price uses the current country value from the registration view and updates if that value changes.
+The main form has registration and order/payment tabs, with one `ValueHostsManager` and a Validation Group for each tab. A visitor can select either tab, but switching in either direction validates the current tab's group and is blocked if that group fails validation. Submit is always visible but enabled only when both groups are valid, including an approved payment transaction; Submit validates all groups. One shared Validation Summary will be visible across both tabs; a `ValidationSummaryPresentation` `IssueClicked` handler will switch to the tab containing the clicked issue's field and focus the associated editor. Coordinate issue-click navigation with the tab-switch validation rule during implementation design. The localized order price uses the current country value from the registration tab and updates if that value changes.
 
-The wizard will have one shared inline/popup field-error presentation switch for both views. The Validation Summary remains inline, and the payment dialog's field errors remain inline.
+The form will have one shared inline/popup field-error presentation switch for both tabs. The Validation Summary remains inline, and the payment dialog's field errors remain inline.
 
-On the wizard's order view, a separate payment action opens the payment dialog. Approval sets the transaction ID in the parent order model and closes the dialog; the wizard's own Submit remains a separate action that validates all groups. The order group is invalid until a transaction ID has been returned. Cancel closes without a transaction ID and clears the dialog's card-entry values.
+On the order tab, a separate payment action opens the payment dialog. Approval sets the transaction ID in the parent order model and closes the dialog; the main form's Submit remains a separate action that validates all groups. The order group is invalid until a transaction ID has been returned. Cancel closes without a transaction ID and clears the dialog's card-entry values.
 
 Each approved simulated payment generates a new fake transaction ID, shown when payment is approved and again in the final order confirmation.
 
-The same payment dialog implementation and its dedicated `ValueHostsManager` will be reused from both the wizard and the separate-manager page; each parent order model receives only its own transaction ID.
+Until a supported country is recognized, show inline text in place of the price rather than assuming a default currency. For example: “Enter a supported home country to see prices.”
 
-The two-form/two-manager comparison page will use one shared page-level inline/popup error-presentation switch for both forms. The payment dialog's field-level errors remain inline regardless of the host page's switch.
+The demo is expected to include a control panel, readable HTML form, Validation Summary, the complete client/server submission lifecycle, a UI-independent model, model-level rules in a `ValueHostRulesBase` subclass, and form-specific rules that adapt or extend those model rules. Any UI-only model extensions belong to the form layer, not the shared model. Data may be fictional and need not be persisted, but the form must send it to Node and handle the server's actual response.
 
-Each form on that page will have its own Validation Summary and submit button. Submitting runs pre-submit validation only for that form's `ValueHostsManager`, submits that form for Node-side handling and validation, and shows a simulated confirmation after server success, demonstrating independent state and validation. The order form's submit remains enabled before payment; validation reports the missing transaction ID until the payment dialog succeeds. The order manager validates only its own order/payment data, independently of registration validity. The order price's selected culture and display update immediately as the registration form's country changes, coordinated outside the independent managers. Until a supported country is recognized, show a prompt rather than assuming a default currency.
+### Contextual documentation
 
-The two forms appear side by side on wide screens and stack on narrow screens.
+The demo shell owns the responsive layout, documentation header and buttons, topic display, and info-icon navigation. Each demo supplies its own form, Jivs setup, documentation blocks, and presentation switch and its behavior. Keep the existing playground separate.
 
-Because the demos contain valuable custom behavior, pages should identify and explain those features and link to the relevant source files on GitHub's main branch (without line anchors). Distinct custom logic, such as the issue-click handler, rules subclasses, parser, and formatter, may live in separate code files so each feature is easy to find.
+Keep the demo's form and documentation blocks in a separate HTML content file. The demo page loads that content into the shell before initializing Jivs and attaching shell behavior. Do not rely on scripts embedded in the loaded HTML executing automatically.
 
-Each form page is expected to consider a control panel, readable HTML form, Validation Summary, the complete client/server submission lifecycle, a UI-independent model, model-level rules in a `ValueHostRulesBase` subclass, and form-specific rules that adapt or extend those model rules. Any UI-only model extensions belong to the form layer, not the shared model. Data may be fictional and need not be persisted, but the form must send it to Node and handle the server's actual response.
+Each demo has its own small entry page with a shell placeholder. Shared shell code loads and arranges that demo's separate HTML content; the demo's TypeScript then initializes Jivs. This fits the existing multi-page site without a shared demo-selection router.
+
+The content file has three recognizable sections: the demo form, its standard documentation buttons, and its documentation topic blocks. The shell places these in the form area and documentation panel. The shell does not depend on Jivs; the demo initializes the form after its content has loaded.
+
+The documentation header uses side-by-side topic buttons, not a dropdown. The tradeshow demo's standard topics are Intro, Loading the page, ValueHostRules class implementation, HTML for attendee form, HTML for order form, and Submission code + ApiSubmitter class. The demo supplies these topics rather than requiring every demo to use this list.
+
+The demo's HTML declares its standard topic buttons and their order. The shell places them in the documentation header and supplies their styling and navigation behavior; it also supplies the fixed selected-topic button.
+
+An additional button has a fixed title such as "Selected topic" and returns to the content selected by an info icon. The selected icon changes color, matched by a background or other styling on that button. Each topic is a complete HTML block. One icon can select multiple reusable topics; in that case, show their blocks stacked together in the selected-topic view. Standard topics and the selected-topic view are alternatives, rather than all being visible at once.
+
+Declare the connections between info icons and topics in the loaded HTML, not in TypeScript. For example, an icon's `data-demo-topics="first-name required"` can name blocks identified by `data-demo-topic="first-name"` and `data-demo-topic="required"`. The shell displays the named blocks in order when the icon is selected; exact attribute names remain implementation details.
+
+Place info icons on approximately every field, on the tabs and submit buttons, and on other relevant features. Particularly interesting features, such as the tabs and credit-card-number validation, may have more visually prominent icons.
+
+The documentation explains what happens and how to implement it. At a minimum, field topics show the relevant builder lines and field-specific HTML with SimpleDom attributes. Use formatted TypeScript for code snippets, following the playground's Prism highlighting approach. Examples should show ideal, understandable application code; they do not have to reproduce demo-specific code generation. Where applicable, update presentation names in the documentation when the visitor switches inline and popup. Screen scraping is one possible way to obtain field HTML, not a settled implementation. A link to the complete source is optional.
+
+On wider screens, the documentation section sits beside the demo. On smaller screens, CSS media queries place the form above the documentation. A resizable divider, collapsing the panel, and preserving its width and selected topic across tab changes are ideas for a later UI cleanup phase, after the general appearance works. How payment-dialog info icons expose documentation while the modal is open remains to be designed.
+
+#### Shell contract and initialization
+
+The following illustrates the content file's three sections and their connections. Attribute names are provisional:
+
+```html
+<section data-demo-form>
+    <!-- The demo's form and presentation switch -->
+    <button type="button" data-demo-topics="first-name required">Info</button>
+</section>
+
+<nav data-demo-buttons aria-label="Documentation topics">
+    <button type="button" data-demo-show-topic="intro">Intro</button>
+    <button type="button" data-demo-show-topic="loading">Loading the page</button>
+</nav>
+
+<section data-demo-topic-list>
+    <article data-demo-topic="intro">...</article>
+    <article data-demo-topic="loading">...</article>
+    <article data-demo-topic="first-name">...</article>
+    <article data-demo-topic="required">...</article>
+</section>
+```
+
+Each topic name is unique within the demo. A standard button names one topic; an info icon names one or more topics in display order. A topic can be reused by several icons or a standard button.
+
+1. The entry page supplies a shell placeholder and starts the demo's TypeScript.
+2. The shell loads the content, arranges its sections, checks topic references, and attaches documentation navigation.
+3. The shell initially displays the Intro topic. Before an info icon is selected, the selected-topic button has no selection to restore.
+4. The demo initializes Jivs and its own presentation switch after the content is available. The switch is responsible for updating the relevant documentation examples as well as the form.
+
+Selecting a standard button shows its topic. Selecting an info icon remembers that icon and its ordered topics, updates the selected styling, and shows the topics stacked. Selecting a standard topic does not discard that icon selection; the selected-topic button returns to it. Switching documentation must not reset the form.
+
+Use actual buttons with accessible names and keyboard operation, including descriptive names for info icons. Show a clear error if content cannot be loaded or the content's topic names or references are invalid; do not silently display an incomplete example. HTML examples in topics must be escaped so they display as code. Highlight TypeScript with Prism.
+
+### Temporary shell test form
+
+Before building the tradeshow form, use a temporary development fixture to exercise the shell; it is not another public demo. It has first-name and last-name fields using real Jivs required validation, plus its own inline/popup presentation switch. Each field's info icon selects a field-specific builder/HTML topic followed by a shared required-validation topic. Intro and page-loading buttons exercise standard documentation navigation. The fixture does not need server or payment code.
+
+Verify the fixture's initial Intro, both standard buttons, each icon's ordered topics and matching selection styling, return through the selected-topic button, unchanged form values during documentation navigation, inline/popup switching and its examples, and wide and narrow layouts. Also check that loading and invalid topic references report errors.
 
 ## Next phases
-1. Finish designing the registration tooling and presentation, including the event identity.
+1. Design and build the demo shell with the temporary test form, including its documentation navigation, presentation switch, and responsive layout.
 2. Implement and register supporting data types, parsers, and formatters before implementing the registration form.
 3. Use the implemented calculated-field and placeholder-adapter support for order displays; resolve order, discount, currency refresh, and payment-change behavior before implementing the order form.
-4. Incorporate the user's forthcoming pre-submit helper into the lifecycle design; define the Node service, submission contracts, server validation and response handling for every form.
-5. Implement the agreed form examples, client-side behaviors, and Node-backed submission lifecycle using their shared models and rules.
+4. Incorporate the implemented client submission workflow into the lifecycle design; define the Node service, submission contracts, server validation and response handling.
+5. Implement the agreed demo, contextual documentation, client-side behaviors, and Node-backed submission lifecycle using shared models and rules.
 6. Revisit deployment after the hosting question is resolved.
 7. Consider React and Angular pages.
