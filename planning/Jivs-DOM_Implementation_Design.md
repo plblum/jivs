@@ -5163,7 +5163,6 @@ interface IJivsDomServices
         valueHost: IFieldValueHost,
         role: ElementRole | string
     ): HTMLElement | null;
-    attachToContainerElement(valueHostsManager: IValueHostsManager): void;
 
     resolveValueHostsManager(element: Element): IValueHostsManager | undefined;
    
@@ -5395,10 +5394,6 @@ interface IJivsDomServices {
         valueHostsManager: IValueHostsManager
     ): HTMLElement;
 
-    attachToContainerElement(
-        valueHostsManager: IValueHostsManager
-    ): void;
-
     resolveValueHostsManager(
         element: Element
     ): IValueHostsManager | undefined;
@@ -5416,19 +5411,12 @@ These methods are implemented by `JivsDomServices`. Applications with different 
 
 `resolveContainerElement()` obtains the Container Identifier from the supplied manager.
 
-When no Container Identifier is configured, it returns:
-
-```ts
-document.body
-```
-
-Otherwise, the Container Identifier is passed to `document.querySelector()`. It must therefore be a valid selector. If the first match is an `HTMLElement`, that element is returned.
-
-If there is no match, or the first match is not an `HTMLElement`, the service logs a warning and returns `document.body`. An invalid selector throws normally. When multiple elements match, the first match is considered.
+When no Container Identifier is configured, it tries for a Form element.
+So long as only one is matched, that element is returned. Otherwise, it throws.
 
 #### Container Association
 
-`attachToContainerElement()` associates a `ValueHostsManager` with the `HTMLElement` returned by `resolveContainerElement()`. The manager must have a `containerIdentifier` that resolves to its container before it can be attached.
+`resolveContainerElement()` associates a `ValueHostsManager` with the `HTMLElement` in addition to returning it. The manager must have a `containerIdentifier` that resolves to its container before it can be attached.
 
 After attachment, `resolveValueHostsManager()` starts at the supplied element and walks through its `parentElement` chain until it finds an associated manager. This allows code handling a field or other descendant element to recover the manager that owns its DOM region. If nested containers are associated with different managers, the nearest association wins. If no association is found, the method returns `undefined`.
 

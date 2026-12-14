@@ -85,7 +85,6 @@ export function createMockJivsDomServices(
         getElementRegistry: unexpectedUse('getElementRegistry'),
         getPopupService: unexpectedUse('getPopupService'),
         resolveValueHostsManager: unexpectedUse('resolveValueHostsManager'),
-        attachToContainerElement: unexpectedUse('attachToContainerElement'),
 
         getInstallCounter: unexpectedUse('getInstallCounter'),
         incrementInstallCounter: unexpectedUse('incrementInstallCounter'),        

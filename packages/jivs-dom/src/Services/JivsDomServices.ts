@@ -14,23 +14,23 @@ import { EditorAdapterDefinitionFactory } from '../EditorAdapterDefinitions/Edit
 import { EditorInstaller } from '../Editors/EditorInstaller';
 import { FieldPresentationFactory } from '../FieldPresentations/FieldPresentationFactory';
 import { FieldPresentationInstaller } from '../FieldPresentations/FieldPresentationInstaller';
+import { ElementRegistry } from '../FormInstaller/ElementRegistry';
 import { FormPresentationFactory } from '../FormPresentations/FormPresentationFactory';
 import { FormPresentationInstaller } from '../FormPresentations/FormPresentationInstaller';
 import { IAriaService } from '../Interfaces/AriaService';
 import { IDispatcherService } from '../Interfaces/Dispatchers';
 import { IEditorAdapterDefinitionFactory } from '../Interfaces/EditorAdapterDefinitions';
 import { IEditorInstaller } from '../Interfaces/EditorInstaller';
+import { IElementRegistry } from '../Interfaces/ElementRegistry';
 import { IFieldPresentation, IFieldPresentationInstaller } from '../Interfaces/FieldPresentations';
 import { IFormPresentation, IFormPresentationInstaller } from '../Interfaces/FormPresentations';
 import { IIssuesFoundFormatterService } from '../Interfaces/IssuesFoundFormatterService';
 import { IJivsDomServices, initJivsDomGlobalOptions, JivsDomGlobalOptions } from '../Interfaces/JivsDomServices';
+import { IPopupMechanism, IPopupService } from '../Interfaces/PopupErrorMessageDisplays';
 import { IPresentationFactory } from '../Interfaces/Presentations_common';
 import { ElementRole } from '../Interfaces/Types';
 import { DomLoggingFacade } from '../Utilities/DomLoggingFacade';
 import { IssuesFoundFormatterService } from './IssuesFoundFormatterService';
-import { IElementRegistry } from '../Interfaces/ElementRegistry';
-import { ElementRegistry } from '../FormInstaller/ElementRegistry';
-import { IPopupMechanism, IPopupService } from '../Interfaces/PopupErrorMessageDisplays';
 import { PopupService } from './PopupService';
 /**
  * @inheritdoc jivs-dom/Types/JivsDomServices
@@ -239,6 +239,8 @@ export class JivsDomServices extends ServiceWithAccessorBase
     /**
      * Returns an HTMLElement representing the container element such as the form
      * associated with the ValueHostsManager. 
+     * It also attaches the ValueHostsManager instance to the container element for later retrieval
+     * with the resolveValueHostsManager method.
      * It is setup through the ValueHostsManagerConfig.containerIdentifier property
      * or builder's containerIdentifier property.
      * If not setup, it will look for a single 'form' element.
@@ -255,7 +257,10 @@ export class JivsDomServices extends ServiceWithAccessorBase
         const elements = document.querySelectorAll(containerIdentifier);
         if (elements.length === 1) {
             const containerElement = elements[0];
-            if (containerElement instanceof HTMLElement) {
+            if (containerElement instanceof HTMLElement)
+            {
+                if (!(containerElement as any)['__valueHostsManager'])
+                    (containerElement as any)['__valueHostsManager'] = valueHostsManager;
                 return containerElement;
             }
         }
@@ -277,27 +282,11 @@ export class JivsDomServices extends ServiceWithAccessorBase
         throw new Error(msg);
 
     }
-    /** 
-     * An easy way to identify the ValueHostsManager that owns a particular DOM container
-     * is to attach the manager to its DOM container using this method.
-     * The ValueHostsManagerConfig.containerIdentifier must be setup to specify the container.
-     * Once this is called, use getValueHostsManager to retrieve the manager from any element
-     * within the container.
-     * @param valueHostsManager The ValueHostsManager instance to attach to its container.
-     */
-    public attachToContainerElement(valueHostsManager: IValueHostsManager): void
-    {
-        assertNotNull(valueHostsManager, 'valueHostsManager');
-        const containerElement = this.resolveContainerElement(valueHostsManager);   // throws
-        if ((containerElement as any)['__valueHostsManager'])
-            return;
-        (containerElement as any)['__valueHostsManager'] = valueHostsManager; 
-    }
 
     /** 
      * Finds the nearest associated container, starting at the supplied element. 
      * Requires that the container has been previously associated with 
-     * a ValueHostsManager using attachToContainer.
+     * a ValueHostsManager using resolveContainerElement.
      * @param element The DOM element from which to start the search for the associated container.
      * @returns The ValueHostsManager instance associated with the nearest container, or undefined if none is found.
      */

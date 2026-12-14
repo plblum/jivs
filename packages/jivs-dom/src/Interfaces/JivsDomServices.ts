@@ -144,6 +144,8 @@ export interface IJivsDomServices
     /**
      * Returns an HTMLElement representing the container element such as the form
      * associated with the ValueHostsManager. 
+     * It also attaches the ValueHostsManager instance to the container element for later retrieval
+     * with the resolveValueHostsManager method.
      * It is setup through the ValueHostsManagerConfig.containerIdentifier property
      * or builder's containerIdentifier property.
      * If not setup, it will look for a single 'form' element.
@@ -151,6 +153,16 @@ export interface IJivsDomServices
      * @param valueHostsManager - The ValueHostsManager instance for which to resolve the container element.
      */
     resolveContainerElement(valueHostsManager: IValueHostsManager): HTMLElement;
+
+
+    /**
+     * Finds the nearest associated container, starting at the supplied element.
+     * Requires that the container has been previously associated with
+     * a ValueHostsManager using resolveContainerElement.
+     * @param element - The DOM element from which to start the search for the associated container.
+     * @returns The ValueHostsManager instance associated with the nearest container, or undefined if none is found.
+     */
+    resolveValueHostsManager(element: Element): IValueHostsManager | undefined;
 
     /**
      * Helper to resolve the field element based on the FieldValueHost and role.
@@ -163,26 +175,7 @@ export interface IJivsDomServices
      * @returns An array of HTML elements representing the resolved field elements, or empty array if none are found.
      */
     resolveFieldElement(valueHost: IFieldValueHost, role: ElementRole | string): HTMLElement[];
-    
 
-    /** 
-     * An easy way to identify the ValueHostsManager that owns a particular DOM container
-     * is to attach the manager to its DOM container using this method.
-     * The ValueHostsManagerConfig.containerIdentifier must be setup to specify the container.
-     * Once this is called, use getValueHostsManager to retrieve the manager from any element
-     * within the container.
-     * @param valueHostsManager - The ValueHostsManager instance to attach to its container.
-     */
-    attachToContainerElement(valueHostsManager: IValueHostsManager): void;
-
-    /** 
-     * Finds the nearest associated container, starting at the supplied element. 
-     * Requires that the container has been previously associated with 
-     * a ValueHostsManager using attachToContainer.
-     * @param element - The DOM element from which to start the search for the associated container.
-     * @returns The ValueHostsManager instance associated with the nearest container, or undefined if none is found.
-     */
-    resolveValueHostsManager(element: Element): IValueHostsManager | undefined;    
     
     /**
      * Retrieves the element registry associated with the specified ValueHostsManager instance.

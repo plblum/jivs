@@ -370,7 +370,7 @@ describe('JivsDomServices container association', () => {
         container.appendChild(field);
         document.body.appendChild(container);
 
-        testItem.attachToContainerElement(manager);
+        testItem.resolveContainerElement(manager);
 
         expect(testItem.resolveValueHostsManager(container)).toBe(manager);
         expect(testItem.resolveValueHostsManager(field)).toBe(manager);
@@ -389,14 +389,14 @@ describe('JivsDomServices container association', () => {
         outer.appendChild(inner);
         document.body.appendChild(outer);
 
-        testItem.attachToContainerElement(outerManager);
-        testItem.attachToContainerElement(innerManager);
+        testItem.resolveContainerElement(outerManager);
+        testItem.resolveContainerElement(innerManager);
 
         expect(testItem.resolveValueHostsManager(field)).toBe(innerManager);
         expect(testItem.resolveValueHostsManager(outer)).toBe(outerManager);
     });
 
-    test('Does not replace an existing association when attaching another manager to the same container', () => {
+    test('Does not replace an existing association when resolving another manager for the same container', () => {
         let testItem = new JivsDomServices();
         let firstManager = createManager('#checkout');
         let secondManager = createManager('#checkout');
@@ -404,8 +404,8 @@ describe('JivsDomServices container association', () => {
         container.id = 'checkout';
         document.body.appendChild(container);
 
-        testItem.attachToContainerElement(firstManager);
-        testItem.attachToContainerElement(secondManager);
+        testItem.resolveContainerElement(firstManager);
+        testItem.resolveContainerElement(secondManager);
 
         expect(testItem.resolveValueHostsManager(container)).toBe(firstManager);
     });
@@ -417,10 +417,11 @@ describe('JivsDomServices container association', () => {
         expect(testItem.resolveValueHostsManager(element)).toBeUndefined();
     });
 
-    test('Rejects null managers and elements', () => {
+    test('Returns undefined for an unassociated element and rejects null inputs', () => {
         let testItem = new JivsDomServices();
 
-        expect(() => testItem.attachToContainerElement(null as unknown as IValueHostsManager))
+        expect(testItem.resolveValueHostsManager(document.createElement('input'))).toBeUndefined();
+        expect(() => testItem.resolveContainerElement(null as unknown as IValueHostsManager))
             .toThrow(new CodingError('valueHostsManager required'));
         expect(() => testItem.resolveValueHostsManager(null as unknown as Element))
             .toThrow(new CodingError('element required'));
