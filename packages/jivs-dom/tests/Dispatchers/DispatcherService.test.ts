@@ -4,6 +4,7 @@ import type { IValidatableValueHost, ValueHostValidationState, ValueHostValidati
 import type { IValueHost, ValueChangedHandler } from '@plblum/jivs-engine/build/Interfaces/ValueHost';
 import type { ValidationState } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import type { IValueHostsManager, ValidationStateChangedHandler } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
+import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import type {
     IFieldValidationDispatcher,
     IFormValidationDispatcher,
@@ -17,6 +18,8 @@ import { FormValidationDispatcher } from '../../src/Dispatchers/FormValidationDi
 import { TextValueDispatcher } from '../../src/Dispatchers/TextValueDispatcher';
 import { ValueDispatcher } from '../../src/Dispatchers/ValueDispatcher';
 import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
+import { createJivsServicesForTesting } from '../TestSupport/CreateJivsServicesForTesting';
+import { setupFieldValueHostForTesting } from '../TestSupport/FieldValueHostTestFunctions';
 
 interface ITestValueHostsManager extends IValueHostsManager
 {
@@ -320,6 +323,7 @@ describe('DispatcherService callback composition', () => {
                 previousArguments = [host, oldTextValue];
             }
         });
+
         testItem.attachTextValueChanged(valueHostsManager);
         let attachedDispatcher = valueHostsManager.getMetadata('onTextValueChanged');
         (attachedDispatcher as ITextValueDispatcher).dispatch = (host, oldTextValue) => {
@@ -371,7 +375,7 @@ describe('DispatcherService callback composition', () => {
         let { testItem } = setup();
         let calls: IDispatcherCall[] = [];
         let dispatcher = createDispatcher('field', calls).field;
-        let valueHost = {} as IValidatableValueHost;
+        let { valueHost, valueHostsManager: fieldManager } = setupFieldValueHostForTesting();
         let state = {} as ValueHostValidationState;
         let sequence: string[] = [];
         let receivedManagerAsThis = false;
@@ -391,11 +395,16 @@ describe('DispatcherService callback composition', () => {
                 calls.push({ kind: 'field', args: [host, validationState] });
             };
 
-        valueHostsManager.onValueHostValidationStateChanged!(valueHost, state);
+        try {
+            valueHostsManager.onValueHostValidationStateChanged!(valueHost, state);
 
-        expect(sequence).toEqual(['previous', 'dispatcher']);
-        expect(receivedManagerAsThis).toBe(true);
-        expect(calls).toEqual([{ kind: 'field', args: [valueHost, state] }]);
+            expect(sequence).toEqual(['previous', 'dispatcher']);
+            expect(receivedManagerAsThis).toBe(true);
+            expect(calls).toEqual([{ kind: 'field', args: [valueHost, state] }]);
+        }
+        finally {
+            fieldManager.dispose();
+        }
     });
 
     test('Forwards form-validation changes to the prior callback and the form dispatcher', () => {
@@ -461,5 +470,46 @@ describe('DispatcherService callback composition', () => {
         valueHostsManager.onTextValueChanged!({} as IValidatableValueHost, 'old');
 
         expect(receivedManagerAsThis).toBe(true);
+    });
+});
+
+// Model-level issues notify the manager but must not be sent to a field-only dispatcher.
+describe('DispatcherService model-level validation integration', () => {
+    test('Adding and clearing a form-level issue preserves the existing callback without throwing', () => {
+        let services = createJivsServicesForTesting();
+        let form = document.createElement('form');
+        form.id = 'model-issue-test';
+        // The real field dispatcher resolves the form through the document.
+        document.body.appendChild(form);
+        let valueHostsManager = new ValueHostsManager({
+            services: services,
+            containerIdentifier: '#model-issue-test',
+            valueHostConfigs: []
+        });
+        let notifications: IValidatableValueHost[] = [];
+        valueHostsManager.onValueHostValidationStateChanged = (valueHost) => {
+            notifications.push(valueHost);
+        };
+        let testItem = new DispatcherService(services.domServices);
+        testItem.attach(valueHostsManager);
+
+        try {
+            expect(() => valueHostsManager.addExternalIssuesFound(
+                [{ errorMessage: 'Failed to save.' }], false
+            )).not.toThrow();
+            expect(valueHostsManager.getIssuesFound()).toEqual(
+                expect.arrayContaining([expect.objectContaining({ errorMessage: 'Failed to save.' })])
+            );
+            expect(notifications).toHaveLength(1);
+
+            expect(() => valueHostsManager.clearExternalIssuesFound()).not.toThrow();
+            expect(valueHostsManager.getIssuesFound()).toBeNull();
+            expect(notifications).toHaveLength(2);
+            expect(notifications[1]).toBe(notifications[0]);
+        }
+        finally {
+            valueHostsManager.dispose();
+            form.remove();
+        }
     });
 });

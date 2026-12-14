@@ -9,6 +9,7 @@ import { IValidatableValueHost, ValueHostValidationState } from '@plblum/jivs-en
 import { ValidationState } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { IValueHost } from '@plblum/jivs-engine/build/Interfaces/ValueHost';
 import { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
+import { toIFieldValueHost } from '@plblum/jivs-engine/build/ValueHosts/FieldValueHost';
 import { DispatcherCreator, IDispatcherService, IFieldValidationDispatcher, IFormValidationDispatcher, ITextValueDispatcher, IValueDispatcher } from '../Interfaces/Dispatchers';
 import { IJivsDomServices } from '../Interfaces/JivsDomServices';
 import { DomServiceBase } from '../Services/DomServiceBase';
@@ -220,7 +221,9 @@ export class DispatcherService extends DomServiceBase
         valueHostsManager.onValueHostValidationStateChanged = function (valueHost: IValidatableValueHost, state: ValueHostValidationState) // use function, not lambda intentional to ensure 'this' context is correct
         {
             savedOnValueHostValidationStateChanged?.apply(this, [valueHost, state]);
-            dispatcher.dispatch(valueHost as IFieldValueHost, state);
+            const fieldValueHost = toIFieldValueHost(valueHost);
+            if (fieldValueHost)
+                dispatcher.dispatch(fieldValueHost, state);
         };
 
         valueHostsManager.setMetadata('onValueHostValidationStateChanged', dispatcher);
