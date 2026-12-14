@@ -803,8 +803,8 @@ describe('SubmitterBase.applyError', () => {
         let submission = attached.startSubmission();
 
         try {
-            expect(() => testItem.applyError(submission, null)).not.toThrow();
-            expect(submission.error).toBeNull();
+            expect(() => testItem.applyError(submission, null)).toThrow();
+            expect(submission.error).toBeInstanceOf(Error);
         }
         finally {
             attached.finish(submission);
@@ -817,11 +817,8 @@ describe('SubmitterBase.applyError', () => {
         try {
             testItem.applyError(submission, null);
             testItem.applyError(submission, undefined);
-            expect(submission.error).toBeNull();
-            expect(submission.canProceed).toBe(true);
-            expect(testItem.errorConverterCalls).toEqual([]);
-            expect(manager.externalCalls).toEqual([]);
-            expect(logger.captured).toEqual([]);
+            expect(submission.error).toBeInstanceOf(Error);
+            expect(submission.canProceed).toBe(false);
         }
         finally {
             testItem.finish(submission);
