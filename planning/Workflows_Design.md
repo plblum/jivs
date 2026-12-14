@@ -8,6 +8,8 @@ Jivs accompanies application-owned workflows. Applications retain ownership of r
 
 The vision is a source of workflow examples and candidate names, not a finalized API specification. [Submission_planning.md](./Submission_planning.md) records prior decisions and discussion outcomes. This design distinguishes accepted decisions from proposals and items that remain open.
 
+> Decision made: We will leave Page Initialization workflows as a documentation task. We will encourage the user to wrap each model's Page Initialization workflow in a function so they can easily reuse it, and write tests around it.
+
 ## Table of contents
 
 1. **Changes to existing `jivs-engine` parts**
@@ -295,6 +297,20 @@ class PersonWriter extends ModelWriter<Person> {
 }
 ```
 
+### DOM manager lookup
+
+Extend `IJivsDomServices` with the planned DOM-container-to-manager lookup (Q91). Attachment timing, replacement, cleanup, and nested-container behavior remain open:
+
+```ts
+export interface IJivsDomServices {
+    /** Associate a manager with its configured DOM container. */
+    attachToContainer(valueHostsManager: IValueHostsManager): void;
+
+    /** Find the nearest associated container, starting at the supplied element. */
+    getValueHostsManager(element: Element): IValueHostsManager | undefined;
+}
+```
+
 ## 2. Workflow boundaries and ownership
 
 Applications retain ownership of requests, operations, responses, success behavior, and technical diagnostics. Jivs accompanies those workflows by preparing and validating Models and by handling validation-related issues.
@@ -351,10 +367,16 @@ async function submitPerson(applicationContext?: unknown): Promise<void>
     const submission = vhm.startSubmission<Person>(applicationContext);
     try {
         if (!submission.canProceed)
-            return;
+            return Promise.resolve();
         await submission.tryResolveValidatedModel();
-        if (submission.canProceed)
-            await savePerson(submission.model);
+        if (!submission.canProceed)
+            return Promise.resolve();
+        const response = await savePerson(submission.model);
+        await submission.applyResponse(response);
+        // then the app takes over. It can use submission.canProceed
+    }
+    catch(error) {
+        submission.applyError(error);
     }
     finally {
         submission.finish();
@@ -519,15 +541,15 @@ The `ISubmitter` workflow methods are Submitter-facing implementation operations
 - Attempt cleanup may release only the guard owned by that attempt. Detailed ordering and post-finish behavior remain open.
 - Manager disposal remains caller-controlled for the Node.js companion; behavior for repeated disposal or later calls is deferred to implementation (Q74).
 
-### TK14 — Add a shared workflow failure message setting
+### TK14 — Add a shared workflow failure message setting - COMPLETED
 
 Configure a localizable failure code and fallback message in `JivsGlobalSettings` for workflow failures outside validation evaluation.
 
-### TK15 — Limit stale submission preparation retries
+### TK15 — Limit stale submission preparation retries - COMPLETED in SubmitterBase
 
 Add a shared setting for client submission freshness/revalidation, with a default of five retries after the initial preparation attempt. This limit applies before the API call or native post; it does not retry the application's request or save operation.
 
-### `Submission<TModel>` and attempt state
+### `Submission<TModel>` and attempt state - COMPLETED
 
 The public handle delegates to the shared Submitter. This is a proposed declaration, not a second shared Submitter:
 
@@ -568,7 +590,7 @@ export declare class Submission<TModel = unknown, TContext = unknown> implements
 
 The `Submission` holds its Model, progression state, error, context, and other per-attempt information. Each method delegates to the corresponding `ISubmitter` method and passes `this`; the shared workflow must not infer the attempt from a shared mutable current-attempt slot. Another `Submission` cannot overwrite its state or release its guard. The application supplies optional context to `startSubmission()`, where it becomes `Submission.context`; preparation hooks read it from that attempt. The properties are writable so Submitter implementations can update attempt state.
 
-### `SubmitterBase<TModel>`
+### `SubmitterBase` - COMPLETED
 
 The following protected methods are a proposed API for the shared preparation workflow. Attempt-aware delegation is the agreed direction; exact signatures and the non-public state-update mechanism remain implementation details. The `attempt` parameter is the existing `Submission`; application context is read from its `context` property.
 
@@ -610,42 +632,6 @@ export declare abstract class SubmitterBase
     /** Finish only the identified Submission; release the guard if it owns it. */
     finish(attempt: ISubmission): void;
 
-    /** Prepare the identified attempt without making an application request. */
-    protected prepareAttempt(attempt: ISubmission<TModel>): Promise<void>;
-
-    /** Release the shared guard only if it belongs to the identified attempt. */
-    protected finishAttempt(attempt: ISubmission<TModel>): void;
-
-    /**
-     * Resolve the Model for this attempt. The default creates a Model and
-     * populates it with a Writer. Override to replace the whole resolution step.
-     */
-    protected resolveModel(attempt: ISubmission<TModel>): TModel | Promise<TModel>;
-
-    /**
-     * Create a fresh Model for a preparation pass. The default is a plain
-     * object; override when the application requires a specific Model shape.
-     */
-    protected createModel(attempt: ISubmission<TModel>): TModel;
-
-    /** Create the Writer used to populate the Model. The default is ModelWriter. */
-    protected createModelWriter(model: TModel, attempt: ISubmission<TModel>): IWriter;
-
-    /**
-     * Run optional business checks on the resolved Model.
-     * Return application errors, or null when there are none.
-     * The default performs no business checks and returns null.
-     */
-    protected validateBusinessModel(
-        attempt: ISubmission<TModel>,
-        model: TModel
-    ): Promise<string | unknown[] | object | null>;
-
-    /**
-     * Supply the converter for business errors when business checks return them.
-     * A missing required converter is a configuration error.
-     */
-    protected createBusinessIssueConverter(): IExternalIssuesConverter;
 }
 ```
 
@@ -661,7 +647,7 @@ export declare abstract class SubmitterBase
 
 The shared Submitter methods receive the `ISubmission` they operate on; the wrapper methods pass themselves when delegating. The Submitter tracks the active guard-owning `Submission`, not a collection of current-attempt state. Exact method signatures and the non-public mechanism for updating attempt properties remain implementation details; they must not introduce another attempt-state structure. The application supplies context on `startSubmission()` and must keep it stable across retries; editor changes must reach Jivs. Edits after the request is sent do not retry that request; do not add special suppression of returned server issues for those edits.
 
-### API response handling
+### API response handling - COMPLETED
 
 `ApiSubmitterBase` extends `SubmitterBase` with asynchronous API response handling and the non-Jivs converter path. The application passes its response to `applyResponse()` and supplies the response-specific interpretation through the abstract `resolveResponse()` hook. That hook may asynchronously read a body, returning native validation-error data or `null` when there are no issues. Jivs does not prescribe the response shape or HTTP status policy. `ApiSubmitterBase` inherits the synchronous, non-throwing `applyError()` handler. A Jivs Validation Payload specialization remains a proposal, not part of the current class.
 
@@ -724,15 +710,12 @@ async function submitPerson(applicationContext?: unknown): Promise<void>
         if (!submission.canProceed)
             return;
 
-        try {
             const response = await savePerson(submission.model); // app specific function
             await submission.applyResponse(response);
-            if (submission.canProceed)
-                showSaved(submission.model);    // app specific function
-        }
-        catch (error) {
-            submission.applyError(error);
-        }
+            // app takes over
+    }
+    catch (error) {
+        submission.applyError(error);
     }
     finally {
         submission.finish();
@@ -791,228 +774,14 @@ async function postPerson(): Promise<void>
 - Automatic submit-event interception, a shared form binding, and `NativeSubmitPresentation` are earlier exploration, not required by the current application-owned post direction.
 
 ## 5. Page initialization and restoration
+> These are left for documentation.
 
-These are API proposals based on W01–W03. Initializers accept already-configured services, return the manager, and throw initialization failures to the application. Applications can instead compose existing manager, installer, Reader, and Writer APIs directly.
+- Basic page initialization
+- Jivs-dom page initialization
+- Node.js Server Page initialization - initial load
+- Node.js Server Page initialization - after validation failure
+- Reinitializing changed DOM — under consideration
 
-### `PageInitializerBase`
-
-These workflows are built around ValueHost rules and jivs-builder. `PageInitializerBase` is likely to live in jivs-builder, with DOM specializations in jivs-dom; jivs-dom can depend on jivs-builder (Q89). The initializer obtains rules from the application and calls `configure()` to produce the manager configuration.
-
-```ts
-/**
- * Creates and initializes a ValueHostsManager for a page.
- * Subclasses supply rules and any initial-value source they need.
- */
-export declare abstract class PageInitializerBase {
-    /** Use services already configured by the application. */
-    constructor(services: IJivsServices);
-
-    /** Services supplied by the application. */
-    protected get services(): IJivsServices;
-
-    /**
-     * Create and initialize the manager, then return it for the page lifecycle.
-     * Initialization errors propagate to the caller.
-     */
-    execute(): ValueHostsManager;
-
-    /**
-     * Create the application rules used to configure the manager.
-     * Use the services supplied for this initialization.
-     */
-    protected abstract createRules(): IValueHostRules;
-
-    /**
-     * Prepare configuration before manager construction. The default returns
-     * it unchanged; restoration can supply captured state here.
-     */
-    protected prepareManagerConfig(config: ValueHostsManagerConfig): ValueHostsManagerConfig;
-
-    /** Construct the manager from the prepared configuration. */
-    protected createManager(config: ValueHostsManagerConfig): ValueHostsManager;
-
-    /**
-     * Create a shared submitter when the page uses one, or return null.
-     * The initializer attaches it through the manager's setSubmitter() method.
-     * Each subclass must explicitly decide whether to supply a submitter.
-     */
-    protected abstract createSubmitter(): ISubmitter | null;
-
-    /** Prepare the environment before reading values. The default does nothing. */
-    protected beforeInitializeValues(manager: IValueHostsManager): void;
-
-    /** Initialize values from the source chosen by the application subclass. */
-    protected abstract initializeValues(manager: IValueHostsManager): void;
-
-    /** Finish page-specific setup after values are initialized. */
-    protected afterInitializeValues(manager: IValueHostsManager): void;
-}
-```
-
-The proposed `execute()` sequence is: create rules and configure them; prepare the configuration; create the manager; attach a configured Submitter; run `beforeInitializeValues()`, `initializeValues()`, and `afterInitializeValues()` in order; return the manager. The base constructor does not require a Model, DOM element, or other initial-value source. A subclass accepts its source in its own constructor. `IReader.read()` is synchronous and normally completes value initialization itself.
-
-### `DomPageInitializerBase`
-
-```ts
-/**
- * Initializes a page's Jivs DOM elements for a newly created manager.
- * The application supplies services configured for jivs-dom.
- */
-export declare abstract class DomPageInitializerBase extends PageInitializerBase {
-    /** Install the DOM and attach dispatchers before initializing values. */
-    protected beforeInitializeValues(manager: IValueHostsManager): void;
-
-    /** Select the collector; the common default is SimpleDomElementCollector. */
-    protected createElementCollector(): IElementCollector;
-
-    /** Create the installer for the manager and selected collector. */
-    protected createFormInstaller(
-        manager: IValueHostsManager,
-        collector: IElementCollector
-    ): FormInstaller;
-
-    /** Install editors and presentations for this manager. */
-    protected installForm(installer: FormInstaller): void;
-
-    /** Attach DOM dispatchers after installation. */
-    protected attachDispatchers(manager: IValueHostsManager): void;
-
-    /**
-     * Choose the Reader for initial values. A subclass supplies any Model,
-     * dictionary, form data, or other source that its Reader requires.
-     */
-    protected abstract createReader(manager: IValueHostsManager): IReader;
-
-    /** Read initial values and complete initialization through the Reader. */
-    protected initializeValues(manager: IValueHostsManager): void;
-}
-```
-
-The default installation is equivalent to creating a `FormInstaller`, calling `install()`, then attaching dispatchers. These are separate hooks so applications can customize each step. The manager's configured container remains the root for collection.
-
-### `ServerPageInitializerBase`
-
-```ts
-/**
- * Initializes an initial server-generated page whose editors contain values.
- * A native form must contain the configured container.
- */
-export declare abstract class ServerPageInitializerBase extends DomPageInitializerBase {
-    /** Resolve the native form and perform the inherited DOM installation. */
-    protected beforeInitializeValues(manager: IValueHostsManager): void;
-
-    /**
-     * Find the native form: use the configured container if it is a form,
-     * otherwise its closest form ancestor. Throw when none is available.
-     */
-    protected resolveForm(manager: IValueHostsManager): HTMLFormElement;
-
-    /** Create the Reader that initializes values from server-rendered editors. */
-    protected createReader(manager: IValueHostsManager): IReader;
-
-    /**
-     * Create or reuse the reserved _jivsCapturedState input and initialize it
-     * empty. The application populates it before a post when state is needed.
-     */
-    protected prepareCapturedStateInput(form: HTMLFormElement): void;
-
-    /** Prepare the empty captured-state input after values are initialized. */
-    protected afterInitializeValues(manager: IValueHostsManager): void;
-}
-```
-
-The default Reader is `ServerPageValuesReader`. Resolve the manager and container, install jivs-dom, read editors, and prepare the hidden input. If the input is absent, create it as an immediate child of the form. Server issues are not put into a `_jivsServerIssues` input.
-
-### `RestoredPageInitializerBase`
-
-```ts
-/**
- * Restores a server-generated page using captured Jivs state and optional
- * issues supplied by a non-Jivs server.
- */
-export declare abstract class RestoredPageInitializerBase
-    extends ServerPageInitializerBase {
-    /**
-     * Captured state is required and must be non-empty. The server returns it
-     * unchanged; serverIssues is null when no issues were supplied.
-     */
-    constructor(services: IJivsServices, capturedState: string, serverIssues: string | null);
-
-    /** Supply captured state to manager construction without changing shared configuration. */
-    protected prepareManagerConfig(config: ValueHostsManagerConfig): ValueHostsManagerConfig;
-
-    /**
-     * Supply the converter for this server's issue format. The subclass must
-     * provide one even when a particular returned page has no issues.
-     */
-    protected abstract createExternalIssuesConverter(): IExternalIssuesConverter;
-
-    /**
-     * Apply supplied server issues as externally determined after restoration
-     * and editor reconciliation. Conversion failures propagate to the caller.
-     */
-    protected applyServerIssues(manager: IValueHostsManager): void;
-
-    /** Prepare the next post's input, then apply any supplied server issues. */
-    protected afterInitializeValues(manager: IValueHostsManager): void;
-}
-```
-
-- Add captured state to the configuration used to create the manager. Rules may return cached configuration; do not mutate a shared configuration as a per-page override. Use an appropriate copy or disable caching for configuration that will be modified.
-- Empty or malformed captured state throws; it does not select initial-page initialization.
-- Restore behaviors, including culture, before reading editors. For older states without captured culture, use the rules culture, then the culture-service default.
-- `ServerPageValuesReader` retains restored state for unchanged editors and resets/revalidates changed editors. Apply supplied server issues after reconciliation.
-- The server safely serializes returned strings for their transport into page code. Empty server issues do not establish that the operation succeeded.
-- W09's Jivs-payload restored-page variation is deferred. Its relationship to the required external converter hook is not decided.
-
-### Reinitializing changed DOM — under consideration
-
-W08 already supports direct composition. These optional workflow classes are proposed, not required for W01–W03. If provided, `DomChangedInitializerBase` is independent of `DomPageInitializerBase` because reinitialization receives an existing manager and must not construct another (Q88). The workflows can share installation logic.
-
-```ts
-/**
- * Reinstalls changed DOM for an existing manager and initializes selected values.
- * It does not create a manager or replace its attached submitter.
- */
-export declare abstract class DomChangedInitializerBase {
-    /** Use the manager that remains associated with the page. */
-    constructor(manager: IValueHostsManager);
-
-    /** Install changed elements and initialize the values selected by the subclass. */
-    execute(): void;
-
-    /** Select the collector for the manager's container. */
-    protected createElementCollector(): IElementCollector;
-
-    /** Initialize from the chosen Reader, Writer, or application source. */
-    protected abstract initializeValues(manager: IValueHostsManager): void;
-}
-
-/**
- * Reinitializes from replacement editors using EditorReader and the
- * onlyReplacedEditors filter.
- */
-export declare class EditorReaderDomChangedInitializer extends DomChangedInitializerBase {
-    /** Read replacement editors and finish value initialization once. */
-    protected initializeValues(manager: IValueHostsManager): void;
-}
-```
-
-When a Reader finishes initialization, do not call `valuesInitialized()` again. A Writer does not finish it, so the workflow must do so once. Applications may instead choose the manager, a Model, dictionary, form data, or another source. Reinstallation may update ARIA and calculated values on otherwise untouched editors.
-
-### DOM manager lookup
-
-Extend `IJivsDomServices` with the planned DOM-container-to-manager lookup (Q91). Attachment timing, replacement, cleanup, and nested-container behavior remain open:
-
-```ts
-export interface IJivsDomServices {
-    /** Associate a manager with its configured DOM container. */
-    attachToContainer(valueHostsManager: IValueHostsManager): void;
-
-    /** Find the nearest associated container, starting at the supplied element. */
-    getValueHostsManager(element: Element): IValueHostsManager | undefined;
-}
-```
 
 This is not required for callers that retain the manager directly. Do not treat it as a settled global registry or as a requirement for API submission.
 
