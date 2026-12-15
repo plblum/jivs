@@ -36,6 +36,8 @@ The following guidelines ensure that interactions are focused entirely on reacti
 
 17. **Using Canvases**: When in ChatGTP with the Canvas feature, do not update Canvas content without my direct approval. I will want a preview of the changes in the chat first. Consider the content of a canvas as valuable work product.
 
+18. **Asking questions**: Ask questions using sequence numbers in the style: Q01, Q02, etc. It will allow me to respond to any question by including the same numbering. Do not use the Copilot Question Prompt user interface on questions unless there is a very straightforward choice. Most of the time, I want to ask further questions to fully understand the question and situation. Use the chat itself to ask and intake answers, not the Question Prompt.
+
 ## When I request Markdown Output
 I will be asking for you to output your work in markdown. When asked for markdown containing multiple types of content, use this to work around a bug in the Chat UI of the browser.
 
