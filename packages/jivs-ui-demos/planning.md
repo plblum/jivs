@@ -6,7 +6,7 @@ Working notes so the project can continue without the original chat.
 - Show jivs-dom HTML and CSS driven by the real Jivs engine.
 - Let visitors change configuration (state, messages, editor, presentation) and see the result.
 - Show popup error presentations (`PopupErrorMessageDisplayPresentation`) with a real `IPopupMechanism` (Tippy).
-- Demonstrate the complete submission lifecycle, including client-side pre-submit work and server-side validation in Node.
+- Demonstrate the complete submission lifecycle, including client-side pre-submit work and server-side validation.
 - Positioning of popups is the job of Tippy/Popper. We only verify it happens.
 
 ## Decisions
@@ -20,8 +20,7 @@ Working notes so the project can continue without the original chat.
 8. **No automated browser tests** (Playwright declined). Unit tests skipped for now.
 
 ## Hosting plan
-- Needs Node for the forms' server-side submission demonstrations. The user rents shared IIS hosting. Suggested approach: IIS reverse proxy (URL Rewrite + ARR) to a Node process run as a Windows service (NSSM, WinSW or pm2); serve the site and API from one origin; add rate and body-size limits.
-- **Open**: shared hosting may not allow Node or services. Ask tech support. A static-only deploy of `dist/` cannot demonstrate the complete submission lifecycle without an accessible Node backend.
+- **Open**: whether the tradeshow demo needs an actual Node backend or can use a clearly identified local server stand-in. The user rents shared IIS hosting; if Node is needed, ask tech support whether Node processes or services are supported. A possible approach is an IIS reverse proxy (URL Rewrite + ARR) to a Node process run as a Windows service (NSSM, WinSW or pm2), serving the site and API from one origin with rate and body-size limits.
 - Dev: `vite.config.ts` proxies `/api` to `http://localhost:3000`.
 
 ## Engine notes found while building
@@ -63,12 +62,12 @@ The demo index and separate playground already exist. The four previously planne
 The demo should present the complete lifecycle, rather than stopping after client-side validation:
 
 1. The submit button fires an event requesting pre-submit work. That phase includes client-side Jivs validation and other pre-submission actions; it must finish successfully before submitting to the server.
-2. A Node.js server receives the submitted data, handles the request, and performs server-side validation using the applicable shared model and business rules. Client-side success does not replace server-side validation.
-3. The client handles the server response, including success and validation errors, so the visitor can see that the server participated. Show returned field and form-level issues in the appropriate form's existing field presentation and Validation Summary, as applicable.
+2. The server receives the submitted data and validates it using the applicable shared model and business rules. Client-side success does not replace server-side validation. Whether the tradeshow demo uses an actual Node server or a local stand-in is open.
+3. The client handles the response, including success, field validation errors, and form-level errors, using the existing field presentations and Validation Summary.
 
-The user is developing code to help applications perform this phase; use that work in the demos when available. The specific event/API, ordering and content of other pre-submit actions, request/response contract, server implementation, error mapping, and demonstration controls remain to be designed after that work is available. Do not invent an API or treat a locally fabricated success as a server response. Simulated confirmations and payment are still appropriate, but successful form submission must include actual Node-side handling. The Node service and its integration are not implemented yet.
+Use the implemented submission workflow for this phase. A local stand-in must be clearly identified as a simulation, not presented as a network request. The details of the tradeshow request/response contract, server implementation, and other pre-submit actions remain to be designed.
 
-The combined form has one final submission after group validation. The payment dialog remains a separate form and simulated payment-service transaction, with its own manager and the previously agreed approval/decline and field-error behavior; design how that service participates in the Node-backed lifecycle without mixing card data into the parent order model. Whether and how the payment dialog shares the submission helper is still open.
+The combined form has one final submission after group validation. The payment dialog remains a separate form and simulated payment-service transaction, with its own manager and the previously agreed approval/decline and field-error behavior; design how that service participates in the submission lifecycle without mixing card data into the parent order model. Whether and how the payment dialog shares the submission helper is still open.
 
 **Agreed example scenarios:** a tradeshow attendee event registration and order/payment. The registration model will include first name, last name, job title, home state, home country, company name, company email, business type (`Retail sales`, `Wholesaler`, `Distributor`, `Producer`), and role (`Senior management`, `Sales / business development`, `Marketing`, `Procurement / buying`, `Operations`, `Product / category management`, `Other`). Home state and country represent the attendee's residence, not the business location, to personalize the badge. Both country and state are text inputs. Home state is shown and enabled only for a US home country; an enabler rule will disable its `FieldValueHost` otherwise. State validation accepts case-insensitive two-character codes for the 50 US states, and `reformatTextValue` with a formatter normalizes the state to uppercase. A custom case-insensitive country parser maps supported country forms to full country names for US, CA, MX, and GB. Accepted aliases: `US`, `USA`, `United States`, `United States of America`; `CA`, `Canada`; `MX`, `Mexico`; `GB`, `UK`, `Great Britain`, `United Kingdom`. First name, last name, home country, company name, company email, business type, and role are required; job title is required only when role is `Senior management`, using a `WhenCondition` whose `when` checks the role and whose `then` is `RequireTextCondition`; home state is required only for a US home country. Company email validation checks syntax only.
 
@@ -113,7 +112,7 @@ The registration form will be presented in two clear sections: attendee informat
 
 The Validation Summary will remain inline near the top of the form in both display modes; the inline/popup switch changes field-level error presentation only.
 
-The final submit button requests the shared pre-submit lifecycle for the combined form. After successful client-side validation and other pre-submit work, submit to Node for server-side validation and handling; show a simulated confirmation only after server success. No persistence is required.
+The final submit button requests the shared pre-submit lifecycle for the combined form. After successful client-side validation and other pre-submit work, submit for server-side validation and handling; show a simulated confirmation only after success. No persistence is required.
 
 The registration form will not add a UI-only confirmation field; it will use the shared registration model shape directly.
 
@@ -129,7 +128,7 @@ Each approved simulated payment generates a new fake transaction ID, shown when 
 
 Until a supported country is recognized, show inline text in place of the price rather than assuming a default currency. For example: “Enter a supported home country to see prices.”
 
-The demo is expected to include a control panel, readable HTML form, Validation Summary, the complete client/server submission lifecycle, a UI-independent model, model-level rules in a `ValueHostRulesBase` subclass, and form-specific rules that adapt or extend those model rules. Any UI-only model extensions belong to the form layer, not the shared model. Data may be fictional and need not be persisted, but the form must send it to Node and handle the server's actual response.
+The demo is expected to include a control panel, readable HTML form, Validation Summary, the complete client/server submission lifecycle, a UI-independent model, model-level rules in a `ValueHostRulesBase` subclass, and form-specific rules that adapt or extend those model rules. Any UI-only model extensions belong to the form layer, not the shared model. Data may be fictional and need not be persisted; make clear whether submission uses a real server or a local stand-in.
 
 ### Contextual documentation
 
@@ -145,15 +144,15 @@ The documentation header uses side-by-side topic buttons, not a dropdown. The tr
 
 The demo's HTML declares its standard topic buttons and their order. The shell places them in the documentation header and supplies their styling and navigation behavior; it also supplies the fixed selected-topic button.
 
-An additional button has a fixed title such as "Selected topic" and returns to the content selected by an info icon. The selected icon changes color, matched by a background or other styling on that button. Each topic is a complete HTML block. One icon can select multiple reusable topics; in that case, show their blocks stacked together in the selected-topic view. Standard topics and the selected-topic view are alternatives, rather than all being visible at once.
+An additional button identifies the content selected by an info icon. The selected icon changes color, matched by a background or other styling on that button. Each topic is a complete HTML block. One icon can select multiple reusable topics; in that case, show their blocks stacked together in the selected-topic view. Standard topics and the selected-topic view are alternatives, rather than all being visible at once.
 
-Declare the connections between info icons and topics in the loaded HTML, not in TypeScript. For example, an icon's `data-demo-topics="first-name required"` can name blocks identified by `data-demo-topic="first-name"` and `data-demo-topic="required"`. The shell displays the named blocks in order when the icon is selected; exact attribute names remain implementation details.
+Declare the connections between info icons and topics in the loaded HTML, not in TypeScript. For example, `<jivs-demo-hint topic="first-name required"></jivs-demo-hint>` names blocks identified by `data-demo-topic="first-name"` and `data-demo-topic="required"`. The hint uses Shadow DOM to render its fixed "i" button and accessible name; the shell displays the named blocks in order when it is selected.
 
 Place info icons on approximately every field, on the tabs and submit buttons, and on other relevant features. Particularly interesting features, such as the tabs and credit-card-number validation, may have more visually prominent icons.
 
-The documentation explains what happens and how to implement it. At a minimum, field topics show the relevant builder lines and field-specific HTML with SimpleDom attributes. Use formatted TypeScript for code snippets, following the playground's Prism highlighting approach. Examples should show ideal, understandable application code; they do not have to reproduce demo-specific code generation. Where applicable, update presentation names in the documentation when the visitor switches inline and popup. Screen scraping is one possible way to obtain field HTML, not a settled implementation. A link to the complete source is optional.
+The documentation explains what happens and how to implement it. Each topic uses `h1` for its title, `h2` for subtopics, and subsequent heading levels for deeper sections. The shared shell supplies default topic typography and element styling across demos. At a minimum, field topics show the relevant builder lines and field-specific HTML with SimpleDom attributes. Omit shell-only `jivs-demo-hint` elements from displayed HTML examples. Use formatted TypeScript for code snippets, following the playground's Prism highlighting approach. Comments marked `/*** ... ***/` remain in TypeScript source but are omitted from the shell's displayed TypeScript examples; ordinary comments stay visible. Examples should show ideal, understandable application code; they do not have to reproduce demo-specific code generation. Where applicable, update presentation names in the documentation when the visitor switches inline and popup. Screen scraping is one possible way to obtain field HTML, not a settled implementation. A link to the complete source is optional.
 
-On wider screens, the documentation section sits beside the demo. On smaller screens, CSS media queries place the form above the documentation. A resizable divider, collapsing the panel, and preserving its width and selected topic across tab changes are ideas for a later UI cleanup phase, after the general appearance works. How payment-dialog info icons expose documentation while the modal is open remains to be designed.
+On wider screens, the documentation section sits beside the demo with a draggable, keyboard-accessible divider to adjust their widths. On smaller screens, the form sits above the documentation and the horizontal divider adjusts the form's height; the form scrolls when constrained. In both layouts, documentation grows to at most the screen height and scrolls vertically when needed. Collapsing the panel and preserving its width and selected topic across tab changes remain ideas for later. How payment-dialog info icons expose documentation while the modal is open remains to be designed.
 
 #### Shell contract and initialization
 
@@ -162,7 +161,7 @@ The following illustrates the content file's three sections and their connection
 ```html
 <section data-demo-form>
     <!-- The demo's form and presentation switch -->
-    <button type="button" data-demo-topics="first-name required">Info</button>
+    <jivs-demo-hint topic="first-name required"></jivs-demo-hint>
 </section>
 
 <nav data-demo-buttons aria-label="Documentation topics">
@@ -182,24 +181,118 @@ Each topic name is unique within the demo. A standard button names one topic; an
 
 1. The entry page supplies a shell placeholder and starts the demo's TypeScript.
 2. The shell loads the content, arranges its sections, checks topic references, and attaches documentation navigation.
-3. The shell initially displays the Intro topic. Before an info icon is selected, the selected-topic button has no selection to restore.
+3. The shell initially displays the Intro topic. The selected-topic button is visible only while an info icon's topics are shown.
 4. The demo initializes Jivs and its own presentation switch after the content is available. The switch is responsible for updating the relevant documentation examples as well as the form.
 
-Selecting a standard button shows its topic. Selecting an info icon remembers that icon and its ordered topics, updates the selected styling, and shows the topics stacked. Selecting a standard topic does not discard that icon selection; the selected-topic button returns to it. Switching documentation must not reset the form.
+Selecting a standard button shows its topic and hides the circular selected-topic button. Selecting an info icon updates the selected styling and shows its ordered topics stacked. Select the info icon again to return to those topics. Switching topics scrolls the documentation to the top without resetting the form.
 
-Use actual buttons with accessible names and keyboard operation, including descriptive names for info icons. Show a clear error if content cannot be loaded or the content's topic names or references are invalid; do not silently display an incomplete example. HTML examples in topics must be escaped so they display as code. Highlight TypeScript with Prism.
+Use actual buttons with accessible names and keyboard operation for documentation navigation. Info icons have descriptive names but are not in the tab order. Show a clear error if content cannot be loaded or the content's topic names or references are invalid; do not silently display an incomplete example. HTML examples in topics must be escaped so they display as code. Highlight TypeScript with Prism.
 
 ### Temporary shell test form
 
-Before building the tradeshow form, use a temporary development fixture to exercise the shell; it is not another public demo. It has first-name and last-name fields using real Jivs required validation, plus its own inline/popup presentation switch. Each field's info icon selects a field-specific builder/HTML topic followed by a shared required-validation topic. Intro and page-loading buttons exercise standard documentation navigation. The fixture does not need server or payment code.
+Before building the tradeshow form, use a temporary development fixture to exercise the shell; it is not another public demo. It has first-name and last-name fields using real Jivs required validation, plus its own inline/popup presentation switch. Each field's info icon selects a field-specific builder/HTML topic followed by a shared required-validation topic. Standard buttons show the form HTML, the complete rules class, and the submission code. Submission uses `ApiSubmitterBase` and a local mock API; there is no server or payment code.
 
-Verify the fixture's initial Intro, both standard buttons, each icon's ordered topics and matching selection styling, return through the selected-topic button, unchanged form values during documentation navigation, inline/popup switching and its examples, and wide and narrow layouts. Also check that loading and invalid topic references report errors.
+Verify the fixture's initial Intro, standard buttons, each icon's ordered topics and matching selection styling, return through the info icon, unchanged form values during documentation navigation, inline/popup switching and its examples, and wide and narrow layouts. Also check that loading and invalid topic references report errors.
+
+The shell and fixture are implemented. Start the package's Vite dev server and open `/dom/shell-fixture/`; the fixture is not a production build entry. Its presentation switch replaces and disposes the error presentations, then reinstalls the form using the existing manager so values and validation remain in place.
+
+#### Submission demonstration revision
+
+Replace the fixture's hard-coded `Test` rejection with a local mock API that creates a separate `ValueHostsManager` using the same `NameRules`, reads the submitted model, and runs validation. Jivs is a stand-in for the application's own server-side validation. Convert its results into an external response format, not a Jivs validation payload or `IssueFound`; the client's response converter maps the external errors back to Jivs. Also simulate an operational error in the response with no field name, shown in the Validation Summary. The mock makes no network request.
+
+Use a split submit button: its main button always performs normal client and server validation. Its menu immediately executes either **Bypass client validation** or **Simulate server error**, then the main button remains normal Submit. Both alternatives bypass client submission validation even when field validation has already displayed an error; they do not suppress validation during editing.
+
+For these demo-only alternatives, the actual submission code skips `tryResolveValidatedModel()` and prepares the request model separately. Normal submission continues to use the standard workflow. The Submission code topic shows a separate recommended application example, not the demo-only bypass, and explains that distinction. Explain the server stand-in and external error conversion in the inline documentation.
+
+Verify normal invalid submission stops before the mock API, bypass sends invalid data and displays returned field errors, server-error mode displays a field-independent error even with invalid data, valid submissions succeed, and the menu returns to normal Submit. Check keyboard interaction, presentation switching, and retries. Revisit the existing stale server-error issue after this revision.
+
+**Verification:** Normal submission, bypassed server validation, and the simulated form-level server error work in the fixture. The model-level dispatcher issue below is fixed. The fixture now passes validator codes through its server response and converter; the previously observed duplicate messages and stale field presentation no longer occur in the scenarios below.
+
+#### Fixed: model-level validation notifications were dispatched as field notifications
+
+The dispatcher now uses `toIFieldValueHost()` to identify field hosts before field dispatch. The report below preserves the original reproduction and observations.
+
+**Current verification:** On a fresh fixture, choose **Simulate server error** from the Submit menu. The form-level "Failed to save" error appears in the Validation Summary without an exception. The jivs-dom suite passed 132 suites and 1,622 tests after the fix, including the model-level regression and field-host notification tests.
+
+**Original impact:** An external issue without a field name caused a runtime exception in jivs-dom. This affected form-level errors such as a server's "Failed to save" response. The problem was not specific to API submissions, external issue converters, or the demo.
+
+**Original independent reproduction:** Run this TypeScript in a browser page that includes the HTML below. It uses Jivs' testing services to avoid application-specific service setup; there is no need for a real server, submitter, ValueHost rules, editor, or Validation Summary. The `JivsDomServicesInstaller` import installs DOM services on `JivsServices`.
+
+```html
+<form id="issue-repro"></form>
+```
+
+```ts
+import '@plblum/jivs-dom/build/Services/JivsDomServicesInstaller';
+import { DispatcherService } from '@plblum/jivs-dom/build/Dispatchers/DispatcherService';
+import { createJivsServicesForTesting } from '@plblum/jivs-engine/build/Support/createJivsServicesForTesting';
+import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
+
+const services = createJivsServicesForTesting();
+const manager = new ValueHostsManager({
+    services,
+    containerIdentifier: '#issue-repro'
+});
+new DispatcherService(services.domServices).attach(manager);
+
+// No valueHostName: this issue belongs to the form, not a field.
+manager.addExternalIssuesFound([{ errorMessage: 'Failed to save.' }], false);
+```
+
+Before the fix, the last line threw `TypeError: valueHost.getElementIdentifier is not a function`. A normal `FormInstaller.install()` also attaches these dispatchers; the direct attachment above isolates the problem.
+
+**Original related clearing case:** With a fresh manager and the same setup, seed an issue without callbacks, then clear it with callbacks enabled:
+
+```ts
+manager.addExternalIssuesFound(
+    [{ errorMessage: 'Failed to save.' }],
+    false,
+    { skipCallback: true }
+);
+manager.clearExternalIssuesFound(); // Before the fix, threw the same TypeError.
+```
+
+This second snippet intentionally suppresses callbacks only to arrange the starting state; it is not a proposed application workaround.
+
+**Expected:** Adding or clearing a model-level issue should not be sent to a field-only dispatcher. The operation should complete, and an installed Validation Summary should receive the manager-level update and show or clear the issue. Existing `onValueHostValidationStateChanged` callbacks must still receive model-level notifications; ordinary field notifications must continue to reach field presentations.
+
+**Actual before the fix:** The issue was inserted into the manager before the add threw; `manager.getIssuesFound()` could already contain it. In the clearing case the issue had already been removed when the exception was thrown. A manager-level notification was queued before the field callback ran and could still fire later, so the exact summary appearance depended on subsequent error handling and notification timing. In the fixture, attempting to handle the first exception by calling `applyError()` caused another exception while clearing the model-level issue; the summary remained empty and an alert displayed the TypeError.
+
+**Observed path before the fix:**
+
+1. `ValueHostsManager.addExternalIssueFound()` directs an issue without `valueHostName` to `ModelValidatorsValueHost`, creating it if needed. See [ValueHostsManager.ts](../jivs-engine/src/Validation/ValueHostsManager.ts).
+2. The model-level host updates its state and invokes `onValueHostValidationStateChanged`, whose contract accepts `IValidatableValueHost`. See [ValidatableValueHostBase.ts](../jivs-engine/src/ValueHosts/ValidatableValueHostBase.ts).
+3. `DispatcherService.attachValueHostValidationStateChanged()` invokes the previous callback, then casts every `IValidatableValueHost` to `IFieldValueHost` and calls the field dispatcher. See [DispatcherService.ts](../jivs-dom/src/Dispatchers/DispatcherService.ts).
+4. `FieldValidationDispatcher.findElements()` calls `getElementIdentifier()` on that host. `ModelValidatorsValueHost` is not a field and does not provide it. See [FieldValidationDispatcher.ts](../jivs-dom/src/Dispatchers/FieldValidationDispatcher.ts).
+
+This was separate from the fixture's error-code alignment problem below.
+
+#### Fixed in fixture: server issue remained visible after a successful retry
+
+Before the fixture passed error codes through the response converter, these steps left the field presentation stale:
+
+1. On a freshly loaded fixture, leave both names empty and choose **Bypass client validation** from the Submit menu. The mock validates the names and returns required issues, displayed beside the fields and in the Validation Summary.
+2. Enter `Ada` as the first name and `Lovelace` as the last name, then use normal **Submit**. The mock succeeds, and the Validation Summary clears.
+3. Both old field errors and `aria-invalid="true"` remain even though the submission reports success.
+
+**Current result:** Both server issues align with the client `RequireText` validators. After correction and normal Submit, both field messages and `aria-invalid` clear, as does the Validation Summary, and the mock reports success.
+
+**Earlier observation:** Without aligned codes, after a successful retry the first field's `getIssuesFound()` returned `null` and its current validation state was valid, while its displayed message and `aria-invalid` remained. No clearing notification for that field was observed during submit. The fixture needed to supply the matching validator codes; this observation did not establish a separate Jivs bug.
+
+#### Fixed in fixture: duplicate client and server messages
+
+Before the fixture passed error codes through the response converter:
+
+1. Reload the fixture, leave both names empty, and click normal **Submit**. Client required validation displays an issue for each field; the mock API is not called.
+2. With the fields still empty, choose **Bypass client validation**. The server reports the same required failures, and each field displays both the client and server message.
+
+[NameApi.ts](dom/shell-fixture/NameApi.ts) now includes the validator code in the response's `code` field, and [NameSubmission.ts](dom/shell-fixture/NameSubmission.ts) maps it to `IssueFound.errorCode`. In [ValidatorsValueHostBase.ts](../jivs-engine/src/ValueHosts/ValidatorsValueHostBase.ts), synchronous validator swapping is attempted when the incoming issue has a code or async identity; [ValidatorBase.ts](../jivs-engine/src/Validation/ValidatorBase.ts) matches a synchronous validator by error code. Repeating the steps now leaves one `RequireText` issue per field, using the client validator's message and blocking behavior. Using the client message is intentional: the UI developer decides how the user experiences the issue. An explicit external severity can override the validator severity.
 
 ## Next phases
-1. Design and build the demo shell with the temporary test form, including its documentation navigation, presentation switch, and responsive layout.
+1. Review the demo shell and temporary fixture, and refine their general appearance.
 2. Implement and register supporting data types, parsers, and formatters before implementing the registration form.
 3. Use the implemented calculated-field and placeholder-adapter support for order displays; resolve order, discount, currency refresh, and payment-change behavior before implementing the order form.
-4. Incorporate the implemented client submission workflow into the lifecycle design; define the Node service, submission contracts, server validation and response handling.
-5. Implement the agreed demo, contextual documentation, client-side behaviors, and Node-backed submission lifecycle using shared models and rules.
+4. Refine the submission lifecycle, contracts, server validation and response handling; decide whether the tradeshow demo needs Node.
+5. Implement the agreed demo, contextual documentation, client-side behaviors, and submission lifecycle using shared models and rules.
 6. Revisit deployment after the hosting question is resolved.
 7. Consider React and Angular pages.

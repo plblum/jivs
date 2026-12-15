@@ -1,0 +1,125 @@
+<section data-demo-form>
+    <h1>Demo shell fixture</h1>
+    <div class="fixture-controls">
+        <p>A temporary form for testing the demo shell with Jivs.</p>
+        <label for="fixture-presentation">Error presentation</label>
+        <select id="fixture-presentation">
+            <option value="InlineError">Inline</option>
+            <option value="PopupError">Popup</option>
+        </select>
+    </div>
+
+    <form id="shell-fixture-form" novalidate>
+        <div data-jivs-role="summary" data-jivs-presentation="ValidationSummary"></div>
+        <div class="fixture-field" data-jivs-role="container" data-field="FirstName">
+            <label class="fixture-label" for="fixture-first-name">First name</label>
+            <input id="fixture-first-name" data-jivs-role="editor" data-field="FirstName">
+            <div class="fixture-error">
+                <div data-jivs-role="error" data-field="FirstName" data-jivs-presentation="InlineError"></div>
+                <span data-jivs-role="aria-error" data-field="FirstName"></span>
+            </div>
+            <jivs-demo-hint topic="first-name required"></jivs-demo-hint>
+        </div>
+        <div class="fixture-field" data-jivs-role="container" data-field="LastName">
+            <label class="fixture-label" for="fixture-last-name">Last name</label>
+            <input id="fixture-last-name" data-jivs-role="editor" data-field="LastName">
+            <div class="fixture-error">
+                <div data-jivs-role="error" data-field="LastName" data-jivs-presentation="InlineError"></div>
+                <span data-jivs-role="aria-error" data-field="LastName"></span>
+            </div>
+            <jivs-demo-hint topic="last-name required"></jivs-demo-hint>
+        </div>
+        <div class="fixture-submit">
+            <button type="submit" value="normal">Submit</button>
+            <details class="fixture-submit-options">
+                <summary aria-label="More submit options"><span aria-hidden="true">&#9662;</span></summary>
+                <div class="fixture-submit-menu">
+                    <button type="submit" value="bypass">Bypass client validation</button>
+                    <button type="submit" value="failure">Simulate server error</button>
+                </div>
+            </details>
+        </div>
+        <p data-fixture-status role="status"></p>
+        <p data-fixture-error role="alert" hidden></p>
+    </form>
+</section>
+
+<nav data-demo-buttons aria-label="Documentation topics">
+    <button type="button" data-demo-show-topic="intro">Intro</button>
+    <button type="button" data-demo-show-topic="loading">Loading the page</button>
+    <button type="button" data-demo-show-topic="html">Form HTML</button>
+    <button type="button" data-demo-show-topic="rules">ValueHostRules class</button>
+    <button type="button" data-demo-show-topic="submission">Submission code</button>
+</nav>
+
+<section data-demo-topic-list>
+    <article data-demo-topic="intro">
+        <h1>Try the demo</h1>
+        <p>Submit the empty fields, then use an info icon to explore how each field is configured.
+            Change the error presentation to compare inline and popup messages.</p>
+        <p>Use the Submit menu to bypass client validation and see server validation, or simulate a
+            server error. The API is a local mock; no data leaves this page.</p>
+    </article>
+    <article data-demo-topic="loading">
+        <h1>Loading the page</h1>
+        <p>Create a manager from the form rules, connect the elements, and read their initial values.</p>
+        <pre><code class="language-typescript">const rules = new NameRules(services);
+const manager = new ValueHostsManager(rules.configure());
+manager.setSubmitter(new NameSubmitter());
+FormInstaller.install(manager, new SimpleDomElementCollector());
+new EditorReader(manager).read();</code></pre>
+    </article>
+    <article data-demo-topic="html">
+        <h1>Form HTML</h1>
+        <p>The form includes SimpleDom roles for its editors, error displays, and Validation Summary.</p>
+        <pre><code class="language-markup" data-form-code data-presentation-code></code></pre>
+    </article>
+    <article data-demo-topic="rules">
+        <h1>ValueHostRules class</h1>
+        <p>The rules configure both fields and identify the form container.</p>
+        <pre><code class="language-typescript" data-rules-code></code></pre>
+    </article>
+    <article data-demo-topic="submission">
+        <h1>Submission code</h1>
+        <p>The Submitter converts the API's error format into Jivs issues. This example shows normal
+            application submission; the demo's bypass options use separate code and skip client submission validation.</p>
+        <pre><code class="language-typescript" data-submission-code></code></pre>
+        <h2>Mock server validation</h2>
+        <p>The mock uses Jivs as a stand-in for an application's server-side validation. It returns an
+            external error format rather than a Jivs validation payload. No network request is made.</p>
+        <pre><code class="language-typescript" data-server-code></code></pre>
+    </article>
+    <article data-demo-topic="first-name">
+        <h1>First name</h1>
+        <p>The field's name connects its rules with the SimpleDom elements.</p>
+        <pre><code class="language-typescript">builder.field('FirstName', LookupKey.String, { propertyName: 'firstName' })
+    .requireText({ errorMessage: 'Enter your first name.' });</code></pre>
+        <pre><code class="language-markup" data-presentation-code>&lt;div class="fixture-field" data-jivs-role="container" data-field="FirstName"&gt;
+  &lt;label class="fixture-label" for="fixture-first-name"&gt;First name&lt;/label&gt;
+  &lt;input id="fixture-first-name" data-jivs-role="editor" data-field="FirstName"&gt;
+  &lt;div class="fixture-error"&gt;
+    &lt;div data-jivs-role="error" data-field="FirstName" data-jivs-presentation="InlineError"&gt;&lt;/div&gt;
+    &lt;span data-jivs-role="aria-error" data-field="FirstName"&gt;&lt;/span&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+    </article>
+    <article data-demo-topic="last-name">
+        <h1>Last name</h1>
+        <p>A second field uses the same required-validation feature.</p>
+        <pre><code class="language-typescript">builder.field('LastName', LookupKey.String, { propertyName: 'lastName' })
+    .requireText({ errorMessage: 'Enter your last name.' });</code></pre>
+        <pre><code class="language-markup" data-presentation-code>&lt;div class="fixture-field" data-jivs-role="container" data-field="LastName"&gt;
+  &lt;label class="fixture-label" for="fixture-last-name"&gt;Last name&lt;/label&gt;
+  &lt;input id="fixture-last-name" data-jivs-role="editor" data-field="LastName"&gt;
+  &lt;div class="fixture-error"&gt;
+    &lt;div data-jivs-role="error" data-field="LastName" data-jivs-presentation="InlineError"&gt;&lt;/div&gt;
+    &lt;span data-jivs-role="aria-error" data-field="LastName"&gt;&lt;/span&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+    </article>
+    <article data-demo-topic="required">
+        <h1>Required validation</h1>
+        <p><code>requireText()</code> reports an issue when a field needs a value.
+            Both name fields reuse this topic.</p>
+    </article>
+</section>

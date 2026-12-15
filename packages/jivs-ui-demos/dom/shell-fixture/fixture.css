@@ -1,0 +1,122 @@
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    color: #17283e;
+    background: #edf2f8;
+}
+
+.fixture-controls {
+    margin-bottom: 0.75rem;
+    padding: 0.4rem 0.5rem;
+    background: #edf2f8;
+}
+
+.fixture-controls p {
+    margin: 0 0 0.35rem;
+}
+
+.fixture-controls select {
+    font: inherit;
+}
+
+.fixture-field {
+    display: grid;
+    grid-template-columns: 7rem 12rem minmax(0, 1fr) 0.8rem;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 4px 0;
+}
+
+jivs-demo-hint {
+    --demo-hint-size: 0.8rem;
+    --demo-hint-font-size: 6pt;
+}
+
+.fixture-error {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.fixture-field input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.15rem 0.3rem;
+    font: inherit;
+}
+
+.fixture-submit {
+    display: flex;
+    align-items: stretch;
+}
+
+.fixture-submit-options {
+    position: relative;
+}
+
+.fixture-submit > button,
+.fixture-submit-options summary {
+    box-sizing: border-box;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid #767676;
+    background: #efefef;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fixture-submit > button {
+    border-radius: 0.25rem 0 0 0.25rem;
+}
+
+.fixture-submit-options summary {
+    height: 100%;
+    border-left: 0;
+    border-radius: 0 0.25rem 0.25rem 0;
+    list-style: none;
+}
+
+.fixture-submit-options summary::-webkit-details-marker {
+    display: none;
+}
+
+.fixture-submit-menu {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    min-width: max-content;
+    background: white;
+    border: 1px solid #767676;
+}
+
+.fixture-submit-menu button {
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: white;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fixture-submit-menu button:hover,
+.fixture-submit-menu button:focus-visible {
+    background: #edf2f8;
+}
+
+@media (max-width: 40rem) {
+    .fixture-field {
+        grid-template-columns: 5rem 7rem minmax(0, 1fr) 0.8rem;
+    }
+}
+
+@media (max-width: 24rem) {
+    .fixture-field {
+        grid-template-columns: 4.5rem 5.5rem minmax(0, 1fr) 0.8rem;
+    }
+}
+
+@media (max-width: 20rem) {
+    .fixture-field {
+        grid-template-columns: 3.5rem 4.25rem minmax(0, 1fr) 0.8rem;
+        gap: 0.25rem;
+    }
+}

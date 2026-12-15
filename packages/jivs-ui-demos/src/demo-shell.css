@@ -1,0 +1,201 @@
+#demo-root
+{
+    font-size: 9pt;
+}
+
+.demo-shell {
+    display: grid;
+    grid-template-columns: clamp(20rem, var(--demo-shell-form-width, 50%), calc(100% - 24rem - 2.25rem)) 0.75rem minmax(24rem, 1fr);
+    gap: 0.75rem;
+    max-width: 90rem;
+    margin: 0 auto;
+    padding: 0.75rem;
+    align-items: start;
+}
+.demo-shell-form > h1,
+.demo-shell-documentation > h2
+{
+    margin-top: 0;
+    margin-bottom: 1rem;
+    font-size:14px;
+    background-color: #95bdf1;
+    padding: 0px 3px 3px 3px;
+}
+
+.demo-shell-form,
+.demo-shell-documentation {
+    min-width: 0;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border: 1px solid #d5dce5;
+    border-radius: 0.6rem;
+    background: white;
+}
+
+.demo-shell-documentation {
+    box-sizing: border-box;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    background: #f5f8fc;
+}
+
+.demo-shell-divider {
+    align-self: stretch;
+    min-height: 5rem;
+    border-radius: 0.3rem;
+    background: linear-gradient(#d5dce5, #d5dce5) center / 4px 100% no-repeat;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.demo-shell-divider:hover,
+.demo-shell-divider:focus-visible {
+    background-image: linear-gradient(#8997aa, #8997aa);
+}
+
+.demo-shell-divider:focus-visible {
+    outline: 2px solid #276fbd;
+    outline-offset: 2px;
+}
+
+.demo-shell-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.demo-shell-buttons button {
+    cursor: pointer;
+    border: 1px solid #8997aa;
+    border-radius: 0.3rem;
+    background: white;
+    color: #17283e;
+    font: inherit;
+}
+
+.demo-shell-buttons button[aria-pressed="true"] {
+    border-color: #1b4d7e;
+    background: #dcecfb;
+}
+
+.demo-shell-buttons .demo-shell-selected-topic {
+    box-sizing: border-box;
+    width: 1rem;
+    height: 1rem;
+    padding: 0;
+    border-radius: 50%;
+    font: bold 7pt system-ui, sans-serif;
+    line-height: 1;
+}
+
+.demo-shell-buttons .demo-shell-selected-topic[hidden] {
+    display: none;
+}
+
+.demo-shell-buttons .demo-shell-selected-topic[aria-pressed="true"] {
+    border-color: #74499d;
+    background: #e9dcf5;
+    color: #42215d;
+}
+
+.demo-shell-buttons button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.demo-shell button:focus-visible {
+    outline: 3px solid #276fbd;
+    outline-offset: 2px;
+}
+
+.demo-shell-topics {
+    line-height: 1.4;
+}
+
+.demo-shell-topics :is(h1, h2, h3, h4, h5, h6) {
+    margin: 0.8em 0 0.35em;
+    line-height: 1.2;
+}
+
+.demo-shell-topics h1 {
+    margin-top: 0;
+    font-size: 1.25em;
+}
+
+.demo-shell-topics h2 {
+    font-size: 1.15em;
+}
+
+.demo-shell-topics h3 {
+    font-size: 1.05em;
+}
+
+.demo-shell-topics :is(h4, h5, h6) {
+    font-size: 1em;
+}
+
+.demo-shell-topics :is(p, ul, ol, blockquote) {
+    margin: 0.5em 0;
+}
+
+.demo-shell-topics :is(ul, ol) {
+    padding-left: 1.5em;
+}
+
+.demo-shell-topics li + li {
+    margin-top: 0.2em;
+}
+
+.demo-shell-topics blockquote {
+    padding-left: 0.75em;
+    border-left: 3px solid #8997aa;
+}
+
+.demo-shell-topics a {
+    color: #1b4d7e;
+}
+
+.demo-shell-topics :not(pre) > code {
+    font-family: Consolas, Monaco, monospace;
+    background: #e8edf4;
+    padding: 0 0.2em;
+}
+
+.demo-shell-topics .demo-shell-topic-continuation {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid #d5dce5;
+}
+
+.demo-shell-topics article[hidden] {
+    display: none;
+}
+
+.demo-shell-topics pre {
+    overflow: auto;
+}
+
+@media (max-width: 64rem) {
+    .demo-shell {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0.5rem;
+    }
+
+    .demo-shell-form {
+        box-sizing: border-box;
+        height: var(--demo-shell-form-height, auto);
+        overflow: auto;
+    }
+
+    .demo-shell-divider {
+        min-height: 0;
+        height: 0.75rem;
+        background-size: 100% 4px;
+        cursor: row-resize;
+    }
+}

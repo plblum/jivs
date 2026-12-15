@@ -23,6 +23,10 @@ npx tsc --noEmit -p .   # type check
 
 Packages are consumed through `@plblum/jivs-*/build/...`, so rebuild the other packages (`npm run compile`) after changing them.
 
+The temporary shell fixture is available at `/dom/shell-fixture/` on the dev server. It exercises the shared demo layout and contextual documentation with two Jivs fields. It is not included in the production build.
+
+In TypeScript shown by the demo shell, comments marked `/*** ... ***/` stay in the source but are omitted from Explore the code. Ordinary comments remain visible.
+
 ## Debugging in VS Code
 
 Open the repo root (`jivs`) in VS Code, then use **Run and Debug** and pick **jivs-ui-demos: Playground (Edge)** or **(Chrome)**, and press F5.
@@ -41,6 +45,8 @@ Stopping the debug session leaves the server task running in its own terminal pa
 | `index.html` | Landing page |
 | `dom/` | jivs-dom pages (future: `react/`, `angular/`) |
 | `dom/playground/` | Live-engine playground of error message presentations, state, messages and editors |
+| `dom/shell-fixture/` | Development-only test form and documentation topics for the demo shell |
+| `src/demo-shell.ts`, `src/demo-shell.css` | Shared demo layout and contextual documentation navigation |
 | `src/jivs-setup/` | Copies of `create_JivsServices.ts` and `configureJivsDom.ts`, edited for this site |
 | `src/demo.css` | Site chrome only. Never restyle jivs-dom here |
 | `vite.config.ts` | Multi-page inputs. Add a page by adding an entry |
