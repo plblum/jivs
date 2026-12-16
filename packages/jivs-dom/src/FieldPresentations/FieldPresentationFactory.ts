@@ -29,6 +29,7 @@ import { defaultFieldContainerPresentationName, FieldContainerPresentation } fro
 import { defaultInlineErrorMessageDisplayPresentationName, InlineErrorMessageDisplayPresentation, InlineErrorMessageDisplayPresentationOptions } from './InlineErrorMessageDisplayPresentation';
 import { MessageFrame } from '../Presentations_common/MessageFrame';
 import { defaultPlaceholderPresentationName, PlaceholderPresentation } from './PlaceholderPresentation';
+import { defaultSelfNamingLabelPresentationName, SelfNamingLabelPresentation } from './SelfNamingLabelPresentation';
 
 /**
  * Factory class for creating field presentations (implementations of IFieldPresentation)
@@ -84,6 +85,7 @@ export class FieldPresentationFactory extends PresentationFactoryBase<IFieldPres
         factory.register(defaultPlaceholderPresentationName, (element) => new PlaceholderPresentation(element));
 
         factory.register(defaultLabelPresentationName, (element) => new LabelPresentation(element));
+        factory.register(defaultSelfNamingLabelPresentationName, (element) => new SelfNamingLabelPresentation(element)); 
         factory.register(defaultRequiredIndicatorPresentationName, (element) => new RequiredIndicatorPresentation(element));
         factory.register(defaultFieldContainerPresentationName, (element) => new FieldContainerPresentation(element));
 

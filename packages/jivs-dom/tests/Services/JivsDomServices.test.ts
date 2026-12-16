@@ -124,6 +124,7 @@ describe('JivsDomServices.options', () => {
             radioButtons: {},
             wrappedEditor: {},
             label: {},
+            selfNamingLabel: {},
             requiredIndicator: {},
             fieldContainer: {},
             messageFrame: {},

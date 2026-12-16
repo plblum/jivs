@@ -76,6 +76,7 @@ import { HiddenErrorMessagesAriaStaticUpdater } from '@plblum/jivs-dom/build/Ari
 import { TargetErrorMessageDisplayPresentation, TargetErrorMessageDisplayPresentationOptions } from '@plblum/jivs-dom/build/FieldPresentations/TargetErrorMessageDisplayPresentation';
 import { CompositeFieldPresentation } from '@plblum/jivs-dom/build/FieldPresentations/CompositeFieldPresentation';  
 import { SubmitButtonPresentation, SubmitButtonPresentationOptions } from '@plblum/jivs-dom/build/FormPresentations/SubmitButtonPresentation';
+import { SelfNamingLabelPresentation } from '@plblum/jivs-dom/build/FieldPresentations/SelfNamingLabelPresentation';
 
 new JivsDomServicesInstaller();  // install the domServices service property on JivsServices
 
@@ -180,6 +181,7 @@ function registerFieldPresentations(factory: IPresentationFactory<IFieldPresenta
 
     // LABELS, REQUIRED INDICATORS, AND CONTAINERS
     factory.register('Label', (element) => new LabelPresentation(element));
+    factory.register('SelfNamingLabel', (element) => new SelfNamingLabelPresentation(element));
     factory.register('RequiredIndicator', (element) => new RequiredIndicatorPresentation(element));
     factory.register('FieldContainer', (element) => new FieldContainerPresentation(element));
 

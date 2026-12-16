@@ -2101,22 +2101,17 @@ The presentation obtains the label through `valueHost.getLabel()`. This uses the
 The presentation has two potentially distinct elements:
 
 - The **presentation element** receives the presentation's CSS classes.
-- The **label text container** receives the label content. An optional CSS selector identifies this element. When no selector is supplied, the presentation element is also the label text container.
+- The **label text container** receives the label content. The optional `contentTagSelector` identifies a descendant of the presentation element. When no selector is supplied, the presentation element is also the label text container.
 
-Selecting the presentation by name through the Field Presentation Factory uses `SelfNamingLabel`. It remains a field presentation for `ElementRole.label`; SimpleDom can select a named presentation through `data-jivs-presentation`.
+If the selector finds no element, log an Error and use the presentation element as the label text container. Replacing its content can remove its existing descendants, so the log should identify the affected element.
 
-The Field Presentation Installer calls `apply()` with the current field state during installation, and subsequent field validation callbacks may call it again. The subclass must preserve the inherited state handling when it supplies the label content.
+The selector is available in a separate self-naming-label global options group and in the presentation's instance options. Instance options supplied by the factory creator override the global options. An instance may specify `null` to disable a global selector and use the presentation element without logging an error. Self-naming-label global options do not inherit the existing label global options.
 
-The following details remain open for design:
+During `init(valueHost)`, the presentation obtains the label and writes it as plain text using `textContent`, so label text is not interpreted as HTML. If `getLabel()` returns an empty string, leave the existing content unchanged. Validation updates continue to use the inherited `apply()` behavior; they do not rewrite the label.
 
-- The selector option's name and search scope, and how to report an invalid selector or a selector that finds no element.
-    > Name: contentTagSelector. Scope: within presentation element. Invalid/No element: Using existing rule "If it is omitted or does not resolve, the presentation element itself is used.". It logs with an Error level.
-- Whether content is written as text or HTML, and how an empty label is handled.
-    > Will always HTML encode the value of ValueHost.getLabel()
-- When to refresh label content after installation, including the behavior after an active-culture change.
-    > This is a good one. I'd expect Presentation.init() to set this up because its static for the lifecycle, except for active-culture change. We don't have any form of notification for active-culture change. Let's design something. Could be an event, but it needs a destination. Could be a function that knows how to find all recipients, and we give those a custom attribute like data-culturesensitive=true to use in document.querySelection to find the IJivsElement, allowing us to add a general method to PresentationBase for culture changes to invoke...
-- Factory registration and whether this presentation should ever become the default for the label role.
-    > I'll determine if our JivsDomService configuration defaults to it later.
+The Field Presentation Factory can register the presentation as `SelfNamingLabel`. It remains a field presentation for `ElementRole.label`; SimpleDom can select a named presentation through `data-jivs-presentation`. SimpleDom does not supply presentation instance options from markup; factory creators provide them. Whether the Jivs DOM service configuration makes this the default label presentation remains a separate decision.
+
+Refreshing label content after an active-culture change is deferred. A future presentation culture-change design can use the Element Registry to locate recipients; the notification and refresh mechanism are not yet finalized.
 
 #### Error Display Presentations
 
@@ -3105,7 +3100,7 @@ Both Validation Summaries and submit-role elements use the same selection rules:
 
 ## Built-in Form Presentations
 
-Both classes live in `packages/jivs-dom/src/FormPresentations/`, derive from `FormPresentationBase`, and inherit its group routing. Their global options are read from `domServices.options.validationSummary` and `domServices.options.submitButton`. Each has a test file of the same name in `packages/jivs-dom/tests/FormPresentations/` with full statement and branch coverage.
+Both classes live in `packages/jivs-dom/build/FormPresentations/`, derive from `FormPresentationBase`, and inherit its group routing. Their global options are read from `domServices.options.validationSummary` and `domServices.options.submitButton`. Each has a test file of the same name in `packages/jivs-dom/tests/FormPresentations/` with full statement and branch coverage.
 
 ### ValidationSummaryPresentation
 

@@ -38,6 +38,7 @@ import { IconMessageFrameGlobalOptions } from '../Presentations_common/IconMessa
 import { ColumnarErrorIndicatorContentGlobalOptions } from '../FieldPresentations/ErrorIndicatorContent/ColumnarErrorIndicatorContent';
 import { ValidationSummaryPresentationGlobalOptions, ValidationSummaryPresentationOptions } from '../FormPresentations/ValidationSummaryPresentation';
 import { SubmitButtonPresentationGlobalOptions } from '../FormPresentations/SubmitButtonPresentation';
+import { SelfNamingLabelPresentationGlobalOptions } from '../FieldPresentations/SelfNamingLabelPresentation';
 
 
 /**
@@ -271,8 +272,9 @@ export interface JivsDomGlobalOptions
     radioButtons: RadioButtonsFieldPresentationGlobalOptions,
     wrappedEditor: WrappedEditorFieldPresentationBaseGlobalOptions,
     label: LabelPresentationGlobalOptions,
-    requiredIndicator: RequiredIndicatorPresentationGlobalOptions
-    fieldContainer: FieldContainerPresentationGlobalOptions
+    selfNamingLabel: SelfNamingLabelPresentationGlobalOptions,
+    requiredIndicator: RequiredIndicatorPresentationGlobalOptions,
+    fieldContainer: FieldContainerPresentationGlobalOptions,
     messageFrame: MessageFrameGlobalOptions,
     templatedMessageFrame: TemplatedMessageFrameGlobalOptions,
     headerFooterMessageFrame: HeaderFooterMessageFrameGlobalOptions,
@@ -294,6 +296,7 @@ export function initJivsDomGlobalOptions(): JivsDomGlobalOptions
         radioButtons: {},
         wrappedEditor: {},
         label: {},
+        selfNamingLabel: {},
         requiredIndicator: {},
         fieldContainer: {},
         messageFrame: {},

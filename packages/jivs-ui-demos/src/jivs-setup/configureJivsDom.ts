@@ -43,6 +43,7 @@ import { WrappedTextAreaPresentation } from '@plblum/jivs-dom/build/FieldPresent
 import { WrappedFileInputPresentation } from '@plblum/jivs-dom/build/FieldPresentations/WrappedFileInputPresentation';
 import { PlaceholderPresentation } from '@plblum/jivs-dom/build/FieldPresentations/PlaceholderPresentation';
 import { LabelPresentation } from '@plblum/jivs-dom/build/FieldPresentations/LabelPresentation';
+import { SelfNamingLabelPresentation } from '@plblum/jivs-dom/build/FieldPresentations/SelfNamingLabelPresentation';
 import { RequiredIndicatorPresentation } from '@plblum/jivs-dom/build/FieldPresentations/RequiredIndicatorPresentation';
 import { FieldContainerPresentation } from '@plblum/jivs-dom/build/FieldPresentations/FieldContainerPresentation';
 import { ElementRole } from '@plblum/jivs-dom/build/Interfaces/Types';
@@ -191,6 +192,7 @@ function registerFieldPresentations(factory: IPresentationFactory<IFieldPresenta
 
     // LABELS, REQUIRED INDICATORS, AND CONTAINERS
     factory.register('Label', (element) => new LabelPresentation(element));
+    factory.register('SelfNamingLabel', (element) => new SelfNamingLabelPresentation(element));
     factory.register('RequiredIndicator', (element) => new RequiredIndicatorPresentation(element));
     factory.register('FieldContainer', (element) => new FieldContainerPresentation(element));
 
