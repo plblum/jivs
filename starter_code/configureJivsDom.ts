@@ -76,6 +76,7 @@ import { HiddenErrorMessagesAriaStaticUpdater } from '@plblum/jivs-dom/build/Ari
 import { TargetErrorMessageDisplayPresentation, TargetErrorMessageDisplayPresentationOptions } from '@plblum/jivs-dom/build/FieldPresentations/TargetErrorMessageDisplayPresentation';
 import { CompositeFieldPresentation } from '@plblum/jivs-dom/build/FieldPresentations/CompositeFieldPresentation';  
 import { SubmitButtonPresentation, SubmitButtonPresentationOptions } from '@plblum/jivs-dom/build/FormPresentations/SubmitButtonPresentation';
+import { defaultLocalizeTextPresentationName, LocalizeTextPresentation } from '@plblum/jivs-dom/build/FormPresentations/LocalizeTextPresentation';
 import { SelfNamingLabelPresentation } from '@plblum/jivs-dom/build/FieldPresentations/SelfNamingLabelPresentation';
 
 new JivsDomServicesInstaller();  // install the domServices service property on JivsServices
@@ -530,6 +531,7 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
     // FYI: this function is lazy loaded.
     factory.setDefaultPresentationName(ElementRole.summary, 'ValidationSummary');
     factory.setDefaultPresentationName(ElementRole.submit, 'SubmitButton');
+    factory.setDefaultPresentationName(ElementRole.localize, defaultLocalizeTextPresentationName);
 
     // VALIDATION SUMMARY
     /* Validation Summaries have several components,
@@ -616,6 +618,9 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
     };
     factory.register('SubmitButton', (element) => 
         new SubmitButtonPresentation(element, submitButtonOptions));
+
+    // LOCALIZE ROLE
+    factory.register(defaultLocalizeTextPresentationName, (element) => new LocalizeTextPresentation(element));
 }
 
 /**

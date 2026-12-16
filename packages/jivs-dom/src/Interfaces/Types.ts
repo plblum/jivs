@@ -15,4 +15,5 @@ export enum ElementRole
     container = 'container',    // container element for the editor that is specific to its field
     summary = 'summary',        // validation summary widget
     submit = 'submit',          // form submission widget
+    localize = 'localize',      // form-level localized text
 }

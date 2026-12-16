@@ -83,6 +83,7 @@ import { TargetErrorMessageDisplayPresentation, TargetErrorMessageDisplayPresent
 import { CompositeFieldPresentation } from '@plblum/jivs-dom/build/FieldPresentations/CompositeFieldPresentation';
 import { TippyPopupMechanism, type TippyPopupOptions } from '@plblum/jivs-dom-tippy/build/index';
 import { SubmitButtonPresentation, SubmitButtonPresentationOptions } from '@plblum/jivs-dom/build/FormPresentations/SubmitButtonPresentation';
+import { defaultLocalizeTextPresentationName, LocalizeTextPresentation } from '@plblum/jivs-dom/build/FormPresentations/LocalizeTextPresentation';
 
 // eslint-disable @typescript-eslint/naming-convention
 
@@ -553,6 +554,7 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
     // FYI: this function is lazy loaded.
     factory.setDefaultPresentationName(ElementRole.summary, 'ValidationSummary');
     factory.setDefaultPresentationName(ElementRole.submit, 'SubmitButton');
+    factory.setDefaultPresentationName(ElementRole.localize, defaultLocalizeTextPresentationName);
 
     // VALIDATION SUMMARY
     /* Validation Summaries have several components,
@@ -639,6 +641,10 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
     };
     factory.register('SubmitButton', (element) =>
         new SubmitButtonPresentation(element, submitButtonOptions));    
+
+    // LOCALIZE ROLE
+    factory.register(defaultLocalizeTextPresentationName, (element) => new LocalizeTextPresentation(element));
+
 }
 
 /**

@@ -92,6 +92,49 @@ describe('SimpleDomElementCollector', () =>
         expect((records[2] as IFormElementRegistryRecord).presentationOptions).toEqual({});
     });
 
+    test('registers localize elements as form roles without requiring a field or localization key', () =>
+    {
+        const registry = createRegistry();
+        document.body.innerHTML = `
+            <p id="localized" data-jivs-role="localize" data-jivs-localizekey="Order.Instructions">Original</p>
+            <p id="missing-key" data-jivs-role="localize">Fallback</p>`;
+
+        new SimpleDomElementCollector().collect(document.body, registry);
+
+        const records = [...registry];
+        expect(records).toHaveLength(2);
+        expect(records.map(record => record.element.id)).toEqual(['localized', 'missing-key']);
+        expect(records.map(record => record.role)).toEqual([ElementRole.localize, ElementRole.localize]);
+        expect(records.map(record => record.kind)).toEqual(['form', 'form']);
+        for (const record of records as IFormElementRegistryRecord[])
+        {
+            expect(record.elementIdentifier).toBeNull();
+            expect(record.presentationOptions).toEqual({});
+        }
+        expect(records[0].element.getAttribute('data-jivs-localizekey')).toBe('Order.Instructions');
+        expect(records[1].element.textContent).toBe('Fallback');
+    });
+
+    test('collects a mixed-case localize root with its named presentation and ignores the group attribute', () =>
+    {
+        const registry = createRegistry();
+        const root = document.createElement('p');
+        root.setAttribute('data-jivs-role', 'LOCALIZE');
+        root.setAttribute('data-jivs-localizekey', 'Order.Instructions');
+        root.setAttribute('data-jivs-presentation', 'custom-localize');
+        root.setAttribute('data-jivs-group', 'checkout');
+
+        new SimpleDomElementCollector().collect(root, registry);
+
+        const records = [...registry];
+        expect(records).toHaveLength(1);
+        expect(records[0].element).toBe(root);
+        expect(records[0].role).toBe(ElementRole.localize);
+        expect(records[0].kind).toBe('form');
+        expect((records[0] as IFormElementRegistryRecord).presentationOptions)
+            .toEqual({ presentationName: 'custom-localize' });
+    });
+
     test('includes the root element when it has a role and only collects descendants otherwise', () =>
     {
         const registry = createRegistry();

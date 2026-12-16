@@ -1,9 +1,13 @@
 /** @jest-environment jsdom */
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
+import { createJivsServicesForTesting as createEngineServices } from '@plblum/jivs-engine/build/Support/createJivsServicesForTesting';
+import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import { FormInstaller } from '../../src/FormInstaller/FormInstaller';
+import { LocalizeTextPresentation } from '../../src/FormPresentations/LocalizeTextPresentation';
 import { SimpleDomElementCollector } from '../../src/SimpleDom/SimpleDomElementCollector';
 import type { IEditorElementRegistryRecord } from '../../src/Interfaces/ElementRegistry';
 import type { IJivsElement } from '../../src/Interfaces/IJivsElement';
+import { ElementRole } from '../../src/Interfaces/Types';
 import { createTestForm, createTestPage, type TestForm, type TestFormOptions } from './TestingSupport/CreateTestForm';
 import { createDefaultTestFieldRepository } from './TestingSupport/TestFieldRepository';
 import { testEachFieldTemplate, testEachIdentity, useCleanDocument } from './TestingSupport/TestFileSupport';
@@ -123,6 +127,48 @@ describe('FormInstaller.install with form roles', () =>
             expect(summary.jivsFormPresentationGroup).toBe(name === 'grouped' ? 'g1' : undefined);
             expect(t.services.loggingService.entryCount).toBe(0);
         }
+    });
+});
+
+// SimpleDom markup flows through the real registry, factory, and form installer to localized text.
+describe('FormInstaller.install with localized text', () =>
+{
+    test('Installs localize roles without fields and uses the manager culture while retaining an unresolved fallback', () =>
+    {
+        let services = createEngineServices({ defaultCultureId: 'en' });
+        services.errorMessagesService.register('Order.Instructions', {
+            en: 'Enter details',
+            fr: 'Details <em>{Label}</em> & more'
+        });
+        let manager = new ValueHostsManager({
+            services: services,
+            containerIdentifier: '#order',
+            valueHostConfigs: [],
+            behaviors: { activeCultureId: 'fr' }
+        });
+        document.body.innerHTML = `
+            <form id="order">
+            <p id="instructions" data-jivs-role="localize" data-jivs-localizekey="Order.Instructions"><strong>Original</strong></p>
+            <p id="fallback" data-jivs-role="localize" data-jivs-localizekey="Order.Unknown"><strong>Fallback</strong></p>
+            </form>
+            <p id="outside" data-jivs-role="localize" data-jivs-localizekey="Order.Instructions">Outside</p>`;
+
+        new FormInstaller(manager, new SimpleDomElementCollector()).install();
+
+        let instructions = document.getElementById('instructions') as IJivsElement;
+        let fallback = document.getElementById('fallback') as IJivsElement;
+        expect(instructions.textContent).toBe('Details <em>{Label}</em> & more');
+        expect(instructions.children).toHaveLength(0);
+        expect(instructions.jivsElementRole).toBe(ElementRole.localize);
+        expect(instructions.jivsFormPresentation).toBeInstanceOf(LocalizeTextPresentation);
+        expect(instructions.classList.contains('jivs-localize-text')).toBe(true);
+        expect(services.domServices.getElementRegistry(manager).getRecordForElement(instructions)).toMatchObject({
+            kind: 'form', role: ElementRole.localize, elementIdentifier: null, fieldValueHost: null
+        });
+        expect(fallback.innerHTML).toBe('<strong>Fallback</strong>');
+        expect(fallback.jivsFormPresentation).toBeInstanceOf(LocalizeTextPresentation);
+        expect(document.getElementById('outside')!.textContent).toBe('Outside');
+        expect(services.loggingService.entryCount).toBe(0);
     });
 });
 

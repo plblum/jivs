@@ -5,7 +5,9 @@
 
 import { IFormPresentation } from '../Interfaces/FormPresentations';
 import { IJivsDomServices } from '../Interfaces/JivsDomServices';
+import { ElementRole } from '../Interfaces/Types';
 import { PresentationFactoryBase } from '../Presentations_common/PresentationFactoryBase';
+import { defaultLocalizeTextPresentationName, LocalizeTextPresentation } from './LocalizeTextPresentation';
 
 /**
  * Factory class responsible for creating instances of IFormPresentation implementations.
@@ -16,5 +18,9 @@ export class FormPresentationFactory extends PresentationFactoryBase<IFormPresen
     constructor(domServices: IJivsDomServices)
     {
         super(domServices);
+        this.lazyRegistration(factory => {
+            factory.register(defaultLocalizeTextPresentationName, element => new LocalizeTextPresentation(element));
+            factory.setDefaultPresentationName(ElementRole.localize, defaultLocalizeTextPresentationName);
+        });
     }
 }

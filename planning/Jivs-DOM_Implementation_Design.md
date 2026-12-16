@@ -3098,6 +3098,24 @@ Both Validation Summaries and submit-role elements use the same selection rules:
 * otherwise, the form presentation factory consults the default for that role;
 * when the role has no default, installation records `jivsFormPresentation = null`; registered static ARIA for the role may still modify the element.
 
+### Localize Text Presentation (Planned)
+
+`LocalizeTextPresentation` is a form presentation for text that is not supplied by a Field Value Host, such as a heading or explanatory text. SimpleDom collects the `localize` role as a form element; it does not require `data-field`. The form presentation factory registers the presentation and maps the role to it by default.
+
+```html
+<p data-jivs-role="localize" data-jivs-localizekey="Order.Instructions">
+    Enter your order details.
+</p>
+```
+
+The presentation reads `data-jivs-localizekey` from the element carrying the role. The key applies only to the `localize` role; it does not add localization behavior to elements with other roles. A missing or empty key logs an Error and leaves the content unchanged.
+
+During `init(valueHostsManager)`, the presentation resolves the key through `ErrorMessagesService` using the manager's active culture and a null fallback. A null or empty result leaves the content unchanged. A nonempty result replaces the presentation element's `textContent` directly. No HTML encoding or token resolution is performed.
+
+Replacing `textContent` removes the element's existing inner HTML. Localizing input values is outside the scope of this presentation.
+
+Validation-driven `apply()` does not update the content. Refreshing after an active-culture change is deferred to the presentation-wide culture-change design.
+
 ## Built-in Form Presentations
 
 Both classes live in `packages/jivs-dom/build/FormPresentations/`, derive from `FormPresentationBase`, and inherit its group routing. Their global options are read from `domServices.options.validationSummary` and `domServices.options.submitButton`. Each has a test file of the same name in `packages/jivs-dom/tests/FormPresentations/` with full statement and branch coverage.

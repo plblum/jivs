@@ -2,9 +2,10 @@
 import type { IFormPresentation } from '../../src/Interfaces/FormPresentations';
 import { ElementRole } from '../../src/Interfaces/Types';
 import { FormPresentationFactory } from '../../src/FormPresentations/FormPresentationFactory';
+import { LocalizeTextPresentation } from '../../src/FormPresentations/LocalizeTextPresentation';
 import { ValidationSummaryPresentation } from '../../src/FormPresentations/ValidationSummaryPresentation';
 import { MessageFrame } from '../../src/Presentations_common/MessageFrame';
-import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
+import { createMockJivsDomServices, createMockValueHostsManager } from '../TestSupport/MockJivsDomServices';
 
 interface ISetup
 {
@@ -54,5 +55,44 @@ describe('FormPresentationFactory', () => {
 
         expect(result).toBe(createdPresentation);
         expect(creatorElement).toBe(element);
+    });
+});
+
+// The built-in localization registration must work without application-specific factory setup.
+describe('FormPresentationFactory localize registration', () => {
+    test('Creates the default localize presentation for the supplied element', () => {
+        let domServices = createMockJivsDomServices();
+        let valueHostsManager = {
+            ...createMockValueHostsManager(domServices),
+            behaviors: { activeCultureId: 'en' }
+        };
+        domServices.services.errorMessagesService.register('Greeting', { en: 'Hello' });
+        let factory = new FormPresentationFactory(domServices);
+        let element = document.createElement('p');
+        element.setAttribute('data-jivs-localizekey', 'Greeting');
+
+        let result = factory.create(element, ElementRole.localize);
+
+        expect(result).toBeInstanceOf(LocalizeTextPresentation);
+        result!.init(valueHostsManager);
+        expect(element.textContent).toBe('Hello');
+    });
+
+    test('Creates the built-in presentation by its case-insensitive registration name', () => {
+        let { factory } = setup();
+        let element = document.createElement('p');
+
+        let result = factory.create(element, ElementRole.localize, 'LOCALIZETEXT');
+
+        expect(result).toBeInstanceOf(LocalizeTextPresentation);
+    });
+
+    test('Allows an application to replace the built-in creator before the first lookup', () => {
+        let { factory } = setup();
+        let element = document.createElement('p');
+        let replacement = new ValidationSummaryPresentation(element, new MessageFrame(), {});
+        factory.register('LocalizeText', () => replacement);
+
+        expect(factory.create(element, ElementRole.localize)).toBe(replacement);
     });
 });

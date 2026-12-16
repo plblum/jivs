@@ -35,6 +35,7 @@ import { revealElementToUser } from '../Utilities/Helpers';
  *      or you can use CSS on the editor, container, or label to show that state.
  *   'summary' - the element that displays the Validation Summary widget
  *   'submit' - the element that serves as the submit button for the form.
+ *   'localize' - a form element whose text is localized using data-jivs-localizekey.
  *   NOTE: The following are only required if you want the presentation to change based on the validation state:
  *     'label', 'container', 'submit'.
  * 
@@ -57,6 +58,9 @@ import { revealElementToUser } from '../Utilities/Helpers';
  * - data-jivs-group: only when data-jivs-role='summary' or 'submit', and only 
  *     when you are using the validation groups feature. 
  *     Names of the validation group associated with the element.
+ *
+ * - data-jivs-localizekey: only when data-jivs-role='localize'. Identifies the
+ *     localization key used by LocalizeTextPresentation.
  * 
  * ## Examples by role
  * ### Editor
@@ -112,6 +116,11 @@ import { revealElementToUser } from '../Utilities/Helpers';
  * <button data-jivs-role="submit">Submit</button>
  * <button data-jivs-role="submit" data-jivs-presentation="presentationName">Submit</button>
  * ```
+ *
+ * ### Localize
+ * ```html
+ * <p data-jivs-role="localize" data-jivs-localizekey="Order.Instructions">Enter your order details.</p>
+ * ```
  * 
  */
 export class SimpleDomElementCollector extends ElementCollectorBase
@@ -137,9 +146,10 @@ export class SimpleDomElementCollector extends ElementCollectorBase
             }
             role = canonicalRole;
             const presentationName = element.getAttribute(simpleDomPresentationAttribute) ?? undefined;
-            if (role === ElementRole.summary || role === ElementRole.submit)
+            if (role === ElementRole.summary || role === ElementRole.submit || role === ElementRole.localize)
             {
-                const group = element.getAttribute(simpleDomGroupAttribute) ?? undefined;
+                const group = role === ElementRole.localize
+                    ? undefined : element.getAttribute(simpleDomGroupAttribute) ?? undefined;
                 registry.addForm(element, role, {
                     ...(presentationName !== undefined ? { presentationName } : {}),
                     ...(group !== undefined ? { group } : {})
