@@ -3,7 +3,7 @@
 ## User interaction
 For implementation work, proceed task-by-task through the selected planning document unless the user asks otherwise.
 
-Prefer normal chat for questions. Use the Question prompt only for a simple, easy-to-digest question that has a clear, limited set of answers. When a mid-task question needs discussion or clarification, use normal chat instead.
+Ask all questions directly in the normal chat response, and wait for my reply in chat. Do not use a question tool, form, modal, or predefined-answer UI unless I explicitly request it. This applies even to simple yes/no or multiple-choice questions.
 
 Number mid-task questions sequentially as `Q01`, `Q02`, and so on. This numbering applies within the active task or discussion; restart only for a new, explicitly separate task or discussion.
 
