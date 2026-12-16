@@ -111,11 +111,10 @@ function initialize(setupData: ISetup): void
 
 function applyValidationState(
     presentation: InlineErrorMessageDisplayPresentation,
-    valueHost: IFieldValueHost,
     issuesFound: IssueFound[] | null
 ): void
 {
-    presentation.apply(valueHost, {
+    presentation.apply({
         isValid: !issuesFound || issuesFound.length === 0,
         issuesFound: issuesFound
     } as ValueHostValidationState);
@@ -123,7 +122,7 @@ function applyValidationState(
 
 function applyIssues(setupData: ISetup, issuesFound: IssueFound[] | null): void
 {
-    applyValidationState(setupData.presentation, setupData.valueHost, issuesFound);
+    applyValidationState(setupData.presentation, issuesFound);
 }
 
 // Inline error displays use stable persistent classes and expose the expected factory registration name.
@@ -269,7 +268,6 @@ describe('InlineErrorMessageDisplayPresentation integration with message frames'
 
         applyValidationState(
             testData.presentation,
-            testData.valueHost,
             [{ errorCode: 'Required', errorMessage: 'Email is required' }] as IssueFound[]
         );
 
@@ -289,7 +287,6 @@ describe('InlineErrorMessageDisplayPresentation integration with message frames'
 
         applyValidationState(
             testData.presentation,
-            testData.valueHost,
             [{ errorCode: 'Invalid', errorMessage: 'Enter a valid email' }] as IssueFound[]
         );
 
@@ -312,7 +309,6 @@ describe('InlineErrorMessageDisplayPresentation integration with message frames'
 
         applyValidationState(
             testData.presentation,
-            testData.valueHost,
             [{ errorCode: 'Required', errorMessage: 'Email is required' }] as IssueFound[]
         );
 
@@ -332,12 +328,12 @@ describe('InlineErrorMessageDisplayPresentation integration with message frames'
         }));
         let issuesFound = [{ errorCode: 'Required', errorMessage: 'Email is required' }] as IssueFound[];
 
-        applyValidationState(testData.presentation, testData.valueHost, issuesFound);
+        applyValidationState(testData.presentation, issuesFound);
         expect(testData.element.querySelector('.jivs-messagecontent')?.textContent).toBe(
             'Email is required'
         );
 
-        applyValidationState(testData.presentation, testData.valueHost, []);
+        applyValidationState(testData.presentation, []);
 
         expect(testData.element.innerHTML).toBe('');
         expect(testData.element.classList.contains('jivs-has-issues')).toBe(false);

@@ -1753,7 +1753,6 @@ Field Presentation adapters can also supply their own ARIA guidance when their g
 interface IFieldPresentation {
     init(valueHost: IFieldValueHost): void;
     apply(
-        valueHost: IFieldValueHost,
         state: ValueHostValidationState
     ): void;
 
@@ -1780,7 +1779,6 @@ abstract class FieldPresentationBase<
     public init(valueHost: IFieldValueHost): void {}
 
     public abstract apply(
-        valueHost: IFieldValueHost,
         state: ValueHostValidationState
     ): void;
 

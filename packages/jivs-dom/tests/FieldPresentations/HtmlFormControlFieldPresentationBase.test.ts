@@ -61,21 +61,21 @@ function createPresentation(
     };
 }
 
-function initialize(presentation: TestHtmlFormControlFieldPresentation, domServices: IJivsDomServices): void
+function initialize(
+    presentation: TestHtmlFormControlFieldPresentation,
+    domServices: IJivsDomServices,
+    readOnly: boolean = true
+): void
 {
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init({ valueHostsManager } as IFieldValueHost);
+    presentation.init({ ...createValueHost(readOnly), valueHostsManager });
 }
 
-function applyReadOnlyState(
-    presentation: TestHtmlFormControlFieldPresentation,
-    readOnly: boolean
-): void
+function applyReadOnlyState(presentation: TestHtmlFormControlFieldPresentation): void
 {
     presentation.apply(
-        createValueHost(readOnly),
         {
             isValid: true,
             status: ValidationStatus.Valid,
@@ -90,7 +90,7 @@ describe('HtmlFormControlFieldPresentationBase read-only state', () => {
         let { presentation, element, domServices } = createPresentation();
         initialize(presentation, domServices);
 
-        applyReadOnlyState(presentation, true);
+        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(true);
         expect(element.getAttribute('readonly')).toBe('true');
@@ -98,9 +98,9 @@ describe('HtmlFormControlFieldPresentationBase read-only state', () => {
 
     test('Does not add the readonly attribute when the FieldValueHost is writable', () => {
         let { presentation, element, domServices } = createPresentation();
-        initialize(presentation, domServices);
+        initialize(presentation, domServices, false);
 
-        applyReadOnlyState(presentation, false);
+        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(false);
         expect(element.hasAttribute('readonly')).toBe(false);
@@ -111,7 +111,7 @@ describe('HtmlFormControlFieldPresentationBase read-only state', () => {
         element.setAttribute('readonly', '');
         initialize(presentation, domServices);
 
-        applyReadOnlyState(presentation, true);
+        applyReadOnlyState(presentation);
 
         expect(element.hasAttribute('readonly')).toBe(true);
         expect(element.getAttribute('readonly')).toBe('');
@@ -126,7 +126,7 @@ describe('HtmlFormControlFieldPresentationBase forceReadOnly options', () => {
         });
         initialize(presentation, domServices);
 
-        applyReadOnlyState(presentation, true);
+        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(true);
     });
@@ -138,7 +138,7 @@ describe('HtmlFormControlFieldPresentationBase forceReadOnly options', () => {
         );
         initialize(presentation, domServices);
 
-        applyReadOnlyState(presentation, true);
+        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(false);
         expect(element.hasAttribute('readonly')).toBe(false);
@@ -151,7 +151,7 @@ describe('HtmlFormControlFieldPresentationBase forceReadOnly options', () => {
         );
         initialize(presentation, domServices);
 
-        applyReadOnlyState(presentation, true);
+        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(true);
     });

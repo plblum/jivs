@@ -43,29 +43,28 @@ function createPresentation(
 
 function init(
     presentation: RequiredIndicatorPresentation,
-    domServices: IJivsDomServices
+    domServices: IJivsDomServices,
+    required: boolean = false
 ): void
 {
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init({ valueHostsManager } as IFieldValueHost);
+    presentation.init({ valueHostsManager, required } as IFieldValueHost);
 }
 
 function applyState(
     presentation: RequiredIndicatorPresentation,
-    required: boolean,
     isValid: boolean = true,
     status: ValidationStatus = ValidationStatus.Undetermined
 ): void
 {
-    let valueHost = { required: required } as IFieldValueHost;
     let state = {
         isValid: isValid,
         status: status,
         corrected: false
     } as ValueHostValidationState;
-    presentation.apply(valueHost, state);
+    presentation.apply(state);
 }
 
 // A required indicator adds its role-specific persistent class and default factory name.
@@ -87,9 +86,9 @@ describe('RequiredIndicatorPresentation identity', () => {
 describe('RequiredIndicatorPresentation required state', () => {
     test('Adds jivs-required for a required field without requiring an opt-in option', () => {
         let { presentation, element, domServices } = createPresentation();
-        init(presentation, domServices);
+        init(presentation, domServices, true);
 
-        applyState(presentation, true);
+        applyState(presentation);
 
         expect(element.classList.contains('jivs-required')).toBe(true);
     });
@@ -98,7 +97,7 @@ describe('RequiredIndicatorPresentation required state', () => {
         let { presentation, element, domServices } = createPresentation();
         init(presentation, domServices);
 
-        applyState(presentation, false);
+        applyState(presentation);
 
         expect(element.classList.contains('jivs-required')).toBe(false);
     });
@@ -111,9 +110,9 @@ describe('RequiredIndicatorPresentation options', () => {
             validatedClassEnabled: true,
             correctedClassEnabled: true
         });
-        init(presentation, domServices);
+        init(presentation, domServices, true);
 
-        applyState(presentation, true, true, ValidationStatus.Valid);
+        applyState(presentation, true, ValidationStatus.Valid);
 
         expect(element.classList.contains('jivs-validated')).toBe(true);
         expect(element.classList.contains('jivs-required')).toBe(true);

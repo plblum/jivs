@@ -230,9 +230,9 @@ export class PopupErrorMessageDisplayPresentation<
         super.resolveOptions();
         this.reviseTriggers(this.options.triggers!);
     }
-    protected override ensureValueHostInitializedWorker(valueHost: IFieldValueHost): void
+    protected override ensureValueHostInitializedWorker(): void
     {
-        super.ensureValueHostInitializedWorker(valueHost);
+        super.ensureValueHostInitializedWorker();
         this._popupService = this.triggerContext!.domServices.getPopupService(
             this.triggerContext!.valueHost.valueHostsManager);
         this._popupService?.register(this, () => this.triggerContext!);
@@ -255,13 +255,13 @@ export class PopupErrorMessageDisplayPresentation<
         }   
     }
 
-    protected override applyIssuesFound(valueHost: IFieldValueHost, issuesFound: IssueFound[]): void
+    protected override applyIssuesFound(issuesFound: IssueFound[]): void
     {
         // change content before making it visible in ancestors
         this.indicatorContent.apply(this.presentationElement,
-            issuesFound, valueHost.valueHostsManager, valueHost);
+            issuesFound, this.valueHost.valueHostsManager, this.valueHost);
 
-        super.applyIssuesFound(valueHost, issuesFound);
+        super.applyIssuesFound(issuesFound);
     }
 
     /**
@@ -270,11 +270,11 @@ export class PopupErrorMessageDisplayPresentation<
      * so it shows fresh content from the MessageFrame, unless the issues cleared.
      * A popup that was not open is never opened by validation.
      */
-    public override apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public override apply(state: ValueHostValidationState): void
     {
         let wasOpen = this.triggerState === TriggerState.open ||
             this.triggerState === TriggerState.closing;
-        super.apply(valueHost, state);
+        super.apply(state);
 
         if (this.triggerContext)
         {

@@ -23,7 +23,6 @@ interface ICreateCall
 
 interface IApplyCall
 {
-    valueHost: IFieldValueHost;
     state: ValueHostValidationState;
 }
 
@@ -37,9 +36,9 @@ class RecordingFieldPresentation implements IFieldPresentation
         this.initCalls.push(valueHost);
     }
 
-    public apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public apply(state: ValueHostValidationState): void
     {
-        this.applyCalls.push({ valueHost: valueHost, state: state });
+        this.applyCalls.push({ state: state });
     }
 
     public getStaticAriaUpdater(): null
@@ -150,9 +149,9 @@ describe('FieldPresentationInstaller.install validation and creation', () => {
             lifecycle.push('init');
             presentation.initCalls.push(host);
         };
-        presentation.apply = (host, state) => {
+        presentation.apply = state => {
             lifecycle.push('apply');
-            presentation.applyCalls.push({ valueHost: host, state: state });
+            presentation.applyCalls.push({ state: state });
         };
 
         let result = installer.install(valueHost, element, ElementRole.editor);
@@ -165,7 +164,6 @@ describe('FieldPresentationInstaller.install validation and creation', () => {
         expect(element.jivsElementRole).toBe(ElementRole.editor);
         expect(presentation.initCalls).toEqual([valueHost]);
         expect(presentation.applyCalls).toEqual([{
-            valueHost: valueHost,
             state: currentValidationState
         }]);
         expect(lifecycle).toEqual(['init', 'apply']);

@@ -30,14 +30,14 @@ class TestErrorMessageDisplayPresentation extends
         return undefined;
     }
 
-    protected override applyIssuesFound(valueHost: IFieldValueHost, issuesFound: IssueFound[]): void
+    protected override applyIssuesFound(issuesFound: IssueFound[]): void
     {
         this.eventCalls.push({
             name: 'apply',
-            valueHost: valueHost,
+            valueHost: this.valueHost,
             issuesFound: issuesFound
         });
-        super.applyIssuesFound(valueHost, issuesFound);
+        super.applyIssuesFound(issuesFound);
     }
 
     protected override removeIssuesFound(): void
@@ -46,35 +46,32 @@ class TestErrorMessageDisplayPresentation extends
         super.removeIssuesFound();
     }
 
-    protected override ensureValueHostInitializedWorker(valueHost: IFieldValueHost): void
+    protected override ensureValueHostInitializedWorker(): void
     {
-        this.initializedValueHosts.push(valueHost);
+        this.initializedValueHosts.push(this.valueHost);
         if (this.failNextInitialization)
         {
             this.failNextInitialization = false;
             throw new Error('Initialization failed.');
         }
-        super.ensureValueHostInitializedWorker(valueHost);
+        super.ensureValueHostInitializedWorker();
     }
 }
 
 function createPresentation(): {
     presentation: TestErrorMessageDisplayPresentation;
     element: HTMLElement;
+    valueHost: IFieldValueHost;
 }
 {
     let element = document.createElement('div');
     let presentation = new TestErrorMessageDisplayPresentation(element);
     let domServices: IJivsDomServices = createMockJivsDomServices();
-    presentation.init({
+    let valueHost = {
         valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
-    } as IFieldValueHost);
-    return { presentation: presentation, element: element };
-}
-
-function createValueHost(): IFieldValueHost
-{
-    return {} as IFieldValueHost;
+    } as IFieldValueHost;
+    presentation.init(valueHost);
+    return { presentation: presentation, element: element, valueHost: valueHost };
 }
 
 function createState(issuesFound?: IssueFound[] | null): ValueHostValidationState
@@ -98,31 +95,29 @@ describe('ErrorMessageDisplayPresentationBase identity', () => {
 // apply() clears stale issue styling before adding it only when the current state has issues.
 describe('ErrorMessageDisplayPresentationBase.apply', () => {
     test('Adds issue styling when issues are present and removes it on an empty state', () => {
-        let { presentation, element } = createPresentation();
-        let valueHost = createValueHost();
+        let { presentation, element, valueHost } = createPresentation();
         let issuesFound = [{ errorMessage: 'Invalid value' }] as IssueFound[];
 
-        presentation.apply(valueHost, createState(issuesFound));
+        presentation.apply(createState(issuesFound));
         expect(element.classList.contains('jivs-has-issues')).toBe(true);
         expect(presentation.eventCalls).toEqual([
             { name: 'remove' },
             { name: 'apply', valueHost: valueHost, issuesFound: issuesFound }
         ]);
 
-        presentation.apply(valueHost, createState([]));
+        presentation.apply(createState([]));
         expect(element.classList.contains('jivs-has-issues')).toBe(false);
         expect(presentation.eventCalls.slice(2)).toEqual([{ name: 'remove' }]);
     });
 
     test('Removes issue styling when issuesFound is null or undefined', () => {
         let { presentation, element } = createPresentation();
-        let valueHost = createValueHost();
-        presentation.apply(valueHost, createState([{ errorMessage: 'Issue' }] as IssueFound[]));
+        presentation.apply(createState([{ errorMessage: 'Issue' }] as IssueFound[]));
 
-        presentation.apply(valueHost, createState(null));
+        presentation.apply(createState(null));
         expect(element.classList.contains('jivs-has-issues')).toBe(false);
 
-        presentation.apply(valueHost, createState(undefined));
+        presentation.apply(createState(undefined));
         expect(element.classList.contains('jivs-has-issues')).toBe(false);
         expect(presentation.eventCalls.map(call => call.name)).toEqual([
             'remove', 'apply', 'remove', 'remove'
@@ -131,10 +126,8 @@ describe('ErrorMessageDisplayPresentationBase.apply', () => {
 
     test('Removes previously added issue styling before applying the next non-empty issue set', () => {
         let { presentation, element } = createPresentation();
-        let valueHost = createValueHost();
-
-        presentation.apply(valueHost, createState([{ errorMessage: 'First' }] as IssueFound[]));
-        presentation.apply(valueHost, createState([{ errorMessage: 'Second' }] as IssueFound[]));
+        presentation.apply(createState([{ errorMessage: 'First' }] as IssueFound[]));
+        presentation.apply(createState([{ errorMessage: 'Second' }] as IssueFound[]));
 
         expect(element.classList.contains('jivs-has-issues')).toBe(true);
         expect(presentation.eventCalls.map(call => call.name)).toEqual([
@@ -145,25 +138,22 @@ describe('ErrorMessageDisplayPresentationBase.apply', () => {
 
 // Value-host setup is lazy and occurs once, while a failed setup remains eligible for retry.
 describe('ErrorMessageDisplayPresentationBase value-host initialization', () => {
-    test('Initializes from the first apply call and does not repeat initialization', () => {
-        let { presentation } = createPresentation();
-        let firstValueHost = createValueHost();
-        let laterValueHost = createValueHost();
+    test('Initializes from the retained host on the first apply and does not repeat initialization', () => {
+        let { presentation, valueHost } = createPresentation();
 
-        presentation.apply(firstValueHost, createState([]));
-        presentation.apply(laterValueHost, createState([]));
+        presentation.apply(createState([]));
+        presentation.apply(createState([]));
 
-        expect(presentation.initializedValueHosts).toEqual([firstValueHost]);
+        expect(presentation.initializedValueHosts).toEqual([valueHost]);
     });
 
     test('Retries initialization if the first initialization attempt throws', () => {
-        let { presentation } = createPresentation();
-        let valueHost = createValueHost();
+        let { presentation, valueHost } = createPresentation();
         presentation.failNextInitialization = true;
 
-        expect(() => presentation.apply(valueHost, createState([]))).toThrow('Initialization failed.');
+        expect(() => presentation.apply(createState([]))).toThrow('Initialization failed.');
 
-        presentation.apply(valueHost, createState([]));
+        presentation.apply(createState([]));
 
         expect(presentation.initializedValueHosts).toEqual([valueHost, valueHost]);
     });

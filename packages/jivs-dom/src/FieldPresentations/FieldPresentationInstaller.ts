@@ -71,7 +71,7 @@ export class FieldPresentationInstaller extends DomServiceBase
         if (fieldPresentation)
         {
             fieldPresentation.init(valueHost);
-            fieldPresentation.apply(valueHost, valueHost.currentValidationState);
+            fieldPresentation.apply(valueHost.currentValidationState);
             // jivsInstallCounter is also updated in EditorInstall. Expect the same value there.
             element.jivsInstallCounter = this.domServices.getInstallCounter(valueHost.valueHostsManager);
             element.jivsFieldPresentation = fieldPresentation;

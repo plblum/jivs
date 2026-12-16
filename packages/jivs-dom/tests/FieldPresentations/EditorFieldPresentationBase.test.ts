@@ -22,9 +22,9 @@ class TestEditorFieldPresentation extends EditorFieldPresentationBase<EditorFiel
         super(element, options);
     }
 
-    public override apply(_valueHost: IFieldValueHost, _state: ValueHostValidationState): void
+    public override apply(_state: ValueHostValidationState): void
     {
-        super.apply(_valueHost, _state);
+        super.apply(_state);
     }
 
     public get publicify_options(): EditorFieldPresentationBaseOptions
@@ -63,7 +63,7 @@ function init(
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init({ valueHostsManager } as IFieldValueHost);
+    presentation.init({ valueHostsManager, required: true } as IFieldValueHost);
 }
 
 // Editor presentations contribute the standard persistent editor class to the bound element.
@@ -105,7 +105,6 @@ describe('EditorFieldPresentationBase options', () => {
         expect(presentation.publicify_options.validatedClassEnabled).toBe(true);
         expect(presentation.publicify_options.requiredClassEnabled).toBe(true);
         presentation.apply(
-            { required: true } as IFieldValueHost,
             {
                 isValid: true,
                 status: ValidationStatus.Valid,
@@ -132,7 +131,6 @@ describe('EditorFieldPresentationBase options', () => {
         expect(presentation.publicify_options.validatedClassEnabled).toBe(false);
         expect(presentation.publicify_options.correctedClassEnabled).toBe(true);
         presentation.apply(
-            { required: true } as IFieldValueHost,
             {
                 isValid: true,
                 status: ValidationStatus.Valid,

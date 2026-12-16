@@ -129,24 +129,22 @@ export abstract class IsValidFieldPresentationBase<
      * added. This avoids relying on retained presentation state or assuming
      * that no other code has changed the element's class list.
      *
-     * @param valueHost The field value host supplying required state.
      * @param state The field's current validation state.
      */
-    public apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public apply(state: ValueHostValidationState): void
     {
         const element = this.presentationElement;
 
-        this.applyToElement(element, valueHost, state);
+        this.applyToElement(element, state);
 
     }
 
     /**
      * Helper method for applying the configured CSS classes to a specific element based on the current required and validation state.
-     * @param element 
-     * @param valueHost 
-     * @param state 
+     * @param element The DOM element to which the CSS classes will be applied.
+     * @param state The field's current validation state.
      */
-    protected applyToElement(element: HTMLElement, valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    protected applyToElement(element: HTMLElement, state: ValueHostValidationState): void
     {
 
         this.removeClasses(element, this.invalidClass);
@@ -168,7 +166,7 @@ export abstract class IsValidFieldPresentationBase<
                 this.addClasses(element, this.validatedClass);
         }
 
-        if (valueHost.required && this.options.requiredClassEnabled)
+        if (this.valueHost.required && this.options.requiredClassEnabled)
             this.addClasses(element, this.requiredClass);
 
     }    

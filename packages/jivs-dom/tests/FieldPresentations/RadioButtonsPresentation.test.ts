@@ -17,11 +17,13 @@ function createDomServices(): IJivsDomServices
 
 function initialize(
     presentation: RadioButtonsPresentation,
-    domServices: IJivsDomServices
+    domServices: IJivsDomServices,
+    required: boolean = false
 ): void
 {
     presentation.init({
-        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager,
+        required: required
     } as IFieldValueHost);
 }
 
@@ -31,7 +33,6 @@ function applyState(
 ): void
 {
     presentation.apply(
-        { required: false } as IFieldValueHost,
         {
             isValid: isValid,
             status: ValidationStatus.Invalid,
@@ -136,10 +137,9 @@ describe('RadioButtonsPresentation group state', () => {
         let second = createRadio('contact');
         parent.append(first, second);
         let presentation = new RadioButtonsPresentation(first);
-        initialize(presentation, createDomServices());
+        initialize(presentation, createDomServices(), true);
 
         presentation.apply(
-            { required: true } as IFieldValueHost,
             {
                 isValid: true,
                 status: ValidationStatus.Valid,

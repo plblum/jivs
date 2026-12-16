@@ -140,7 +140,7 @@ function setup(
 
 function applyIssues(testData: ISetup, issuesFound: IssueFound[] | null): void
 {
-    testData.presentation.apply(testData.valueHost, {
+    testData.presentation.apply({
         isValid: !issuesFound || issuesFound.length === 0,
         issuesFound: issuesFound
     } as ValueHostValidationState);

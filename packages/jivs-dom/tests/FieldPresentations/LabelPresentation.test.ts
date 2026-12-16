@@ -42,30 +42,29 @@ function createPresentation(
 
 function init(
     presentation: LabelPresentation,
-    domServices: IJivsDomServices
+    domServices: IJivsDomServices,
+    required: boolean = false
 ): void
 {
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init({ valueHostsManager } as IFieldValueHost);
+    presentation.init({ valueHostsManager, required } as IFieldValueHost);
 }
 
 function applyState(
     presentation: LabelPresentation,
     isValid: boolean,
     status: ValidationStatus,
-    corrected: boolean,
-    required: boolean
+    corrected: boolean
 ): void
 {
-    let valueHost = { required: required } as IFieldValueHost;
     let state = {
         isValid: isValid,
         status: status,
         corrected: corrected
     } as ValueHostValidationState;
-    presentation.apply(valueHost, state);
+    presentation.apply(state);
 }
 
 // A label contributes its persistent classes and the standard registration name.
@@ -91,8 +90,8 @@ describe('LabelPresentation options', () => {
             requiredClassEnabled: true
         });
 
-        init(presentation, domServices);
-        applyState(presentation, true, ValidationStatus.Valid, false, true);
+        init(presentation, domServices, true);
+        applyState(presentation, true, ValidationStatus.Valid, false);
 
         expect(element.classList.contains('jivs-validated')).toBe(true);
         expect(element.classList.contains('jivs-required')).toBe(true);
@@ -108,8 +107,8 @@ describe('LabelPresentation options', () => {
             requiredClassEnabled: true
         });
 
-        init(presentation, domServices);
-        applyState(presentation, true, ValidationStatus.Valid, true, true);
+        init(presentation, domServices, true);
+        applyState(presentation, true, ValidationStatus.Valid, true);
 
         expect(element.classList.contains('jivs-validated')).toBe(false);
         expect(element.classList.contains('jivs-corrected')).toBe(true);
@@ -142,7 +141,7 @@ describe('LabelPresentation validation state', () => {
         let presentation = new LabelPresentation(element);
         init(presentation, domServices);
 
-        applyState(presentation, false, ValidationStatus.Invalid, false, false);
+        applyState(presentation, false, ValidationStatus.Invalid, false);
 
         expect(element.classList.contains('jivs-invalid')).toBe(true);
         expect(element.classList.contains('jivs-label')).toBe(true);

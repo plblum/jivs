@@ -68,11 +68,9 @@ export class RadioButtonsPresentation<TOptions extends RadioButtonsFieldPresenta
     /**
      * Adds or removes the invalidClass on all radio buttons in the same group.
      * Adds presentationClass to all radio buttons in the same group if supplied.
-     *
-     * @param valueHost The field value host supplying required state.
      * @param state The field's current validation state.
      */
-    public override apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public override apply(state: ValueHostValidationState): void
     {
         const radioButton = this.presentationElement as HTMLInputElement;
         if (!radioButton.name) return;
@@ -88,7 +86,7 @@ export class RadioButtonsPresentation<TOptions extends RadioButtonsFieldPresenta
             );
         for (const rb of radioButtons)
         {
-            this.applyToElement(rb, valueHost, state);
+            this.applyToElement(rb, state);
         }
 
     }

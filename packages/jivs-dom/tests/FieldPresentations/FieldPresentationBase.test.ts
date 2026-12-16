@@ -62,9 +62,9 @@ class Publicify_FieldPresentationBase extends FieldPresentationBase<ITestOptions
         return undefined;
     }
 
-    public apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public apply(state: ValueHostValidationState): void
     {
-        this.applyCalls.push({ valueHost: valueHost, state: state });
+        this.applyCalls.push({ valueHost: this.valueHost, state: state });
     }
 }
 
@@ -107,17 +107,18 @@ describe('FieldPresentationBase constructor', () => {
     });
 });
 
-// apply() is the required field-presentation operation and receives the current host and validation state.
+// apply() receives validation state and can access the host retained during initialization.
 describe('FieldPresentationBase.apply contract', () => {
     test('Makes the supplied host and state available to the concrete presentation implementation', () => {
         let presentation = new Publicify_FieldPresentationBase(document.createElement('div'));
-        let valueHost = {} as IFieldValueHost;
+        let valueHost = { valueHostsManager: createValueHostsManager(createDomServices()) } as IFieldValueHost;
         let validationState = {
             isValid: false,
             issuesFound: [{ errorMessage: 'Invalid' }]
         } as ValueHostValidationState;
 
-        presentation.apply(valueHost, validationState);
+        presentation.init(valueHost);
+        presentation.apply(validationState);
 
         expect(presentation.applyCalls).toHaveLength(1);
         expect(presentation.applyCalls[0].valueHost).toBe(valueHost);

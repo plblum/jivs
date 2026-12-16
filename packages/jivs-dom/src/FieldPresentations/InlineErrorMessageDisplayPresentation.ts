@@ -79,11 +79,11 @@ export class InlineErrorMessageDisplayPresentation<TOptions extends InlineErrorM
      * @param valueHost The host of the field value.
      * @param issuesFound The list of issues found for the field value.
      */
-    protected override applyIssuesFound(valueHost: IFieldValueHost, issuesFound: IssueFound[]): void
+    protected override applyIssuesFound(issuesFound: IssueFound[]): void
     {
-        super.applyIssuesFound(valueHost, issuesFound); // add hasIssuesClass if needed
+        super.applyIssuesFound(issuesFound); // add hasIssuesClass if needed
         this.messageFrame.apply(this.presentationElement, issuesFound,
-            valueHost.valueHostsManager, valueHost);
+            this.valueHost.valueHostsManager, this.valueHost);
     }
 
     protected override removeIssuesFound(): void

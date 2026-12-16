@@ -21,6 +21,11 @@ class TestIsValidFieldPresentation extends IsValidFieldPresentationBase<IsValidF
     {
         return undefined;
     }
+
+    public setRequired(required: boolean): void
+    {
+        this.valueHost.required = required;
+    }
 }
 
 function createPresentation(
@@ -58,14 +63,14 @@ function applyState(
     required: boolean
 ): void
 {
-    let valueHost = { required: required } as IFieldValueHost;
+    presentation.setRequired(required);
     let state = {
         isValid: isValid,
         status: status,
         corrected: corrected
     } as ValueHostValidationState;
 
-    presentation.apply(valueHost, state);
+    presentation.apply(state);
 }
 
 // The base always exposes its own persistent class, while optional state classes default to disabled.

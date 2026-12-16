@@ -46,14 +46,13 @@ describe('PlaceholderPresentation validation state', () => {
         let element = document.createElement('span');
         let presentation = new PlaceholderPresentation(element);
         initPresentation(presentation, createMockJivsDomServices());
-        let valueHost = {} as IFieldValueHost;
         let state = {
             isValid: false,
             status: ValidationStatus.Invalid,
             corrected: false
         } as ValueHostValidationState;
 
-        presentation.apply(valueHost, state);
+        presentation.apply(state);
 
         expect(element.classList.contains('jivs-invalid')).toBe(true);
     });

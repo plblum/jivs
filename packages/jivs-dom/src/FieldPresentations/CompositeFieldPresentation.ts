@@ -3,9 +3,8 @@
  * @module jivs-dom/FieldPresentations/ConcreteClasses/CompositeFieldPresentation
  */
 import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
-import type { ValueHostValidationState } from '@plblum/jivs-engine/build/Interfaces/ValidatableValueHostBase';
-import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
+import type { ValueHostValidationState } from '@plblum/jivs-engine/build/Interfaces/ValidatableValueHostBase';
 import { assertNotNull } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
 import type { IAriaStaticUpdater, IAriaValidationStateUpdater } from '../Interfaces/AriaUpdaters';
 import type { IFieldPresentation } from '../Interfaces/FieldPresentations';
@@ -53,6 +52,12 @@ export class CompositeFieldPresentation implements IFieldPresentation
     private _children?: IChildPresentation[];
     private _domServices?: IJivsDomServices;
 
+    protected get valueHost(): IFieldValueHost
+    {
+        return this._valueHost!;
+    }
+    private _valueHost?: IFieldValueHost;
+
     /**
      * Resolves all named children through the field presentation factory, then initializes them.
      * A child initialization failure is logged and that child is skipped for apply and ARIA updates.
@@ -62,6 +67,7 @@ export class CompositeFieldPresentation implements IFieldPresentation
         assertNotNull(valueHost, 'valueHost');
         if (this._children)
             return;
+        this._valueHost = valueHost;
 
         let element = this.element;
         let domServices = valueHost.valueHostsManager.services.domServices;
@@ -104,7 +110,7 @@ export class CompositeFieldPresentation implements IFieldPresentation
         {
             try
             {
-                child.presentation.init(valueHost);
+                child.presentation.init(this.valueHost);
                 child.initialized = true;
             }
             catch (error)
@@ -114,9 +120,8 @@ export class CompositeFieldPresentation implements IFieldPresentation
         }
     }
 
-    public apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public apply(state: ValueHostValidationState): void
     {
-        assertNotNull(valueHost, 'valueHost');
         let children = this.requireChildren();
         for (const child of children)
         {
@@ -125,11 +130,11 @@ export class CompositeFieldPresentation implements IFieldPresentation
 
             try
             {
-                child.presentation.apply(valueHost, state);
+                child.presentation.apply(state);
             }
             catch (error)
             {
-                this.logChildFailure('apply', child.name, error, valueHost);
+                this.logChildFailure('apply', child.name, error, this.valueHost);
             }
         }
     }
@@ -152,7 +157,7 @@ export class CompositeFieldPresentation implements IFieldPresentation
             }
             catch (error)
             {
-                this.logChildFailure('getStaticAriaUpdater', child.name, error);
+                this.logChildFailure('getStaticAriaUpdater', child.name, error, this.valueHost);
             }
         }
         return null;
@@ -176,7 +181,7 @@ export class CompositeFieldPresentation implements IFieldPresentation
             }
             catch (error)
             {
-                this.logChildFailure('getAriaValidationStateUpdater', child.name, error);
+                this.logChildFailure('getAriaValidationStateUpdater', child.name, error, this.valueHost);
             }
         }
         return null;
@@ -188,6 +193,7 @@ export class CompositeFieldPresentation implements IFieldPresentation
         this._children = undefined;
         this._domServices = undefined;
         this._element = undefined;
+        this._valueHost = undefined;
     }
 
     private get element(): IJivsElement

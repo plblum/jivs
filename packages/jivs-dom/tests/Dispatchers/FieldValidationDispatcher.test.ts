@@ -120,15 +120,13 @@ describe('FieldValidationDispatcher.dispatch with the real ElementRegistry', () 
         let visibleError = addFieldElement(registry, valueHost.getElementIdentifier(), ElementRole.error);
         let ariaError = addFieldElement(registry, valueHost.getElementIdentifier(), ElementRole.ariaError);
         let unrelatedElement = addFieldElement(registry, 'unrelated-field', ElementRole.label);
-        let presentationCalls: Array<{ element: IJivsElement, field: IFieldValueHost, state: ValueHostValidationState }> = [];
+        let presentationCalls: Array<{ element: IJivsElement, state: ValueHostValidationState }> = [];
         let ariaCalls: Array<{ element: IJivsElement, field: IFieldValueHost, state: ValueHostValidationState }> = [];
         let state = createValidationState();
 
         for (let element of [editor, visibleError]) {
-            element.jivsFieldPresentation = createPresentation((
-                field: IFieldValueHost, currentState: ValueHostValidationState
-            ) => {
-                presentationCalls.push({ element: element, field: field, state: currentState });
+            element.jivsFieldPresentation = createPresentation((currentState: ValueHostValidationState) => {
+                presentationCalls.push({ element: element, state: currentState });
             });
         }
         ariaService!.applyValidationState = (
@@ -146,8 +144,8 @@ describe('FieldValidationDispatcher.dispatch with the real ElementRegistry', () 
         expect(registryManagers).toEqual([valueHost.valueHostsManager]);
         expect(root).toBeInstanceOf(HTMLFormElement);
         expect(presentationCalls).toEqual([
-            { element: editor, field: valueHost, state: state },
-            { element: visibleError, field: valueHost, state: state }
+            { element: editor, state: state },
+            { element: visibleError, state: state }
         ]);
         expect(ariaCalls).toEqual([
             { element: editor, field: valueHost, state: state },

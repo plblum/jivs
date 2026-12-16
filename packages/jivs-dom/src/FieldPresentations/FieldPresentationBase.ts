@@ -105,6 +105,11 @@ export abstract class FieldPresentationBase<TOptions extends FieldPresentationBa
         super(element, options, jivsElement);
     }
 
+    /**
+     * Gets the field value host associated with this presentation.
+     * Throws an error if the value host has not been initialized.
+     * Established when calling init().
+     */
     protected get valueHost(): IFieldValueHost
     {
         if (!this._valueHost)
@@ -129,11 +134,10 @@ export abstract class FieldPresentationBase<TOptions extends FieldPresentationBa
     }
 
     /**
-     * Updates the field presentation based on the current value and validation state.
-     * @param valueHost The field value host providing the current value and context.
+     * Updates the field presentation based on the current validation state.
      * @param state The current validation state of the value host.
      */
-    public abstract apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void;
+    public abstract apply(state: ValueHostValidationState): void;
 
 
     /**

@@ -41,6 +41,7 @@ import { IAriaStaticUpdater, IAriaValidationStateUpdater } from './AriaUpdaters'
 export interface IFieldPresentation
 {
     /**
+     * Establishes the FieldValueHost in the valueHost property.
      * Gives the presentation an opportunity to perform any necessary initialization.
      * It may install elements or attributes that are expected to be ready for 
      * use by the apply() method to adjust the presentation based on the validation state.
@@ -61,10 +62,9 @@ export interface IFieldPresentation
      * Its parameters mimic those on the ValueHostsManager.onValueHostValueChanged callback as this
      * is the target of that callback.
      * 
-     * @param valueHost 
-     * @param state 
+     * @param state - The current validation state of the field value.
      */
-    apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void;
+    apply(state: ValueHostValidationState): void;
 
     /**
      * Allows a presentation whose generated HTML requires specialized accessibility behavior 

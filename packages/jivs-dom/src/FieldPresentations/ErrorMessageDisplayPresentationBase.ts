@@ -72,10 +72,9 @@ export abstract class ErrorMessageDisplayPresentationBase
      * Subclasses will use MessageFrame to populate the content of the error message display
      * because the target element may be a different element than presentationElement, such as
      * a new element intended to be the host of a popup.
-     * @param valueHost The host of the field value.
      * @param issuesFound The list of issues found for the field value.
      */
-    protected applyIssuesFound(valueHost: IFieldValueHost, issuesFound: IssueFound[]): void
+    protected applyIssuesFound(issuesFound: IssueFound[]): void
     {
         this.addClasses(this.presentationElement, this.hasIssuesClass);
     }
@@ -90,17 +89,16 @@ export abstract class ErrorMessageDisplayPresentationBase
     /**
      * Routes the validation state to the appropriate handler methods,
      * applyIssuesFound or removeIssuesFound based on the validation state.
-     * @param valueHost The host of the field value.
      * @param state The validation state of the value host.
      */
-    public apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public apply(state: ValueHostValidationState): void
     {
-        this.ensureValueHostInitialized(valueHost);
+        this.ensureValueHostInitialized();
 
         this.removeIssuesFound();   // clear earlier state
         if (state.issuesFound && state.issuesFound.length > 0)
         {
-            this.applyIssuesFound(valueHost, state.issuesFound);
+            this.applyIssuesFound(state.issuesFound);
         }
     }
     
@@ -109,11 +107,11 @@ export abstract class ErrorMessageDisplayPresentationBase
      * ValueHostsManager. So it calls this but expects a one-time initialization.
      * @param valueHost 
      */
-    protected ensureValueHostInitialized(valueHost: IFieldValueHost): void
+    protected ensureValueHostInitialized(): void
     {
         if (!this._valueHostInitialized)
         {
-            this.ensureValueHostInitializedWorker(valueHost);
+            this.ensureValueHostInitializedWorker();
             this._valueHostInitialized = true;
         }
     }
@@ -123,7 +121,7 @@ export abstract class ErrorMessageDisplayPresentationBase
      * Performs the one-time initialization logic for the error message display presentation.
      * @param valueHost 
      */
-    protected ensureValueHostInitializedWorker(valueHost: IFieldValueHost): void
+    protected ensureValueHostInitializedWorker(): void
     {
     }
 }

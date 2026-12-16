@@ -48,7 +48,6 @@ class RecordingFieldPresentation implements IFieldPresentation
 {
     public initCalls: IFieldValueHost[] = [];
     public applyCalls: Array<{
-        valueHost: IFieldValueHost;
         state: ValueHostValidationState;
     }> = [];
     public disposeCalls: number = 0;
@@ -62,9 +61,9 @@ class RecordingFieldPresentation implements IFieldPresentation
         this.throwIfConfigured('init');
     }
 
-    public apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public apply(state: ValueHostValidationState): void
     {
-        this.applyCalls.push({ valueHost: valueHost, state: state });
+        this.applyCalls.push({ state: state });
         this.throwIfConfigured('apply');
     }
 
@@ -160,7 +159,7 @@ function initialize(testData: ISetup): void
 function apply(testData: ISetup): ValueHostValidationState
 {
     let state = { isValid: false } as ValueHostValidationState;
-    testData.composite.apply(testData.valueHost, state);
+    testData.composite.apply(state);
     return state;
 }
 
@@ -268,13 +267,15 @@ describe('CompositeFieldPresentation.init', () => {
 
 // Validation state is forwarded to every successfully initialized child without allowing one failure to block the rest.
 describe('CompositeFieldPresentation.apply', () => {
-    test('Passes the same value host and validation state to children in order', () => {
+    test('Passes the validation state to children initialized with the field host', () => {
         let testData = setup();
         initialize(testData);
         let state = apply(testData);
 
-        expect(testData.first.applyCalls).toEqual([{ valueHost: testData.valueHost, state: state }]);
-        expect(testData.second.applyCalls).toEqual([{ valueHost: testData.valueHost, state: state }]);
+        expect(testData.first.initCalls).toEqual([testData.valueHost]);
+        expect(testData.second.initCalls).toEqual([testData.valueHost]);
+        expect(testData.first.applyCalls).toEqual([{ state: state }]);
+        expect(testData.second.applyCalls).toEqual([{ state: state }]);
     });
 
     test('Logs a child failure and still applies to later children', () => {
@@ -283,8 +284,8 @@ describe('CompositeFieldPresentation.apply', () => {
         testData.first.failures.set('apply', 'apply failed');
         let state = apply(testData);
 
-        expect(testData.first.applyCalls).toEqual([{ valueHost: testData.valueHost, state: state }]);
-        expect(testData.second.applyCalls).toEqual([{ valueHost: testData.valueHost, state: state }]);
+        expect(testData.first.applyCalls).toEqual([{ state: state }]);
+        expect(testData.second.applyCalls).toEqual([{ state: state }]);
         expect(testData.loggingService?.calls).toEqual([{
             level: LoggingLevel.Error,
             details: {
@@ -293,6 +294,26 @@ describe('CompositeFieldPresentation.apply', () => {
                 type: 'CompositeFieldPresentation',
                 identity: 'first',
                 data: { idAttribute: 'email-error', valueHostName: 'Email' }
+            }
+        }]);
+    });
+
+    test('Uses the retained field identifier when the presentation element has no id or name', () => {
+        let testData = setup();
+        testData.element.removeAttribute('id');
+        initialize(testData);
+        testData.first.failures.set('apply', new Error('apply failed'));
+
+        apply(testData);
+
+        expect(testData.loggingService?.calls).toEqual([{
+            level: LoggingLevel.Error,
+            details: {
+                message: 'CompositeFieldPresentation could not apply child "first": apply failed',
+                feature: 'Dom',
+                type: 'CompositeFieldPresentation',
+                identity: 'first',
+                data: { idAttribute: 'email', valueHostName: 'Email' }
             }
         }]);
     });
@@ -308,14 +329,6 @@ describe('CompositeFieldPresentation.apply', () => {
 
         expect(() => apply(testData)).toThrow();
         expect(() => initialize(testData)).toThrow('CompositeFieldPresentation is disposed.');
-    });
-
-    test('Rejects a null value host', () => {
-        let testData = setup();
-        initialize(testData);
-        let state = { isValid: false } as ValueHostValidationState;
-
-        expect(() => testData.composite.apply(null as unknown as IFieldValueHost, state)).toThrow(/valueHost/);
     });
 
     test('Continues after child failures when no logging service is configured', () => {
@@ -370,7 +383,7 @@ describe('CompositeFieldPresentation ARIA updaters', () => {
                     feature: 'Dom',
                     type: 'CompositeFieldPresentation',
                     identity: 'first',
-                    data: { idAttribute: 'email-error' }
+                    data: { idAttribute: 'email-error', valueHostName: 'Email' }
                 }
             },
             {
@@ -380,7 +393,7 @@ describe('CompositeFieldPresentation ARIA updaters', () => {
                     feature: 'Dom',
                     type: 'CompositeFieldPresentation',
                     identity: 'first',
-                    data: { idAttribute: 'email-error' }
+                    data: { idAttribute: 'email-error', valueHostName: 'Email' }
                 }
             }
         ]);

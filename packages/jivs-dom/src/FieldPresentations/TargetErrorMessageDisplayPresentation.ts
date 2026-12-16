@@ -109,11 +109,11 @@ export class TargetErrorMessageDisplayPresentation<
             this.options.triggers!.push(new EditorHoverTrigger(0, 0));
     }
 
-    public override apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
+    public override apply(state: ValueHostValidationState): void
     {
         let wasOpen = this.triggerState === TriggerState.open ||
             this.triggerState === TriggerState.closing;
-        super.apply(valueHost, state);
+        super.apply(state);
 
         if (!this.triggerContext)
             return;
@@ -123,7 +123,7 @@ export class TargetErrorMessageDisplayPresentation<
             return;
 
         let editorHasFocus = this.domServices
-            .resolveFieldElement(valueHost, ElementRole.editor)
+            .resolveFieldElement(this.valueHost, ElementRole.editor)
             .some(editor => editor === document.activeElement);
         if (wasOpen || editorHasFocus)
             this.open(this.triggerContext, 0);

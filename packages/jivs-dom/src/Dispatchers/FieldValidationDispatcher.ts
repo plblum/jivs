@@ -33,7 +33,7 @@ export class FieldValidationDispatcher extends FieldDispatcherBase
         this.forEachElement(valueHost, (element) => {
             const adapter = element.jivsFieldPresentation;
             if (adapter) {
-                adapter.apply(valueHost, state);
+                adapter.apply(state);
             }
             this.domServices.ariaService?.applyValidationState(
                 element, valueHost, state);

@@ -79,10 +79,10 @@ export abstract class TriggeredErrorMessageDisplayPresentationBase
      * Ensures that all triggers are installed for the given field value host.
      * @param valueHost The field value host used to create the trigger context.
      */
-    protected override ensureValueHostInitializedWorker(valueHost: IFieldValueHost): void
+    protected override ensureValueHostInitializedWorker(): void
     {
-        super.ensureValueHostInitializedWorker(valueHost);
-        this._triggerContext = this.createTriggerContext(valueHost);    // expected to be immutable 
+        super.ensureValueHostInitializedWorker();   
+        this._triggerContext = this.createTriggerContext();    // expected to be immutable 
         for (const trigger of this.options.triggers!)
         {
             trigger.install(this._triggerContext);
@@ -100,19 +100,19 @@ export abstract class TriggeredErrorMessageDisplayPresentationBase
     private _triggerContext?: IErrorMessageDisplayTriggerContext;
 
 
-    protected createTriggerContext(valueHost: IFieldValueHost): IErrorMessageDisplayTriggerContext
+    protected createTriggerContext(): IErrorMessageDisplayTriggerContext
     {
         return new ErrorMessageDisplayTriggerContext(
             this.jivsElement,
-            valueHost.valueHostsManager.services.domServices,
-            valueHost,
+            this.valueHostsManager.services.domServices,
+            this.valueHost,
             this
         );
     }
 
-    protected override applyIssuesFound(valueHost: IFieldValueHost, issuesFound: IssueFound[]): void
+    protected override applyIssuesFound(issuesFound: IssueFound[]): void
     {
-        super.applyIssuesFound(valueHost, issuesFound);
+        super.applyIssuesFound(issuesFound);
         this.triggerContext!.issuesFound = issuesFound;
     }
 

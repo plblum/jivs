@@ -56,25 +56,24 @@ function createPresentation(
 
 function initialize(
     presentation: TestWrappedEditorPresentation,
-    domServices: IJivsDomServices
+    domServices: IJivsDomServices,
+    required: boolean = false
 ): void
 {
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init({ valueHostsManager } as IFieldValueHost);
+    presentation.init({ valueHostsManager, required } as IFieldValueHost);
 }
 
 function applyState(
     presentation: TestWrappedEditorPresentation,
-    required: boolean,
     isValid: boolean,
     status: ValidationStatus,
     corrected: boolean
 ): void
 {
     presentation.apply(
-        { required: required } as IFieldValueHost,
         {
             isValid: isValid,
             status: status,
@@ -111,7 +110,7 @@ describe('WrappedEditorFieldPresentationBase wrapper styling', () => {
         let { presentation, wrapper, control, domServices } = createPresentation();
         initialize(presentation, domServices);
 
-        applyState(presentation, false, false, ValidationStatus.Invalid, false);
+        applyState(presentation, false, ValidationStatus.Invalid, false);
 
         expect(wrapper.classList.contains('jivs-invalid')).toBe(true);
         expect(control.classList.contains('jivs-invalid')).toBe(false);
@@ -125,9 +124,9 @@ describe('WrappedEditorFieldPresentationBase options', () => {
             validatedClassEnabled: true,
             requiredClassEnabled: true
         });
-        initialize(presentation, domServices);
+        initialize(presentation, domServices, true);
 
-        applyState(presentation, true, true, ValidationStatus.Valid, false);
+        applyState(presentation, true, ValidationStatus.Valid, false);
 
         expect(wrapper.classList.contains('jivs-validated')).toBe(true);
         expect(wrapper.classList.contains('jivs-required')).toBe(true);
@@ -142,9 +141,9 @@ describe('WrappedEditorFieldPresentationBase options', () => {
             correctedClassEnabled: false,
             requiredClassEnabled: true
         });
-        initialize(presentation, domServices);
+        initialize(presentation, domServices, true);
 
-        applyState(presentation, true, true, ValidationStatus.Valid, true);
+        applyState(presentation, true, ValidationStatus.Valid, true);
 
         expect(wrapper.classList.contains('jivs-validated')).toBe(false);
         expect(wrapper.classList.contains('jivs-corrected')).toBe(true);
