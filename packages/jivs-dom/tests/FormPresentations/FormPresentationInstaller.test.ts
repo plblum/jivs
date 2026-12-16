@@ -20,7 +20,7 @@ class RecordingFormPresentation implements IFormPresentation
 {
     public events: string[] = [];
     public initCalls: IValueHostsManager[] = [];
-    public applyCalls: { manager: IValueHostsManager, state: ValidationState }[] = [];
+    public applyCalls: { state: ValidationState }[] = [];
     public throwOnInit = false;
     public throwOnApply = false;
 
@@ -32,10 +32,10 @@ class RecordingFormPresentation implements IFormPresentation
             throw new Error('init failed');
     }
 
-    public apply(valueHostsManager: IValueHostsManager, state: ValidationState): void
+    public apply(state: ValidationState): void
     {
         this.events.push('apply');
-        this.applyCalls.push({ manager: valueHostsManager, state: state });
+        this.applyCalls.push({ state: state });
         if (this.throwOnApply)
             throw new Error('apply failed');
     }
@@ -127,7 +127,6 @@ describe('FormPresentationInstaller.install new element', () => {
         expect(presentation.events).toEqual(['init', 'apply']);
         expect(presentation.initCalls).toEqual([valueHostsManager]);
         expect(presentation.applyCalls.length).toBe(1);
-        expect(presentation.applyCalls[0].manager).toBe(valueHostsManager);
         expect(presentation.applyCalls[0].state).toBe(manager.stateToReturn);
         expect(manager.stateRequests).toEqual([{ group: 'G1' }]);
         expect(element.jivsFormPresentation).toBe(presentation);

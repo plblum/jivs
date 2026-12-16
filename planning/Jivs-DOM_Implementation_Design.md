@@ -360,7 +360,6 @@ This allows a newly installed Validation Summary or submit-control presentation 
 
 ```ts
 presentation.apply(
-    valueHostsManager,
     valueHostsManager.currentValidationState(
         options.group
     )
@@ -2030,7 +2029,6 @@ When the presentation property is `undefined`, the installer:
 
     ```ts
     presentation.apply(
-        valueHost,
         valueHost.currentValidationState
     );
     ```
@@ -2768,7 +2766,6 @@ Form presentations are separate from field presentations because they receive an
 interface IFormPresentation {
     init(valueHostsManager: IValueHostsManager): void;
     apply(
-        valueHostsManager: IValueHostsManager,
         state: ValidationState
     ): void;
 
@@ -2788,7 +2785,6 @@ implements IFormPresentation {
     public init(valueHostsManager: IValueHostsManager): void {}
 
     public apply(
-        valueHostsManager: IValueHostsManager,
         state: ValidationState
     ): void {
         const presentationGroup =
@@ -2813,7 +2809,6 @@ implements IFormPresentation {
             }
 
             this.applyCore(
-                valueHostsManager,
                 valueHostsManager
                     .currentValidationState(
                         presentationGroup
@@ -3037,7 +3032,6 @@ if (presentation === undefined) {
 
             try {
                 presentation.apply(
-                    valueHostsManager,
                     valueHostsManager
                         .currentValidationState(
                             group
@@ -3086,7 +3080,6 @@ const presentation =
 
 if (presentation) {
     presentation.apply(
-        valueHostsManager,
         state
     );
 }

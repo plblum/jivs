@@ -96,17 +96,17 @@ function createPresentation(apply: IFormPresentation['apply']): IFormPresentatio
 
 // FormValidationDispatcher queries form entries from the real ElementRegistry and applies each installed presentation in order.
 describe('FormValidationDispatcher.dispatch with the real ElementRegistry', () => {
-    test('Applies installed presentations to form elements in registry order and forwards manager and state', () => {
+    test('Applies the state to installed presentations in registry order', () => {
         let { dispatcher, manager, registry, root, registryManagers, resolvedManagers } = setup();
         let summary = addFormElement(registry, ElementRole.summary);
         let submit = addFormElement(registry, ElementRole.submit);
-        let calls: Array<{ element: IJivsElement, manager: IValueHostsManager, state: ValidationState }> = [];
+        let calls: Array<{ element: IJivsElement, state: ValidationState }> = [];
         let state = createValidationState();
-        summary.jivsFormPresentation = createPresentation((valueHostsManager, currentState) => {
-            calls.push({ element: summary, manager: valueHostsManager, state: currentState });
+        summary.jivsFormPresentation = createPresentation(currentState => {
+            calls.push({ element: summary, state: currentState });
         });
-        submit.jivsFormPresentation = createPresentation((valueHostsManager, currentState) => {
-            calls.push({ element: submit, manager: valueHostsManager, state: currentState });
+        submit.jivsFormPresentation = createPresentation(currentState => {
+            calls.push({ element: submit, state: currentState });
         });
 
         dispatcher.dispatch(manager, state);
@@ -115,8 +115,8 @@ describe('FormValidationDispatcher.dispatch with the real ElementRegistry', () =
         expect(registryManagers).toEqual([manager]);
         expect(root).toBeInstanceOf(HTMLFormElement);
         expect(calls).toEqual([
-            { element: summary, manager: manager, state: state },
-            { element: submit, manager: manager, state: state }
+            { element: summary, state: state },
+            { element: submit, state: state }
         ]);
     });
 

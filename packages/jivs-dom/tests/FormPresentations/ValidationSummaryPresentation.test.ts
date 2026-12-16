@@ -145,7 +145,7 @@ describe('ValidationSummaryPresentation.apply', () => {
         let issues = [createIssue('Name is required'), createIssue('Email is invalid')];
         let state = createValidationState(issues);
 
-        testData.presentation.apply(testData.valueHostsManager, state);
+        testData.presentation.apply(state);
 
         expect(testData.element.classList.contains('jivs-has-issues')).toBe(true);
         expect(testData.element.textContent).toBe('Name is required|Email is invalid');
@@ -164,12 +164,10 @@ describe('ValidationSummaryPresentation.apply', () => {
         {
             let testData = setup();
             testData.presentation.apply(
-                testData.valueHostsManager,
                 createValidationState([createIssue('Stale issue')])
             );
 
             testData.presentation.apply(
-                testData.valueHostsManager,
                 createValidationState(issues)
             );
 
@@ -180,7 +178,6 @@ describe('ValidationSummaryPresentation.apply', () => {
 
         let absentIssues = setup();
         absentIssues.presentation.apply(
-            absentIssues.valueHostsManager,
             { ...createValidationState(null), issuesFound: undefined } as unknown as ValidationState
         );
 
@@ -268,7 +265,7 @@ describe('ValidationSummaryPresentation integration with real message frames', (
             footerHtml: 'Review all fields.'
         }));
 
-        testData.presentation.apply(testData.valueHostsManager, createValidationState([
+        testData.presentation.apply(createValidationState([
             createIssue('First issue'),
             createIssue('Second issue')
         ]));
@@ -289,7 +286,7 @@ describe('ValidationSummaryPresentation integration with real message frames', (
             useSummaryMessages: true
         }));
 
-        testData.presentation.apply(testData.valueHostsManager, createValidationState([
+        testData.presentation.apply(createValidationState([
             {
                 errorCode: 'Required',
                 errorMessage: 'The email field is empty',
@@ -313,7 +310,7 @@ describe('ValidationSummaryPresentation integration with real message frames', (
             }
         ));
 
-        testData.presentation.apply(testData.valueHostsManager, createValidationState([
+        testData.presentation.apply(createValidationState([
             createIssue('Name is required')
         ]));
 
@@ -326,14 +323,14 @@ describe('ValidationSummaryPresentation integration with real message frames', (
     test('Uses the real basic frame and removes its rendered content when validation clears', () => {
         let testData = setupIntegration(new MessageFrame());
 
-        testData.presentation.apply(testData.valueHostsManager, createValidationState([
+        testData.presentation.apply(createValidationState([
             createIssue('A field requires attention')
         ]));
 
         expect(testData.element.classList.contains('jivs-messageframe')).toBe(true);
         expect(testData.element.querySelector('span')?.textContent).toBe('A field requires attention');
 
-        testData.presentation.apply(testData.valueHostsManager, createValidationState([]));
+        testData.presentation.apply(createValidationState([]));
 
         expect(testData.element.textContent).toBe('');
         expect(testData.element.classList.contains('jivs-has-issues')).toBe(false);
@@ -343,7 +340,7 @@ describe('ValidationSummaryPresentation integration with real message frames', (
         let testData = setupIntegration(new MessageFrame());
         let capturedEvents: Event[] = [];
         testData.element.addEventListener('IssueClicked', event => capturedEvents.push(event));
-        testData.presentation.apply(testData.valueHostsManager, createValidationState([
+        testData.presentation.apply(createValidationState([
             createIssue('Invalid email', 'email')
         ]));
         let issueElement = testData.element.querySelector('[data-identifier="emailElement"]');

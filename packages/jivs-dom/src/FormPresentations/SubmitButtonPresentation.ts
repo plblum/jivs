@@ -90,7 +90,7 @@ export class SubmitButtonPresentation
         }
     }
 
-    protected override applyCore(valueHostsManager: IValueHostsManager, state: ValidationState): void
+    protected override applyCore(state: ValidationState): void
     {
         if (!this._validElement) {
             return;

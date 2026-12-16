@@ -57,11 +57,9 @@ export abstract class FormPresentationBase<
     /**
      * Applies the validation state to the form presentation, 
      * taking into account the presentation's group and wildcard settings.
-     * @param valueHostsManager 
-     * @param state 
-     * @returns 
+     * @param state The current validation state to be applied.
      */
-    public apply(valueHostsManager: IValueHostsManager, state: ValidationState): void
+    public apply(state: ValidationState): void
     {
         /*
           jivsFormPresentationGroup allows a form element to be dedicated to a specific validation group.
@@ -81,8 +79,8 @@ export abstract class FormPresentationBase<
                 return;
             }
 
-            this.applyCore(valueHostsManager,
-                valueHostsManager.currentValidationState({
+            this.applyCore(
+                this.valueHostsManager.currentValidationState({
                     group: presentationGroup
                 }));
             return;
@@ -98,15 +96,14 @@ export abstract class FormPresentationBase<
             return;
         }
 
-        this.applyCore(valueHostsManager, state);
+        this.applyCore(state);
     }
 
     /**
      * Implement to provide the logic for applying the validation state to the form presentation.
-     * @param valueHostsManager The manager responsible for handling value hosts.
      * @param state The current validation state to be applied.
      */
-    protected abstract applyCore(valueHostsManager: IValueHostsManager, state: ValidationState): void;
+    protected abstract applyCore(state: ValidationState): void;
 
     private isWildcardGroup(group: string | null | undefined): boolean
     {

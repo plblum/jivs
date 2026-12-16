@@ -110,14 +110,13 @@ export class ValidationSummaryPresentation
      * Subclasses will use MessageFrame to populate the content of the error message display
      * because the target element may be a different element than presentationElement, such as
      * a new element intended to be the host of a popup.
-     * @param valueHost The host of the field value.
      * @param issuesFound The list of issues found for the field value.
      */
-    protected applyIssuesFound(valueHostsManager: IValueHostsManager, issuesFound: IssueFound[]): void
+    protected applyIssuesFound(issuesFound: IssueFound[]): void
     {
         this.addClasses(this.presentationElement, this.hasIssuesClass);
         this.messageFrame.apply(this.presentationElement, issuesFound,
-            valueHostsManager, null);        
+            this.valueHostsManager, null);        
     }
     /**
      * Removes the issues found from the presentation, typically by clearing the visual state.
@@ -128,12 +127,12 @@ export class ValidationSummaryPresentation
         this.presentationElement.textContent = '';        
     }
 
-    protected override applyCore(valueHostsManager: IValueHostsManager, state: ValidationState): void
+    protected override applyCore(state: ValidationState): void
     {
         this.removeIssuesFound();   // clear earlier state
         if (state.issuesFound && state.issuesFound.length > 0)
         {
-            this.applyIssuesFound(valueHostsManager, state.issuesFound);
+            this.applyIssuesFound(state.issuesFound);
         }
     }
 

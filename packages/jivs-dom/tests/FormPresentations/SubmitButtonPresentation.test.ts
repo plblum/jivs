@@ -141,7 +141,7 @@ describe('SubmitButtonPresentation with an unsupported element', () => {
         let element = document.createElement('div');
         let testData = setup({ element: element });
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
 
         expect(element.classList.contains('jivs-do-not-save')).toBe(false);
         expect(element.hasAttribute('disabled')).toBe(false);
@@ -157,7 +157,7 @@ describe('SubmitButtonPresentation.apply', () => {
         {
             let testData = setup({ element: element });
 
-            testData.presentation.apply(testData.valueHostsManager, createState(true));
+            testData.presentation.apply(createState(true));
 
             expect((element as HTMLButtonElement | HTMLInputElement).disabled).toBe(true);
             expect(element.classList.contains('jivs-do-not-save')).toBe(true);
@@ -167,9 +167,9 @@ describe('SubmitButtonPresentation.apply', () => {
 
     test('Enables the button and removes the class when doNotSave returns to false', () => {
         let testData = setup();
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
 
-        testData.presentation.apply(testData.valueHostsManager, createState(false));
+        testData.presentation.apply(createState(false));
 
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
         expect(testData.element.classList.contains('jivs-do-not-save')).toBe(false);
@@ -178,13 +178,13 @@ describe('SubmitButtonPresentation.apply', () => {
     test('Repeating the same state is stable', () => {
         let testData = setup();
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
+        testData.presentation.apply(createState(true));
         expect((testData.element as HTMLButtonElement).disabled).toBe(true);
         expect(testData.element.classList.contains('jivs-do-not-save')).toBe(true);
 
-        testData.presentation.apply(testData.valueHostsManager, createState(false));
-        testData.presentation.apply(testData.valueHostsManager, createState(false));
+        testData.presentation.apply(createState(false));
+        testData.presentation.apply(createState(false));
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
         expect(testData.element.classList.contains('jivs-do-not-save')).toBe(false);
     });
@@ -192,7 +192,7 @@ describe('SubmitButtonPresentation.apply', () => {
     test('Does not log during a normal apply', () => {
         let testData = setup();
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
 
         expect(testData.loggingService!.calls).toHaveLength(0);
     });
@@ -204,12 +204,12 @@ describe('SubmitButtonPresentation allowDisable option', () => {
         let testData = setup({ options: { allowDisable: false } });
         let button = testData.element as HTMLButtonElement;
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
         expect(button.disabled).toBe(false);
         expect(button.classList.contains('jivs-do-not-save')).toBe(true);
 
         button.disabled = true; // the page's own state
-        testData.presentation.apply(testData.valueHostsManager, createState(false));
+        testData.presentation.apply(createState(false));
         expect(button.disabled).toBe(true);
         expect(button.classList.contains('jivs-do-not-save')).toBe(false);
     });
@@ -217,7 +217,7 @@ describe('SubmitButtonPresentation allowDisable option', () => {
     test('Global option false applies when the instance does not specify it', () => {
         let testData = setup({ globalOptions: { allowDisable: false } });
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
 
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
         expect(testData.element.classList.contains('jivs-do-not-save')).toBe(true);
@@ -226,7 +226,7 @@ describe('SubmitButtonPresentation allowDisable option', () => {
     test('Instance option true overrides a global option of false', () => {
         let testData = setup({ options: { allowDisable: true }, globalOptions: { allowDisable: false } });
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
 
         expect((testData.element as HTMLButtonElement).disabled).toBe(true);
     });
@@ -237,7 +237,7 @@ describe('SubmitButtonPresentation group routing', () => {
     test('Responds to a state with the same group, ignoring case', () => {
         let testData = setup({ presentationGroup: 'Billing' });
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true, 'billing'));
+        testData.presentation.apply(createState(true, 'billing'));
 
         expect((testData.element as HTMLButtonElement).disabled).toBe(true);
     });
@@ -245,7 +245,7 @@ describe('SubmitButtonPresentation group routing', () => {
     test('Ignores a state for a different group', () => {
         let testData = setup({ presentationGroup: 'Billing' });
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true, 'Shipping'));
+        testData.presentation.apply(createState(true, 'Shipping'));
 
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
     });
@@ -253,7 +253,7 @@ describe('SubmitButtonPresentation group routing', () => {
     test('A wildcard presentation ignores a state for a specific group', () => {
         let testData = setup();
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true, 'Shipping'));
+        testData.presentation.apply(createState(true, 'Shipping'));
 
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
     });
@@ -261,7 +261,7 @@ describe('SubmitButtonPresentation group routing', () => {
     test('A group presentation ignores a wildcard state by default', () => {
         let testData = setup({ presentationGroup: 'Billing' });
 
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
 
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
         expect(testData.currentStateRequests).toHaveLength(0);
@@ -275,7 +275,7 @@ describe('SubmitButtonPresentation group routing', () => {
         });
 
         // The wildcard state says it is fine to save, but the group's own state says do not save.
-        testData.presentation.apply(testData.valueHostsManager, createState(false));
+        testData.presentation.apply(createState(false));
 
         expect(testData.currentStateRequests).toEqual([{ group: 'Billing' }]);
         expect((testData.element as HTMLButtonElement).disabled).toBe(true);
@@ -286,7 +286,7 @@ describe('SubmitButtonPresentation group routing', () => {
 describe('SubmitButtonPresentation.dispose', () => {
     test('Does not throw and leaves the element as it was', () => {
         let testData = setup();
-        testData.presentation.apply(testData.valueHostsManager, createState(true));
+        testData.presentation.apply(createState(true));
 
         expect(() => testData.presentation.dispose()).not.toThrow();
 

@@ -1,5 +1,4 @@
 import { ValidationSeverity, ValidationState } from '@plblum/jivs-engine/build/Interfaces/Validation';
-import { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { FormPresentationBase, FormPresentationBaseOptions } from '../../../src/FormPresentations/FormPresentationBase';
 import { ElementRole } from '../../../src/Interfaces/Types';
 import { createJivsServicesForTesting } from '../../TestSupport/CreateJivsServicesForTesting';
@@ -19,7 +18,7 @@ export class TestSubmitPresentation extends FormPresentationBase<FormPresentatio
         return undefined;
     }
 
-    protected override applyCore(_valueHostsManager: IValueHostsManager, state: ValidationState): void
+    protected override applyCore(state: ValidationState): void
     {
         let blocking = (state.issuesFound ?? []).some(issue =>
             issue.severity === ValidationSeverity.Error || issue.severity === ValidationSeverity.Severe);

@@ -40,10 +40,10 @@ class TestFormPresentation extends FormPresentationBase<FormPresentationBaseOpti
         return this.domServices.options.validationSummary;
     }
 
-    protected override applyCore(valueHostsManager: IValueHostsManager, state: ValidationState): void
+    protected override applyCore(state: ValidationState): void
     {
         this.applyCalls.push({
-            valueHostsManager: valueHostsManager,
+            valueHostsManager: this.valueHostsManager,
             state: state
         });
     }
@@ -140,7 +140,7 @@ describe('FormPresentationBase.apply group matching', () => {
         let testData = setup('billing');
         let state = createValidationState('BILLING');
 
-        testData.presentation.apply(testData.valueHostsManager, state);
+        testData.presentation.apply(state);
 
         expect(testData.presentation.applyCalls).toEqual([{
             valueHostsManager: testData.valueHostsManager,
@@ -153,7 +153,7 @@ describe('FormPresentationBase.apply group matching', () => {
         let testData = setup('Billing');
         let state = createValidationState('Shipping');
 
-        testData.presentation.apply(testData.valueHostsManager, state);
+        testData.presentation.apply(state);
 
         expect(testData.presentation.applyCalls).toHaveLength(0);
         expect(testData.currentStateOptions).toHaveLength(0);
@@ -162,7 +162,7 @@ describe('FormPresentationBase.apply group matching', () => {
     test('Ignores wildcard states for a specific group by default', () => {
         let testData = setup('Billing');
 
-        testData.presentation.apply(testData.valueHostsManager, createValidationState());
+        testData.presentation.apply(createValidationState());
 
         expect(testData.presentation.applyCalls).toHaveLength(0);
         expect(testData.currentStateOptions).toHaveLength(0);
@@ -172,7 +172,7 @@ describe('FormPresentationBase.apply group matching', () => {
         let testData = setup('Billing', { respondToWildcardGroup: true });
         let wildcardState = createValidationState();
 
-        testData.presentation.apply(testData.valueHostsManager, wildcardState);
+        testData.presentation.apply(wildcardState);
 
         expect(testData.currentStateOptions).toEqual([{ group: 'Billing' }]);
         expect(testData.presentation.applyCalls).toEqual([{
@@ -188,7 +188,7 @@ describe('FormPresentationBase.apply group matching', () => {
             { respondToWildcardGroup: true }
         );
 
-        testData.presentation.apply(testData.valueHostsManager, createValidationState('*'));
+        testData.presentation.apply(createValidationState('*'));
 
         expect(testData.currentStateOptions).toHaveLength(0);
         expect(testData.presentation.applyCalls).toHaveLength(0);
@@ -197,7 +197,7 @@ describe('FormPresentationBase.apply group matching', () => {
     test('Ignores specific states for a presentation configured for a wildcard group', () => {
         let testData = setup();
 
-        testData.presentation.apply(testData.valueHostsManager, testData.state);
+        testData.presentation.apply(testData.state);
 
         expect(testData.presentation.applyCalls).toHaveLength(0);
         expect(testData.currentStateOptions).toHaveLength(0);
@@ -211,7 +211,7 @@ describe('FormPresentationBase.apply group matching', () => {
             let testData = setup(group);
             let state = createValidationState(group);
 
-            testData.presentation.apply(testData.valueHostsManager, state);
+            testData.presentation.apply(state);
 
             expect(testData.presentation.applyCalls).toEqual([{
                 valueHostsManager: testData.valueHostsManager,

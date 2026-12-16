@@ -70,7 +70,7 @@ export class FormPresentationInstaller extends DomServiceBase
         if (formPresentation)
         {
             formPresentation.init(valueHostsManager);
-            formPresentation.apply(valueHostsManager, valueHostsManager.currentValidationState({
+            formPresentation.apply(valueHostsManager.currentValidationState({
                 group: options.group
             }));
             element.jivsFormPresentation = formPresentation;

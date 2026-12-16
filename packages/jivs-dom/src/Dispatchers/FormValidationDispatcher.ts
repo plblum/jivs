@@ -31,7 +31,7 @@ export class FormValidationDispatcher extends FormDispatcherBase
         this.forEachElement(valueHostsManager, (element) => {
             const adapter = element.jivsFormPresentation;
             if (adapter) {
-                adapter.apply(valueHostsManager, state);
+                adapter.apply(state);
             }
         });
     }

@@ -46,12 +46,9 @@ export interface IFormPresentation
 
     /**
      * Applies the specified validation state to the form.
-     * Its parameters match those of the ValueHostsManager.onValidationStateChanged callback
-     * as this is the target for that callback.
-     * @param valueHostsManager The manager providing access to the value hosts within the form.
      * @param state The current validation state to be applied to the form.
      */
-    apply(valueHostsManager: IValueHostsManager, state: ValidationState): void;
+    apply(state: ValidationState): void;
 
     /**
      * Allows this Presentation to override the default ARIA placement for static attributes.
