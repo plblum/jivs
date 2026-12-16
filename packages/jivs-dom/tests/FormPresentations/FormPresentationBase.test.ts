@@ -30,6 +30,11 @@ class TestFormPresentation extends FormPresentationBase<FormPresentationBaseOpti
         return this.options;
     }
 
+    public get publicify_valueHostsManager(): IValueHostsManager
+    {
+        return this.valueHostsManager;
+    }
+
     protected override getGlobalOptions(): FormPresentationBaseGlobalOptions | undefined
     {
         return this.domServices.options.validationSummary;
@@ -107,6 +112,7 @@ describe('FormPresentationBase options and ARIA updater', () => {
 
         expect(testData.presentation.publicify_options.respondToWildcardGroup).toBe(false);
         expect(testData.presentation.getStaticAriaUpdater()).toBeNull();
+        expect(testData.presentation.publicify_valueHostsManager).toBe(testData.valueHostsManager);
     });
 
     test('Uses global wildcard behavior unless overridden by instance options', () => {

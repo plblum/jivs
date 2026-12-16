@@ -47,6 +47,11 @@ class Publicify_PresentationBase extends PresentationBase<ITestOptions>
         return this.domServices;
     }
 
+    public get publicify_valueHostsManager(): IValueHostsManager
+    {
+        return this.valueHostsManager;
+    }
+
     public get publicify_presentationElement(): HTMLElement
     {
         return this.presentationElement;
@@ -62,9 +67,9 @@ class Publicify_PresentationBase extends PresentationBase<ITestOptions>
         this.removeClasses(element, classes);
     }
 
-    public override init(valueHostsManager: IValueHostsManager): void
+    public init(valueHostsManager: IValueHostsManager): void
     {
-        super.init(valueHostsManager);
+        this.initCore(valueHostsManager);
     }
 
     protected override getOptionDefaults(): Partial<ITestOptions>
@@ -129,8 +134,15 @@ describe('PresentationBase constructor and options', () => {
     });
 });
 
-// init() obtains DOM services, resolves options in documented precedence, then applies classes to the presentation element.
-describe('PresentationBase.init', () => {
+// initCore() retains the manager, resolves options, and applies classes to the presentation element.
+describe('PresentationBase.initCore', () => {
+    test('Rejects a missing manager and makes it unavailable before initialization', () => {
+        let presentation = new Publicify_PresentationBase(document.createElement('div'));
+
+        expect(() => presentation.publicify_valueHostsManager).toThrow('Value hosts manager not initialized.');
+        expect(() => presentation.init(null as unknown as IValueHostsManager)).toThrow(/valueHostsManager/);
+    });
+
     test('Merges defaults, global options, and instance options in precedence order', () => {
         let element = document.createElement('div');
         let presentation = new Publicify_PresentationBase(element, {
@@ -142,7 +154,8 @@ describe('PresentationBase.init', () => {
             globalOnly: 'global value'
         });
 
-        presentation.init(createValueHostsManager(domServices));
+        let valueHostsManager = createValueHostsManager(domServices);
+        presentation.init(valueHostsManager);
 
         expect(presentation.publicify_options).toEqual({
             defaulted: 'instance value',
@@ -150,6 +163,7 @@ describe('PresentationBase.init', () => {
             instanceOnly: 'instance value'
         });
         expect(presentation.publicify_domServices).toBe(domServices);
+        expect(presentation.publicify_valueHostsManager).toBe(valueHostsManager);
     });
 
     test('Applies persistent classes before variation classes supplied as a string', () => {
@@ -272,7 +286,7 @@ describe('PresentationBase.toStyleClassNameArray', () => {
     });
 });
 
-// dispose() releases adapter state and presentation-specific options and DOM-service references.
+// dispose() releases adapter state, presentation options, and service and manager references.
 describe('PresentationBase.dispose', () => {
     test('Clears the options and makes DOM services unavailable', () => {
         let presentation = new Publicify_PresentationBase(document.createElement('div'));
@@ -282,5 +296,6 @@ describe('PresentationBase.dispose', () => {
 
         expect(presentation.publicify_options).toBeUndefined();
         expect(() => presentation.publicify_domServices).toThrow('DOM services not initialized.');
+        expect(() => presentation.publicify_valueHostsManager).toThrow('Value hosts manager not initialized.');
     });
 });

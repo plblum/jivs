@@ -57,14 +57,14 @@ export class CompositeFieldPresentation implements IFieldPresentation
      * Resolves all named children through the field presentation factory, then initializes them.
      * A child initialization failure is logged and that child is skipped for apply and ARIA updates.
      */
-    public init(valueHostsManager: IValueHostsManager): void
+    public init(valueHost: IFieldValueHost): void
     {
-        assertNotNull(valueHostsManager, 'valueHostsManager');
+        assertNotNull(valueHost, 'valueHost');
         if (this._children)
             return;
 
         let element = this.element;
-        let domServices = valueHostsManager.services.domServices;
+        let domServices = valueHost.valueHostsManager.services.domServices;
         assertNotNull(domServices, 'domServices');
         this._domServices = domServices;
 
@@ -104,7 +104,7 @@ export class CompositeFieldPresentation implements IFieldPresentation
         {
             try
             {
-                child.presentation.init(valueHostsManager);
+                child.presentation.init(valueHost);
                 child.initialized = true;
             }
             catch (error)

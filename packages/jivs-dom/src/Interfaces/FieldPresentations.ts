@@ -48,7 +48,7 @@ export interface IFieldPresentation
      * For example, a Field Error Display might create its internal elements that surround 
      * the error messages it will display.
      */
-    init(valueHostsManager: IValueHostsManager): void;
+    init(valueHost: IFieldValueHost): void;
 
     /**
      * Apply the current validation state to the field presentation.

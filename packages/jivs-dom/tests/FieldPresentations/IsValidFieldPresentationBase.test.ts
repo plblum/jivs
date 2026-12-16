@@ -34,7 +34,7 @@ function createPresentation(
     let element = document.createElement('div');
     element.classList.add(...initialClasses);
     let presentation = new TestIsValidFieldPresentation(element, options);
-    presentation.init(createValueHostsManager(createDomServices()));
+    presentation.init({ valueHostsManager: createValueHostsManager(createDomServices()) } as IFieldValueHost);
     return { presentation: presentation, element: element };
 }
 

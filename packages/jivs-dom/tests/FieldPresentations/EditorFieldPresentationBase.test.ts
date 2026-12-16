@@ -63,7 +63,7 @@ function init(
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init(valueHostsManager);
+    presentation.init({ valueHostsManager } as IFieldValueHost);
 }
 
 // Editor presentations contribute the standard persistent editor class to the bound element.

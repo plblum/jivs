@@ -47,6 +47,16 @@ class Publicify_FieldPresentationBase extends FieldPresentationBase<ITestOptions
         return this.domServices;
     }
 
+    public get publicify_valueHost(): IFieldValueHost
+    {
+        return this.valueHost;
+    }
+
+    public get publicify_valueHostsManager(): IValueHostsManager
+    {
+        return this.valueHostsManager;
+    }
+
     protected override getGlobalOptions(): object | undefined
     {
         return undefined;
@@ -135,10 +145,21 @@ describe('FieldPresentationBase.init', () => {
         );
         let domServices = createDomServices();
 
-        presentation.init(createValueHostsManager(domServices));
+        let valueHostsManager = createValueHostsManager(domServices);
+        let valueHost = { valueHostsManager } as IFieldValueHost;
+        presentation.init(valueHost);
 
         expect(element.className).toBe('compact highlighted');
         expect(presentation.publicify_domServices).toBe(domServices);
+        expect(presentation.publicify_valueHost).toBe(valueHost);
+        expect(presentation.publicify_valueHostsManager).toBe(valueHostsManager);
+    });
+
+    test('Rejects a missing field host and reports that the host is not initialized', () => {
+        let presentation = new Publicify_FieldPresentationBase(document.createElement('div'));
+
+        expect(() => presentation.publicify_valueHost).toThrow('Value host not initialized.');
+        expect(() => presentation.init(null as unknown as IFieldValueHost)).toThrow(/valueHost/);
     });
 });
 
@@ -146,10 +167,13 @@ describe('FieldPresentationBase.init', () => {
 describe('FieldPresentationBase.dispose', () => {
     test('Clears inherited DOM-service state', () => {
         let presentation = new Publicify_FieldPresentationBase(document.createElement('div'));
-        presentation.init(createValueHostsManager(createDomServices()));
+        let valueHost = { valueHostsManager: createValueHostsManager(createDomServices()) } as IFieldValueHost;
+        presentation.init(valueHost);
 
         presentation.dispose();
 
         expect(() => presentation.publicify_domServices).toThrow('DOM services not initialized.');
+        expect(() => presentation.publicify_valueHost).toThrow('Value host not initialized.');
+        expect(() => presentation.publicify_valueHostsManager).toThrow('Value hosts manager not initialized.');
     });
 });

@@ -42,6 +42,17 @@ export abstract class FormPresentationBase<
             respondToWildcardGroup: false
         } as Partial<TOptions>;
     }
+    
+    /**
+     * Initializes the form presentation. 
+     * This method is called once after the presentation is created and 
+     * before it is applied to any validation state.
+     * @param valueHostsManager The manager for value hosts within the form.
+     */
+    public init(valueHostsManager: IValueHostsManager): void
+    {
+        this.initCore(valueHostsManager);
+    }
 
     /**
      * Applies the validation state to the form presentation, 

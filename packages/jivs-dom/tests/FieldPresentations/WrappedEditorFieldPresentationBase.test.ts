@@ -62,7 +62,7 @@ function initialize(
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init(valueHostsManager);
+    presentation.init({ valueHostsManager } as IFieldValueHost);
 }
 
 function applyState(

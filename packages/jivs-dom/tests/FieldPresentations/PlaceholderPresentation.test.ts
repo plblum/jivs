@@ -12,7 +12,7 @@ function initPresentation(presentation: PlaceholderPresentation, domServices: IJ
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    presentation.init(valueHostsManager);
+    presentation.init({ valueHostsManager } as IFieldValueHost);
 }
 
 // PlaceholderPresentation adds its specific CSS marker alongside the shared editor and validity classes.

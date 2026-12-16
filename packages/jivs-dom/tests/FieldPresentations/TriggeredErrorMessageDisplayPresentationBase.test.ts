@@ -115,7 +115,7 @@ function setup(
         instanceOptions
     );
 
-    presentation.init(valueHostsManager);
+    presentation.init(valueHost);
 
     return {
         presentation: presentation,
@@ -654,7 +654,7 @@ function setupConcretePopup(
         undefined,
         { keyboardPopupEnabled: false }
     );
-    presentation.init(valueHostsManager);
+    presentation.init(valueHost);
 
     return {
         presentation: presentation,

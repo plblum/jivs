@@ -180,7 +180,7 @@ function setup(
         { placement: 'bottom' },
         options
     );
-    presentation.init(valueHostsManager);
+    presentation.init(valueHost);
 
     return {
         presentation: presentation,
@@ -277,7 +277,7 @@ describe('PopupErrorMessageDisplayPresentation construction and options', () => 
             tabIndex: 2
         });
         setupData.element.setAttribute('tabindex', '4');
-        setupData.presentation.init(setupData.valueHostsManager);
+        setupData.presentation.init(setupData.valueHost);
 
         expect(setupData.element.getAttribute('tabindex')).toBe('4');
         expect(setupData.element.classList.contains('compact')).toBe(true);
@@ -328,7 +328,7 @@ describe('PopupErrorMessageDisplayPresentation.init', () => {
         let testData = setup();
         testData.domServices.popupMechanism = null;
 
-        expect(() => testData.presentation.init(testData.valueHostsManager))
+        expect(() => testData.presentation.init(testData.valueHost))
             .toThrow('Popup mechanism not available in DOM services.');
     });
 
@@ -337,7 +337,7 @@ describe('PopupErrorMessageDisplayPresentation.init', () => {
         testData.element.setAttribute('tabindex', '7');
         testData.element.setAttribute('role', 'link');
 
-        testData.presentation.init(testData.valueHostsManager);
+        testData.presentation.init(testData.valueHost);
 
         expect(testData.element.getAttribute('tabindex')).toBe('7');
         expect(testData.element.getAttribute('role')).toBe('link');
@@ -452,7 +452,7 @@ describe('PopupErrorMessageDisplayPresentation.open', () => {
             new TemplateOwnsClassFrame(),
             { placement: 'bottom' }
         );
-        presentation.init(testData.valueHostsManager);
+        presentation.init(testData.valueHost);
         presentation.apply(testData.valueHost, {
             isValid: false,
             issuesFound: [{ errorCode: 'Validation', errorMessage: 'Email is required' }]

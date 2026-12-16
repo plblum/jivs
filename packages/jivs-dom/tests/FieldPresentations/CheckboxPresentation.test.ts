@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import {
     CheckboxPresentation,
@@ -11,8 +12,8 @@ function initialize(presentation: CheckboxPresentation): void
 {
     let domServices: IJivsDomServices = createMockJivsDomServices();
     presentation.init({
-        services: { domServices: domServices }
-    } as unknown as IValueHostsManager);
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+    } as IFieldValueHost);
 }
 
 // Checkbox inputs receive the shared editor class and their checkbox-specific identity class.

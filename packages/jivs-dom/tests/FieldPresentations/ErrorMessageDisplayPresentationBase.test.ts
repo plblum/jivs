@@ -67,8 +67,8 @@ function createPresentation(): {
     let presentation = new TestErrorMessageDisplayPresentation(element);
     let domServices: IJivsDomServices = createMockJivsDomServices();
     presentation.init({
-        services: { domServices: domServices }
-    } as unknown as IValueHostsManager);
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+    } as IFieldValueHost);
     return { presentation: presentation, element: element };
 }
 

@@ -46,7 +46,7 @@ class RecordingPresentationFactory implements IPresentationFactory<IFieldPresent
 
 class RecordingFieldPresentation implements IFieldPresentation
 {
-    public initCalls: IValueHostsManager[] = [];
+    public initCalls: IFieldValueHost[] = [];
     public applyCalls: Array<{
         valueHost: IFieldValueHost;
         state: ValueHostValidationState;
@@ -56,9 +56,9 @@ class RecordingFieldPresentation implements IFieldPresentation
     public ariaValidationStateUpdater: IAriaValidationStateUpdater | null = null;
     public failures = new Map<PresentationOperation, unknown>();
 
-    public init(valueHostsManager: IValueHostsManager): void
+    public init(valueHost: IFieldValueHost): void
     {
-        this.initCalls.push(valueHostsManager);
+        this.initCalls.push(valueHost);
         this.throwIfConfigured('init');
     }
 
@@ -133,7 +133,10 @@ function setup(
     let valueHostsManager = {
         services: { domServices: domServices }
     } as unknown as IValueHostsManager;
-    let valueHost = createStubFieldValueHost('Email', 'email');
+    let valueHost = {
+        ...createStubFieldValueHost('Email', 'email'),
+        valueHostsManager: valueHostsManager
+    } as IFieldValueHost;
     let composite = new CompositeFieldPresentation(element, childNames);
 
     return {
@@ -151,7 +154,7 @@ function setup(
 
 function initialize(testData: ISetup): void
 {
-    testData.composite.init(testData.valueHostsManager);
+    testData.composite.init(testData.valueHost);
 }
 
 function apply(testData: ISetup): ValueHostValidationState
@@ -182,8 +185,8 @@ describe('CompositeFieldPresentation.init', () => {
             { element: testData.element, role: ElementRole.error, name: 'second' },
             { element: testData.element, role: ElementRole.error, name: 'first' }
         ]);
-        expect(testData.second.initCalls).toEqual([testData.valueHostsManager]);
-        expect(testData.first.initCalls).toEqual([testData.valueHostsManager]);
+        expect(testData.second.initCalls).toEqual([testData.valueHost]);
+        expect(testData.first.initCalls).toEqual([testData.valueHost]);
     });
 
     test('Uses the error role when the element has no role assigned', () => {
@@ -195,14 +198,15 @@ describe('CompositeFieldPresentation.init', () => {
         expect(testData.factory.createCalls[0].role).toBe(ElementRole.error);
     });
 
-    test('Rejects a null manager or a manager without DOM services', () => {
+    test('Rejects a null field host or a manager without DOM services', () => {
         let testData = setup();
-        expect(() => testData.composite.init(null as unknown as IValueHostsManager)).toThrow(/valueHostsManager/);
+        expect(() => testData.composite.init(null as unknown as IFieldValueHost)).toThrow(/valueHost/);
 
         let managerWithoutDomServices = {
             services: { domServices: null }
         } as unknown as IValueHostsManager;
-        expect(() => testData.composite.init(managerWithoutDomServices)).toThrow(/domServices/);
+        let valueHost = { valueHostsManager: managerWithoutDomServices } as IFieldValueHost;
+        expect(() => testData.composite.init(valueHost)).toThrow(/domServices/);
     });
 
     test('Initializes only once even when init is called again', () => {
@@ -246,7 +250,7 @@ describe('CompositeFieldPresentation.init', () => {
         initialize(testData);
         apply(testData);
 
-        expect(testData.second.initCalls).toEqual([testData.valueHostsManager]);
+        expect(testData.second.initCalls).toEqual([testData.valueHost]);
         expect(testData.first.applyCalls).toHaveLength(0);
         expect(testData.second.applyCalls).toHaveLength(1);
         expect(testData.loggingService?.calls).toEqual([{

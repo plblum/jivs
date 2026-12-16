@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import {
     defaultTextInputPresentationName,
@@ -24,8 +25,8 @@ function initialize(presentation: TextInputPresentation): void
 {
     let domServices: IJivsDomServices = createMockJivsDomServices();
     presentation.init({
-        services: { domServices: domServices }
-    } as unknown as IValueHostsManager);
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+    } as IFieldValueHost);
 }
 
 // Text inputs receive both shared editor classes and their input-specific identity class.

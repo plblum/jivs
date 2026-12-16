@@ -237,9 +237,9 @@ export class PopupErrorMessageDisplayPresentation<
             this.triggerContext!.valueHost.valueHostsManager);
         this._popupService?.register(this, () => this.triggerContext!);
     }
-    public override init(valueHostsManager: IValueHostsManager): void
+    public override init(valueHost: IFieldValueHost): void
     {
-        super.init(valueHostsManager);
+        super.init(valueHost);
 
         if (this.options.popupOnFocus || this.options.keyboardPopupEnabled)
         { // making this element act like a button (it may already be one, and so we are careful not to override existing attributes)

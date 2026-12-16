@@ -157,6 +157,15 @@ export abstract class PresentationBase<TOptions extends PresentationBaseOptions,
         return [];
     }
 
+
+    protected get valueHostsManager(): IValueHostsManager
+    {
+        if (!this._valueHostsManager)
+            throw new Error('Value hosts manager not initialized.');
+        return this._valueHostsManager;
+    }
+    private _valueHostsManager?: IValueHostsManager;    
+
     protected get domServices(): IJivsDomServices
     {
         if (!this._domServices)
@@ -185,15 +194,16 @@ export abstract class PresentationBase<TOptions extends PresentationBaseOptions,
         // instance defaults -> overridden by global options -> overridden by instance-specific options
         this._options = { ...optionDefaults, ...globalOptions, ...this._options };        
     }
-    
 
     /**
      * Initializes the field presentation. 
      * This method should be implemented by derived classes to perform any necessary setup logic.
      * The default implementation does nothing.
      */
-    public init(valueHostsManager: IValueHostsManager): void
+    protected initCore(valueHostsManager: IValueHostsManager): void
     {
+        assertNotNull(valueHostsManager, 'valueHostsManager');
+        this._valueHostsManager = valueHostsManager;
         this.setDomServices(valueHostsManager);
         this.resolveOptions();
         
@@ -224,6 +234,7 @@ export abstract class PresentationBase<TOptions extends PresentationBaseOptions,
         super.dispose();
         this._options = undefined as any;
         this._domServices = undefined as any;        
+        this._valueHostsManager = undefined as any;
     }
 
 }

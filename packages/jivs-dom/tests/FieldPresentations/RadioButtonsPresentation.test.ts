@@ -21,8 +21,8 @@ function initialize(
 ): void
 {
     presentation.init({
-        services: { domServices: domServices }
-    } as unknown as IValueHostsManager);
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+    } as IFieldValueHost);
 }
 
 function applyState(

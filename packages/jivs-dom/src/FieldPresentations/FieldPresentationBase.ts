@@ -5,8 +5,7 @@
 
 import { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import { ValueHostValidationState } from '@plblum/jivs-engine/build/Interfaces/ValidatableValueHostBase';
-import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
-import { AdapterBase } from '../Adapters/AdapterBase';
+import { assertNotNull } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
 import { IAriaStaticUpdater, IAriaValidationStateUpdater } from '../Interfaces/AriaUpdaters';
 import { IFieldPresentation } from '../Interfaces/FieldPresentations';
 import { IJivsElement } from '../Interfaces/IJivsElement';
@@ -106,6 +105,29 @@ export abstract class FieldPresentationBase<TOptions extends FieldPresentationBa
         super(element, options, jivsElement);
     }
 
+    protected get valueHost(): IFieldValueHost
+    {
+        if (!this._valueHost)
+            throw new Error('Value host not initialized.');
+        return this._valueHost;
+    }
+    private _valueHost?: IFieldValueHost;
+
+    /**
+     * Gives the presentation an opportunity to perform any necessary initialization.
+     * It may install elements or attributes that are expected to be ready for 
+     * use by the apply() method to adjust the presentation based on the validation state.
+     * 
+     * For example, a Field Error Display might create its internal elements that surround 
+     * the error messages it will display.
+     */
+    public init(valueHost: IFieldValueHost): void
+    {
+        assertNotNull(valueHost, 'valueHost');
+        this._valueHost = valueHost;
+        this.initCore(valueHost.valueHostsManager);
+    }
+
     /**
      * Updates the field presentation based on the current value and validation state.
      * @param valueHost The field value host providing the current value and context.
@@ -136,6 +158,7 @@ export abstract class FieldPresentationBase<TOptions extends FieldPresentationBa
     public override dispose(): void
     {
         super.dispose();
+        this._valueHost = undefined;
     }
 }
 

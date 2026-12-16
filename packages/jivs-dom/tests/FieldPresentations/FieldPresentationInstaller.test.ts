@@ -29,12 +29,12 @@ interface IApplyCall
 
 class RecordingFieldPresentation implements IFieldPresentation
 {
-    public initCalls: IValueHostsManager[] = [];
+    public initCalls: IFieldValueHost[] = [];
     public applyCalls: IApplyCall[] = [];
 
-    public init(valueHostsManager: IValueHostsManager): void
+    public init(valueHost: IFieldValueHost): void
     {
-        this.initCalls.push(valueHostsManager);
+        this.initCalls.push(valueHost);
     }
 
     public apply(valueHost: IFieldValueHost, state: ValueHostValidationState): void
@@ -144,11 +144,11 @@ describe('FieldPresentationInstaller.install validation and creation', () => {
     });
 
     test('Creates, initializes, applies, and stores the presentation in lifecycle order', () => {
-        let { installer, factory, presentation, valueHost, valueHostsManager, currentValidationState, element } = setup();
+        let { installer, factory, presentation, valueHost, currentValidationState, element } = setup();
         let lifecycle: string[] = [];
-        presentation.init = manager => {
+        presentation.init = host => {
             lifecycle.push('init');
-            presentation.initCalls.push(manager);
+            presentation.initCalls.push(host);
         };
         presentation.apply = (host, state) => {
             lifecycle.push('apply');
@@ -163,7 +163,7 @@ describe('FieldPresentationInstaller.install validation and creation', () => {
             presentationName: undefined
         }]);
         expect(element.jivsElementRole).toBe(ElementRole.editor);
-        expect(presentation.initCalls).toEqual([valueHostsManager]);
+        expect(presentation.initCalls).toEqual([valueHost]);
         expect(presentation.applyCalls).toEqual([{
             valueHost: valueHost,
             state: currentValidationState

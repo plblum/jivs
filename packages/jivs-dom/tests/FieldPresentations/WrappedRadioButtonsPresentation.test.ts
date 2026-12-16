@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import {
     defaultWrappedRadioButtonsPresentationName,
@@ -11,8 +12,8 @@ function initialize(presentation: WrappedRadioButtonsPresentation): void
 {
     let domServices: IJivsDomServices = createMockJivsDomServices();
     presentation.init({
-        services: { domServices: domServices }
-    } as unknown as IValueHostsManager);
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+    } as IFieldValueHost);
 }
 
 // Wrapped radio groups identify their wrapper without adding presentation classes to individual radios.

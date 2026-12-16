@@ -229,7 +229,7 @@ flowchart TB
 
 * Registered adapter definitions are shared and immutable. They do not retain element-specific, ValueHost-specific, or installation-specific state.
 
-* Adapters and presentations are created for individual elements. They may retain state belonging to that element but do not retain a `ValueHostsManager`.
+* Adapters and presentations are created for individual elements. Presentations retain their `ValueHostsManager`, and field presentations also retain their `IFieldValueHost`.
 
 * Shared services do not retain forms, elements, element collections, or DOM subtrees. Form-specific element references belong to the `ElementRegistry` stored in `ValueHostsManager` metadata.
 
@@ -1751,7 +1751,7 @@ Field Presentation adapters can also supply their own ARIA guidance when their g
 
 ```ts
 interface IFieldPresentation {
-    init(valueHostsManager: IValueHostsManager): void;
+    init(valueHost: IFieldValueHost): void;
     apply(
         valueHost: IFieldValueHost,
         state: ValueHostValidationState
@@ -1777,7 +1777,7 @@ abstract class FieldPresentationBase<
     ) {
     }
 
-    public init(valueHostsManager: IValueHostsManager): void {}
+    public init(valueHost: IFieldValueHost): void {}
 
     public abstract apply(
         valueHost: IFieldValueHost,
@@ -1825,7 +1825,7 @@ interface FieldPresentationBaseOptions extends PresentationBaseOptions
 
 An `IFieldPresentation` instance may retain its own state. Within `apply()`, `this` is the presentation instance; the target DOM element is available through `this.element` when the presentation derives from `FieldPresentationBase`.
 
-The presentation retains its element but does not retain the `IFieldValueHost` or its validation state. Those values are supplied to each `apply()` call.
+`FieldPresentationBase.init()` retains the supplied `IFieldValueHost` and makes it available to subclasses through its protected `valueHost` property. It also retains the host's `ValueHostsManager` through `PresentationBase`. The host and current validation state continue to be supplied to each `apply()` call; the validation state is not retained by the base.
 
 Applications may implement `IFieldPresentation` directly or derive from `FieldPresentationBase`.
 
@@ -1835,7 +1835,7 @@ The optional ARIA getters allow a presentation whose generated HTML requires spe
 
 #### Shared Presentation and Content Options
 
-`PresentationBase.init(valueHostsManager)` obtains `IJivsDomServices` and resolves options before applying the presentation's initial behavior. Options are combined by a **shallow merge**, in this precedence order: component defaults, the component's global options group, and options supplied to the constructor. `getGlobalOptions()` selects the relevant group of `IJivsDomServices.options`. A constructor-supplied value overrides the corresponding global value; nested objects are not recursively merged.
+`FieldPresentationBase.init(valueHost)` and `FormPresentationBase.init(valueHostsManager)` call `PresentationBase.initCore(valueHostsManager)`. It retains the manager, obtains `IJivsDomServices`, and resolves options before applying persistent classes. Options are combined by a **shallow merge**, in this precedence order: component defaults, the component's global options group, and options supplied to the constructor. `getGlobalOptions()` selects the relevant group of `IJivsDomServices.options`. A constructor-supplied value overrides the corresponding global value; nested objects are not recursively merged.
 
 `PresentationContentBase` provides the corresponding configuration mechanism for **both** `IMessageFrame` and `IErrorIndicatorContent` implementations. Their `setDomServices(domServices)` operation initializes access to services and resolves their options using the same precedence. In particular, `ColumnarErrorIndicatorContent` reads `domServices.options.columnarErrorIndicatorContent` and `PopupErrorMessageDisplayPresentation` reads `domServices.options.popupErrorMessageDisplay`. Message Frame implementations use their own component-specific global configuration where provided.
 
@@ -2027,7 +2027,7 @@ Presentation installation is idempotent through `IJivsElement.jivsFieldPresentat
 When the presentation property is `undefined`, the installer:
 
 1. Calls `fieldPresentationFactory.create()` with the element, role, and requested presentation name.
-2. Executes init()
+2. Executes `init(valueHost)`.
 3. Applies the current field state:
 
     ```ts
@@ -2878,7 +2878,7 @@ interface FormPresentationBaseOptions extends PresentationBaseOptions
 }
 ```
 
-An `IFormPresentation` instance may retain presentation-specific state belonging to its element. The base class retains its element but does not retain the `IValueHostsManager` or a validation state. Those values are supplied to every `apply()` call.
+An `IFormPresentation` instance may retain presentation-specific state belonging to its element. The base class retains its element and the `IValueHostsManager` supplied to `init()`, but not a validation state. The manager and state are still supplied to every `apply()` call.
 
 `FormPresentationBase.apply()` owns the standard group-routing behavior. Derived presentations implement `applyCore()` to update their element after the base class has determined that the state applies.
 

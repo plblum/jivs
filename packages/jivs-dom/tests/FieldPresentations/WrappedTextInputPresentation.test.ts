@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import {
     defaultWrappedTextInputPresentationName,
@@ -12,8 +13,8 @@ function initialize(presentation: WrappedTextInputPresentation): void
 {
     let domServices: IJivsDomServices = createMockJivsDomServices();
     presentation.init({
-        services: { domServices: domServices }
-    } as unknown as IValueHostsManager);
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+    } as IFieldValueHost);
 }
 
 // Wrapped text inputs identify the wrapper with shared and input-specific persistent classes.

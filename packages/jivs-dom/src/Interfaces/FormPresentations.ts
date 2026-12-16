@@ -24,7 +24,6 @@ import { IAriaStaticUpdater } from './AriaUpdaters';
  * update the form's validation state.
  * 
  * An IFormPresentation instance allows for its instance to be modified, to support its dynamic behavior.
- * However, it should not references the IValueHostsManager or the validation state directly.
  */
 export interface IFormPresentation
 {

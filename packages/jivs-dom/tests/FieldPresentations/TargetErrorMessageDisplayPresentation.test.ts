@@ -121,7 +121,7 @@ function setup(
         messageFrame,
         { targetSelector: '[data-target={FieldName}]', ...options }
     );
-    presentation.init(valueHostsManager);
+    presentation.init(valueHost);
 
     return {
         presentation: presentation,

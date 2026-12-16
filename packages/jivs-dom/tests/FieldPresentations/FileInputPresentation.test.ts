@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import {
     defaultFileInputPresentationName,
@@ -11,8 +12,8 @@ function initialize(presentation: FileInputPresentation): void
 {
     let domServices: IJivsDomServices = createMockJivsDomServices();
     presentation.init({
-        services: { domServices: domServices }
-    } as unknown as IValueHostsManager);
+        valueHostsManager: { services: { domServices: domServices } } as unknown as IValueHostsManager
+    } as IFieldValueHost);
 }
 
 // File inputs receive the shared editor classes and their file-input-specific identity class.

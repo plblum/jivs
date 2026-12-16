@@ -95,7 +95,7 @@ function setupIntegration(
         getLabel: () => 'Email'
     } as unknown as IFieldValueHost;
     let presentation = new InlineErrorMessageDisplayPresentation(element, messageFrame, options);
-    presentation.init(valueHostsManager);
+    presentation.init(valueHost);
 
     return {
         presentation: presentation,
@@ -106,7 +106,7 @@ function setupIntegration(
 
 function initialize(setupData: ISetup): void
 {
-    setupData.presentation.init(setupData.valueHostsManager);
+    setupData.presentation.init(setupData.valueHost);
 }
 
 function applyValidationState(
