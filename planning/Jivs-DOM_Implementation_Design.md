@@ -2096,6 +2096,32 @@ Implementations of IsValidFieldPresentationBase have these responsibilities:
 ```
 It directs presentation to the wrapper rather than the editor element, so presentation classes are assigned to the wrapper.
 
+#### Self-Naming Label Presentation
+
+`SelfNamingLabelPresentation` derives from `LabelPresentation` and supplies the label element's content from its associated Field Value Host. It retains the existing label presentation's validation and required-state CSS behavior. The existing `LabelPresentation` remains available for labels whose content is supplied by the page.
+
+The presentation obtains the label through `valueHost.getLabel()`. This uses the configured `label` and, when provided, `labell10n` with the manager's active culture. Localization supports the feature, but the purpose of the presentation is to use the Value Host's label, whether or not a localization key is configured.
+
+The presentation has two potentially distinct elements:
+
+- The **presentation element** receives the presentation's CSS classes.
+- The **label text container** receives the label content. An optional CSS selector identifies this element. When no selector is supplied, the presentation element is also the label text container.
+
+Selecting the presentation by name through the Field Presentation Factory uses `SelfNamingLabel`. It remains a field presentation for `ElementRole.label`; SimpleDom can select a named presentation through `data-jivs-presentation`.
+
+The Field Presentation Installer calls `apply()` with the current field state during installation, and subsequent field validation callbacks may call it again. The subclass must preserve the inherited state handling when it supplies the label content.
+
+The following details remain open for design:
+
+- The selector option's name and search scope, and how to report an invalid selector or a selector that finds no element.
+    > Name: contentTagSelector. Scope: within presentation element. Invalid/No element: Using existing rule "If it is omitted or does not resolve, the presentation element itself is used.". It logs with an Error level.
+- Whether content is written as text or HTML, and how an empty label is handled.
+    > Will always HTML encode the value of ValueHost.getLabel()
+- When to refresh label content after installation, including the behavior after an active-culture change.
+    > This is a good one. I'd expect Presentation.init() to set this up because its static for the lifecycle, except for active-culture change. We don't have any form of notification for active-culture change. Let's design something. Could be an event, but it needs a destination. Could be a function that knows how to find all recipients, and we give those a custom attribute like data-culturesensitive=true to use in document.querySelection to find the IJivsElement, allowing us to add a general method to PresentationBase for culture changes to invoke...
+- Factory registration and whether this presentation should ever become the default for the label role.
+    > I'll determine if our JivsDomService configuration defaults to it later.
+
 #### Error Display Presentations
 
 ##### Presentation Container, Message Frame, and Message Content

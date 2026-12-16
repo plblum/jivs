@@ -1,7 +1,7 @@
 ---
 name: Chat Questions
 description: Answers questions without modifying files
-tools: ['read', 'search']
+tools: ['*']
 ---
 Answer questions directly in chat. Ask clarifying questions in chat,
 not through a question tool.
