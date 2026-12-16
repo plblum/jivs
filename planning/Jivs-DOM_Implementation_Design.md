@@ -2381,8 +2381,6 @@ flowchart TB
 
 During `init()`, the base implementation applies persistent and variation classes and supplies DOM services to the injected `IMessageFrame`.
 
-Only `apply()` has access to the `IFieldValueHost`. It performs any one-time initialization that requires the Field Value Host before processing the current state. Triggered presentations use this stage to install triggers. The popup presentation registers with `IPopupService`; the target presentation does not.
-
 Each `apply()` call first removes the earlier Issue Found state. When `state.issuesFound` contains entries, it invokes `applyIssuesFound()`; otherwise the presentation remains without Issue Found state.
 
 The common base manages the `jivs-has-issues` class but does not assume where Issue Found content belongs. An inline presentation uses the installed element. A popup presentation may use a generated popup content element.
@@ -2679,7 +2677,7 @@ new PopupErrorMessageDisplayPresentation(
 );
 ```
 
-During `init()`, the presentation resolves options, establishes its persistent and variation classes, and prepares the indicator content. On the first `apply()`, it creates the trigger context and installs the configured event triggers. Each `apply()` uses the current `IssueFound` results to update or clear the indicator and the `jivs-has-issues` class. When issues disappear, a pending or open popup is closed immediately through the existing controller state machine; delayed opening is cancelled.
+During `init()`, the presentation resolves options, establishes its persistent and variation classes, inits triggers, and prepares the indicator content. Each `apply()` uses the current `IssueFound` results to update or clear the indicator and the `jivs-has-issues` class. When issues disappear, a pending or open popup is closed immediately through the existing controller state machine; delayed opening is cancelled.
 
 The popup mechanism, abstracted by `IPopupMechanism`, owns **the separate popup container**: its creation, placement relative to the trigger, visibility, appearance, and any popup-owned event behavior. The presentation coordinates opening and closing through its controller and `IPopupService`, and the injected `IMessageFrame` produces the validation content shown within the mechanism's target. Jivs-DOM does not prescribe a descendant/sibling structure, a specific positioning library, or popup-container CSS. The popup-mechanism implementation determines those details.
 

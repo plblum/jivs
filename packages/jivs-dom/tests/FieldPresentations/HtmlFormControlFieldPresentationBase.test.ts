@@ -84,13 +84,11 @@ function applyReadOnlyState(presentation: TestHtmlFormControlFieldPresentation):
     );
 }
 
-// A read-only FieldValueHost makes a supported text input read-only, while a writable host leaves it editable.
+// Initialization configures read-only controls before any validation update.
 describe('HtmlFormControlFieldPresentationBase read-only state', () => {
-    test('Adds the readonly attribute when the FieldValueHost is read-only', () => {
+    test('Adds the readonly attribute during init when the FieldValueHost is read-only', () => {
         let { presentation, element, domServices } = createPresentation();
         initialize(presentation, domServices);
-
-        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(true);
         expect(element.getAttribute('readonly')).toBe('true');
@@ -99,8 +97,6 @@ describe('HtmlFormControlFieldPresentationBase read-only state', () => {
     test('Does not add the readonly attribute when the FieldValueHost is writable', () => {
         let { presentation, element, domServices } = createPresentation();
         initialize(presentation, domServices, false);
-
-        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(false);
         expect(element.hasAttribute('readonly')).toBe(false);
@@ -111,10 +107,20 @@ describe('HtmlFormControlFieldPresentationBase read-only state', () => {
         element.setAttribute('readonly', '');
         initialize(presentation, domServices);
 
-        applyReadOnlyState(presentation);
-
         expect(element.hasAttribute('readonly')).toBe(true);
         expect(element.getAttribute('readonly')).toBe('');
+    });
+
+    test('Does not repeat read-only initialization during validation updates', () => {
+        let { presentation, element, domServices } = createPresentation();
+        initialize(presentation, domServices);
+        expect(element.hasAttribute('readonly')).toBe(true);
+        element.removeAttribute('readonly');
+
+        applyReadOnlyState(presentation);
+        applyReadOnlyState(presentation);
+
+        expect(element.hasAttribute('readonly')).toBe(false);
     });
 });
 
@@ -126,8 +132,6 @@ describe('HtmlFormControlFieldPresentationBase forceReadOnly options', () => {
         });
         initialize(presentation, domServices);
 
-        applyReadOnlyState(presentation);
-
         expect(element.readOnly).toBe(true);
     });
 
@@ -137,8 +141,6 @@ describe('HtmlFormControlFieldPresentationBase forceReadOnly options', () => {
             { forceReadOnly: true }
         );
         initialize(presentation, domServices);
-
-        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(false);
         expect(element.hasAttribute('readonly')).toBe(false);
@@ -150,8 +152,6 @@ describe('HtmlFormControlFieldPresentationBase forceReadOnly options', () => {
             { forceReadOnly: false }
         );
         initialize(presentation, domServices);
-
-        applyReadOnlyState(presentation);
 
         expect(element.readOnly).toBe(true);
     });

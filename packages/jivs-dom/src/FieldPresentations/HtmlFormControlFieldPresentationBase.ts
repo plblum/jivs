@@ -33,20 +33,19 @@ export abstract class HtmlFormControlFieldPresentationBase<
     {
         super(element, options, jivsElement);
     }
-    protected override applyToElement(element: TElement, state: ValueHostValidationState): void
+    public override init(valueHost: IFieldValueHost): void
     {
-        super.applyToElement(element, state);
+        super.init(valueHost);
     // Note that some HTML form controls do not support the readonly attribute,
     // but this option will just assign it anyway.
     
-        if(!this._readOnlyResolved && this.options.forceReadOnly !== false)
+        if(this.options.forceReadOnly !== false)
         {
             if (this.valueHost.readOnly) // readOnly is a fixed state. So this only has impact on the initial call
-                element.setAttribute('readonly', 'true');
-            this._readOnlyResolved = true;
+                this.element.setAttribute('readonly', 'true');
         }
     }
-    private _readOnlyResolved: boolean = false;
+
 }
 
 export interface HtmlFormControlFieldPresentationBaseGlobalOptions extends EditorFieldPresentationBaseGlobalOptions

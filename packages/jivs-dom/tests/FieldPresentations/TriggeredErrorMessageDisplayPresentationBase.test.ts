@@ -187,16 +187,18 @@ describe('TriggeredErrorMessageDisplayPresentationBase identity and options', ()
     });
 });
 
-// The first validation update creates one trigger context and installs each trigger only once.
+// Initialization installs triggers once; validation updates reuse their context.
 describe('TriggeredErrorMessageDisplayPresentationBase trigger initialization', () => {
     test('Installs triggers once and retains the latest validation issues in its context', () => {
         let trigger = new RecordingErrorMessageDisplayTrigger();
         let testData = setup({ triggers: [trigger] });
+        let context = testData.presentation.publicify_triggerContext!;
 
+        expect(trigger.installCalls).toEqual([context]);
+        expect(context.issuesFound).toBeNull();
         applyIssues(testData, [{ errorMessage: 'First' }] as IssueFound[]);
         applyIssues(testData, [{ errorMessage: 'Second' }] as IssueFound[]);
 
-        let context = testData.presentation.publicify_triggerContext!;
         expect(trigger.installCalls).toEqual([context]);
         expect(context.jivsElement).toBe(testData.element);
         expect(context.domServices).toBe(testData.domServices);

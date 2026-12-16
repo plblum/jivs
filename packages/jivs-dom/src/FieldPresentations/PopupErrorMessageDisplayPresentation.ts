@@ -230,16 +230,14 @@ export class PopupErrorMessageDisplayPresentation<
         super.resolveOptions();
         this.reviseTriggers(this.options.triggers!);
     }
-    protected override ensureValueHostInitializedWorker(): void
-    {
-        super.ensureValueHostInitializedWorker();
-        this._popupService = this.triggerContext!.domServices.getPopupService(
-            this.triggerContext!.valueHost.valueHostsManager);
-        this._popupService?.register(this, () => this.triggerContext!);
-    }
+
     public override init(valueHost: IFieldValueHost): void
     {
         super.init(valueHost);
+
+        this._popupService = this.triggerContext!.domServices.getPopupService(
+            this.triggerContext!.valueHost.valueHostsManager);
+        this._popupService?.register(this, () => this.triggerContext!);
 
         if (this.options.popupOnFocus || this.options.keyboardPopupEnabled)
         { // making this element act like a button (it may already be one, and so we are careful not to override existing attributes)

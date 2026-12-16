@@ -136,7 +136,8 @@ function setup(
     globalOptions?: PopupErrorMessageDisplayPresentationOptions,
     loggingEnabled: boolean = true,
     popupService: IPopupService = new PopupService(),
-    editors?: IJivsElement[]
+    editors?: IJivsElement[],
+    initialize: boolean = true
 ): ISetup
 {
     let element = document.createElement('button') as IJivsElement;
@@ -155,8 +156,9 @@ function setup(
         getElementRegistry: () => elementRegistry,
         resolveContainerElement: () => document.body,
         // Editor triggers look up the editors through resolveFieldElement when they install.
-        ...(editors ? { resolveFieldElement: () => editors } : {})
-    });    domServices.options.popupErrorMessageDisplay = globalOptions ?? {};
+        resolveFieldElement: () => editors ?? []
+    });
+    domServices.options.popupErrorMessageDisplay = globalOptions ?? {};
     domServices.issuesFoundFormatterService = new IssuesFoundFormatterService(domServices);
     let valueHostsManager = {
         services: {
@@ -180,7 +182,8 @@ function setup(
         { placement: 'bottom' },
         options
     );
-    presentation.init(valueHost);
+    if (initialize)
+        presentation.init(valueHost);
 
     return {
         presentation: presentation,
@@ -275,7 +278,7 @@ describe('PopupErrorMessageDisplayPresentation construction and options', () => 
             variationClasses: 'compact callout',
             keyboardPopupEnabled: false,
             tabIndex: 2
-        });
+        }, undefined, true, undefined, undefined, false);
         setupData.element.setAttribute('tabindex', '4');
         setupData.presentation.init(setupData.valueHost);
 
@@ -325,7 +328,7 @@ describe('PopupErrorMessageDisplayPresentation construction and options', () => 
 // Initialization wires real content services and requires a configured popup mechanism.
 describe('PopupErrorMessageDisplayPresentation.init', () => {
     test('Throws if DOM services have no popup mechanism', () => {
-        let testData = setup();
+        let testData = setup(undefined, undefined, true, undefined, undefined, false);
         testData.domServices.popupMechanism = null;
 
         expect(() => testData.presentation.init(testData.valueHost))
@@ -333,7 +336,9 @@ describe('PopupErrorMessageDisplayPresentation.init', () => {
     });
 
     test('Does not overwrite existing role or tabindex attributes', () => {
-        let testData = setup({ popupOnFocus: true, keyboardPopupEnabled: true, tabIndex: 5 });
+        let testData = setup(
+            { popupOnFocus: true, keyboardPopupEnabled: true, tabIndex: 5 },
+            undefined, true, undefined, undefined, false);
         testData.element.setAttribute('tabindex', '7');
         testData.element.setAttribute('role', 'link');
 
@@ -1015,7 +1020,7 @@ describe('PopupErrorMessageDisplayPresentation.close', () => {
     });
 
     test('Does not recreate popup context when openCore is called without trigger initialization', () => {
-        let testData = setup();
+        let testData = setup(undefined, undefined, true, undefined, undefined, false);
 
         expect(() => testData.presentation.publicify_openCore(
             {} as IErrorMessageDisplayTriggerContext
@@ -1060,13 +1065,14 @@ describe('PopupErrorMessageDisplayPresentation ARIA and disposal', () => {
         let popupService = new RecordingPopupService();
         let testData = setup(undefined, undefined, true, popupService);
 
-        addIssues(testData);
-        addIssues(testData, ['Updated']);
-
         expect(popupService.registerCalls).toHaveLength(1);
         expect(popupService.registerCalls[0].controller).toBe(testData.presentation);
         expect(popupService.registerCalls[0].contextFactory()).toBe(
             testData.presentation.publicify_triggerContext);
+
+        addIssues(testData);
+        addIssues(testData, ['Updated']);
+        expect(popupService.registerCalls).toHaveLength(1);
 
         testData.presentation.dispose();
 

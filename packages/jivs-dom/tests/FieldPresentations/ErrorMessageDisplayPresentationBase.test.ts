@@ -18,7 +18,6 @@ class TestErrorMessageDisplayPresentation extends
         { name: 'apply', valueHost: IFieldValueHost, issuesFound: IssueFound[] }
     > = [];
     public initializedValueHosts: IFieldValueHost[] = [];
-    public failNextInitialization: boolean = false;
 
     public constructor(element: HTMLElement)
     {
@@ -46,15 +45,10 @@ class TestErrorMessageDisplayPresentation extends
         super.removeIssuesFound();
     }
 
-    protected override ensureValueHostInitializedWorker(): void
+    public override init(valueHost: IFieldValueHost): void
     {
-        this.initializedValueHosts.push(this.valueHost);
-        if (this.failNextInitialization)
-        {
-            this.failNextInitialization = false;
-            throw new Error('Initialization failed.');
-        }
-        super.ensureValueHostInitializedWorker();
+        this.initializedValueHosts.push(valueHost);
+        super.init(valueHost);
     }
 }
 
@@ -136,25 +130,15 @@ describe('ErrorMessageDisplayPresentationBase.apply', () => {
     });
 });
 
-// Value-host setup is lazy and occurs once, while a failed setup remains eligible for retry.
+// Initialization happens before validation updates and is not repeated by apply().
 describe('ErrorMessageDisplayPresentationBase value-host initialization', () => {
-    test('Initializes from the retained host on the first apply and does not repeat initialization', () => {
+    test('Initializes with the host before apply and does not reinitialize on validation updates', () => {
         let { presentation, valueHost } = createPresentation();
 
+        expect(presentation.initializedValueHosts).toEqual([valueHost]);
         presentation.apply(createState([]));
         presentation.apply(createState([]));
 
         expect(presentation.initializedValueHosts).toEqual([valueHost]);
-    });
-
-    test('Retries initialization if the first initialization attempt throws', () => {
-        let { presentation, valueHost } = createPresentation();
-        presentation.failNextInitialization = true;
-
-        expect(() => presentation.apply(createState([]))).toThrow('Initialization failed.');
-
-        presentation.apply(createState([]));
-
-        expect(presentation.initializedValueHosts).toEqual([valueHost, valueHost]);
     });
 });

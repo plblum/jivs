@@ -93,7 +93,7 @@ export abstract class ErrorMessageDisplayPresentationBase
      */
     public apply(state: ValueHostValidationState): void
     {
-        this.ensureValueHostInitialized();
+//        this.ensureValueHostInitialized();
 
         this.removeIssuesFound();   // clear earlier state
         if (state.issuesFound && state.issuesFound.length > 0)
@@ -102,28 +102,28 @@ export abstract class ErrorMessageDisplayPresentationBase
         }
     }
     
-    /**
-     * Only apply() has access to stateful data like valueHost and its
-     * ValueHostsManager. So it calls this but expects a one-time initialization.
-     * @param valueHost 
-     */
-    protected ensureValueHostInitialized(): void
-    {
-        if (!this._valueHostInitialized)
-        {
-            this.ensureValueHostInitializedWorker();
-            this._valueHostInitialized = true;
-        }
-    }
-    private _valueHostInitialized: boolean = false;    
+    // /**
+    //  * Only apply() has access to stateful data like valueHost and its
+    //  * ValueHostsManager. So it calls this but expects a one-time initialization.
+    //  * @param valueHost 
+    //  */
+    // protected ensureValueHostInitialized(): void
+    // {
+    //     if (!this._valueHostInitialized)
+    //     {
+    //         this.ensureValueHostInitializedWorker();
+    //         this._valueHostInitialized = true;
+    //     }
+    // }
+    // private _valueHostInitialized: boolean = false;    
 
     /**
      * Performs the one-time initialization logic for the error message display presentation.
      * @param valueHost 
      */
-    protected ensureValueHostInitializedWorker(): void
-    {
-    }
+    // protected ensureValueHostInitializedWorker(): void
+    // {
+    // }
 }
 
 /**

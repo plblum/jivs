@@ -25,9 +25,6 @@ import { ErrorMessageDisplayTriggerContext } from './ErrorMessageDisplayTriggerC
  * found in options.triggers.
  * Each installs event handlers that invoke any of the functions found on this class
  * through IErrorMessageDisplayController: open(), close(), and toggle().
- *
- * Trigger installation only happens once, during the first call to apply() on the presentation.
- * (Not using the init function because it doesn't have the necessary parameters to fully realize an installation.)
  * 
  * Subclasses decide what happens when validation changes by overriding apply().
  * This class does not override it, so by default it only updates the issues on the trigger context.
@@ -79,9 +76,9 @@ export abstract class TriggeredErrorMessageDisplayPresentationBase
      * Ensures that all triggers are installed for the given field value host.
      * @param valueHost The field value host used to create the trigger context.
      */
-    protected override ensureValueHostInitializedWorker(): void
+    public override init(valueHost: IFieldValueHost): void
     {
-        super.ensureValueHostInitializedWorker();   
+        super.init(valueHost);
         this._triggerContext = this.createTriggerContext();    // expected to be immutable 
         for (const trigger of this.options.triggers!)
         {
@@ -91,7 +88,7 @@ export abstract class TriggeredErrorMessageDisplayPresentationBase
 
     /**
      * Gets the current trigger context associated with this presentation.
-     * Lifecycle: created when ensureValueHostInitializedWorker is called; disposed by dispose().
+     * Lifecycle: created when init is called; disposed by dispose().
      */
     protected get triggerContext() : IErrorMessageDisplayTriggerContext | undefined
     {
