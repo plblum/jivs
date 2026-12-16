@@ -219,3 +219,5 @@ Consider letting IssueFound keep a dictionary of valuehostnames + changecounters
 
 jivs-example adds "MultiCurrencyDataType". It provides a global mapping of currency rates to the "local currency": [{ cultureId: 'US', ratio: 1.0 }, { cultureId: 'GB', ratio: 1.2 }]
 It introduces new CurrencyFormatter subclass and CurrencyParser subclass that push the value through the currency rate table before sending it along.
+
+Make changes to StaticValueHost notify the ValueHostsManager of a change so it can participate in triggering validation and calculation.
