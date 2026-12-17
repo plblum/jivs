@@ -1,5 +1,30 @@
 # MarketingLife Expo Demo Implementation
 
+## Implementation checklist
+
+Work through these steps one at a time. Stop after completing one checked step and allow it to be reviewed before starting the next.
+
+- [ ] 1. Create the MarketingLife Expo entry page and content file, add the Expo entry to the Vite build, and verify that the Demo Shell loads the content and initializes it.
+- [ ] 2. Promote the shell fixture's split Submit control into reusable demo-shell support, keeping it independent of Jivs and application submission behavior.
+- [ ] 3. Configure the application-wide `JivsServices` instance and Expo data types before creating rules or managers. Register English, French, and Spanish culture identifiers and all required parsers, formatters, checks, and localized text.
+- [ ] 4. Add the official `ExpiryFormatter` to the examples package and verify it with the month/year parser.
+- [ ] 5. Implement the shared registration and order model rules, including registration fields, conditional rules, validation groups, discount and calculated ValueHosts, and shared business dependencies.
+- [ ] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
+- [ ] 7. Implement and verify the Registration tab and its popup field presentations.
+- [ ] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
+- [ ] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, external issues, and normal-submit lookup gates.
+- [ ] 10. Implement the separate payment dialog, card rules and data types, fake fill buttons, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
+- [ ] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
+- [ ] 12. Implement the reusable split Submit control, normal Jivs submission workflow, demo-only bypass and server-error paths, and the local server stand-in.
+- [ ] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
+- [ ] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
+- [ ] 15. Apply `labell10n` and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
+- [ ] 16. Register all Expo text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
+- [ ] 17. Implement fixed US USD formatting for static, calculated, and payment amounts without changing native numeric values or text cultures.
+- [ ] 18. Populate contextual documentation topics and source examples with the working Expo form HTML and TypeScript. Verify field, rules, payment, submission, and culture examples remain aligned with the implementation.
+- [ ] 19. Verify the complete Expo experience: normal and demo-only submission paths, both validation groups, popup and summary behavior, culture switching, payment, lookup, keyboard navigation, responsive layout, and stale-state cleanup.
+- [ ] 20. Complete the Vite production build and deployment verification after the IIS destination, workflow trigger, and deployment secrets are confirmed.
+
 ## Table of Contents
 
 1. Introduction and audience expectations
@@ -303,6 +328,10 @@ The handler must manage pending lookups, clear stale discount values and issues,
 
 Create one application-wide `JivsServices` instance at startup and share it with every ValueHostsManager, including the payment dialog and the local server stand-in. Register all data-type support once, **before** creating rules and managers. The examples below use the existing `createJivsServices('en-US', ...)` setup, which already registers a trimming `CleanUpStringParser` for `LookupKey.String`, `StringFormatter`, `UppercaseStringFormatter`, and `CurrencyFormatter('USD')`. Reuse the classes in `jivs-examples`; whether the demo imports or copies them remains open.
 
+Register the demo's user-facing cultures as `en-US`, `fr-US`, and `es-US`. These retain French or Spanish text localization while identifying the United States as the application region. Culture fallback should be `fr-US -> fr -> en` and `es-US -> es -> en`; do not use `es-MX` or another region because regional conventions can change the displayed USD format.
+
+Currency and number formatting remain separate from text localization. The standard `CurrencyFormatter('USD')` asks `Intl.NumberFormat` to use the active culture, so `fr-US` does not automatically produce US number formatting. Because this demo always uses USD and always displays US number formatting, register the Expo `LookupKey.Currency` formatter with an explicit US formatting implementation or an Expo-specific USD formatter that formats through `en-US`, even while labels, messages, and static text use `fr-US` or `es-US`. Keep native numeric values unchanged. The standard amount formatting can also use fixed US-style display options; do not let a different language alter thousands or decimal separators.
+
 The builder's `dataType` is normally the lookup key for both parsing and formatting. The DOM adapter sends editor text to `setTextValue()`; the FieldValueHost asks the parser service for that key. The explicit `parserLookupKey` settings in `ExpoFormRules` above show the connection, but are redundant here because they equal the fields' data types. The formatter can use a different key, as HomeState does. A parser registration does not automatically add a native-value validator.
 
 For example, the adapter's work for the country field is equivalent to this; form code does not need to make this call itself:
@@ -315,7 +344,7 @@ country.setTextValue('usa');
 // country.getValue() is now 'United States'.
 ```
 
-Other ordinary text fields use the registered trimming string parser and string formatter. The day checkboxes use Boolean values. Calculated prices use the existing USD currency formatter rather than an editable text parser.
+Other ordinary text fields use the registered trimming string parser and string formatter. The day checkboxes use Boolean values. Calculated prices use the Expo USD formatter rather than an editable text parser, with fixed US number and currency formatting.
 
 #### Country and state
 
@@ -483,7 +512,7 @@ async function validateRegistration(model: RegistrationData, services: IJivsServ
 
 `ModelReader` sets native values, which are expected to already be the official values; it does not use the parsers to interpret user input again. The registered country and state checks enforce the allowed canonical string values regardless of how they enter a manager. Formatting does not replace those checks. The reader leaves a missing property unassigned, so a ValueHost's configured initial value remains in place. In the draft rules, that includes the two day selections initially set to `true`; do not mistake those UI defaults for submitted values. Request runtime-shape validation is separate, and the browser-based stand-in is not a security boundary; the response contract remains open.
 
-For the calculated displays, the existing `CurrencyFormatter('USD')` formats the currency fields; `TotalDue` uses `textForUndefined: 'n/a'`. Day checkboxes use Boolean values. No additional parser is needed for those read-only calculated displays.
+For the calculated displays, the Expo USD formatter formats the currency fields with fixed US conventions; `TotalDue` uses localized `n/a` fallback text. Day checkboxes use Boolean values. No additional parser is needed for those read-only calculated displays.
 
 ### Main and payment managers
 
@@ -504,6 +533,12 @@ The main form is one compact experience with two tabs, one `ValueHostsManager`, 
 ### Layout, branding, and control panel
 
 Use the fictional MarketingLife Expo name and a playful, colorful wordmark. Make the simulated nature of payment clear. The Demo Shell supplies the surrounding form and code-explorer layout; the demo supplies the content inside the form area.
+
+Place the wordmark and an accessible language selector in the page header. Offer English, French, and Spanish. Use `en-US`, `fr-US`, and `es-US` as the manager cultures. When the selection changes, assign the selected culture to both manager instances, then call each installed `ElementRegistry.cultureChanged()`. `SelfNamingLabelPresentation` refreshes labels configured with `labell10n`; `LocalizeTextPresentation` refreshes ordinary text configured with `data-jivs-localizekey`. The culture notification also revalidates the manager and rebuilds localized issues and summaries.
+
+By design, switching culture revalidates existing fields and external validation issues follow Jivs's current culture behavior: validation issues are rebuilt or cleared as validation runs, while failure issues remain. This may reveal untouched required fields after a switch; that is accepted for the demo. It may also clear a previously external validation issue, so dependent lookup or server issues must be reapplied when needed.
+
+All visitor-facing text should have translations for `en-US`, `fr-US`, and `es-US`, using `ErrorMessagesService.register()` or `registerErrorMessage()` through its localization keys. The form model and dropdown native values remain canonical and do not change with culture. USD values remain USD and use US number formatting as described above.
 
 Keep the demo's control panel compact. Visitors enter their own values rather than using playground-style sample-value controls. Keep the shared Validation Summary near the top of the form, followed by the tabs and their active content. Keep the final Submit action visible regardless of the active tab.
 
