@@ -1,6 +1,9 @@
 /** @jest-environment jsdom */
 import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
+import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
+import type { ValidateOptions, ValidationState } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import type { EditorInstallOptions } from '../../src/Interfaces/EditorInstaller';
 import type {
     ElementIdentifierRegistryEntry,
@@ -11,12 +14,13 @@ import type {
     IFieldElementRegistryRecord,
     IFormElementRegistryRecord
 } from '../../src/Interfaces/ElementRegistry';
-import type { FieldPresentationInstallOptions } from '../../src/Interfaces/FieldPresentations';
-import type { FormPresentationInstallOptions } from '../../src/Interfaces/FormPresentations';
+import type { FieldPresentationInstallOptions, IFieldPresentation } from '../../src/Interfaces/FieldPresentations';
+import type { FormPresentationInstallOptions, IFormPresentation } from '../../src/Interfaces/FormPresentations';
 import type { IJivsElement } from '../../src/Interfaces/IJivsElement';
 import { ElementRole } from '../../src/Interfaces/Types';
 import { ElementRegistry } from '../../src/FormInstaller/ElementRegistry';
-import { createStubFieldValueHost } from '../TestSupport/mocks';
+import { createMockJivsDomServices } from '../TestSupport/MockJivsDomServices';
+import { createStubFieldValueHost, RecordingLoggingService } from '../TestSupport/mocks';
 
 /**
  * Creates a manager fake that resolves identifiers case-insensitively and records lookups.
@@ -24,17 +28,23 @@ import { createStubFieldValueHost } from '../TestSupport/mocks';
  */
 function createManager(fields: Record<string, IFieldValueHost> = {}): {
     valueHostsManager: IValueHostsManager,
-    lookups: string[]
+    lookups: string[],
+    validateCalls: Array<ValidateOptions | undefined>
 }
 {
     let lookups: string[] = [];
+    let validateCalls: Array<ValidateOptions | undefined> = [];
     let valueHostsManager = {
         getFieldByElementIdentifier: (elementIdentifier: string): IFieldValueHost | null => {
             lookups.push(elementIdentifier);
             return fields[elementIdentifier.toLowerCase()] ?? null;
+        },
+        validate: (options?: ValidateOptions): Promise<ValidationState> => {
+            validateCalls.push(options);
+            return Promise.resolve({} as ValidationState);
         }
     } as unknown as IValueHostsManager;
-    return { valueHostsManager: valueHostsManager, lookups: lookups };
+    return { valueHostsManager: valueHostsManager, lookups: lookups, validateCalls: validateCalls };
 }
 
 /**
@@ -45,6 +55,28 @@ function createJivsElement(tagName: string = 'div'): IJivsElement
     return document.createElement(tagName) as IJivsElement;
 }
 
+function createFieldPresentation(onCultureChanged: () => void): IFieldPresentation
+{
+    return {
+        init: () => {},
+        apply: () => {},
+        getStaticAriaUpdater: () => null,
+        getAriaValidationStateUpdater: () => null,
+        cultureChanged: onCultureChanged,
+        dispose: () => {}
+    };
+}
+
+function createFormPresentation(onCultureChanged: () => void): IFormPresentation
+{
+    return {
+        init: () => {},
+        apply: () => {},
+        getStaticAriaUpdater: () => null,
+        cultureChanged: onCultureChanged
+    };
+}
+
 /**
  * Creates a registry, defaulting to a manager with one resolved field.
  */
@@ -52,7 +84,8 @@ function setup(): {
     registry: ElementRegistry,
     valueHostsManager: IValueHostsManager,
     field: IFieldValueHost,
-    lookups: string[]
+    lookups: string[],
+    validateCalls: Array<ValidateOptions | undefined>
 }
 {
     let field = createStubFieldValueHost('Email', 'email');
@@ -61,7 +94,8 @@ function setup(): {
         registry: new ElementRegistry(managerResult.valueHostsManager),
         valueHostsManager: managerResult.valueHostsManager,
         field: field,
-        lookups: managerResult.lookups
+        lookups: managerResult.lookups,
+        validateCalls: managerResult.validateCalls
     };
 }
 
@@ -561,7 +595,150 @@ describe('ElementRegistry.getRecordForElement', () => {
     });
 });
 
-// Disposing releases registered DOM and host references and makes further registry use invalid.
+// Culture refresh targets the installed editor element and all registered field and form presentations.
+describe('ElementRegistry.cultureChanged', () => {
+    test('Refreshes the editor JivsElement and the ordinary field and form elements', () => {
+        let { registry } = setup();
+        let editor = createJivsElement('input');
+        let editorJivsElement = createJivsElement('div');
+        let label = createJivsElement('label');
+        let form = createJivsElement('form');
+        let editorCalls = 0;
+        let sourceEditorCalls = 0;
+        let labelCalls = 0;
+        let formCalls = 0;
+        editor.jivsFieldPresentation = createFieldPresentation(() => sourceEditorCalls++);
+        editorJivsElement.jivsFieldPresentation = createFieldPresentation(() => editorCalls++);
+        label.jivsFieldPresentation = createFieldPresentation(() => labelCalls++);
+        form.jivsFormPresentation = createFormPresentation(() => formCalls++);
+        registry.addEditor(editor, 'email');
+        let [editorRecord] = recordsOf(registry) as IEditorElementRegistryRecord[];
+        registry.setEditorJivsElement(editorRecord, editorJivsElement);
+        registry.addField(label, 'email', ElementRole.label);
+        registry.addForm(form, ElementRole.summary);
+
+        registry.cultureChanged();
+
+        expect(editorCalls).toBe(1);
+        expect(sourceEditorCalls).toBe(0);
+        expect(labelCalls).toBe(1);
+        expect(formCalls).toBe(1);
+    });
+
+    test('Skips an editor without a JivsElement and continues to later records', () => {
+        let { registry } = setup();
+        let editor = createJivsElement('input');
+        let label = createJivsElement('label');
+        let labelCalls = 0;
+        registry.addEditor(editor, 'email');
+        label.jivsFieldPresentation = createFieldPresentation(() => labelCalls++);
+        registry.addField(label, 'email', ElementRole.label);
+
+        expect(() => registry.cultureChanged()).not.toThrow();
+
+        expect(labelCalls).toBe(1);
+    });
+
+    test('Refreshes presentations on every culture change notification', () => {
+        let { registry } = setup();
+        let label = createJivsElement('label');
+        let calls = 0;
+        label.jivsFieldPresentation = createFieldPresentation(() => calls++);
+        registry.addField(label, 'email', ElementRole.label);
+
+        registry.cultureChanged();
+        registry.cultureChanged();
+
+        expect(calls).toBe(2);
+    });
+
+    test('Logs a presentation failure and continues without throwing', () => {
+        let loggingService = new RecordingLoggingService();
+        let services = { loggingService: loggingService } as unknown as IJivsServices;
+        let domServices = createMockJivsDomServices({ services: services });
+        let field = createStubFieldValueHost('Email', 'email');
+        let validateCalls: Array<ValidateOptions | undefined> = [];
+        let valueHostsManager = {
+            getFieldByElementIdentifier: () => field,
+            validate: (options?: ValidateOptions) => { validateCalls.push(options); return Promise.resolve({}); },
+            services: { domServices: domServices }
+        } as unknown as IValueHostsManager;
+        let registry = new ElementRegistry(valueHostsManager);
+        let element = createJivsElement('label');
+        element.id = 'email-label';
+        let laterElement = createJivsElement('label');
+        let laterCalls = 0;
+        let error = new Error('culture refresh failed');
+        element.jivsFieldPresentation = createFieldPresentation(() => { throw error; });
+        laterElement.jivsFieldPresentation = createFieldPresentation(() => laterCalls++);
+        registry.addField(element, 'email', ElementRole.label);
+        registry.addField(laterElement, 'email', ElementRole.label);
+
+        expect(() => registry.cultureChanged()).not.toThrow();
+        expect(laterCalls).toBe(1);
+        expect(loggingService.calls).toHaveLength(1);
+        expect(loggingService.calls[0]).toMatchObject({
+            level: LoggingLevel.Error,
+            details: {
+                message: expect.stringContaining('culture refresh failed'),
+                feature: 'Dom',
+                identity: 'ElementRegistry',
+                data: {
+                    idAttribute: 'email-label',
+                    valueHostName: 'Email'
+                }
+            }
+        });
+        expect(validateCalls).toEqual([{ retainFailureIssues: true }]);
+    });
+
+    test('Revalidates the manager once per notification, retaining failure issues and not using preliminary', () => {
+        let { registry, validateCalls } = setup();
+        let label = createJivsElement('label');
+        label.jivsFieldPresentation = createFieldPresentation(() => {});
+        registry.addField(label, 'email', ElementRole.label);
+
+        registry.cultureChanged();
+        registry.cultureChanged();
+
+        expect(validateCalls).toEqual([{ retainFailureIssues: true }, { retainFailureIssues: true }]);
+        expect(validateCalls[0]?.preliminary).toBeUndefined();
+    });
+
+    test('Revalidates even when nothing is registered', () => {
+        let { registry, validateCalls } = setup();
+
+        registry.cultureChanged();
+
+        expect(validateCalls).toHaveLength(1);
+    });
+
+    test('Presentations are refreshed before revalidation starts', () => {
+        let { registry, valueHostsManager } = setup();
+        let order: string[] = [];
+        (valueHostsManager as unknown as { validate: () => Promise<unknown> }).validate = () => {
+            order.push('validate');
+            return Promise.resolve({});
+        };
+        let label = createJivsElement('label');
+        label.jivsFieldPresentation = createFieldPresentation(() => order.push('presentation'));
+        registry.addField(label, 'email', ElementRole.label);
+
+        registry.cultureChanged();
+
+        expect(order).toEqual(['presentation', 'validate']);
+    });
+
+    test('Does not wait for the validation Promise', () => {
+        let { registry, valueHostsManager } = setup();
+        let resolve: (value: unknown) => void = () => {};
+        (valueHostsManager as unknown as { validate: () => Promise<unknown> }).validate =
+            () => new Promise((r) => { resolve = r; });
+
+        expect(registry.cultureChanged()).toBeUndefined();
+        resolve({});
+    });
+});
 describe('ElementRegistry.dispose', () => {
     test('Clears retained record references and rejects later queries', () => {
         let { registry } = setup();

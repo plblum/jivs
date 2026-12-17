@@ -107,6 +107,7 @@ function createPresentation(apply: IFieldPresentation['apply']): IFieldPresentat
         apply: apply,
         getStaticAriaUpdater: () => null,
         getAriaValidationStateUpdater: () => null,
+        cultureChanged: () => {},
         dispose: () => {}
     };
 }

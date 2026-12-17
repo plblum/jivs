@@ -90,7 +90,8 @@ function createPresentation(apply: IFormPresentation['apply']): IFormPresentatio
     return {
         init: () => {},
         apply: apply,
-        getStaticAriaUpdater: () => null
+        getStaticAriaUpdater: () => null,
+        cultureChanged: () => {}
     };
 }
 

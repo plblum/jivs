@@ -115,6 +115,15 @@ export class SelfNamingLabelPresentation<TOptions extends SelfNamingLabelPresent
     {
         return this.valueHost?.getLabel() ?? null;
     }
+
+    /**
+     * Updates the presentation to reflect any changes in the current culture.
+     */
+    public override cultureChanged(): void
+    {
+        super.cultureChanged();
+        this.assignContent();
+    }
 }
 /**
  * For registering this presentation with the FieldPresentationFactory.

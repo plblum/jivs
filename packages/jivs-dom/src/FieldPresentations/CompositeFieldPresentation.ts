@@ -187,6 +187,27 @@ export class CompositeFieldPresentation implements IFieldPresentation
         return null;
     }
 
+    /**
+     * Notifies all initialized child presentations that the current culture has changed.
+     */
+    public cultureChanged(): void
+    {
+        for (const child of this._children ?? [])
+        {
+            if (!child.initialized)
+                continue;
+
+            try
+            {
+                child.presentation.cultureChanged();
+            }
+            catch (error)
+            {
+                this.logChildFailure('cultureChanged', child.name, error, this.valueHost);
+            }
+        }
+    }
+
     public dispose(): void
     {
         this.disposeChildren(this._children ?? []);

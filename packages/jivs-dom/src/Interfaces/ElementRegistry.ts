@@ -145,6 +145,12 @@ export interface IElementRegistry extends Iterable<ElementRegistryRecord>
     clear(): void;
 
     /**
+     * Notify the registry that the current culture has changed, allowing presentations to update accordingly.
+     * The ElementRegistry will propagate this notification to all registered presentations that need to respond to culture changes.
+     */
+    cultureChanged(): void;
+
+    /**
      * Disposes of the element registry, releasing any resources and references it holds.
      * It is as aggressive as clear() in nulling references to 
      * promote rapid garbage collection and memory cleanup.

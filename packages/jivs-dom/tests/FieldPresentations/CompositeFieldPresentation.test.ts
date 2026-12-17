@@ -67,6 +67,10 @@ class RecordingFieldPresentation implements IFieldPresentation
         this.throwIfConfigured('apply');
     }
 
+    public cultureChanged(): void
+    {
+    }
+
     public getStaticAriaUpdater(): IAriaStaticUpdater | null
     {
         this.throwIfConfigured('getStaticAriaUpdater');

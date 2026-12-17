@@ -44,6 +44,10 @@ class RecordingFormPresentation implements IFormPresentation
     {
         return null;
     }
+
+    public cultureChanged(): void
+    {
+    }
 }
 
 class RecordingFormPresentationFactory implements IPresentationFactory<IFormPresentation>

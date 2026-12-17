@@ -83,6 +83,13 @@ export interface IFieldPresentation
     getAriaValidationStateUpdater(): IAriaValidationStateUpdater | null;
 
     /**
+     * Allow the presentation to respond to changes in the current culture.
+     * Subclasses will override this method to update any culture-specific aspects of the presentation.
+     * Generally expected to be invoked through ElementRegistry.cultureChanged().
+     */
+    cultureChanged(): void;
+
+    /**
      * Allows for release of resources and nulling properties to facilitate garbage collection.
      */
     dispose(): void;

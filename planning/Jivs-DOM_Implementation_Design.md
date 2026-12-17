@@ -1754,6 +1754,7 @@ interface IFieldPresentation {
     apply(
         state: ValueHostValidationState
     ): void;
+    cultureChanged(): void;
 
     getStaticAriaUpdater():
         IAriaStaticUpdater | null;
@@ -1826,6 +1827,8 @@ An `IFieldPresentation` instance may retain its own state. Within `apply()`, `th
 
 Applications may implement `IFieldPresentation` directly or derive from `FieldPresentationBase`.
 
+`cultureChanged()` asks an installed presentation to refresh any content that depends on the active culture. `PresentationBase` supplies an empty implementation so presentations without culture-dependent content require no work. Implementations that localize content override it and resolve their content again using the associated manager's current active culture. It does not apply validation state or rerun initialization.
+
 The style sheet classes are installed as described [below](#css-class-strategy). The user can supply their own classes in addition to the fixed ones through the `variationClasses` property on the options.
 
 The optional ARIA getters allow a presentation whose generated HTML requires specialized accessibility behavior to supply immutable updater instances. A getter returning `null` means that the presentation supplies no specialized updater of that kind. The presentation itself does not mutate ARIA attributes through these getters.
@@ -1837,6 +1840,25 @@ The optional ARIA getters allow a presentation whose generated HTML requires spe
 `PresentationContentBase` provides the corresponding configuration mechanism for **both** `IMessageFrame` and `IErrorIndicatorContent` implementations. Their `setDomServices(domServices)` operation initializes access to services and resolves their options using the same precedence. In particular, `ColumnarErrorIndicatorContent` reads `domServices.options.columnarErrorIndicatorContent` and `PopupErrorMessageDisplayPresentation` reads `domServices.options.popupErrorMessageDisplay`. Message Frame implementations use their own component-specific global configuration where provided.
 
 A presentation factory creates a fresh element-bound presentation; content objects are injected through its constructor and configured independently of the presentation. This preserves the distinction between presentation-level `variationClasses`, Message Frame `outerClasses`, and content-specific options.
+
+#### Presentation Culture Changes
+
+`PresentationBase` exposes `cultureChanged(): void` with an empty implementation. `IFieldPresentation` and `IFormPresentation` both include this method, so callers can notify either kind of installed presentation through its interface. A presentation with culture-dependent content overrides the method and resolves that content again using the associated manager's current active culture. It does not rerun `init()` or apply validation state.
+
+The method is explicit rather than event-driven. Changing `ValueHostsManager.behaviors.activeCultureId` does not itself refresh presentation content. After changing it, the application calls `cultureChanged()` on that manager's Element Registry:
+
+```ts
+valueHostsManager.behaviors.activeCultureId = 'fr';
+valueHostsManager.services.domServices
+    .getElementRegistry(valueHostsManager)
+    .cultureChanged();
+```
+
+The Registry refreshes each installed field or form presentation associated with its registered elements. It skips elements with no installed presentation and accounts for editor definitions that install a presentation on a `jivsElement` different from the original collected editor element. Presentations without localized content inherit the no-op implementation. A custom presentation may implement `cultureChanged()` directly.
+
+`CompositeFieldPresentation` forwards the notification to each initialized child, using per-child failure logging so one failing child does not prevent other children from refreshing. Since it implements `IFieldPresentation` directly rather than deriving from `PresentationBase`, it must implement this method explicitly.
+
+Adding `cultureChanged()` to the presentation interfaces is a source-breaking change for direct implementations. Custom implementations must add the method; presentations with no culture-dependent content can leave it empty.
 
 #### CSS Class Strategy
 ##### Persistent classes
@@ -2111,7 +2133,7 @@ During `init(valueHost)`, the presentation obtains the label and writes it as pl
 
 The Field Presentation Factory can register the presentation as `SelfNamingLabel`. It remains a field presentation for `ElementRole.label`; SimpleDom can select a named presentation through `data-jivs-presentation`. SimpleDom does not supply presentation instance options from markup; factory creators provide them. Whether the Jivs DOM service configuration makes this the default label presentation remains a separate decision.
 
-Refreshing label content after an active-culture change is deferred. A future presentation culture-change design can use the Element Registry to locate recipients; the notification and refresh mechanism are not yet finalized.
+`cultureChanged()` reruns the same label resolution used by `init()`, so the label reflects the manager's current active culture. It leaves the existing content unchanged when `getLabel()` returns an empty string.
 
 #### Error Display Presentations
 
@@ -2761,6 +2783,7 @@ interface IFormPresentation {
     apply(
         state: ValidationState
     ): void;
+    cultureChanged(): void;
 
     getStaticAriaUpdater():
         IAriaStaticUpdater | null;
@@ -3098,7 +3121,7 @@ Both Validation Summaries and submit-role elements use the same selection rules:
 * otherwise, the form presentation factory consults the default for that role;
 * when the role has no default, installation records `jivsFormPresentation = null`; registered static ARIA for the role may still modify the element.
 
-### Localize Text Presentation (Planned)
+### Localize Text Presentation
 
 `LocalizeTextPresentation` is a form presentation for text that is not supplied by a Field Value Host, such as a heading or explanatory text. SimpleDom collects the `localize` role as a form element; it does not require `data-field`. The form presentation factory registers the presentation and maps the role to it by default.
 
@@ -3114,7 +3137,11 @@ During `init(valueHostsManager)`, the presentation resolves the key through `Err
 
 Replacing `textContent` removes the element's existing inner HTML. Localizing input values is outside the scope of this presentation.
 
-Validation-driven `apply()` does not update the content. Refreshing after an active-culture change is deferred to the presentation-wide culture-change design.
+Validation-driven `apply()` does not update the content. `cultureChanged()` reruns the same localization lookup using the manager's current active culture. A missing or empty key continues to log an Error and preserve the content; a null or empty localization result also preserves the existing content.
+
+### Culture Change API Documentation
+
+The user-facing API localization guidance should explain that changing `ValueHostsManager.behaviors.activeCultureId` does not automatically refresh installed UI text. After changing it, applications call `cultureChanged()` on the Element Registry returned by `JivsDomServices.getElementRegistry(valueHostsManager)`. Include this workflow in the `CultureServices` and `ErrorMessagesService` API guides.
 
 ## Built-in Form Presentations
 
@@ -4650,8 +4677,8 @@ interface IEditorElementRegistryRecord {
     readonly role: 'editor';
     readonly elementIdentifier: string;
     readonly fieldValueHost: IFieldValueHost | null;
-    readonly element: IJivsElement | null;
-    readonly anchorElement: IJivsElement;
+    readonly element: IJivsElement;
+    readonly jivsElement: IJivsElement | null;
     readonly editorOptions: EditorInstallOptions | null;
 }
 
@@ -4679,11 +4706,11 @@ type ElementRegistryRecord =
     | IFormElementRegistryRecord;
 ```
 
-For an editor, `element` is the original top-level widget supplied by the Collector. `anchorElement` is initially `null` and is assigned after `EditorInstaller` selects the installation jivsElement.
+For an editor, `element` is the original widget supplied by the Collector. `jivsElement` is initially `null` and is assigned after `EditorInstaller` selects the element that owns the installed adapters and field presentation. It may be different from `element`.
 
 Field records represent labels, containers, error displays, required indicators, dedicated `aria-error` elements, and other field roles. A field record does not imply that it has a Field Presentation. An `aria-error` record never has one.
 
-All public properties are read-only. Private mutable implementations permit the Registry to assign anchors and release references.
+All public properties are read-only. Private mutable implementations permit the Registry to assign the editor's `jivsElement` and release references.
 
 A collected element has one Jivs role and appears in at most one record. Identifier and role are not a unique key: several field elements may use the same combination. Multiple editors for one identifier are unsupported, but not defensively rejected.
 
@@ -4740,10 +4767,22 @@ Only an Element Identifier is accepted for editor and field records. The Registr
 `IElementRegistry` exposes:
 
 ```ts
-setEditorJivsElement(record: IEditorElementRegistryRecord, anchorElement: IJivsElement): void;
+setEditorJivsElement(record: IEditorElementRegistryRecord, jivsElement: IJivsElement): void;
 ```
 
 `FormInstaller` supplies the exact record after calling `EditorInstaller`.
+
+#### Culture Change Refresh
+
+`IElementRegistry` exposes:
+
+```ts
+cultureChanged(): void;
+```
+
+The method visits the installed presentation references associated with Registry records in record order. For editor records, it uses `record.jivsElement`, because that is where `EditorInstaller` installs the field presentation; for other field and form records, it uses `record.element`. It invokes each available `jivsFieldPresentation.cultureChanged()` and `jivsFormPresentation.cultureChanged()`, and skips elements whose presentation has not been installed. If two records refer to the same installed Jivs element, refresh that element only once.
+
+The call is synchronous. Presentation exceptions are not swallowed by the Registry. The Registry does not change the manager's culture, subscribe to culture changes, or apply validation state.
 
 This changes `IEditorInstaller.install()` to return the selected jivsElement:
 

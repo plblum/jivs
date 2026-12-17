@@ -90,4 +90,13 @@ export class LocalizeTextPresentation extends FormPresentationBase<FormPresentat
     protected override applyCore(): void
     {
     }
+
+    /**
+     * Updates the presentation to reflect any changes in the current culture.
+     */
+    public override cultureChanged(): void
+    {
+        super.cultureChanged();
+        this.assignContent();
+    }
 }

@@ -244,6 +244,16 @@ service.registerSummaryMessage(DatePatternParserBase.invalidDateErrorCode, Looku
 
 The supplied `create_JivsServices.ts` file includes registrations for the standard parser error codes. Add registrations when introducing custom parsers, error codes, or Lookup Keys.
 
+## Determining the active culture
+The culture code (e.g. 'en-US', 'fr-FR', etc) resides in `ValueHostsManager.behaviors.activeCultureId`. It is already setup when you create the `ValueHostsManager` and
+`ErrorMessagesService` uses it.
+
+If you change it and are using jivs-dom, this will notify jivs-dom participants to refresh using the latest culture code.
+```ts
+vhm.behaviors.activeCultureId = 'fr-CA';
+service.domServices.getElementRegistry(vhm).cultureChanged();
+```
+
 ## API References
 - [ErrorMessagesService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_ErrorMessagesService.ErrorMessagesService.html)
 

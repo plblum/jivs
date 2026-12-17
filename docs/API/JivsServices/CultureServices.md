@@ -48,6 +48,23 @@ vhm.behaviors.activeCultureId = 'es-MX';
 ```
 You can change that value on demand. However, don't share `ValueHostManager` between multiple page requests if you allow for changes because your on demand change will impact all threads.
 
+## Changing the culture after initialization
+Often a user interface provides a way to select a culture or language. There are two steps to support that when using jivs-dom:
+
+1. Assign the new culture code to `activeCultureId`.
+2. When using jivs-dom, have it notify all of the jivs-dom features to refresh themselves. They will use the new setting of `activeCultureId`.    
+```ts
+vhm.behaviors.activeCultureId = 'fr-CA';
+vhm.services.domServices.getElementRegistry(vhm).cultureChanged();
+```
+The jivs-dom features that are impacted:
+- SelfNamingLabelPresentation - labels that get their localized value from ValueHost.getLabel()
+- LocalizeTextPresentation - DOM elements using data-jivs-role='localize'
+- ErrorMessageDisplay Presentations - Model-level validation will run to have them rebuild their messages in the new language. This has side effects:
+    - Expect any required validator for an unedited field to show its message. Normally we wait until edits occur.
+    - Expect any External IssueFound not marked as a Type=Failure to be cleared.
+    - Expect any External IssueFound with Type=Failure to be retained without a language change.
+
 ## API References
 - [CultureService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_CultureService.CultureService.html)
 ---

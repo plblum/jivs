@@ -51,6 +51,10 @@ class RecordingFieldPresentation implements IFieldPresentation
         return null;
     }
 
+    public cultureChanged(): void
+    {
+    }
+
     public dispose(): void
     {
     }

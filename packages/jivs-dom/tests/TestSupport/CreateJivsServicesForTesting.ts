@@ -32,6 +32,8 @@ import { FieldContainerPresentation } from '../../src/FieldPresentations/FieldCo
 import { FileInputPresentation } from '../../src/FieldPresentations/FileInputPresentation';
 import { InlineErrorMessageDisplayPresentationOptions, InlineErrorMessageDisplayPresentation } from '../../src/FieldPresentations/InlineErrorMessageDisplayPresentation';
 import { LabelPresentation } from '../../src/FieldPresentations/LabelPresentation';
+import { SelfNamingLabelPresentation } from '../../src/FieldPresentations/SelfNamingLabelPresentation';
+import { LocalizeTextPresentation } from '../../src/FormPresentations/LocalizeTextPresentation';
 import { PopupErrorMessageDisplayPresentationOptions, PopupErrorMessageDisplayPresentation } from '../../src/FieldPresentations/PopupErrorMessageDisplayPresentation';
 import { RadioButtonsPresentation } from '../../src/FieldPresentations/RadioButtonsPresentation';
 import { RequiredIndicatorPresentation } from '../../src/FieldPresentations/RequiredIndicatorPresentation';
@@ -191,6 +193,7 @@ function registerFieldPresentations(factory: IPresentationFactory<IFieldPresenta
 
     // LABELS, REQUIRED INDICATORS, AND CONTAINERS
     factory.register('Label', (element) => new LabelPresentation(element));
+    factory.register('SelfNamingLabel', (element) => new SelfNamingLabelPresentation(element));
     factory.register('RequiredIndicator', (element) => new RequiredIndicatorPresentation(element));
     factory.register('FieldContainer', (element) => new FieldContainerPresentation(element));
 
@@ -475,6 +478,8 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
 
     // FYI: this function is lazy loaded.
     factory.setDefaultPresentationName(ElementRole.summary, 'ValidationSummary');
+    factory.setDefaultPresentationName(ElementRole.localize, 'LocalizeText');
+    factory.register('LocalizeText', (element) => new LocalizeTextPresentation(element));
 
     // VALIDATION SUMMARY
     /* Validation Summaries have several components,

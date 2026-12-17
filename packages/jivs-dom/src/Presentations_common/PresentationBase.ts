@@ -229,6 +229,15 @@ export abstract class PresentationBase<TOptions extends PresentationBaseOptions,
     {
     }
 
+    /**
+     * Allow the presentation to respond to changes in the current culture.
+     * Subclasses will override this method to update any culture-specific aspects of the presentation.
+     * Generally expected to be invoked through ElementRegistry.cultureChanged().
+     */
+    public cultureChanged(): void
+    {
+    }
+
     override dispose(): void
     {
         super.dispose();

@@ -5,13 +5,16 @@
  */
 
 import { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
-import { assertNotNull } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
+import { assertNotNull, ensureError } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
 import { EditorInstallOptions } from '../Interfaces/EditorInstaller';
 import { ElementIdentifierRegistryEntry, ElementRegistryRecord, IEditorElementRegistryRecord, IElementRegistry, IFieldAriaElementInfo, IFormElementRegistryRecord } from '../Interfaces/ElementRegistry';
 import { FieldPresentationInstallOptions } from '../Interfaces/FieldPresentations';
 import { FormPresentationInstallOptions } from '../Interfaces/FormPresentations';
 import { IJivsElement } from '../Interfaces/IJivsElement';
 import { ElementRole } from '../Interfaces/Types';
+import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
+import { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
+
 
 /**
  * @inheritdoc jivs-dom/Types/ElementRegistry
@@ -385,6 +388,64 @@ export class ElementRegistry implements IElementRegistry, Iterable<ElementRegist
         this._elementsToRecords.clear();
     }
 
+    /**
+     * Notify the registry that the current culture has changed, allowing presentations to update accordingly.
+     * The ElementRegistry will propagate this notification to all registered presentations that need to respond to culture changes.
+     */
+    public cultureChanged(): void
+    {
+        for (let record of this.records)
+        {
+            let jivsElement = 'jivsElement' in record ? record.jivsElement : record.element;
+            if (!jivsElement)
+                continue;
+
+            try
+            {
+                jivsElement.jivsFieldPresentation?.cultureChanged();
+                jivsElement.jivsFormPresentation?.cultureChanged();
+            }
+            catch (error)
+            {
+                // FYI: jivsFieldPresentation and jivsFormPresentation are mutually exclusive; only one can ever throw
+                this.log(LoggingLevel.Error, `Error during cultureChanged for element: ${ ensureError(error) }`, jivsElement, record.fieldValueHost);
+            }
+        }
+        // validator messages were localized prior to creating the IssueFound objects our ErrorMessageDisplayPresentations consume.
+        // We will rerun validation now to rebuild them. 
+        // Side effects:
+        // - We are not running with preliminary=true. Required validators where the field was not edited will appear.
+        // - External issues found with Type=Validation will simply be cleared, like happens when you run ValueHostsManager.validate().
+        // - External issues found with Type=Failure will remain as they indicate critical issues that are not cleared by validation. However, they will not be affected by the culture change.
+        this._valueHostsManager.validate( { retainFailureIssues: true });   // note: Running an async function but not awaiting it here; side effects will occur asynchronously.
+    }
+    /**
+     * Log wrapper around the Jivs logging service to prepare log details in addition
+     * to the message itself. The message supports tokens of `{element}` and `{valuehost}`
+     * which will be replaced with the source element's identifier
+     * and the target FieldValueHost's name, respectively.
+     * @param loggingLevel
+     * @param message
+     * @param targetElement
+     * @param valueHost
+     */
+    protected log(loggingLevel: LoggingLevel,
+        message: string,
+        targetElement: HTMLElement | null, valueHost: IFieldValueHost | null): void
+    {
+        this._valueHostsManager.services.domServices.loggingFacade.log(
+            loggingLevel,
+            (facade) =>
+            {
+                return facade.prepareLogDetails(
+                    message,
+                    targetElement as HTMLElement,
+                    valueHost,
+                    this,
+                    'ElementRegistry'
+                );
+            });
+    }
     /**
      * Disposes of the element registry, releasing any resources and references it holds.
      * It is as aggressive as clear() in nulling references to 

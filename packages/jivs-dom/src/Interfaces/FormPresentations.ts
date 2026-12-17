@@ -56,6 +56,13 @@ export interface IFormPresentation
      * for its static ARIA attributes.
      */
     getStaticAriaUpdater(): IAriaStaticUpdater | null;
+
+    /**
+     * Allow the presentation to respond to changes in the current culture.
+     * Subclasses will override this method to update any culture-specific aspects of the presentation.
+     * Generally expected to be invoked through ElementRegistry.cultureChanged().
+     */
+    cultureChanged(): void;
 }
 
 /**
