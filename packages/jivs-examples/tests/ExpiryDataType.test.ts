@@ -6,9 +6,62 @@ import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/Dat
 import
     {
         invalidMonthErrorCode, invalidMonthErrorMessage, invalidYearErrorCode,
-        invalidYearErrorMessage, ExpiryLookupKey, ExpiryParser, ExpiryParserOptions, ExpiryConverter
+        invalidYearErrorMessage, ExpiryLookupKey, ExpiryParser, ExpiryParserOptions, ExpiryConverter,
+        ExpiryFormatter
     } from '../src/ExpiryDataType';
 import { createMinimalJivsServices } from '../src/support';
+
+// Verify dates displayed for Expo's cultures can be parsed back without changing their UTC month.
+describe('ExpiryFormatter and month/year parser', () =>
+{
+    test.each(['en-US', 'fr-US', 'es-US'])(
+        'formats UTC dates as month/four-digit year and round-trips in %s',
+        (culture) =>
+        {
+            let formatter = new ExpiryFormatter();
+            let parser = new ExpiryParser(ExpiryLookupKey, [culture], { order: 'my', separator: '/' });
+            for (let [date, text] of [
+                [new Date(Date.UTC(2029, 0, 1)), '01/2029'],
+                [new Date(Date.UTC(2031, 11, 1)), '12/2031'],
+                [new Date(Date.UTC(1000, 0, 1)), '01/1000'],
+                [new Date(Date.UTC(9999, 11, 1)), '12/9999']
+            ] as Array<[Date, string]>)
+            {
+                expect(formatter.format(date, ExpiryLookupKey, culture)).toEqual({ value: text });
+                expect(parser.parse(text, ExpiryLookupKey, culture)).toEqual({ value: date });
+            }
+        }
+    );
+});
+
+// Verify formatter selection, empty values, and invalid native values are handled explicitly.
+describe('ExpiryFormatter selection and invalid values', () =>
+{
+    test('supports the expiry key without claiming other data types', () =>
+    {
+        let formatter = new ExpiryFormatter();
+        expect(formatter.supports(ExpiryLookupKey, 'fr-US')).toBe(true);
+        expect(formatter.supports(LookupKey.Date, 'en-US')).toBe(false);
+    });
+
+    test('returns empty text for null and undefined', () =>
+    {
+        let formatter = new ExpiryFormatter();
+        expect(formatter.format(null, ExpiryLookupKey, 'en-US')).toEqual({ value: '' });
+        expect(formatter.format(undefined, ExpiryLookupKey, 'en-US')).toEqual({ value: '' });
+    });
+
+    test('reports invalid dates, non-dates, and years that cannot round-trip through the parser', () =>
+    {
+        let formatter = new ExpiryFormatter();
+        for (let value of [new Date('invalid'), '01/2029'])
+            expect(formatter.format(value, ExpiryLookupKey, 'en-US').errorDetails)
+                .toMatchObject({ errorCode: 'NotADate' });
+        for (let year of [999, 10000])
+            expect(formatter.format(new Date(Date.UTC(year, 0, 1)), ExpiryLookupKey, 'en-US').errorDetails)
+                .toMatchObject({ errorMessage: 'Expiry year must be from 1000 to 9999.' });
+    });
+});
 
 describe('ExpiryConverter', () => {
     test('canConvert', () => {

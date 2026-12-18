@@ -15,6 +15,7 @@ import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
 import { createExpoServices } from './expoSetup';
 import setupCode from './expoSetup.ts?raw';
 import servicesCode from './createJivsServices.ts?raw';
+import rulesCode from './RegistrationModelRules.ts?raw';
 
 function reportError(target: HTMLElement, error: unknown): void
 {
@@ -45,6 +46,7 @@ async function start(): Promise<void>
 
         const examples = [
             { selector: '[data-expo-loading-code]', source: setupCode, topic: 'loading' },
+            { selector: '[data-expo-rules-code]', source: rulesCode, topic: 'rules' },
             { selector: '[data-expo-cultures-code]', source: servicesCode, topic: 'localization' },
             { selector: '[data-expo-messages-code]', source: setupCode, topic: 'localization' }
         ];

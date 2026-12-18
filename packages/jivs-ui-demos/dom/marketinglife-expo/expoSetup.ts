@@ -28,6 +28,7 @@ import {
 } from './CreditCardNumberDataType';
 import {
     ExpiryConverter,
+    ExpiryFormatter,
     ExpiryLookupKey,
     ExpiryParser,
     invalidMonthErrorCode,
@@ -182,6 +183,7 @@ function registerExpoExpiry(services: IJivsServices): void
         ['en-US', 'fr-US', 'es-US'],
         { order: 'my', separator: '/' }
     ));
+    services.dataTypeFormatterService.register(new ExpiryFormatter());
     services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_${ ExpiryLookupKey }_l10n`, {
         '*': 'Enter a month and year.',
         'fr-US': 'Saisissez un mois et une année.',

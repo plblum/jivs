@@ -1,9 +1,9 @@
 /**
  * Demo end-user guidance:
  * Purpose: provide month-and-year expiry handling for the simulated payment form.
- * Jivs-specific features: data-type lookup key, parsers, converter, and registration helper.
- * Key features: parses month/year text into a UTC Date or patterned string and converts dates
- * for comparisons. Expo configures its parser in expoSetup.ts.
+ * Jivs-specific features: data-type lookup key, parsers, formatter, converter, and registration helper.
+ * Key features: parses month/year text into a UTC Date or patterned string, formats UTC dates,
+ * and converts dates for comparisons. Expo configures its parser and formatter in expoSetup.ts.
  * Copied from jivs-examples; this local copy is maintained independently.
  *
  * Introduces a data type for month and year values, such as credit card expiry dates.
@@ -11,21 +11,69 @@
  * - 'Expiry' data type lookup key.
  * - 'ExpiryConverter' for comparing two month-year values.
  * - 'ExpiryParser' for parsing month-year strings into a Date object.
+ * - 'ExpiryFormatter' for displaying Date objects as a month and year.
  * - 'StringPatternedExpiryParser' for parsing month-year strings 
  *    into a string with a specific pattern.
- * - Registration of the new classes with JivsServices.
+ * - Registration helpers for the converter and parsers. Register the formatter separately
+ *   with a parser configured for the format it produces.
  */
 
 import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/DataTypeConverterService';
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { DataTypeConverterBase } from '@plblum/jivs-engine/build/DataTypes/DataTypeConverters';
+import { DateTimeFormatterBase } from '@plblum/jivs-engine/build/DataTypes/DataTypeFormatters';
 import { DataTypeParserOptions, SpecificCulturesPatternParserBase }
     from '@plblum/jivs-engine/build/DataTypes/DataTypeParserBase';
 import { escapeRegExp } from '@plblum/jivs-engine/build/Utilities/Utilities';
 import { DataTypeResolution } from '@plblum/jivs-engine/build/Interfaces/DataTypes';
 
 export const ExpiryLookupKey = 'Expiry';
+
+/**
+ * Formats an Expiry Date as a numeric month and four-digit year using the requested culture.
+ * UTC is used so dates on the first of a month do not display as the preceding month.
+ * Null and undefined become an empty string. Invalid dates and years outside 1000-9999
+ * return a formatting error.
+ *
+ * The culture determines the order and separator. Configure ExpiryParser to accept that
+ * output; for example, en-US uses month/year with a slash. Gregorian dates and Latin digits
+ * are used to match the parser's numeric input.
+ */
+export class ExpiryFormatter extends DateTimeFormatterBase
+{
+    public constructor()
+    {
+        super();
+    }
+
+    protected getDefaultOptions(): Intl.DateTimeFormatOptions
+    {
+        return { year: 'numeric', month: '2-digit', timeZone: 'UTC', calendar: 'gregory', numberingSystem: 'latn' };
+    }
+
+    protected get expectedLookupKeys(): string
+    {
+        return ExpiryLookupKey;
+    }
+
+    protected supportsCulture(cultureId: string): boolean
+    {
+        return true;
+    }
+
+    public override format(value: any, dataTypeLookupKey: string, cultureId: string): DataTypeResolution<string>
+    {
+        if (value instanceof Date)
+        {
+            if (isNaN(value.getTime()))
+                return this.returnFormatDateTimeError();
+            if (value.getUTCFullYear() < 1000 || value.getUTCFullYear() > 9999)
+                return this.returnError('Expiry year must be from 1000 to 9999.');
+        }
+        return super.format(value, dataTypeLookupKey, cultureId);
+    }
+}
 
 /**
  * An implementation of IDataTypeConverter for JavaScript Date objects that only use the month and year values.

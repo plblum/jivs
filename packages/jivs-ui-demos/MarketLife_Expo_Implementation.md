@@ -8,8 +8,8 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 1. Create the MarketingLife Expo entry page and content file, add the Expo entry to the Vite build, and verify that the Demo Shell loads the content and initializes it.
 - [x] 2. Promote the shell fixture's split Submit control into reusable demo-shell support, keeping it independent of Jivs and application submission behavior.
 - [x] 3. Configure the application-wide `JivsServices` instance and Expo data types before creating rules or managers. Register English, French, and Spanish culture identifiers and all required parsers, formatters, checks, and localized text.
-- [ ] 4. Add the official `ExpiryFormatter` to the examples package and the Expo-local expiry file, and verify it with the month/year parser.
-- [ ] 5. Implement the shared registration and order model rules, including registration fields, conditional rules, validation groups, discount and calculated ValueHosts, and shared business dependencies.
+- [x] 4. Add the official `ExpiryFormatter` to the examples package and the Expo-local expiry file, and verify it with the month/year parser.
+- [x] 5. Implement the shared registration and order model rules, including registration fields, conditional rules, validation groups, discount and calculated ValueHosts, and shared business dependencies.
 - [ ] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
 - [ ] 7. Implement and verify the Registration tab and its popup field presentations.
 - [ ] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
@@ -206,7 +206,7 @@ A form-specific subclass adapts or extends the model rules for the browser form.
 
 The shared rules and their dependencies must also be available to the local server stand-in. If configuration is modified for an individual manager after `configure()`, disable caching for that configuration so the changes do not affect a cached configuration shared elsewhere.
 
-This preliminary model-rules class configures the registration fields and the agreed order ValueHosts. The `Country` and `USState` lookup keys are proposed names for custom data-type support. The calculation functions are described below; their implementation remains to be completed.
+The implemented [RegistrationModelRules](./dom/marketinglife-expo/RegistrationModelRules.ts) configures the shared fields, validation groups, payment rules, and calculations. The following preliminary sketch illustrates the overall structure; use the source for the complete implementation.
 
 ```ts
 class RegistrationModelRules extends ValueHostRulesBase {
@@ -280,7 +280,7 @@ class RegistrationModelRules extends ValueHostRulesBase {
 }
 ```
 
-`calculateAmount` reads the two day selections and day price, returning zero when neither is selected. `calculateDiscount` returns zero when neither day is selected; otherwise it adds the 10% two-day reduction, when applicable, to the USD code discount. `calculateTotalDue` returns `undefined` if neither day is selected; otherwise it subtracts the combined discount from the full amount. Each function reads its inputs through the manager; the listed dependencies must match the final implementation. The order group also needs to enforce approved payment and the transaction-ID rules; those validators are not yet shown.
+`calculateAmount` reads the two day selections and day price, returning zero when neither is selected. `calculateDiscount` returns zero when neither day is selected; otherwise it adds the 10% two-day reduction, when applicable, to the USD code discount. `calculateTotalDue` returns `undefined` if neither day is selected; otherwise it subtracts the combined discount from the full amount. Each function reads its inputs through the manager. The implementation also assigns groups and validates approved payment and transaction-ID rules.
 
 The country and state mappings and data-type checks, and the email data-type check, must be registered with the services used by these rules. The draft uses canonical country and role values in the conditional rules. Country and state checks are generated from their data types, so the builder does not need to repeat them.
 
@@ -464,7 +464,7 @@ function registerAdditionalDataTypes(services: IJivsServices): void {
 
 The credit-card registration uses the example's `CreditCardNumberParser` and Luhn condition without replacing the shared builder creators. The parser removes spaces and hyphens and reports other non-digits. Its string fallback supplies the formatter, not a second parser. Use a separate rule for the demo's 12–19 digit limit. The expiry parser returns a UTC `Date` on the first of the month; a separate rule must reject expired months. Security code uses the existing string parser and formatter plus a three- or four-digit validation rule.
 
-The existing expiry example has a parser and converter, but no month/year formatter. Add an official `ExpiryFormatter` to [ExpiryDataType.ts](../jivs-examples/src/ExpiryDataType.ts), following the `DateTimeFormatterBase` and `Intl.DateTimeFormat` patterns in [DataTypeFormatters.ts](../jivs-engine/src/DataTypes/DataTypeFormatters.ts). It will support `ExpiryLookupKey` and format a month and four-digit year for the demo. Use UTC so the first-of-month native date cannot display as the preceding month in another time zone. The fill buttons supply native `Date` values, making this formatter necessary for display. Verify its handling of empty and invalid dates, supported cultures, and parser-compatible output.
+The expiry example includes an `ExpiryFormatter` in [ExpiryDataType.ts](../jivs-examples/src/ExpiryDataType.ts), following the `DateTimeFormatterBase` and `Intl.DateTimeFormat` patterns in [DataTypeFormatters.ts](../jivs-engine/src/DataTypes/DataTypeFormatters.ts). Expo registers its local copy for `ExpiryLookupKey` alongside the month/year parser. It formats in UTC so a first-of-month native date does not display as the preceding month in another time zone. The fill buttons will supply native `Date` values, making this formatter necessary for display. The parser and formatter have been verified together for Expo's supported cultures, including empty and invalid values.
 
 At application startup, configure the instance once and pass it to the rules used by each manager:
 
@@ -866,6 +866,42 @@ The principal remaining choices are:
 - **Deployment:** Confirm the IIS destination, workflow trigger, and secrets when deployment work begins.
 
 The preliminary shared rules also need implementation verification: the server stand-in must not interpret a missing day selection as selected merely because the shared configuration supplied a UI initial value. The current two-way tab gate means an unpaid Order tab can prevent returning to Registration; that is a consequence of the agreed navigation rule, not a new rule to silently change.
+
+### Engine bug: `when()` dependencies do not trigger revalidation
+
+**Status:** Fixed in the engine after being reproduced during checklist step 5.
+
+The shared rules require `JobTitle` when `Role` is `Senior management`:
+
+```ts
+builder.field('JobTitle', LookupKey.String, { initialValue: '' })
+    .when(
+        (when) => when.fieldValue('Role').equalTo('Senior management'),
+        (then) => then.parentValue().requireText()
+    );
+builder.field('Role', LookupKey.String, { initialValue: 'Other' });
+```
+
+Reproduce with a `ValueHostsManager` using these rules:
+
+1. Validate with `JobTitle` empty and `Role` set to `Other`; there is no job-title issue.
+2. Set `Role` to `Senior management` with `{ validate: true }`.
+3. Check `JobTitle.getIssuesFound()`.
+
+**Expected:** The role change revalidates `JobTitle` and reports the required-text issue.
+**Previous behavior:** No issue appeared until `JobTitle` or the manager was explicitly validated again.
+The reverse change also left an existing job-title issue stale.
+
+The cause was that [`Validator.condition`](../jivs-engine/src/Validation/Validator.ts) separates a top-level `WhenCondition` into its enabler and child condition, while `Validator.gatherValueHostNames()` gathered names only from the child. `ValidatableValueHostBase.otherValueHostChangedNotification()` uses those names to decide whether to revalidate or mark the field as needing validation. The fix gathers names from both conditions. Expo's home-state condition has the same dependency pattern.
+
+Regression cases were added to [`Validator.test.ts`](../jivs-engine/tests/Validation/Validator.test.ts). They verify dependency gathering before and after the condition is initialized and exercise both directions with a real manager. Run from the repository root in PowerShell:
+
+```powershell
+$env:NODE_OPTIONS='--experimental-vm-modules --no-warnings'
+npx jest 'packages\jivs-engine\tests\Validation\Validator.test.ts' --runInBand --testNamePattern='Validator.gatherValueHostNames|Validator WhenCondition dependency integration'
+```
+
+All four regression cases now pass, including both directions of the role change.
 
 ## 13. Implementation phases and verification
 

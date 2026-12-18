@@ -40,7 +40,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
             again for each form.</p>
         <h2>Register application-specific features</h2>
         <p>Expo extends the standard services with the parsers, conditions, data-type checks, and
-            formatter needed by its registration and payment forms. These registrations are in place
+            formatters needed by its registration and payment forms. These registrations are in place
             before the forms create their rules and managers.</p>
         <pre><code class="language-typescript" data-expo-loading-code></code></pre>
         <h2>Install the form</h2>
@@ -48,7 +48,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
     </article>
     <article data-demo-topic="rules">
         <h1>Model business rules</h1>
-        <p>The shared model rules and form-specific adaptation will appear here in a later implementation step.</p>
+        <p><code>RegistrationModelRules</code> defines the registration and order rules once, independently
+            of the form. Both the form and the simulated server can use them with the same Jivs services.</p>
+        <p>Conditional validators require a job title for senior management and a state for a US country.
+            Calculated fields keep the amounts available for display and model output. Validation groups
+            let the form validate Registration and Order separately.</p>
+        <pre><code class="language-typescript" data-expo-rules-code></code></pre>
+        <p>Form-specific labels and the discount-code field will be added through a form adaptation.</p>
     </article>
     <article data-demo-topic="attendee-html">
         <h1>Attendee form</h1>
@@ -60,6 +66,8 @@ Key features: keeps user-facing form and documentation markup separate from the 
     </article>
     <article data-demo-topic="credit-card">
         <h1>Credit card form</h1>
+        <p>Expiry dates use a month/year parser and formatter. The native value is a UTC
+            <code>Date</code>; formatting in UTC keeps the displayed month consistent across time zones.</p>
         <p>The separate simulated payment dialog will appear here in a later implementation step.</p>
     </article>
     <article data-demo-topic="localization">
