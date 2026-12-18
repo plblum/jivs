@@ -44,64 +44,6 @@ jivs-demo-hint {
     font: inherit;
 }
 
-.fixture-submit {
-    display: flex;
-    align-items: stretch;
-}
-
-.fixture-submit-options {
-    position: relative;
-}
-
-.fixture-submit > button,
-.fixture-submit-options summary {
-    box-sizing: border-box;
-    padding: 0.05rem 0.45rem;
-    border: 1px solid #767676;
-    background: #efefef;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-}
-
-.fixture-submit > button {
-    border-radius: 0.25rem 0 0 0.25rem;
-}
-
-.fixture-submit-options summary {
-    height: 100%;
-    border-left: 0;
-    border-radius: 0 0.25rem 0.25rem 0;
-    list-style: none;
-}
-
-.fixture-submit-options summary::-webkit-details-marker {
-    display: none;
-}
-
-.fixture-submit-menu {
-    position: absolute;
-    z-index: 1;
-    display: grid;
-    min-width: max-content;
-    background: white;
-    border: 1px solid #767676;
-}
-
-.fixture-submit-menu button {
-    padding: 0.25rem 0.5rem;
-    border: 0;
-    background: white;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-}
-
-.fixture-submit-menu button:hover,
-.fixture-submit-menu button:focus-visible {
-    background: #edf2f8;
-}
-
 @media (max-width: 40rem) {
     .fixture-field {
         grid-template-columns: 5rem 7rem minmax(0, 1fr) 0.8rem;

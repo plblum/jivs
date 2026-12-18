@@ -1,0 +1,16 @@
+/*
+ * Demo end-user guidance:
+ * Purpose: supplies the page-level styling for the MarketingLife Expo entry.
+ * Jivs-specific features: none directly; this CSS is used alongside the shared Jivs/Demo Shell styles.
+ * Key features: provides the base page font, color, background, and Demo Shell root size.
+ */
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    color: #17283e;
+    background: #edf2f8;
+}
+
+#demo-root {
+    font-size: 9pt;
+}

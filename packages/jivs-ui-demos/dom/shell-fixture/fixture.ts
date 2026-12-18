@@ -12,6 +12,7 @@ import { SimpleDomElementCollector } from '@plblum/jivs-dom/build/SimpleDom/Simp
 import { configureJivsDom } from '../../src/jivs-setup/configureJivsDom';
 import { createJivsServices } from '../../src/jivs-setup/create_JivsServices';
 import { loadDemoShell } from '../../src/demo-shell';
+import { mountSplitSubmitControl } from '../../src/demo-submit';
 import { NameRules } from './NameRules';
 import { NameSubmitter, submitName } from './NameSubmission';
 import { submitWithoutClientValidation } from './DemoSubmission';
@@ -43,7 +44,16 @@ async function start(): Promise<void>
         const rulesExample = root.querySelector<HTMLElement>('[data-rules-code]');
         const submissionExample = root.querySelector<HTMLElement>('[data-submission-code]');
         const serverExample = root.querySelector<HTMLElement>('[data-server-code]');
-        const submitOptions = formArea.querySelector<HTMLDetailsElement>('.fixture-submit-options');
+        const splitSubmitHost = formArea.querySelector<HTMLElement>('[data-demo-split-submit]');
+        if (!splitSubmitHost)
+            throw new Error('The shell fixture is missing its split Submit host.');
+        const submitControl = mountSplitSubmitControl(splitSubmitHost, {
+            alternatives: [
+                { value: 'bypass', label: 'Bypass client validation' },
+                { value: 'failure', label: 'Simulate server error' }
+            ]
+        });
+        const submitOptions = submitControl.details;
         if (!form || !presentation || !errorMessage || !status || !formCode || !rulesExample ||
             !submissionExample || !serverExample || !submitOptions)
             throw new Error('The shell fixture is missing a required form element.');

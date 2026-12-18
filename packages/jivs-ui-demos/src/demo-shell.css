@@ -108,6 +108,64 @@
     opacity: 0.55;
 }
 
+.demo-split-submit {
+    display: flex;
+    align-items: stretch;
+}
+
+.demo-split-submit-options {
+    position: relative;
+}
+
+.demo-split-submit > button,
+.demo-split-submit-options summary {
+    box-sizing: border-box;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid #767676;
+    background: #efefef;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.demo-split-submit > button {
+    border-radius: 0.25rem 0 0 0.25rem;
+}
+
+.demo-split-submit-options summary {
+    height: 100%;
+    border-left: 0;
+    border-radius: 0 0.25rem 0.25rem 0;
+    list-style: none;
+}
+
+.demo-split-submit-options summary::-webkit-details-marker {
+    display: none;
+}
+
+.demo-split-submit-menu {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    min-width: max-content;
+    background: white;
+    border: 1px solid #767676;
+}
+
+.demo-split-submit-menu button {
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: white;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.demo-split-submit-menu button:hover,
+.demo-split-submit-menu button:focus-visible {
+    background: #edf2f8;
+}
+
 .demo-shell button:focus-visible {
     outline: 3px solid #276fbd;
     outline-offset: 2px;

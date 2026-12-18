@@ -8,7 +8,8 @@ export default defineConfig({
             input: {
                 main: resolve(__dirname, 'index.html'),
                 dom: resolve(__dirname, 'dom/index.html'),
-                domPlayground: resolve(__dirname, 'dom/playground/index.html')
+                domPlayground: resolve(__dirname, 'dom/playground/index.html'),
+                marketingLifeExpo: resolve(__dirname, 'dom/marketinglife-expo/index.html')
             }
         }
     },

@@ -203,7 +203,7 @@ export interface RegExpConditionConfig extends RegExpConditionBaseConfig {
  * Supports validateOptions.duringEdit = true so long as Config.supportsDuringEdit
  * is true or undefined.
  */
-export class RegExpCondition extends RegExpConditionBase<RegExpConditionConfig>
+export class RegExpCondition<TConfig extends RegExpConditionConfig = RegExpConditionConfig> extends RegExpConditionBase<TConfig>
 {
     /**
      * Participates in releasing memory.

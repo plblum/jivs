@@ -1,0 +1,87 @@
+<!--
+Demo end-user guidance:
+Purpose: supplies the form area, documentation navigation, and topic blocks loaded by the Demo Shell.
+Jivs-specific features: later sections will carry SimpleDom roles, field presentations, hints, summaries,
+and popup and payment markup.
+Key features: keeps user-facing form and documentation markup separate from the TypeScript initializer.
+-->
+<section data-demo-form>
+    <h1>MarketingLife Expo</h1>
+    <p>A fictional tradeshow registration and order demo.</p>
+    <p data-expo-status role="status">The Expo form shell is loading.</p>
+</section>
+
+<nav data-demo-buttons aria-label="Documentation topics">
+    <button type="button" data-demo-show-topic="intro">Intro</button>
+    <button type="button" data-demo-show-topic="loading">Loading the page</button>
+    <button type="button" data-demo-show-topic="rules">Model business rules</button>
+    <button type="button" data-demo-show-topic="attendee-html">Attendee form</button>
+    <button type="button" data-demo-show-topic="order-html">Order form</button>
+    <button type="button" data-demo-show-topic="credit-card">Credit card form</button>
+    <button type="button" data-demo-show-topic="localization">Localization</button>
+    <button type="button" data-demo-show-topic="submission">Submission</button>
+</nav>
+
+<section data-demo-topic-list>
+    <article data-demo-topic="intro">
+        <h1>MarketingLife Expo</h1>
+        <p>This demo will combine attendee registration, event ordering, simulated payment, and submission
+            exploration in the Jivs Demo Shell.</p>
+    </article>
+    <article data-demo-topic="loading">
+        <h1>Loading the page</h1>
+        <p><code>JivsServices</code> is Jivs' dependency injection container: it holds the services and
+            factories used to configure and run validation. An application configures one instance and
+            shares it across its forms.</p>
+        <h2>Configure services once</h2>
+        <p><code>createExpoServices()</code> starts with the demo's <code>createJivsServices()</code>,
+            adds Expo's data types, and configures JivsDOM. The exported <code>jivsServices</code> is
+            intended to be shared by the form managers and the simulated server, rather than configured
+            again for each form.</p>
+        <h2>Register application-specific features</h2>
+        <p>Expo extends the standard services with the parsers, conditions, data-type checks, and
+            formatter needed by its registration and payment forms. These registrations are in place
+            before the forms create their rules and managers.</p>
+        <pre><code class="language-typescript" data-expo-loading-code></code></pre>
+        <h2>Install the form</h2>
+        <p>Form installation and initialization will be shown here as the forms are implemented.</p>
+    </article>
+    <article data-demo-topic="rules">
+        <h1>Model business rules</h1>
+        <p>The shared model rules and form-specific adaptation will appear here in a later implementation step.</p>
+    </article>
+    <article data-demo-topic="attendee-html">
+        <h1>Attendee form</h1>
+        <p>The attendee and company registration markup will appear here in a later implementation step.</p>
+    </article>
+    <article data-demo-topic="order-html">
+        <h1>Order form</h1>
+        <p>The order, calculations, discount lookup, and payment action markup will appear here in a later implementation step.</p>
+    </article>
+    <article data-demo-topic="credit-card">
+        <h1>Credit card form</h1>
+        <p>The separate simulated payment dialog will appear here in a later implementation step.</p>
+    </article>
+    <article data-demo-topic="localization">
+        <h1>Localization</h1>
+        <p>Jivs uses culture identifiers and localized text to support visitors in different languages.
+            Expo registers US English, French, and Spanish while keeping prices in US dollars.</p>
+        <h2>Register cultures</h2>
+        <p><code>createJivsServices()</code> registers the cultures used by the application. The default
+            culture is <code>en-US</code>.</p>
+        <pre><code class="language-typescript" data-expo-cultures-code></code></pre>
+        <h2>Register localized messages</h2>
+        <p><code>ErrorMessagesService</code> can supply validation messages by error code and data type.
+            The country registration supplies text for both the validator and the parser:</p>
+        <pre><code class="language-typescript" data-expo-messages-code></code></pre>
+        <p>Other form text and a language selector will be added as the form is implemented. Culture
+            switching is not available on the current page yet.</p>
+        <h2>Keep currency formatting separate</h2>
+        <p>Expo's USD formatter uses US number formatting regardless of the text culture. Changing
+            language will not convert the amount or change its native numeric value.</p>
+    </article>
+    <article data-demo-topic="submission">
+        <h1>Submission</h1>
+        <p>The normal submission workflow and local server stand-in will appear here in a later implementation step.</p>
+    </article>
+</section>

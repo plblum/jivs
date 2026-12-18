@@ -3,6 +3,32 @@ import 'prismjs/components/prism-typescript';
 import 'prismjs/themes/prism.css';
 import './demo-shell.css';
 
+/**
+ * Extracts source sections marked for display in a documentation topic.
+ * Marker lines are excluded; a section can name multiple topic IDs separated by `|`.
+ * Ordinary source comments outside capture blocks remain available for direct display.
+ * @param code - Complete TypeScript source text.
+ * @param topicId - Documentation topic ID from `data-demo-show-topic`.
+ * @returns Capture-block source concatenated in source order, or an empty string.
+ */
+export function extractCapturedTypeScript(code: string, topicId: string): string
+{
+    const capturePattern = /^[ \t]*\/\/CAPTURE:([^\r\n]+)\r?\n([\s\S]*?)^[ \t]*\/\/ENDCAPTURE[ \t]*(?:\r?\n|$)/gm;
+    const captured: string[] = [];
+    for (const match of code.matchAll(capturePattern))
+    {
+        const topicIds = match[1].split('|').map((id) => id.trim());
+        if (topicIds.includes(topicId))
+        {
+            const lines = match[2].replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
+            const indentation = Math.min(...lines.filter((line) => line.trim())
+                .map((line) => line.match(/^[ \t]*/)?.[0].length ?? 0));
+            captured.push(lines.map((line) => line.slice(indentation)).join('\n').trim());
+        }
+    }
+    return captured.join('\n\n');
+}
+
 function stripExplorerComments(code: string): string
 {
     const ranges: Array<{ start: number; end: number }> = [];

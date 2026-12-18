@@ -29,16 +29,7 @@
             </div>
             <jivs-demo-hint topic="last-name required"></jivs-demo-hint>
         </div>
-        <div class="fixture-submit">
-            <button type="submit" value="normal">Submit</button>
-            <details class="fixture-submit-options">
-                <summary aria-label="More submit options"><span aria-hidden="true">&#9662;</span></summary>
-                <div class="fixture-submit-menu">
-                    <button type="submit" value="bypass">Bypass client validation</button>
-                    <button type="submit" value="failure">Simulate server error</button>
-                </div>
-            </details>
-        </div>
+        <div data-demo-split-submit></div>
         <p data-fixture-status role="status"></p>
         <p data-fixture-error role="alert" hidden></p>
     </form>

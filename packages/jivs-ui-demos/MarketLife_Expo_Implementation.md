@@ -3,11 +3,12 @@
 ## Implementation checklist
 
 Work through these steps one at a time. Stop after completing one checked step and allow it to be reviewed before starting the next.
+When asked to start a step, inspect its design and existing code first, and ask any necessary questions before making changes.
 
-- [ ] 1. Create the MarketingLife Expo entry page and content file, add the Expo entry to the Vite build, and verify that the Demo Shell loads the content and initializes it.
-- [ ] 2. Promote the shell fixture's split Submit control into reusable demo-shell support, keeping it independent of Jivs and application submission behavior.
-- [ ] 3. Configure the application-wide `JivsServices` instance and Expo data types before creating rules or managers. Register English, French, and Spanish culture identifiers and all required parsers, formatters, checks, and localized text.
-- [ ] 4. Add the official `ExpiryFormatter` to the examples package and verify it with the month/year parser.
+- [x] 1. Create the MarketingLife Expo entry page and content file, add the Expo entry to the Vite build, and verify that the Demo Shell loads the content and initializes it.
+- [x] 2. Promote the shell fixture's split Submit control into reusable demo-shell support, keeping it independent of Jivs and application submission behavior.
+- [x] 3. Configure the application-wide `JivsServices` instance and Expo data types before creating rules or managers. Register English, French, and Spanish culture identifiers and all required parsers, formatters, checks, and localized text.
+- [ ] 4. Add the official `ExpiryFormatter` to the examples package and the Expo-local expiry file, and verify it with the month/year parser.
 - [ ] 5. Implement the shared registration and order model rules, including registration fields, conditional rules, validation groups, discount and calculated ValueHosts, and shared business dependencies.
 - [ ] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
 - [ ] 7. Implement and verify the Registration tab and its popup field presentations.
@@ -128,9 +129,9 @@ The demo has a small HTML entry page with a shell placeholder and a module scrip
 
 Initialization follows this order:
 
-1. The demo TypeScript calls `loadDemoShell()` with the placeholder and the content file URL.
-2. The shell loads and arranges the content, checks the topic references, attaches documentation navigation, and displays Intro.
-3. After loading completes, the demo locates its elements, sets up Jivs, installs the form, and initializes its values and behaviors. This includes the connections to the payment dialog and submission workflow.
+1. The demo TypeScript configures the application-wide Jivs services.
+2. The demo calls `loadDemoShell()` with the placeholder and the content file URL. The shell arranges the content, checks topic references, attaches documentation navigation, and displays Intro.
+3. After loading completes, the demo locates its elements, installs the form, and initializes its values and behaviors. This includes the connections to the payment dialog and submission workflow.
 
 Scripts embedded in the loaded content cannot be relied on to execute. The entry module owns initialization and reports loading or setup failures visibly rather than leaving an incomplete demo on screen.
 
@@ -142,7 +143,7 @@ The content file supplies the three sections expected by the shell:
 - `data-demo-buttons` contains the standard topic buttons in display order. Each button's `data-demo-show-topic` names one topic.
 - `data-demo-topic-list` contains the documentation blocks, each identified by a unique `data-demo-topic`.
 
-The standard topics are Intro, Loading the page, ValueHostRules class implementation, HTML for attendee form, HTML for order form, Credit card, and Submission code + ApiSubmitter class. The Intro topic uses the name `intro`.
+The standard topics are Intro, Loading the page, Model business rules, Attendee form, Order form, Credit card form, Localization, and Submission. The Intro topic uses the name `intro`.
 
 Info icons declare their topic connections in the HTML using `jivs-demo-hint`. An icon can name multiple topics, which the shell displays together in the specified order. Topic blocks can be reused by multiple icons or standard buttons. Payment-dialog documentation is available through the Credit card standard topic outside the modal.
 
@@ -326,7 +327,7 @@ The handler must manage pending lookups, clear stale discount values and issues,
 
 ### Supporting data types, parsers, and formatters
 
-Create one application-wide `JivsServices` instance at startup and share it with every ValueHostsManager, including the payment dialog and the local server stand-in. Register all data-type support once, **before** creating rules and managers. The examples below use the existing `createJivsServices('en-US', ...)` setup, which already registers a trimming `CleanUpStringParser` for `LookupKey.String`, `StringFormatter`, `UppercaseStringFormatter`, and `CurrencyFormatter('USD')`. Reuse the classes in `jivs-examples`; whether the demo imports or copies them remains open.
+Create one application-wide `JivsServices` instance at startup and share it with every ValueHostsManager, including the payment dialog and the local server stand-in. Register all data-type support once, **before** creating rules and managers. The examples below use the existing `createJivsServices('en-US', ...)` setup, which already registers a trimming `CleanUpStringParser` for `LookupKey.String`, `StringFormatter`, `UppercaseStringFormatter`, and `CurrencyFormatter('USD')`. The demo uses local copies of the four supporting files from `jivs-examples`; maintain those copies independently.
 
 Register the demo's user-facing cultures as `en-US`, `fr-US`, and `es-US`. These retain French or Spanish text localization while identifying the United States as the application region. Culture fallback should be `fr-US -> fr -> en` and `es-US -> es -> en`; do not use `es-MX` or another region because regional conventions can change the displayed USD format.
 
@@ -779,15 +780,16 @@ The demo helps developers both evaluate Jivs and learn how to use it. Its explan
 
 The demo supplies these standard topic buttons in the shell's documentation header:
 
-| Topic | Title | Purpose |
+| Button | Topic ID | Purpose |
 | --- | --- | --- |
-| Intro | About | Introduce the scenario, simulated payment, and ways to explore the demo. |
-| Loading the page | Page Init | Show how the demo loads its content and initializes the form. |
-| ValueHostRules class implementation | Rules | Show the shared model rules and their form-specific adaptation. |
-| HTML for attendee form | Attendee HTML | Show the registration fields and their SimpleDom markup. |
-| HTML for order form | Order HTML | Show the day selection, discount, calculated displays, and payment action. |
-| Credit card | Credit Card | All of the aspects of the Credit Card dialog including model, ValueHostRulesBase subclass, init code, submission code |
-| Submission code + ApiSubmitter class | Submission | Explain preparation, request and response handling, and final confirmation. |
+| Intro | `intro` | Introduce the scenario, simulated payment, and ways to explore the demo. |
+| Loading the page | `loading` | Explain application-wide services, app-specific registration, and form initialization. |
+| Model business rules | `rules` | Show the shared model rules and their form-specific adaptation. |
+| Attendee form | `attendee-html` | Show the registration fields and their SimpleDom markup. |
+| Order form | `order-html` | Show the day selection, discount, calculated displays, and payment action. |
+| Credit card form | `credit-card` | Explain the payment dialog's model, rules, initialization, and transaction. |
+| Localization | `localization` | Explain culture registration, localized text, language switching, and USD formatting. |
+| Submission | `submission` | Explain preparation, request and response handling, and final confirmation. |
 
 Use the content-file structure in section 3: buttons name topics with `data-demo-show-topic`, topic blocks have unique `data-demo-topic` names, and the Intro topic is named `intro`. The shell displays Intro initially and checks that references are valid.
 
@@ -808,6 +810,14 @@ The dialog is modal while the shell's code explorer is outside it. The Credit ca
 ### Source presentation, comments, and code examples
 
 The code explorer can show HTML and TypeScript from the demo's own files. Organize those files for readers as well as maintainers: use meaningful names, readable formatting, and comments that explain Jivs concepts or non-obvious decisions. Ordinary source comments remain visible in displayed TypeScript.
+
+Every Expo source file starts with guidance for demo users: its purpose, the Jivs-specific features it contains (or that it contains none), and a short summary of its key features. Use useful comments aimed at maintainers for demo internals and at demo users for code shown in the explorer.
+
+The explorer teaches Jivs application development, not Demo Shell internals. Show application-facing code and explanations, or clearly marked stubs for content still to come. Update the topics in `data-demo-topic-list` as the corresponding implementation is completed, rather than waiting until the final documentation step.
+
+Use the Expo-local `createJivsServices` configuration so other demos can choose their own registrations. The Expo exports one application-wide `jivsServices` instance for its managers and simulated server.
+
+Mark TypeScript source excerpts with `//CAPTURE:topic-id` and `//ENDCAPTURE`; multiple topic IDs can be separated by `|`. Topic IDs correspond to the documentation buttons. The shell's capture extractor assembles the marked source for display without the markers.
 
 The shell's TypeScript highlighting omits comments marked `/*** ... ***/`. Reserve that form for source comments intended for maintainers rather than the displayed example; do not hide information a reader needs to understand the code. Display HTML as code and omit shell-only `jivs-demo-hint` elements from the examples.
 
@@ -852,7 +862,7 @@ Exercise the submission stand-in in the deployed environment, including success 
 The principal remaining choices are:
 
 - **Submission:** Define the request and response contract, error mapping, and the integration of the normal lookup and payment gates. Specify how the demo-only alternatives interact with payment prerequisites. Decide what the confirmation shows and what happens to the form afterward.
-- **Source presentation:** Choose how field HTML is supplied to the explorer and whether the demo imports or copies the existing example data types.
+- **Source presentation:** Choose how field HTML is supplied to the explorer.
 - **Deployment:** Confirm the IIS destination, workflow trigger, and secrets when deployment work begins.
 
 The preliminary shared rules also need implementation verification: the server stand-in must not interpret a missing day selection as selected merely because the shared configuration supplied a UI initial value. The current two-way tab gate means an unpaid Order tab can prevent returning to Registration; that is a consequence of the agreed navigation rule, not a new rule to silently change.

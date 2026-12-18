@@ -54,7 +54,7 @@ export interface EmailAddressConditionConfig extends RegExpConditionConfig { };
 // The Condition that will be used by the DataTypeCheckValidator
 // when its dataType property is 'EmailAddress'
 // It must still be registered in the JivsServices.conditionFactory.
-export class EmailAddressCondition extends RegExpCondition
+export class EmailAddressCondition extends RegExpCondition<EmailAddressConditionConfig>
 {
     constructor(config: EmailAddressConditionConfig)
     {
