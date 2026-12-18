@@ -24,12 +24,14 @@ import { IValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBa
 import { IValueHost } from '../../src/Interfaces/ValueHost';
 import { IValueHostResolver } from '../../src/Interfaces/ValueHostResolver';
 import { IValueHostsManager } from "../../src/Interfaces/ValueHostsManager";
+import { ValueHostType } from "../../src/Interfaces/ValueHostFactory";
 import { ErrorMessagesService } from '../../src/Services/ErrorMessagesService';
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import { AlwaysMatchesConditionType, IsUndeterminedConditionType, NeverMatchesConditionType, ThrowsExceptionConditionType } from "../../src/Support/conditionsForTesting";
-import { registerAllConditions } from "../../src/Support/createJivsServicesForTesting";
+import { createJivsServicesForTesting, registerAllConditions } from "../../src/Support/createJivsServicesForTesting";
 import { Validator, highestSeverity } from "../../src/Validation/Validator";
 import { ValidatorFactory } from '../../src/Validation/ValidatorFactory';
+import { ValueHostsManager } from '../../src/Validation/ValueHostsManager';
 
 import { MockFieldValueHost, MockJivsServices, MockValueHostsManager } from "../TestSupport/mocks";
 
@@ -998,6 +1000,7 @@ describe('Validator.validate', () => {
         expect(logger.findMessage('Starting Validation for errorcode', LoggingLevel.Debug)).toBeTruthy();
     });    
 });
+// Both the validation condition and its enabler can depend on other ValueHosts.
 describe('Validator.gatherValueHostNames', () => {
     test('RequireTextCondition supplies its ValueHostName', () => {
         let setup = setupWithField1AndField2({
@@ -1009,6 +1012,85 @@ describe('Validator.gatherValueHostNames', () => {
         expect(collection.size).toBe(1);
         expect(collection.has('Property1')).toBe(true);
     });
+    test.each([false, true])(
+        'A WhenCondition supplies both condition and enabler names when condition was previously accessed: %s',
+        (initializeCondition) => {
+            let setup = setupWithField1AndField2({
+                conditionConfig: <WhenConditionConfig>{
+                    conditionType: ConditionType.When,
+                    whenToEnableConfig: <EqualToConditionConfig>{
+                        conditionType: ConditionType.EqualTo,
+                        valueHostName: 'Field2',
+                        secondValue: 'Senior management'
+                    },
+                    thenConfig: <RequireTextConditionConfig>{
+                        conditionType: ConditionType.RequireText,
+                        valueHostName: 'Field1'
+                    }
+                }
+            });
+            if (initializeCondition)
+                expect(setup.validator.condition).toBeInstanceOf(RequireTextCondition);
+
+            let collection = new Set<ValueHostName>();
+            setup.validator.gatherValueHostNames(collection, setup.vhm);
+            expect(collection).toEqual(new Set(['Field1', 'Field2']));
+        }
+    );
+});
+
+// A real manager uses Validator dependencies to revalidate fields when an enabler changes.
+describe('Validator WhenCondition dependency integration', () => {
+    test.each([
+        ['Other', 'Senior management', false, true],
+        ['Senior management', 'Other', true, false]
+    ])(
+        'Changing role from %s to %s updates the job-title issue',
+        async (initialRole, nextRole, initialIssue, expectedIssue) => {
+            let services = createJivsServicesForTesting({ registerConditions: 'all', registerFormatters: true });
+            let manager = new ValueHostsManager({
+                services,
+                valueHostConfigs: [
+                    {
+                        name: 'Role', valueHostType: ValueHostType.Field, dataType: LookupKey.String,
+                        initialValue: initialRole, validatorConfigs: []
+                    },
+                    {
+                        name: 'JobTitle', valueHostType: ValueHostType.Field, dataType: LookupKey.String,
+                        initialValue: '', validatorConfigs: [{
+                            validatorType: ValidatorType.Validator,
+                            conditionConfig: <WhenConditionConfig>{
+                                conditionType: ConditionType.When,
+                                whenToEnableConfig: <EqualToConditionConfig>{
+                                    conditionType: ConditionType.EqualTo,
+                                    valueHostName: 'Role',
+                                    secondValue: 'Senior management'
+                                },
+                                thenConfig: <RequireTextConditionConfig>{
+                                    conditionType: ConditionType.RequireText,
+                                    valueHostName: 'JobTitle'
+                                }
+                            },
+                            errorMessage: 'Job title is required.'
+                        }]
+                    }
+                ]
+            });
+            try {
+                let jobTitle = manager.getFieldValueHost('JobTitle')!;
+                await manager.validate();
+                expect(jobTitle.getIssuesFound()?.some((issue) => issue.errorCode === ConditionType.RequireText) ?? false)
+                    .toBe(initialIssue);
+
+                manager.getFieldValueHost('Role')!.setValue(nextRole, { validate: true });
+                expect(jobTitle.getIssuesFound()?.some((issue) => issue.errorCode === ConditionType.RequireText) ?? false)
+                    .toBe(expectedIssue);
+            }
+            finally {
+                manager.dispose();
+            }
+        }
+    );
 });
 
 describe('getValuesForTokens', () => {

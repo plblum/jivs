@@ -391,6 +391,8 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
      */
     public gatherValueHostNames(collection: Set<ValueHostName>, valueHostResolver: IValueHostResolver): void {
         toIGatherValueHostNames(this.condition)?.gatherValueHostNames(collection, valueHostResolver);
+        if (this.enabler)
+            toIGatherValueHostNames(this.enabler)?.gatherValueHostNames(collection, valueHostResolver);
     }
 }
 
