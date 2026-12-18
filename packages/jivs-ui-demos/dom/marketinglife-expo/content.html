@@ -35,7 +35,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
             shares it across its forms.</p>
         <h2>Configure services once</h2>
         <p><code>createExpoServices()</code> starts with the demo's <code>createJivsServices()</code>,
-            adds Expo's data types, and configures JivsDOM. The exported <code>jivsServices</code> is
+            adds Expo's data types and form labels, and configures JivsDOM. The exported <code>jivsServices</code> is
             intended to be shared by the form managers and the simulated server, rather than configured
             again for each form.</p>
         <h2>Register application-specific features</h2>
@@ -54,7 +54,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
             Calculated fields keep the amounts available for display and model output. Validation groups
             let the form validate Registration and Order separately.</p>
         <pre><code class="language-typescript" data-expo-rules-code></code></pre>
-        <p>Form-specific labels and the discount-code field will be added through a form adaptation.</p>
+        <h2>Adapt the rules for the form</h2>
+        <p><code>ExpoFormRules</code> extends the shared rules through <code>IAdaptModelRulesToForm</code>.
+            It supplies localized labels, enables the state field only for a US country, and adds a
+            discount-code field without adding the code to the submitted model.</p>
+        <p>The state enabler treats an undetermined country comparison as no match, so an empty or
+            unparseable country does not leave the state field enabled.</p>
+        <pre><code class="language-typescript" data-expo-form-rules-code></code></pre>
     </article>
     <article data-demo-topic="attendee-html">
         <h1>Attendee form</h1>
@@ -82,6 +88,10 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p><code>ErrorMessagesService</code> can supply validation messages by error code and data type.
             The country registration supplies text for both the validator and the parser:</p>
         <pre><code class="language-typescript" data-expo-messages-code></code></pre>
+        <h2>Localize field labels</h2>
+        <p>The form rules assign each field a default label and a <code>labell10n</code> key.
+            Expo registers English, French, and Spanish label text under those keys. The form's
+            label presentations will use these labels when the form is installed.</p>
         <p>Other form text and a language selector will be added as the form is implemented. Culture
             switching is not available on the current page yet.</p>
         <h2>Keep currency formatting separate</h2>

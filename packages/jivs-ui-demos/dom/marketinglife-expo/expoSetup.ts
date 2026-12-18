@@ -35,6 +35,7 @@ import {
     invalidYearErrorCode
 } from './ExpiryDataType';
 import { StringMappingParser } from './StringMappingParser';
+import { registerExpoFormLabels } from './ExpoFormRules';
 import { configureJivsDom } from '../../src/jivs-setup/configureJivsDom';
 import { createJivsServices } from './createJivsServices';
 
@@ -232,6 +233,7 @@ export function createExpoServices(): IJivsServices
 
     const services = createJivsServices('en-US', JivsEnvironment.DOM);
     registerAdditionalExpoDataTypes(services);
+    registerExpoFormLabels(services);
     configureJivsDom(services);
     jivsServices = services;
     return jivsServices;

@@ -10,7 +10,7 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 3. Configure the application-wide `JivsServices` instance and Expo data types before creating rules or managers. Register English, French, and Spanish culture identifiers and all required parsers, formatters, checks, and localized text.
 - [x] 4. Add the official `ExpiryFormatter` to the examples package and the Expo-local expiry file, and verify it with the month/year parser.
 - [x] 5. Implement the shared registration and order model rules, including registration fields, conditional rules, validation groups, discount and calculated ValueHosts, and shared business dependencies.
-- [ ] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
+- [x] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
 - [ ] 7. Implement and verify the Registration tab and its popup field presentations.
 - [ ] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
 - [ ] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, external issues, and normal-submit lookup gates.
@@ -19,7 +19,7 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [ ] 12. Implement the reusable split Submit control, normal Jivs submission workflow, demo-only bypass and server-error paths, and the local server stand-in.
 - [ ] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
 - [ ] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
-- [ ] 15. Apply `labell10n` and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
+- [ ] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
 - [ ] 16. Register all Expo text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
 - [ ] 17. Implement fixed US USD formatting for static, calculated, and payment amounts without changing native numeric values or text cultures.
 - [ ] 18. Populate contextual documentation topics and source examples with the working Expo form HTML and TypeScript. Verify field, rules, payment, submission, and culture examples remain aligned with the implementation.
@@ -284,7 +284,7 @@ class RegistrationModelRules extends ValueHostRulesBase {
 
 The country and state mappings and data-type checks, and the email data-type check, must be registered with the services used by these rules. The draft uses canonical country and role values in the conditional rules. Country and state checks are generated from their data types, so the builder does not need to repeat them.
 
-The browser form starts from those rules and customizes them through `IAdaptModelRulesToForm`. This preliminary subclass shows labels, the state enabler, and the UI-only code field. Group assignments and messages will follow their designs.
+The browser form starts from those rules and customizes them through `IAdaptModelRulesToForm`. The implemented [ExpoFormRules](./dom/marketinglife-expo/ExpoFormRules.ts) adds localized labels, the state enabler, and the UI-only code field. The abbreviated sketch below shows the adaptation; use the source for the complete configuration.
 
 ```ts
 class ExpoFormRules extends RegistrationModelRules implements IAdaptModelRulesToForm {
@@ -297,27 +297,34 @@ class ExpoFormRules extends RegistrationModelRules implements IAdaptModelRulesTo
             parserLookupKey: 'Country',
             formatterLookupKey: LookupKey.String
         });
+        const isUS: EqualToConditionConfig = {
+            conditionType: ConditionType.EqualTo, valueHostName: 'HomeCountry', secondValue: 'United States'
+        };
+        const stateEnabler: AllMatchConditionConfig = {
+            conditionType: ConditionType.All, conditionConfigs: [isUS],
+            treatUndeterminedAs: ConditionEvaluateResult.NoMatch
+        };
         adapter.modify('HomeState', {
             label: 'Home state',
             parserLookupKey: 'USState',
             formatterLookupKey: LookupKey.Uppercase,
             reformatTextValue: true
         })
-            .whenToEnable((when) => when.fieldValue('HomeCountry').equalTo('United States'));
+            .whenToEnable((when) => when.conditionConfig(stateEnabler));
         adapter.modify('CompanyName', { label: 'Company name' });
         adapter.modify('CompanyEmail', { label: 'Company email' });
         adapter.modify('BusinessType', { label: 'Business type' });
         adapter.modify('Role', { label: 'Role' });
         // additional fields needed by the form
         adapter.field('DiscountCode', LookupKey.String, {
-            label: 'Discount code',
+            label: 'Discount code', group: 'Payment',
             writerRule: { when: 'always', then: 'skip' }
-        }).regExp(/^[A-Z0-9]{0,6}$/, 'That is not a valid Discount Code');
+        }).regExp(/^[A-Z0-9]{0,6}(?![\s\S])/, 'That is not a valid discount code.');
     }
 }
 ```
 
-The form must also hide the state editor when the country is not the United States; the enabler controls the ValueHost, not the HTML visibility. Both day selections begin checked. Assign the ValueHost with the day-selection validator to the order group so it reports an error if neither is selected.
+The state enabler treats an undetermined comparison as no match, including when country input is empty or cannot be parsed. The form must also hide the state editor when the country is not the United States; the enabler controls the ValueHost, not the HTML visibility. Both day selections begin checked. The ValueHost with the day-selection validator belongs to the order group so it reports an error if neither is selected.
 
 After local validation of a nonempty `DiscountCode`, a change handler calls a simulated asynchronous lookup. `EXPO5`, `LIFE5`, and `SHOW5` return `{ success: true, value: 5 }`; an unsupported code returns `{ success: false }` and is reported as an external issue against `DiscountCode`. The field's code-explorer topic shows the supported codes. The handler writes a successful result to `DiscountFromCode`, whose value-change notification triggers the dependent calculated fields.
 
@@ -867,41 +874,6 @@ The principal remaining choices are:
 
 The preliminary shared rules also need implementation verification: the server stand-in must not interpret a missing day selection as selected merely because the shared configuration supplied a UI initial value. The current two-way tab gate means an unpaid Order tab can prevent returning to Registration; that is a consequence of the agreed navigation rule, not a new rule to silently change.
 
-### Engine bug: `when()` dependencies do not trigger revalidation
-
-**Status:** Fixed in the engine after being reproduced during checklist step 5.
-
-The shared rules require `JobTitle` when `Role` is `Senior management`:
-
-```ts
-builder.field('JobTitle', LookupKey.String, { initialValue: '' })
-    .when(
-        (when) => when.fieldValue('Role').equalTo('Senior management'),
-        (then) => then.parentValue().requireText()
-    );
-builder.field('Role', LookupKey.String, { initialValue: 'Other' });
-```
-
-Reproduce with a `ValueHostsManager` using these rules:
-
-1. Validate with `JobTitle` empty and `Role` set to `Other`; there is no job-title issue.
-2. Set `Role` to `Senior management` with `{ validate: true }`.
-3. Check `JobTitle.getIssuesFound()`.
-
-**Expected:** The role change revalidates `JobTitle` and reports the required-text issue.
-**Previous behavior:** No issue appeared until `JobTitle` or the manager was explicitly validated again.
-The reverse change also left an existing job-title issue stale.
-
-The cause was that [`Validator.condition`](../jivs-engine/src/Validation/Validator.ts) separates a top-level `WhenCondition` into its enabler and child condition, while `Validator.gatherValueHostNames()` gathered names only from the child. `ValidatableValueHostBase.otherValueHostChangedNotification()` uses those names to decide whether to revalidate or mark the field as needing validation. The fix gathers names from both conditions. Expo's home-state condition has the same dependency pattern.
-
-Regression cases were added to [`Validator.test.ts`](../jivs-engine/tests/Validation/Validator.test.ts). They verify dependency gathering before and after the condition is initialized and exercise both directions with a real manager. Run from the repository root in PowerShell:
-
-```powershell
-$env:NODE_OPTIONS='--experimental-vm-modules --no-warnings'
-npx jest 'packages\jivs-engine\tests\Validation\Validator.test.ts' --runInBand --testNamePattern='Validator.gatherValueHostNames|Validator WhenCondition dependency integration'
-```
-
-All four regression cases now pass, including both directions of the role change.
 
 ## 13. Implementation phases and verification
 
