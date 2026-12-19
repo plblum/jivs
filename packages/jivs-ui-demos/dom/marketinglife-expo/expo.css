@@ -80,7 +80,8 @@ body {
 
 .expo-tabs button:focus-visible,
 .expo-field input:focus-visible,
-.expo-field select:focus-visible {
+.expo-field select:focus-visible,
+.expo-quick-fill select:focus-visible {
     outline: 3px solid #276fbd;
     outline-offset: 2px;
 }
@@ -162,8 +163,143 @@ body {
     min-height: 1.5em;
 }
 
+.expo-quick-fill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1rem;
+}
+
+.expo-quick-fill-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.expo-quick-fill select {
+    min-width: 0;
+    min-height: 2rem;
+}
+
+.expo-order-grid {
+    display: grid;
+    grid-template-columns: minmax(12rem, 0.8fr) minmax(14rem, 1.2fr);
+    gap: 0.75rem 1.25rem;
+}
+
+.expo-order-days {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    align-items: center;
+    gap: 0.5rem 1rem;
+    border: 1px solid #aeb8c6;
+    border-radius: 0.25rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+}
+
+.expo-order-days legend {
+    padding: 0 0.25rem;
+    font-weight: 700;
+}
+
+.expo-order-days label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.expo-order-day {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.expo-order-days [data-jivs-role="error"] {
+    min-width: 1.5em;
+    min-height: 1.5em;
+}
+
+.expo-order-days input {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.expo-days-offer {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #276fbd;
+    font-weight: 700;
+}
+
+.expo-discount-field {
+    grid-template-columns: minmax(0, 1fr) 1.25em 1.5em;
+}
+
+.expo-code-status {
+    grid-column: 1 / 4;
+    min-height: 1.1rem;
+    color: #526173;
+}
+
+.expo-order-amounts {
+    grid-column: 1 / 3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.expo-amount {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid #c1c9d4;
+    border-radius: 0.25rem;
+}
+
+.expo-amount [data-jivs-role="label"] {
+    color: #526173;
+}
+
+.expo-amount [data-jivs-role="editor"] {
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.expo-amount-total {
+    border-color: #276fbd;
+}
+
+.expo-payment-status {
+    grid-column: 1 / 3;
+    display: grid;
+    grid-template-columns: max-content max-content max-content max-content max-content max-content;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    color: #526173;
+}
+
 @media (max-width: 800px) {
     .expo-field-grid {
         grid-template-columns: 1fr;
+    }
+
+    .expo-order-grid,
+    .expo-order-amounts {
+        grid-template-columns: 1fr;
+    }
+
+    .expo-order-days,
+    .expo-discount-field,
+    .expo-order-amounts,
+    .expo-payment-status {
+        grid-column: 1;
+    }
+
+    .expo-payment-status {
+        grid-template-columns: max-content max-content;
     }
 }

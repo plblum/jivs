@@ -278,12 +278,12 @@ export function setupValueHostsManager(): ValueHostsManager
     config.containerIdentifier = '#expo-form';
     const manager = new ValueHostsManager(config);
     FormInstaller.install(manager, new SimpleDomElementCollector());
-    // Payment results are set by the payment workflow, not by editors in the main form.
-    for (const name of ['PaymentState', 'TransactionId'])
+    // These values are set by application workflows, not by editors in the main form.
+    for (const name of ['DiscountFromCode', 'PaymentState', 'TransactionId'])
     {
         const field = manager.getFieldValueHost(name);
         if (!field)
-            throw new Error(`The Expo payment field ${ name } was not found.`);
+            throw new Error(`The Expo application-managed field ${ name } was not found.`);
         field.setEnabled(true);
     }
     new EditorReader(manager).read();

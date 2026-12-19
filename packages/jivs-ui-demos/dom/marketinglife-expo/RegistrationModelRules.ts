@@ -137,6 +137,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         builder.static('TwoDayDiscountRate', LookupKey.Percentage, {
             initialValue: 0.10
         });
+        //CAPTURE:order-days
         builder.field('Day1', LookupKey.Boolean, {
             propertyName: 'day1',
             group: 'Payment',
@@ -151,6 +152,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
             group: 'Payment',
             initialValue: true
         });
+        //ENDCAPTURE
         builder.field('DiscountFromCode', LookupKey.Currency, {
             propertyName: 'discountFromCode',
             group: 'Payment',
@@ -160,10 +162,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
             propertyName: 'paymentState',
             group: 'Payment',
             initialValue: null
-        })
-            .requireText('Payment approval is required.', 'Payment approval is required.')
-            .equalTo('approved', 'Payment approval is required.',
-                'Payment approval is required.');
+        });
         builder.field('TransactionId', LookupKey.String, {
             propertyName: 'transactionId',
             group: 'Payment',
@@ -271,7 +270,7 @@ export function calculateDiscount(_calc: ICalcValueHost, manager: IValueHostsMan
     return (day1 && day2 ? amount * rate : 0) + codeDiscount;
 }
 
-/** Returns the discounted total, or undefined when no day is selected or an input is unavailable. */
+/** Returns the discounted total, never below zero, or undefined when an input is unavailable. */
 export function calculateTotalDue(_calc: ICalcValueHost, manager: IValueHostsManager): number | undefined
 {
     const day1 = manager.getValueHost('Day1')?.getValue();
@@ -282,6 +281,6 @@ export function calculateTotalDue(_calc: ICalcValueHost, manager: IValueHostsMan
         typeof amount !== 'number' || !Number.isFinite(amount) ||
         typeof discount !== 'number' || !Number.isFinite(discount))
         return undefined;
-    return amount - discount;
+    return Math.max(0, amount - discount);
 }
 //ENDCAPTURE

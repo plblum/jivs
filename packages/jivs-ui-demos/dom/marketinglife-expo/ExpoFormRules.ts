@@ -105,14 +105,14 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         adapter.modify('Discount', formLabel('Discount'));
         adapter.modify('TotalDue', formLabel('TotalDue'));
         adapter.modify('Paid', formLabel('Paid'));
+        adapter.modify('PaymentState', formLabel('PaymentState'));
 
-        // Keep these actionable form messages even when the adapter favors service messages.
-        adapter.modify('PaymentState', formLabel('PaymentState'))
-            .validator(ConditionType.RequireText, 'Payment approval is required.', 'Payment approval is required.');
+        // Keep this actionable form message even when the adapter favors service messages.
         adapter.modify('TransactionId', formLabel('TransactionId'))
             .validator(ConditionType.RequireText, 'A transaction ID is required for a completed payment.',
                 'A transaction ID is required for a completed payment.');
 
+        //CAPTURE:field-discount-code
         adapter.field('DiscountCode', LookupKey.String, {
             ...formLabel('DiscountCode'),
             group: 'Payment',
@@ -122,6 +122,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
                 then: 'skip'
             }
         }).regExp(/^[A-Z0-9]{0,6}(?![\s\S])/, 'That is not a valid discount code.');
+        //ENDCAPTURE
     }
 }
 //ENDCAPTURE

@@ -13,10 +13,11 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
 - [x] 7. Implement and verify the Registration tab and its popup field presentations.
 - [x] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
-- [ ] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, external issues, and normal-submit lookup gates.
-- [ ] 10. Implement the separate payment dialog, card rules and data types, fake fill buttons, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
+- [x] 8a. Add and verify the Registration demo quick-fill select and its `ModelReader` code-explorer topic, without replacing existing Order or payment state.
+- [x] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, and external issues.
+- [ ] 10. Implement the separate payment dialog, card rules and data types, demo quick-fill select, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
 - [ ] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
-- [ ] 12. Implement the reusable split Submit control, normal Jivs submission workflow, demo-only bypass and server-error paths, and the local server stand-in.
+- [ ] 12. Implement the reusable split Submit control, normal Jivs submission workflow and lookup gates, demo-only bypass and server-error paths, and the local server stand-in.
 - [ ] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
 - [ ] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
 - [ ] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
@@ -280,7 +281,7 @@ class RegistrationModelRules extends ValueHostRulesBase {
 }
 ```
 
-`calculateAmount` reads the two day selections and day price, returning zero when neither is selected. `calculateDiscount` returns zero when neither day is selected; otherwise it adds the 10% two-day reduction, when applicable, to the USD code discount. `calculateTotalDue` returns `undefined` if neither day is selected; otherwise it subtracts the combined discount from the full amount. Each function reads its inputs through the manager. The implementation also assigns groups and validates approved payment and transaction-ID rules.
+`calculateAmount` reads the two day selections and day price, returning zero when neither is selected. `calculateDiscount` returns zero when neither day is selected; otherwise it adds the 10% two-day reduction, when applicable, to the USD code discount. `calculateTotalDue` returns `undefined` if neither day is selected; otherwise it subtracts the combined discount from the full amount, with a minimum of zero. Each function reads its inputs through the manager. The implementation also assigns groups and validates transaction-ID consistency. Payment approval is checked during submission instead.
 
 The country and state mappings and data-type checks, and the email data-type check, must be registered with the services used by these rules. The draft uses canonical country and role values in the conditional rules. Country and state checks are generated from their data types, so the builder does not need to repeat them.
 
@@ -331,7 +332,7 @@ After local validation of a nonempty `DiscountCode`, a change handler calls a si
 
 For an unsupported code, use `addExternalIssueFound()` with the field name and `errorCode: ConditionType.RegExp`. Jivs swaps the issue into the matching validator's result, so the field and summary use the same message as a locally invalid code. The singular method avoids replacing unrelated external issues.
 
-The handler must manage pending lookups, clear stale discount values and issues, and ignore superseded results. The fixed code discount does not need another lookup when the selected days change. Do not allow normal submission while the current lookup is unresolved or rejected; the demo-only submission alternatives are exempt. A later local validation can clear the swapped issue because the unsupported code may still match the regular expression; retain the lookup outcome independently and restore the issue without another lookup while the rejection remains current.
+The handler must manage pending lookups, clear stale discount values and issues, and ignore superseded results. The fixed code discount does not need another lookup when the selected days change. Do not allow normal submission while the current lookup is unresolved or rejected; the demo-only submission alternatives are exempt. A later local validation can clear the swapped issue because the unsupported code may still match the regular expression. Retain the lookup outcome independently, but do not restore the issue.
 
 ### Supporting data types, parsers, and formatters
 
@@ -472,7 +473,7 @@ function registerAdditionalDataTypes(services: IJivsServices): void {
 
 The credit-card registration uses the example's `CreditCardNumberParser` and Luhn condition without replacing the shared builder creators. The parser removes spaces and hyphens and reports other non-digits. Its string fallback supplies the formatter, not a second parser. Use a separate rule for the demo's 12–19 digit limit. The expiry parser returns a UTC `Date` on the first of the month; a separate rule must reject expired months. Security code uses the existing string parser and formatter plus a three- or four-digit validation rule.
 
-The expiry example includes an `ExpiryFormatter` in [ExpiryDataType.ts](../jivs-examples/src/ExpiryDataType.ts), following the `DateTimeFormatterBase` and `Intl.DateTimeFormat` patterns in [DataTypeFormatters.ts](../jivs-engine/src/DataTypes/DataTypeFormatters.ts). Expo registers its local copy for `ExpiryLookupKey` alongside the month/year parser. It formats in UTC so a first-of-month native date does not display as the preceding month in another time zone. The fill buttons will supply native `Date` values, making this formatter necessary for display. The parser and formatter have been verified together for Expo's supported cultures, including empty and invalid values.
+The expiry example includes an `ExpiryFormatter` in [ExpiryDataType.ts](../jivs-examples/src/ExpiryDataType.ts), following the `DateTimeFormatterBase` and `Intl.DateTimeFormat` patterns in [DataTypeFormatters.ts](../jivs-engine/src/DataTypes/DataTypeFormatters.ts). Expo registers its local copy for `ExpiryLookupKey` alongside the month/year parser. It formats in UTC so a first-of-month native date does not display as the preceding month in another time zone. The quick-fill examples will supply native `Date` values, making this formatter necessary for display. The parser and formatter have been verified together for Expo's supported cultures, including empty and invalid values.
 
 At application startup, configure the instance once and pass it to the rules used by each manager:
 
@@ -549,7 +550,7 @@ By design, switching culture revalidates existing fields and external validation
 
 All visitor-facing text should have translations for `en-US`, `fr-US`, and `es-US`, using `ErrorMessagesService.register()` or `registerErrorMessage()` through its localization keys. The form model and dropdown native values remain canonical and do not change with culture. USD values remain USD and use US number formatting as described above.
 
-Keep the demo's control panel compact. Visitors enter their own values rather than using playground-style sample-value controls. Keep the shared Validation Summary near the top of the form, followed by the tabs and their active content. Keep the final Submit action visible regardless of the active tab.
+Keep the demo's control panel compact. Visitors can enter their own values or use the demo-only quick-fill select described below. Keep the shared Validation Summary near the top of the form, followed by the tabs and their active content. Keep the final Submit action visible regardless of the active tab.
 
 Use readable labels, semantic grouping, and responsive styling that works in the shell's adjustable form area. Associate labels, errors, and controls accessibly. Info icons connect the form's features to the shell's documentation, including the tabs, fields, and Submit action.
 
@@ -559,15 +560,25 @@ Show Registration first. It contains distinct attendee and company sections; the
 
 Only the active tab's content is displayed, but both tabs remain part of the same form and manager. Switching tabs must preserve entered values, validation results, and payment state. Provide accessible tab names, selected state, and keyboard navigation. The separate payment dialog is described in section 8.
 
+### Demo quick fill
+
+Place an accessible, clearly labeled demo quick-fill select below Registration. It is a demo convenience, not part of the registration model or submission. Offer four named examples: two valid attendees (one US and one Canadian), an invalid email, and a senior manager missing a job title. The select returns to its prompt after a choice so the same example can be selected again. Visitors can still edit the populated fields.
+
+The Registration quick fill uses `ModelReader` to load each example's native model values into the main manager. Its filter reads only Registration ValueHosts, preserving existing Order and payment values and the UI-only discount code and its lookup state. A `ModelWriter` could instead populate a model from the current manager before the example's registration properties are replaced, but it does not include the UI-only code. Keep country and state visibility and enabled behavior consistent with the resulting values.
+
+By default, `ModelReader.read()` calls `valuesInitialized()`, which recalculates calculated fields and runs preliminary validation. Do not add a full validation merely to load an example: preliminary validation can show the invalid email but defers missing-required errors, such as the senior manager's job title, until ordinary validation. Native model values do not pass through the text parsers.
+
+Verify all four examples, repeated selection, editing afterward, US and non-US state behavior, and preservation of Order, payment, and discount lookup state. A separate quick-fill select for the payment dialog is described in section 8.
+
 ### Validation groups, tab navigation, and submission availability
 
 Assign the registration and order ValueHosts to the two groups named in section 4: `Contact` for Registration and `Payment` for Order. Group membership belongs to the validatable ValueHosts; the manager's group filter selects which hosts participate in a validation call. Shared model rules remain independent of DOM installation.
 
 When a visitor selects the other tab, validate the current tab's group and wait for the result. Switch only when that group can proceed; otherwise remain on the current tab and show its issues. This applies in either direction, including when returning from Order to Registration. A click on a Validation Summary issue is the exception described below.
 
-The main Submit button stays visible but is enabled only when both groups are ready, including approved payment, and the current discount lookup is neither pending nor rejected. Its demo-options menu remains available to exercise the alternative submission paths described in section 9. Reflect changes in validation and lookup state without treating `isValid` alone as proof that the form is ready; a field may still need validation or be processing. On normal Submit, run the combined pre-submit workflow and validate all groups again before submission.
+The main Submit button stays visible and enabled, even when fields are invalid, payment is not approved, or the discount lookup is pending or rejected. Its demo-options menu remains available to exercise the alternative submission paths described in section 9. On normal Submit, run the combined pre-submit workflow and validate all groups before submission; report problems rather than relying on a disabled button.
 
-Validation calls and state updates must not accidentally lose an unsupported-code issue or permit an unresolved lookup to pass. Section 7 describes the discount lookup's issue and clearing lifecycle.
+Validation calls and state updates must not permit an unresolved lookup to pass, even if local validation clears an unsupported-code issue. Section 7 describes the discount lookup's issue and clearing lifecycle.
 
 ### Validation Summary and issue navigation
 
@@ -644,7 +655,9 @@ The Order tab covers the event-day selections, optional discount code, calculate
 
 ### Event day selection and pricing
 
-The order is for one attendee. Use one checkbox each for Day 1 and Day 2. Each day costs US$10; both start selected and at least one must remain selected. The shared day-selection rule reports an issue when neither is selected.
+The order is for one attendee. Use one checkbox each for Day 1 and Day 2. Each day costs US$10; both start selected and at least one must remain selected. Promote the US$2 saving beside the day choices. The shared day-selection rule reports an issue when neither is selected. Day 1 owns the issue, displayed beside both checkboxes; each checkbox has an info icon for the shared day-selection topic.
+
+Both fields use `LookupKey.Boolean` and an initial value of `true`. Each checkbox has `value="true"`: the checkbox text adapter reads that value when checked and an empty string when unchecked, which the Boolean parser converts to `true` and `false`.
 
 Selecting both days applies a 10% discount to the full price. A supported discount code contributes a separate fixed US$5 discount. The combined discount and total due are calculated as follows:
 
@@ -666,7 +679,7 @@ The mock returns `{ success: true, value: 5 }` for a supported code and `{ succe
 
 When the code is edited, immediately clear the previous discount by setting `DiscountFromCode` to `0` and disregard any earlier request's response. Detect text edits rather than waiting only for a parsed native-value change: Jivs does not parse intermediate `duringEdit` changes. Track the edited code's lookup status separately from the amount so normal submission cannot use an unvalidated code. After local validation, look up a nonempty valid code; an empty code needs no lookup. The fixed code discount does not depend on the selected days, so a day change does not require another lookup; the calculated totals still update. The mock does not simulate a separate service failure.
 
-Do not allow normal submission while the current lookup is pending or rejected; the demo-only submission alternatives are exempt. Retain a rejection until the code changes. A later local validation can clear the swapped unsupported-code issue even though the lookup rejected the code; restore the issue without another lookup while that rejection remains current. Editing the code clears the rejection and starts the normal validation and lookup process.
+Do not allow normal submission while the current lookup is pending or rejected; the demo-only submission alternatives are exempt. Retain the lookup rejection until the code changes. A later local validation can clear the swapped unsupported-code issue even though the lookup rejected the code; do not restore the issue. Editing the code clears the rejection and starts the normal validation and lookup process. Keep the applied-discount status visible until the code is edited.
 
 The shared model contains the discount amount, not the code. Consequently, the server cannot independently verify the code from that model; this is an accepted limitation of the demo.
 
@@ -680,7 +693,7 @@ Use the calculated `FieldValueHost` and `CalcValueHost` pairs in section 4:
 
 1. `AmountCalc` derives the full amount from the selected days and `DayPrice`; `Amount` displays and writes the result.
 2. `DiscountCalc` combines the two-day discount, when applicable, with `DiscountFromCode`; `Discount` displays and writes the result.
-3. `TotalDueCalc` returns `undefined` when neither day is selected; otherwise it subtracts the combined discount from the amount. `TotalDue` displays and writes the result.
+3. `TotalDueCalc` returns `undefined` when neither day is selected; otherwise it subtracts the combined discount from the amount, with a minimum of zero. `TotalDue` displays and writes the result.
 
 Each calculation's dependency list must include every ValueHost it reads. Configure the calculated fields in dependency order, and ensure initialization publishes their values after the source values and displays are installed. Updating the ordinary `DiscountFromCode` field notifies the dependent calculations.
 
@@ -714,7 +727,7 @@ Show local validation errors through the field presentations. Place the dialog's
 
 ### Demo tools and simulated payment responses
 
-Include buttons along the bottom that fill all three fields with safe fake values for an accepted card, a denied card, and a Luhn violation. The fake card number determines approval or denial; the Luhn-violation sample fails local validation before reaching the simulated processor. There is no separate response selector.
+Place a separate demo quick-fill select along the bottom of the dialog. Offer four named examples: two locally valid fake cards, one accepted and one denied by the simulated processor, and two locally invalid examples demonstrating a Luhn violation and an expired card. Use `ModelReader` with native payment-model values, including a UTC `Date` for expiry. Its default preliminary validation applies here too. The fake card number determines approval or denial; invalid examples fail local validation before reaching the processor. There is no separate response selector.
 
 Explain the dialog's Jivs features and demo tools in the Credit card standard topic outside the modal.
 
@@ -722,7 +735,7 @@ Explain the dialog's Jivs features and demo tools in the Credit card standard to
 
 Submit first validates the dialog's fields. Only a locally valid attempt invokes the simulated payment service. Show a processing state during the three-second asynchronous delay, and disable both Submit and Cancel while the request is pending. Other dismissal paths, including Escape, must not bypass that pending restriction.
 
-Show payment-processor errors in the dialog's filtered Validation Summary, not as client field-validation errors. Keep the dialog open after a decline so the visitor can correct the data, retry, or cancel. Clear the decline message as soon as any card field changes, including changes made by a sample-fill button; a retry can show a new response. Surface unexpected service failures and leave the dialog usable after processing ends.
+Show payment-processor errors in the dialog's filtered Validation Summary, not as client field-validation errors. Keep the dialog open after a decline so the visitor can correct the data, retry, or cancel. Clear the decline message as soon as any card field changes, including changes made by the quick-fill select; a retry can show a new response. Surface unexpected service failures and leave the dialog usable after processing ends.
 
 The stock `ValidationSummaryPresentation` renders the issues it receives and does not provide an issue-type or error-code filter option. Use a dialog-specific presentation that filters for predictable processor error codes before rendering, without removing other issues from the manager. This customization is another Jivs feature to explain in the code explorer.
 
@@ -746,13 +759,14 @@ Install a submitter on the main manager and use the Jivs submission workflow for
 
 1. Start a submission and check `canProceed`; an attempt can already be blocked if another submission is active.
 2. Run `tryResolveValidatedModel()`. It validates the manager's ValueHosts, resolves a model, and runs any configured business-model validation. Use the default all-groups validation so both Registration and Order participate.
-3. Check `canProceed` again. Only proceed with the resolved `submission.model` when preparation succeeded and the current discount lookup and payment state also permit submission.
-4. Send that model to the local server stand-in, then pass the response to `applyResponse()`.
-5. Show confirmation only when response processing leaves `canProceed` true. Pass unexpected request or response-processing errors to `applyError()`, and call `finish()` in a `finally` block for every attempt.
+3. During business-model validation, check that `paymentState` is `approved`. If not, report "Payment approval is required." as a blocking model-level external issue, so it appears in the shared summary without belonging to the `Payment` group. Clear the issue when payment is approved or a later submission rechecks it.
+4. Check `canProceed` again. Only proceed with the resolved `submission.model` when preparation succeeded and the current discount lookup also permits submission.
+5. Send that model to the local server stand-in, then pass the response to `applyResponse()`.
+6. Show confirmation only when response processing leaves `canProceed` true. Pass unexpected request or response-processing errors to `applyError()`, and call `finish()` in a `finally` block for every attempt.
 
 Use the reusable split Submit control from section 3. As in the fixture, its main button always performs the normal workflow. The dropdown immediately invokes **Bypass client validation** or **Simulate server error**, then leaves the main button in normal mode. Both alternatives bypass client submission validation but do not suppress validation during editing; they are also available while the discount lookup is pending or rejected. They are demo-only paths: build the request model separately rather than calling `tryResolveValidatedModel()`, and use the submission guard and response handling. Define how those paths interact with Expo's payment prerequisites without weakening the normal workflow. In the code explorer, show the recommended normal application workflow and explain the demo-only alternatives and simulated server.
 
-`canProceed` controls progression of the submission attempt; it is distinct from the manager's validation state and `doNotSave`. Keep the normal submission's lookup gate effective even if validation clears a swapped unsupported-code issue, and check readiness in that submission path rather than relying only on the disabled button. The exact integration of that gate and other application-specific pre-submit work remains open.
+`canProceed` controls progression of the submission attempt; it is distinct from the manager's validation state and `doNotSave`. Keep the normal submission's lookup gate effective even if validation clears a swapped unsupported-code issue. The exact integration of that gate and other application-specific pre-submit work remains open.
 
 `startSubmission()` guards against overlapping attempts. During `tryResolveValidatedModel()`, Jivs detects changes and retries stale preparation within its configured limit. Make processing and failure visible. Handling edits after the prepared model is sent is outside this demo's scope.
 
@@ -774,7 +788,7 @@ After a successful response, show a simulated confirmation with the approved fak
 
 ### Payment's relationship to submission
 
-The payment dialog's separate manager handles card validation and the simulated payment service. An approved payment supplies the order's `approved` state and transaction ID; denied, pending, or absent payment does not satisfy the main form's payment requirement. The final submission carries order payment information, never the card-entry data.
+The payment dialog's separate manager handles card validation and the simulated payment service. An approved payment supplies the order's `approved` state and transaction ID; denied, pending, or absent payment does not satisfy the submission requirement. `PaymentState` has no approval validator during ordinary form validation, so unapproved payment alone does not prevent tab navigation. The final submission carries order payment information, never the card-entry data.
 
 Opening, processing, denial, retries, and cancellation leave existing parent payment fields unchanged. Revising a prior payment after the order amount changes remains outside this demo's scope.
 
@@ -808,6 +822,8 @@ The current shell deliberately excludes hint buttons from the tab order. Standar
 Field topics show the relevant builder lines and field-specific HTML with SimpleDom attributes. Explain the behavior and how the developer implements it. In particular, distinguish the asynchronous discount lookup from an async validator, the two managers from the two main-form validation groups, and the payment transaction from final submission.
 
 Where a topic showcases an interaction, add a **Try this** section with short steps and the expected result. Keep the steps aligned with the features currently available in the demo.
+
+Include a focused quick-fill topic showing the example model and `ModelReader` usage, with `ModelWriter` if used to preserve existing model values. Explain that quick fill is demo-only, that readers use native values, and that the default preliminary validation defers required-field errors. Keep the example aligned with the working implementation.
 
 When a field needs custom data-type support, its info-icon topics also show the relevant data and service registration, not just the builder and HTML. For Home state, include the complete `stateCodes` list, the pattern helper, and the dedicated `registerUSState()` function, including its automatically generated data-type check. Connect that setup to the field's parser and formatter configuration. Apply the same focused presentation to other fields that need it.
 

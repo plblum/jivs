@@ -131,12 +131,90 @@ Key features: keeps user-facing form and documentation markup separate from the 
                         data-jivs-presentation="PopupErrorBeside"></div>
                 </div>
             </div>
+            <div class="expo-quick-fill" data-expo-quick-fill-control>
+                <label for="expo-registration-example">For this demo:</label>
+                <div class="expo-quick-fill-picker">
+                    <select id="expo-registration-example" data-expo-registration-example>
+                        <option value="" selected disabled>Fill fields with</option>
+                        <option value="us">Valid: US attendee</option>
+                        <option value="canada">Valid: Canadian attendee</option>
+                        <option value="invalidEmail">Invalid: company email</option>
+                        <option value="missingJobTitle">Invalid: missing job title</option>
+                    </select>
+                    <jivs-demo-hint topic="registration-quick-fill"></jivs-demo-hint>
+                </div>
+            </div>
         </section>
 
         <section id="expo-order-panel" role="tabpanel" aria-labelledby="expo-order-tab"
             data-expo-panel="order" hidden>
             <h2>Order</h2>
-            <p>Order controls will be added in a later checklist step.</p>
+            <div class="expo-order-grid">
+                <fieldset class="expo-order-days">
+                    <legend>Event days</legend>
+                    <div class="expo-order-day">
+                        <label>
+                            <input type="checkbox" value="true" data-jivs-role="editor" data-field="Day1"
+                                checked>
+                            Day 1
+                        </label>
+                        <jivs-demo-hint topic="order-days"></jivs-demo-hint>
+                    </div>
+                    <div class="expo-order-day">
+                        <label>
+                            <input type="checkbox" value="true" data-jivs-role="editor" data-field="Day2"
+                                checked>
+                            Day 2
+                        </label>
+                        <jivs-demo-hint topic="order-days"></jivs-demo-hint>
+                    </div>
+                    <div data-jivs-role="error" data-field="Day1"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                    <p class="expo-days-offer">$2 off when you attend both days!</p>
+                </fieldset>
+
+                <div class="expo-field expo-discount-field" data-jivs-role="container" data-field="DiscountCode">
+                    <label data-jivs-role="label" data-field="DiscountCode" for="expo-discount-code">Discount code</label>
+                    <jivs-demo-hint topic="field-discount-code"></jivs-demo-hint>
+                    <input id="expo-discount-code" type="text" maxlength="6" autocomplete="off"
+                        data-jivs-role="editor" data-field="DiscountCode">
+                    <span data-jivs-role="required" data-field="DiscountCode" hidden>*</span>
+                    <div data-jivs-role="error" data-field="DiscountCode"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                    <span class="expo-code-status" data-expo-code-status role="status"
+                        aria-live="polite"></span>
+                </div>
+
+                <div class="expo-order-amounts" aria-label="Order totals">
+                    <div class="expo-amount">
+                        <span data-jivs-role="label" data-field="Amount">Amount</span>
+                        <span data-jivs-role="editor" data-field="Amount"
+                            data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
+                    </div>
+                    <div class="expo-amount">
+                        <span data-jivs-role="label" data-field="Discount">Discount</span>
+                        <span data-jivs-role="editor" data-field="Discount"
+                            data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
+                    </div>
+                    <div class="expo-amount expo-amount-total">
+                        <span data-jivs-role="label" data-field="TotalDue">Total due</span>
+                        <span data-jivs-role="editor" data-field="TotalDue"
+                            data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
+                    </div>
+                </div>
+
+                <div class="expo-payment-status" aria-label="Payment status">
+                    <span>Payment:</span>
+                    <span data-jivs-role="editor" data-field="PaymentState"
+                        data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor">Pending</span>
+                    <span>Paid:</span>
+                    <span data-jivs-role="editor" data-field="Paid"
+                        data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor">US$0</span>
+                    <span>Transaction ID:</span>
+                    <span data-jivs-role="editor" data-field="TransactionId"
+                        data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
+                </div>
+            </div>
         </section>
     </form>
 </section>
@@ -237,25 +315,40 @@ Key features: keeps user-facing form and documentation markup separate from the 
             <li>Complete the required Registration fields and select Order again. The form switches tabs.</li>
         </ol>
     </article>
+    <article data-demo-topic="registration-quick-fill">
+        <h1>Loading a model with ModelReader</h1>
+        <p>This is a demo tool for trying Registration without typing every field. It loads a
+            sample model through <code>ModelReader</code>, leaving Order and its discount lookup alone.</p>
+        <p>A <code>ModelReader</code> transfers a model's data both into the ValueHostsManager and the editors themselves.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Choose <strong>Valid: US attendee</strong>. Home state appears with the value CA.</li>
+            <li>Choose <strong>Invalid: missing job title</strong>, then select Order.
+                The form stays on Registration and reports the missing title.</li>
+            <li>Choose <strong>Valid: Canadian attendee</strong>. Home state disappears.</li>
+        </ol>
+        <h2>Sample models and reader</h2>
+        <pre><code class="language-typescript" data-expo-registration-quick-fill></code></pre>
+    </article>
     <article data-demo-topic="tab-order">
         <h1>Order tab</h1>
-        <p>Order's controls will be added in a later implementation step. They will demonstrate:</p>
+        <p>Order demonstrates:</p>
         <ul>
             <li>At-least-one selection validation: Day 1 and Day 2.</li>
             <li>Calculated values: Amount, Discount, and Total due.</li>
             <li>Asynchronous lookup, separate from an async validator: Discount code.</li>
-            <li>Simulated payment and its validation: Payment state and Transaction ID.</li>
+            <li>Payment state and Transaction ID displays; simulated payment will be added later.</li>
         </ul>
         <p>Order's validatable ValueHosts belong to the <code>Payment</code> validation group. The
-            form validates that group before allowing a return to Registration. Payment validation
-            prevents returning until approval is recorded. The payment controls are not yet available,
-            so reloading is currently the way to return after entering Order.</p>
+            form validates that group before allowing a return to Registration. Payment approval
+            is a submission requirement, not a requirement for switching tabs.</p>
         <h2>Try this</h2>
         <ol>
             <li>Complete the required Registration fields and select Order.</li>
-            <li>Select Registration. The form stays on Order, and the Validation Summary reports
-                that payment approval is required.</li>
-            <li>Reload the page to return to Registration. This clears the data entered so far.</li>
+            <li>Select Registration. With at least one day selected, the form returns to Registration
+                even though payment has not been approved.</li>
+            <li>Return to Order, clear both days, and select Registration. The form stays on Order
+                and reports that at least one day is required.</li>
         </ol>
     </article>
     <article data-demo-topic="tab-groups">
@@ -408,7 +501,46 @@ Key features: keeps user-facing form and documentation markup separate from the 
     </article>
     <article data-demo-topic="order-html">
         <h1>Order form</h1>
-        <p>The order, calculations, discount lookup, and payment action markup will appear here in a later implementation step.</p>
+        <p>The Order tab selects event days, applies the available discounts, and displays calculated
+            USD amounts. Day selections belong to the shared <code>Payment</code> validation group.
+            The discount-code field is form-only and does not become part of the submitted model.</p>
+        <p>The code lookup is application behavior, not an async Jivs validator. It tracks pending,
+            resolved, and rejected lookup state separately from the stored US$5 discount amount.</p>
+        <pre><code class="language-markup" data-expo-order-html></code></pre>
+    </article>
+    <article data-demo-topic="order-days">
+        <h1>Event days</h1>
+        <p>Each checkbox has its own Boolean ValueHost. Day 1 owns a rule that checks both
+            values, so the shared popup reports an issue when neither day is selected.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Clear both day selections. The error indicator appears beside the checkboxes.</li>
+            <li>Hover over the indicator to see the message, then select either day to clear it.</li>
+        </ol>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-day-rules></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-day-html></code></pre>
+    </article>
+    <article data-demo-topic="field-discount-code">
+        <h1>Discount code</h1>
+        <p>The supported codes are <code>EXPO5</code>, <code>LIFE5</code>, and <code>SHOW5</code>.
+            Each simulated lookup returns a fixed US$5 discount. An unsupported code is reported
+            as a local external issue that aligns with the matching regular-expression validator.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Enter <code>EXPO5</code> and leave the field. The code status reports a pending lookup,
+                then applies the US$5 discount.</li>
+            <li>Edit the code before the response arrives. The earlier response is ignored.</li>
+            <li>Enter <code>NOPE99</code> and leave the field. The lookup reports an unsupported-code
+                issue. Later local validation may clear that issue.</li>
+        </ol>
+        <h2>Form rules</h2>
+        <pre><code class="language-typescript" data-expo-discount-code-rules></code></pre>
+        <h2>Lookup and stale-response handling</h2>
+        <pre><code class="language-typescript" data-expo-discount-code-lookup></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="DiscountCode"></code></pre>
     </article>
     <article data-demo-topic="credit-card">
         <h1>Credit card form</h1>

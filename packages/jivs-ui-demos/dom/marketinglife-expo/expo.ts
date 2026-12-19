@@ -15,7 +15,8 @@ import { html_beautify } from 'js-beautify';
 import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
 import { createExpoJivsServices, setupValueHostsManager } from './expoSetup';
-import { installHomeStateBehavior } from './expoRegistration';
+import { installHomeStateBehavior, installRegistrationQuickFill } from './expoRegistration';
+import { installExpoOrderBehavior } from './expoOrder';
 
 // NOTE: the ?raw parameter is associated with Vite
 // and tells Vite to import the file content as a raw string rather than executing it as a module.
@@ -26,6 +27,7 @@ import formRulesCode from './ExpoFormRules.ts?raw';
 import emailConditionCode from './EmailAddressDataType.ts?raw';
 import pageCode from './expo.ts?raw';
 import registrationCode from './expoRegistration.ts?raw';
+import orderCode from './expoOrder.ts?raw';
 
 function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLElement): void
 {
@@ -112,13 +114,28 @@ async function start(): Promise<void>
             throw new Error('The Expo content is missing its status element.');
         const registration = formArea.querySelector<HTMLElement>('[data-expo-panel="registration"]');
         const stateRow = registration?.querySelector<HTMLElement>('[data-jivs-role="container"][data-field="HomeState"]');
+        const quickFill = registration?.querySelector<HTMLSelectElement>('[data-expo-registration-example]');
         const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-attendee-html]');
-        if (!registration || !stateRow || !attendeeHtml)
+        const order = formArea.querySelector<HTMLElement>('[data-expo-panel="order"]');
+        const orderHtml = root.querySelector<HTMLElement>('[data-expo-order-html]');
+        if (!registration || !stateRow || !quickFill || !attendeeHtml || !order || !orderHtml)
             throw new Error('The Expo registration markup or documentation is missing.');
         const example = registration.cloneNode(true) as HTMLElement;
         example.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
+        example.querySelector('[data-expo-quick-fill-control]')?.remove();
         attendeeHtml.textContent = html_beautify(example.outerHTML, { indent_size: 2, wrap_line_length: 100 });
         Prism.highlightElement(attendeeHtml);
+        const orderExample = order.cloneNode(true) as HTMLElement;
+        orderExample.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
+        orderExample.removeAttribute('hidden');
+        orderHtml.textContent = html_beautify(orderExample.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(orderHtml);
+        const dayFields = orderExample.querySelector<HTMLElement>('.expo-order-days');
+        const dayFieldsHtml = root.querySelector<HTMLElement>('[data-expo-day-html]');
+        if (!dayFields || !dayFieldsHtml)
+            throw new Error('The Expo event-day HTML example is missing.');
+        dayFieldsHtml.textContent = html_beautify(dayFields.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(dayFieldsHtml);
         const fields = [
             { name: 'FirstName', topic: 'field-first-name' },
             { name: 'LastName', topic: 'field-last-name' },
@@ -140,10 +157,21 @@ async function start(): Promise<void>
             target.textContent = html_beautify(container.outerHTML, { indent_size: 2, wrap_line_length: 100 });
             Prism.highlightElement(target);
         }
+        const discountContainer = orderExample.querySelector<HTMLElement>(
+            '[data-jivs-role="container"][data-field="DiscountCode"]');
+        const discountTarget = root.querySelector<HTMLElement>(
+            '[data-expo-field-html="DiscountCode"]');
+        if (!discountContainer || !discountTarget)
+            throw new Error('The Expo discount-code field HTML example is missing.');
+        discountTarget.textContent = html_beautify(discountContainer.outerHTML,
+            { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(discountTarget);
         // DEMO: Set up the ValueHostsManager and attach the UI elements to Jivs via SimpleDom
         const manager = setupValueHostsManager();
 
         installHomeStateBehavior(manager, stateRow);
+        installRegistrationQuickFill(manager, quickFill);
+        installExpoOrderBehavior(manager, formArea);
         installRegistrationTabs(manager, formArea);
 
         const examples = [
@@ -167,7 +195,11 @@ async function start(): Promise<void>
                 })),
             { selector: '[data-expo-email-condition]', source: emailConditionCode, topic: 'field-company-email' },
             { selector: '[data-expo-state-visibility]', source: registrationCode, topic: 'field-state-visibility' },
-            { selector: '[data-expo-tab-validation]', source: pageCode, topic: 'tab-groups' }
+            { selector: '[data-expo-registration-quick-fill]', source: registrationCode, topic: 'registration-quick-fill' },
+            { selector: '[data-expo-day-rules]', source: rulesCode, topic: 'order-days' },
+            { selector: '[data-expo-tab-validation]', source: pageCode, topic: 'tab-groups' },
+            { selector: '[data-expo-discount-code-rules]', source: formRulesCode, topic: 'field-discount-code' },
+            { selector: '[data-expo-discount-code-lookup]', source: orderCode, topic: 'discount-code-lookup' }
         ];
         for (const example of examples)
         {
