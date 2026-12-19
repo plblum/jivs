@@ -6,9 +6,126 @@ and popup and payment markup.
 Key features: keeps user-facing form and documentation markup separate from the TypeScript initializer.
 -->
 <section data-demo-form>
-    <h1>MarketingLife Expo</h1>
-    <p>A fictional tradeshow registration and order demo.</p>
+    <header class="expo-header">
+        <h1>MarketingLife Expo</h1>
+        <p>A fictional tradeshow registration and order demo.</p>
+    </header>
     <p data-expo-status role="status">The Expo form shell is loading.</p>
+
+    <form id="expo-form" class="expo-form" novalidate>
+        <div data-jivs-role="summary" data-jivs-presentation="ExpoValidationSummary" data-jivs-group="*"></div>
+
+        <div class="expo-tabs" role="tablist" aria-label="Expo form sections">
+            <button type="button" id="expo-registration-tab" role="tab"
+                aria-selected="true" aria-controls="expo-registration-panel" tabindex="0"
+                data-expo-tab="registration">Registration</button>
+            <button type="button" id="expo-order-tab" role="tab"
+                aria-selected="false" aria-controls="expo-order-panel" tabindex="-1"
+                data-expo-tab="order">Order</button>
+        </div>
+
+        <section id="expo-registration-panel" role="tabpanel"
+            aria-labelledby="expo-registration-tab" data-expo-panel="registration">
+            <h2>Attendee</h2>
+            <div class="expo-field-grid">
+                <div class="expo-field" data-jivs-role="container" data-field="FirstName">
+                    <label data-jivs-role="label" data-field="FirstName" for="expo-first-name">First name</label>
+                    <input id="expo-first-name" type="text" autocomplete="given-name"
+                        data-jivs-role="editor" data-field="FirstName">
+                    <span data-jivs-role="required" data-field="FirstName">*</span>
+                    <div data-jivs-role="error" data-field="FirstName"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="LastName">
+                    <label data-jivs-role="label" data-field="LastName" for="expo-last-name">Last name</label>
+                    <input id="expo-last-name" type="text" autocomplete="family-name"
+                        data-jivs-role="editor" data-field="LastName">
+                    <span data-jivs-role="required" data-field="LastName">*</span>
+                    <div data-jivs-role="error" data-field="LastName"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="JobTitle">
+                    <label data-jivs-role="label" data-field="JobTitle" for="expo-job-title">Job title</label>
+                    <input id="expo-job-title" type="text" autocomplete="organization-title"
+                        data-jivs-role="editor" data-field="JobTitle">
+                    <span data-jivs-role="required" data-field="JobTitle" hidden>*</span>
+                    <div data-jivs-role="error" data-field="JobTitle"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="HomeCountry">
+                    <label data-jivs-role="label" data-field="HomeCountry" for="expo-home-country">Home country</label>
+                    <input id="expo-home-country" type="text" autocomplete="country-name"
+                        data-jivs-role="editor" data-field="HomeCountry">
+                    <span data-jivs-role="required" data-field="HomeCountry">*</span>
+                    <div data-jivs-role="error" data-field="HomeCountry"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="HomeState">
+                    <label data-jivs-role="label" data-field="HomeState" for="expo-home-state">Home state</label>
+                    <input id="expo-home-state" type="text" autocomplete="address-level1"
+                        data-jivs-role="editor" data-field="HomeState">
+                    <span data-jivs-role="required" data-field="HomeState" hidden>*</span>
+                    <div data-jivs-role="error" data-field="HomeState"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+            </div>
+
+            <h2>Company</h2>
+            <div class="expo-field-grid">
+                <div class="expo-field" data-jivs-role="container" data-field="CompanyName">
+                    <label data-jivs-role="label" data-field="CompanyName" for="expo-company-name">Company name</label>
+                    <input id="expo-company-name" type="text" autocomplete="organization"
+                        data-jivs-role="editor" data-field="CompanyName">
+                    <span data-jivs-role="required" data-field="CompanyName">*</span>
+                    <div data-jivs-role="error" data-field="CompanyName"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="CompanyEmail">
+                    <label data-jivs-role="label" data-field="CompanyEmail" for="expo-company-email">Company email</label>
+                    <input id="expo-company-email" type="email" autocomplete="email"
+                        data-jivs-role="editor" data-field="CompanyEmail">
+                    <span data-jivs-role="required" data-field="CompanyEmail">*</span>
+                    <div data-jivs-role="error" data-field="CompanyEmail"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="BusinessType">
+                    <label data-jivs-role="label" data-field="BusinessType" for="expo-business-type">Business type</label>
+                    <select id="expo-business-type" data-jivs-role="editor" data-field="BusinessType">
+                        <option value="">Select a business type</option>
+                        <option>Retail sales</option>
+                        <option>Wholesaler</option>
+                        <option>Distributor</option>
+                        <option>Producer</option>
+                    </select>
+                    <span data-jivs-role="required" data-field="BusinessType">*</span>
+                    <div data-jivs-role="error" data-field="BusinessType"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="Role">
+                    <label data-jivs-role="label" data-field="Role" for="expo-role">Role</label>
+                    <select id="expo-role" data-jivs-role="editor" data-field="Role">
+                        <option value="">Select a role</option>
+                        <option>Senior management</option>
+                        <option>Sales / business development</option>
+                        <option>Marketing</option>
+                        <option>Procurement / buying</option>
+                        <option>Operations</option>
+                        <option>Product / category management</option>
+                        <option>Other</option>
+                    </select>
+                    <span data-jivs-role="required" data-field="Role">*</span>
+                    <div data-jivs-role="error" data-field="Role"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="expo-order-panel" role="tabpanel" aria-labelledby="expo-order-tab"
+            data-expo-panel="order" hidden>
+            <h2>Order</h2>
+            <p>Order controls will be added in a later checklist step.</p>
+        </section>
+    </form>
 </section>
 
 <nav data-demo-buttons aria-label="Documentation topics">
@@ -44,7 +161,8 @@ Key features: keeps user-facing form and documentation markup separate from the 
             before the forms create their rules and managers.</p>
         <pre><code class="language-typescript" data-expo-loading-code></code></pre>
         <h2>Install the form</h2>
-        <p>Form installation and initialization will be shown here as the forms are implemented.</p>
+        <p><code>setupValueHostsManager()</code> creates the manager, installs SimpleDom presentations
+            and editors, reads the editors, and initializes the values.</p>
     </article>
     <article data-demo-topic="rules">
         <h1>Model business rules</h1>
@@ -58,13 +176,31 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p><code>ExpoFormRules</code> extends the shared rules through <code>IAdaptModelRulesToForm</code>.
             It supplies localized labels, enables the state field only for a US country, and adds a
             discount-code field without adding the code to the submitted model.</p>
+        <p>When <code>configure()</code> builds a configuration, it applies the shared rules first and
+            then calls <code>adaptToForm()</code> automatically. The form can use the resulting
+            configuration to create its manager; it does not call <code>adaptToForm()</code> directly.</p>
         <p>The state enabler treats an undetermined country comparison as no match, so an empty or
             unparseable country does not leave the state field enabled.</p>
+        <p>The <code>formLabel()</code> helper supplies each field's default label and localization key.
+            Its definition follows the form rules.</p>
         <pre><code class="language-typescript" data-expo-form-rules-code></code></pre>
+        <h3>Supply localized labels</h3>
+        <p>Expo registers these labels with <code>ErrorMessagesService</code> during service setup.
+            <code>formLabel()</code> connects the form rules to those registrations.</p>
+        <pre><code class="language-typescript" data-expo-form-labels-code></code></pre>
     </article>
     <article data-demo-topic="attendee-html">
         <h1>Attendee form</h1>
-        <p>The attendee and company registration markup will appear here in a later implementation step.</p>
+        <p>The Registration tab contains the attendee and company fields, both in the main
+            <code>ValueHostsManager</code>. Each field uses a Jivs label, required indicator, editor,
+            and popup error presentation. The inline Validation Summary remains above both tabs.</p>
+        <p>SimpleDom connects each element to its ValueHost using <code>data-jivs-role</code>
+            and <code>data-field</code>. The error presentation is selected by name; the CSS
+            reserves room for its indicator whether or not an error is present.</p>
+        <p>The Validation Summary uses summary messages, which can include the field label.
+            Expo refreshes it with the combined manager state after group validation, so issues
+            from both tabs can appear together.</p>
+        <pre><code class="language-markup" data-expo-attendee-html></code></pre>
     </article>
     <article data-demo-topic="order-html">
         <h1>Order form</h1>

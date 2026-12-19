@@ -11,8 +11,10 @@ import 'tippy.js/dist/tippy.css';
 import './expo.css';
 
 import Prism from 'prismjs';
+import { html_beautify } from 'js-beautify';
+import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
-import { createExpoServices } from './expoSetup';
+import { createExpoJivsServices, setupValueHostsManager } from './expoSetup';
 
 // NOTE: the ?raw parameter is associated with Vite
 // and tells Vite to import the file content as a raw string rather than executing it as a module.
@@ -20,6 +22,58 @@ import setupCode from './expoSetup.ts?raw';
 import servicesCode from './createJivsServices.ts?raw';
 import rulesCode from './RegistrationModelRules.ts?raw';
 import formRulesCode from './ExpoFormRules.ts?raw';
+
+function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLElement): void
+{
+    const tabs = Array.from(formArea.querySelectorAll<HTMLButtonElement>('[data-expo-tab]'));
+    const panels = Array.from(formArea.querySelectorAll<HTMLElement>('[data-expo-panel]'));
+
+    async function activateTab(tabName: 'registration' | 'order', fromKeyboard = false): Promise<void>
+    {
+        const currentTab = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+        if (currentTab?.dataset.expoTab === 'registration' && tabName === 'order')
+        {
+            const state = await manager.validate({ group: 'Contact' });
+            if (!state.isValid)
+                return;
+        }
+
+        for (const tab of tabs)
+        {
+            const selected = tab.dataset.expoTab === tabName;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+        }
+        for (const panel of panels)
+            panel.hidden = panel.dataset.expoPanel !== tabName;
+        const selectedTab = tabs.find((tab) => tab.dataset.expoTab === tabName);
+        if (fromKeyboard)
+            selectedTab?.focus();
+    }
+
+    for (const tab of tabs)
+    {
+        tab.addEventListener('click', () =>
+        {
+            const tabName = tab.dataset.expoTab;
+            if (tabName === 'registration' || tabName === 'order')
+                void activateTab(tabName);
+        });
+        tab.addEventListener('keydown', (event) =>
+        {
+            const index = tabs.indexOf(tab);
+            if (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
+            {
+                event.preventDefault();
+                const direction = event.key === 'ArrowRight' ? 1 : -1;
+                const nextIndex = (index + direction + tabs.length) % tabs.length;
+                const tabName = tabs[nextIndex].dataset.expoTab;
+                if (tabName === 'registration' || tabName === 'order')
+                    void activateTab(tabName, true);
+            }
+        });
+    }
+}
 
 function reportError(target: HTMLElement, error: unknown): void
 {
@@ -41,17 +95,30 @@ async function start(): Promise<void>
         // 1. Calls createJivsServices() function
         // 2. retains the JivsServices instance on the global jivsServices
         // 3. Expands the default services and localized text
-        createExpoServices();
+        createExpoJivsServices();
 
         const formArea = await loadDemoShell(root, new URL('./content.html', import.meta.url));
         const status = formArea.querySelector<HTMLElement>('[data-expo-status]');
         if (!status)
             throw new Error('The Expo content is missing its status element.');
+        const registration = formArea.querySelector<HTMLElement>('[data-expo-panel="registration"]');
+        const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-attendee-html]');
+        if (!registration || !attendeeHtml)
+            throw new Error('The Expo registration markup or documentation is missing.');
+        const example = registration.cloneNode(true) as HTMLElement;
+        example.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
+        attendeeHtml.textContent = html_beautify(example.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(attendeeHtml);
+        // DEMO: Set up the ValueHostsManager and attach the UI elements to Jivs via SimpleDom
+        const manager = setupValueHostsManager();
+
+        installRegistrationTabs(manager, formArea);
 
         const examples = [
             { selector: '[data-expo-loading-code]', source: setupCode, topic: 'loading' },
             { selector: '[data-expo-rules-code]', source: rulesCode, topic: 'rules' },
             { selector: '[data-expo-form-rules-code]', source: formRulesCode, topic: 'form-rules' },
+            { selector: '[data-expo-form-labels-code]', source: formRulesCode, topic: 'form-labels' },
             { selector: '[data-expo-cultures-code]', source: servicesCode, topic: 'localization' },
             { selector: '[data-expo-messages-code]', source: setupCode, topic: 'localization' }
         ];

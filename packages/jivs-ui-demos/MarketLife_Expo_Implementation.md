@@ -11,7 +11,7 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 4. Add the official `ExpiryFormatter` to the examples package and the Expo-local expiry file, and verify it with the month/year parser.
 - [x] 5. Implement the shared registration and order model rules, including registration fields, conditional rules, validation groups, discount and calculated ValueHosts, and shared business dependencies.
 - [x] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
-- [ ] 7. Implement and verify the Registration tab and its popup field presentations.
+- [x] 7. Implement and verify the Registration tab and its popup field presentations.
 - [ ] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
 - [ ] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, external issues, and normal-submit lookup gates.
 - [ ] 10. Implement the separate payment dialog, card rules and data types, fake fill buttons, processing state, filtered processor summary, cancellation, retry, and approval cleanup.

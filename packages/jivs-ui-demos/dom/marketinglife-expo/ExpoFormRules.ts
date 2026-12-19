@@ -15,7 +15,7 @@ import { ConditionEvaluateResult } from '@plblum/jivs-engine/build/Interfaces/Co
 import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { RegistrationModelRules } from './RegistrationModelRules';
 
-//CAPTURE:form-rules
+//CAPTURE:form-labels
 const formLabels = {
     FirstName: { 'en-US': 'First name', 'fr-US': 'Prénom', 'es-US': 'Nombre' },
     LastName: { 'en-US': 'Last name', 'fr-US': 'Nom de famille', 'es-US': 'Apellido' },
@@ -54,7 +54,9 @@ export function registerExpoFormLabels(services: IJivsServices): void
             ...translations
         });
 }
+//ENDCAPTURE
 
+//CAPTURE:form-rules
 /** Adds form-specific configuration without changing the shared model rules. */
 export class ExpoFormRules extends RegistrationModelRules implements IAdaptModelRulesToForm
 {

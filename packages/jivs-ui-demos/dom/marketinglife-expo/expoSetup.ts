@@ -13,7 +13,14 @@ import { DataTypeParserBase } from '@plblum/jivs-engine/build/DataTypes/DataType
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { DataTypeResolution } from '@plblum/jivs-engine/build/Interfaces/DataTypes';
 import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import type { ValidationState } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/DataTypeConverterService';
+import { EditorReader } from '@plblum/jivs-dom/build/Editors/EditorReader';
+import { FormInstaller } from '@plblum/jivs-dom/build/FormInstaller/FormInstaller';
+import { ValidationSummaryPresentation } from '@plblum/jivs-dom/build/FormPresentations/ValidationSummaryPresentation';
+import { MessageFrame } from '@plblum/jivs-dom/build/Presentations_common/MessageFrame';
+import { SimpleDomElementCollector } from '@plblum/jivs-dom/build/SimpleDom/SimpleDomElementCollector';
+import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import {
     EmailAddressCondition,
     type EmailAddressConditionConfig,
@@ -35,7 +42,7 @@ import {
     invalidYearErrorCode
 } from './ExpiryDataType';
 import { StringMappingParser } from './StringMappingParser';
-import { registerExpoFormLabels } from './ExpoFormRules';
+import { ExpoFormRules, registerExpoFormLabels } from './ExpoFormRules';
 import { configureJivsDom } from '../../src/jivs-setup/configureJivsDom';
 import { createJivsServices } from './createJivsServices';
 
@@ -153,6 +160,12 @@ function registerExpoEmailAddress(services: IJivsServices): void
             'fr-US': 'Saisissez une adresse e-mail valide.',
             'es-US': 'Ingrese una dirección de correo electrónico válida.'
         });
+    services.errorMessagesService.registerSummaryMessage(
+        EmailAddressConditionType, EmailAddressLookupKey, {
+            '*': '{Label} must be a valid email address.',
+            'fr-US': '{Label} doit être une adresse e-mail valide.',
+            'es-US': '{Label} debe ser una dirección de correo electrónico válida.'
+        });
 }
 
 function registerExpoCreditCardNumber(services: IJivsServices): void
@@ -213,6 +226,15 @@ function registerExpoExpiry(services: IJivsServices): void
 }
 
 //CAPTURE:loading
+class ExpoValidationSummary extends ValidationSummaryPresentation
+{
+    public override apply(_state: ValidationState): void
+    {
+        // The shared summary shows both groups, even after a group-specific validation.
+        super.apply(this.valueHostsManager.currentValidationState({ group: '*' }));
+    }
+}
+
 export function registerAdditionalExpoDataTypes(services: IJivsServices): void
 {
     registerCountry(services);
@@ -226,7 +248,7 @@ export function registerAdditionalExpoDataTypes(services: IJivsServices): void
 /** Application-wide Jivs services shared by every MarketingLife Expo manager. */
 export let jivsServices: IJivsServices;
 
-export function createExpoServices(): IJivsServices
+export function createExpoJivsServices(): IJivsServices
 {
     if (jivsServices)
         return jivsServices;
@@ -235,7 +257,27 @@ export function createExpoServices(): IJivsServices
     registerAdditionalExpoDataTypes(services);
     registerExpoFormLabels(services);
     configureJivsDom(services);
+    services.domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>
+        new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), { respondToWildcardGroup: true}));
     jivsServices = services;
     return jivsServices;
+}
+
+/**
+ * Creates and initializes the main Expo registration and order manager.
+ * Call createExpoJivsServices() first so rules and DOM presentations use the shared setup.
+ */
+export function setupValueHostsManager(): ValueHostsManager
+{
+    if (!jivsServices)
+        throw new Error('Expo Jivs services must be created before the main manager.');
+
+    const config = new ExpoFormRules(jivsServices).configure();
+    config.containerIdentifier = '#expo-form';
+    const manager = new ValueHostsManager(config);
+    FormInstaller.install(manager, new SimpleDomElementCollector());
+    new EditorReader(manager).read();
+    manager.valuesInitialized();
+    return manager;
 }
 //ENDCAPTURE

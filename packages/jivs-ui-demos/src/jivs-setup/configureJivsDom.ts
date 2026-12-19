@@ -419,19 +419,28 @@ function registerFieldPresentations(factory: IPresentationFactory<IFieldPresenta
         };
 
         const popupMechanismOptions: TippyPopupOptions = {
-            placement: 'bottom-start',
+            placement: 'right-start',
             interactive: true,
             appendTo: () => document.body
         };
 
         const popupEMDOptions: PopupErrorMessageDisplayPresentationOptions = {
-            variationClasses: [] // additional CSS classes for <div class="jivs-popuperrormessagedisplay">
+            variationClasses: [], // additional CSS classes for <div class="jivs-popuperrormessagedisplay">
+            popupOnHover: true,
+            popupOnHoverOverEditor: true,
+            popupOnFocusInEditor: true
         };
         const popupEMDOptionsBeside: PopupErrorMessageDisplayPresentationOptions = {
-            variationClasses: ['jivs-position-beside']
+            variationClasses: ['jivs-position-beside'],
+            popupOnHover: true,
+            popupOnHoverOverEditor: true,
+            popupOnFocusInEditor: true
         };
         const popupEMDOptionsBelow: PopupErrorMessageDisplayPresentationOptions = {
-            variationClasses: ['jivs-position-below']
+            variationClasses: ['jivs-position-below'],
+            popupOnHover: true,
+            popupOnHoverOverEditor: true,
+            popupOnFocusInEditor: true
         };
     
         factory.register('PopupError',
