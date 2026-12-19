@@ -52,30 +52,48 @@ export class RegistrationModelRules extends ValueHostRulesBase
     protected override configureRules(builder: IValueHostsManagerConfigBuilder): void
     {
         // Null represents an initially empty field, allowing required conditions to evaluate.
+        //CAPTURE:field-first-name
         builder.field('FirstName', LookupKey.String, { propertyName: 'firstName', group: 'Contact', initialValue: null })
             .requireText();
+        //ENDCAPTURE
+        //CAPTURE:field-last-name
         builder.field('LastName', LookupKey.String, { propertyName: 'lastName', group: 'Contact', initialValue: null })
             .requireText();
+        //ENDCAPTURE
+        //CAPTURE:field-job-title
         builder.field('JobTitle', LookupKey.String, { propertyName: 'jobTitle', group: 'Contact', initialValue: null })
             .when(
                 (when) => when.fieldValue('Role').equalTo('Senior management'),
                 (then) => then.parentValue().requireText()
             );
+        //ENDCAPTURE
+        //CAPTURE:field-home-country
         builder.field('HomeCountry', 'Country', { propertyName: 'homeCountry', group: 'Contact', initialValue: null })
             .requireText();
+        //ENDCAPTURE
+        //CAPTURE:field-home-state
         builder.field('HomeState', 'USState', { propertyName: 'homeState', group: 'Contact', initialValue: null })
             .when(
                 (when) => when.fieldValue('HomeCountry').equalTo('United States'),
                 (then) => then.parentValue().requireText()
             );
+        //ENDCAPTURE
+        //CAPTURE:field-company-name
         builder.field('CompanyName', LookupKey.String, { propertyName: 'companyName', group: 'Contact', initialValue: null })
             .requireText();
+        //ENDCAPTURE
+        //CAPTURE:field-company-email
         builder.field('CompanyEmail', EmailAddressLookupKey, { propertyName: 'companyEmail', group: 'Contact', initialValue: null })
             .requireText();
+        //ENDCAPTURE
+        //CAPTURE:field-business-type
         builder.field('BusinessType', LookupKey.String, { propertyName: 'businessType', group: 'Contact', initialValue: null })
             .requireText();
+        //ENDCAPTURE
+        //CAPTURE:field-role
         builder.field('Role', LookupKey.String, { propertyName: 'role', group: 'Contact', initialValue: null })
             .requireText();
+        //ENDCAPTURE
 
         builder.static('DayPrice', LookupKey.Currency, { initialValue: 10 });
         builder.static('TwoDayDiscountRate', LookupKey.Percentage, { initialValue: 0.10 });

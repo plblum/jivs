@@ -792,7 +792,7 @@ The demo supplies these standard topic buttons in the shell's documentation head
 | Intro | `intro` | Introduce the scenario, simulated payment, and ways to explore the demo. |
 | Loading the page | `loading` | Explain application-wide services, app-specific registration, and form initialization. |
 | Model business rules | `rules` | Show the shared model rules and their form-specific adaptation. |
-| Attendee form | `attendee-html` | Show the registration fields and their SimpleDom markup. |
+| Registration form | `attendee-html` | Show the registration fields and their SimpleDom markup. |
 | Order form | `order-html` | Show the day selection, discount, calculated displays, and payment action. |
 | Credit card form | `credit-card` | Explain the payment dialog's model, rules, initialization, and transaction. |
 | Localization | `localization` | Explain culture registration, localized text, language switching, and USD formatting. |

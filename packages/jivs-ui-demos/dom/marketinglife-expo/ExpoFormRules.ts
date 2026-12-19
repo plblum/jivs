@@ -65,10 +65,13 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         adapter.modify('FirstName', formLabel('FirstName'));
         adapter.modify('LastName', formLabel('LastName'));
         adapter.modify('JobTitle', formLabel('JobTitle'));
+        //CAPTURE:field-home-country
         adapter.modify('HomeCountry', {
             ...formLabel('HomeCountry'), parserLookupKey: 'Country', formatterLookupKey: LookupKey.String
         });
+        //ENDCAPTURE
 
+        //CAPTURE:field-home-state
         const isUS: EqualToConditionConfig = {
             conditionType: ConditionType.EqualTo, valueHostName: 'HomeCountry', secondValue: 'United States'
         };
@@ -82,6 +85,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
             ...formLabel('HomeState'), parserLookupKey: 'USState',
             formatterLookupKey: LookupKey.Uppercase, reformatTextValue: true
         }).whenToEnable((when) => when.conditionConfig(stateEnabler));
+        //ENDCAPTURE
 
         adapter.modify('CompanyName', formLabel('CompanyName'));
         adapter.modify('CompanyEmail', formLabel('CompanyEmail'));

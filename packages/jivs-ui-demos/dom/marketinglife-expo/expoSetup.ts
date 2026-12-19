@@ -13,7 +13,6 @@ import { DataTypeParserBase } from '@plblum/jivs-engine/build/DataTypes/DataType
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { DataTypeResolution } from '@plblum/jivs-engine/build/Interfaces/DataTypes';
 import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
-import type { ValidationState } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/DataTypeConverterService';
 import { EditorReader } from '@plblum/jivs-dom/build/Editors/EditorReader';
 import { FormInstaller } from '@plblum/jivs-dom/build/FormInstaller/FormInstaller';
@@ -74,13 +73,16 @@ export class ExpoUsdFormatter extends CurrencyFormatter
     }
 }
 
+//CAPTURE:field-home-country
 export const countryMapping: string[][] = [
     ['United States', 'US', 'USA', 'United States of America'],
     ['Canada', 'CA'],
     ['Mexico', 'MX'],
     ['United Kingdom', 'GB', 'UK', 'Great Britain']
 ];
+//ENDCAPTURE
 
+//CAPTURE:field-home-state
 export const stateCodes = [
     'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
     'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'LA', 'KY', 'MA', 'MD',
@@ -88,13 +90,17 @@ export const stateCodes = [
     'NJ', 'NM', 'NV', 'NY', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
     'SD', 'TN', 'TX', 'UT', 'VA', 'VT', 'WA', 'WI', 'WV', 'WY'
 ];
+//ENDCAPTURE
 
+//CAPTURE:field-home-country|field-home-state
 function canonicalPattern(values: string[]): RegExp
 {
     const escaped = values.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     return new RegExp(`^(?:${ escaped.join('|') })?(?![\\s\\S])`);
 }
+//ENDCAPTURE
 
+//CAPTURE:field-home-country
 function registerCountry(services: IJivsServices): void
 {
     // MarketLife aliases are cleaned and canonicalized before business validation.
@@ -121,7 +127,9 @@ function registerCountry(services: IJivsServices): void
     services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_Country_l10n`, messages);
     //ENDCAPTURE
 }
+//ENDCAPTURE
 
+//CAPTURE:field-home-state
 function registerUSState(services: IJivsServices): void
 {
     services.lookupKeyFallbackService.register('USState', LookupKey.String);
@@ -144,7 +152,9 @@ function registerUSState(services: IJivsServices): void
     services.errorMessagesService.registerErrorMessage(ConditionType.RegExp, 'USState', messages);
     services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_USState_l10n`, messages);
 }
+//ENDCAPTURE
 
+//CAPTURE:field-company-email
 function registerExpoEmailAddress(services: IJivsServices): void
 {
     services.lookupKeyFallbackService.register(EmailAddressLookupKey, LookupKey.String);
@@ -167,6 +177,7 @@ function registerExpoEmailAddress(services: IJivsServices): void
             'es-US': '{Label} debe ser una dirección de correo electrónico válida.'
         });
 }
+//ENDCAPTURE
 
 function registerExpoCreditCardNumber(services: IJivsServices): void
 {
@@ -226,15 +237,6 @@ function registerExpoExpiry(services: IJivsServices): void
 }
 
 //CAPTURE:loading
-class ExpoValidationSummary extends ValidationSummaryPresentation
-{
-    public override apply(_state: ValidationState): void
-    {
-        // The shared summary shows both groups, even after a group-specific validation.
-        super.apply(this.valueHostsManager.currentValidationState({ group: '*' }));
-    }
-}
-
 export function registerAdditionalExpoDataTypes(services: IJivsServices): void
 {
     registerCountry(services);
@@ -258,7 +260,7 @@ export function createExpoJivsServices(): IJivsServices
     registerExpoFormLabels(services);
     configureJivsDom(services);
     services.domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>
-        new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), { respondToWildcardGroup: true}));
+        new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {}));
     jivsServices = services;
     return jivsServices;
 }
@@ -276,6 +278,14 @@ export function setupValueHostsManager(): ValueHostsManager
     config.containerIdentifier = '#expo-form';
     const manager = new ValueHostsManager(config);
     FormInstaller.install(manager, new SimpleDomElementCollector());
+    // Payment results are set by the payment workflow, not by editors in the main form.
+    for (const name of ['PaymentState', 'TransactionId'])
+    {
+        const field = manager.getFieldValueHost(name);
+        if (!field)
+            throw new Error(`The Expo payment field ${ name } was not found.`);
+        field.setEnabled(true);
+    }
     new EditorReader(manager).read();
     manager.valuesInitialized();
     return manager;

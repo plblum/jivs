@@ -215,9 +215,12 @@ Or
 </div>
 
 
-Consider letting IssueFound keep a dictionary of valuehostnames + changecounters. If supplied, clearing an async or external issuefound could be ignored when the values haven't changed
+- Consider letting IssueFound keep a dictionary of valuehostnames + changecounters. If supplied, clearing an async or external issuefound could be ignored when the values haven't changed
 
 jivs-example adds "MultiCurrencyDataType". It provides a global mapping of currency rates to the "local currency": [{ cultureId: 'US', ratio: 1.0 }, { cultureId: 'GB', ratio: 1.2 }]
 It introduces new CurrencyFormatter subclass and CurrencyParser subclass that push the value through the currency rate table before sending it along.
 
 Make changes to StaticValueHost notify the ValueHostsManager of a change so it can participate in triggering validation and calculation.
+
+- Make RequiredIndicatorPresentation sensitive to enabler changes that disable and enable the editor. Expect FieldValueHost.required to be sensitive to the enabled state. 
+Expect FieldPResentation.apply to revise the indicators visibility.

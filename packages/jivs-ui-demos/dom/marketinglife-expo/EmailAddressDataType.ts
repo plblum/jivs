@@ -54,6 +54,7 @@ import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices
 // 6. Write unit tests. See the companion file in the Tests folder.
 
 
+//CAPTURE:field-company-email
 export const EmailAddressLookupKey = 'EmailAddress';
 export const EmailAddressConditionType = 'EmailAddressRegExp';  // this can be anything so long as its different from other ConditionTypes
 
@@ -75,6 +76,7 @@ export class EmailAddressCondition extends RegExpCondition<EmailAddressCondition
         return ConditionCategory.DataTypeCheck;
     }
 }
+//ENDCAPTURE
 
 
 

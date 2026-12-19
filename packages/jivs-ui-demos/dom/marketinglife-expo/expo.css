@@ -25,10 +25,41 @@ body {
 }
 
 .expo-tabs {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    align-items: center;
     gap: 0.25rem;
     margin: 0.5rem 0 0;
     border-bottom: 1px solid #aeb8c6;
+}
+
+.expo-tab-list {
+    display: contents;
+}
+
+.expo-tabs [data-expo-tab="registration"] {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.expo-registration-hint {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.expo-tabs [data-expo-tab="order"] {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.expo-order-hint {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.expo-tabs jivs-demo-hint {
+    justify-self: end;
+    margin-right: 0.4rem;
 }
 
 .expo-tabs button {
@@ -37,7 +68,7 @@ body {
     border-radius: 0.35rem 0.35rem 0 0;
     background: #edf2f8;
     color: #17283e;
-    padding: 0.35rem 0.75rem;
+    padding: 0.35rem 1.7rem 0.35rem 0.75rem;
     cursor: pointer;
 }
 
@@ -85,6 +116,12 @@ body {
 .expo-field label {
     grid-column: 1;
     grid-row: 1;
+}
+
+.expo-field jivs-demo-hint {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
 }
 
 .expo-field [data-jivs-role="required"] {

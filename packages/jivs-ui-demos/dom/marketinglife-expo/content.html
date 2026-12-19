@@ -15,13 +15,17 @@ Key features: keeps user-facing form and documentation markup separate from the 
     <form id="expo-form" class="expo-form" novalidate>
         <div data-jivs-role="summary" data-jivs-presentation="ExpoValidationSummary" data-jivs-group="*"></div>
 
-        <div class="expo-tabs" role="tablist" aria-label="Expo form sections">
-            <button type="button" id="expo-registration-tab" role="tab"
-                aria-selected="true" aria-controls="expo-registration-panel" tabindex="0"
-                data-expo-tab="registration">Registration</button>
-            <button type="button" id="expo-order-tab" role="tab"
-                aria-selected="false" aria-controls="expo-order-panel" tabindex="-1"
-                data-expo-tab="order">Order</button>
+        <div class="expo-tabs">
+            <div class="expo-tab-list" role="tablist" aria-label="Expo form sections">
+                <button type="button" id="expo-registration-tab" role="tab"
+                    aria-selected="true" aria-controls="expo-registration-panel" tabindex="0"
+                    data-expo-tab="registration">Registration</button>
+                <button type="button" id="expo-order-tab" role="tab"
+                    aria-selected="false" aria-controls="expo-order-panel" tabindex="-1"
+                    data-expo-tab="order">Order</button>
+            </div>
+            <jivs-demo-hint class="expo-registration-hint" topic="tab-registration tab-groups"></jivs-demo-hint>
+            <jivs-demo-hint class="expo-order-hint" topic="tab-order tab-groups"></jivs-demo-hint>
         </div>
 
         <section id="expo-registration-panel" role="tabpanel"
@@ -30,6 +34,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
             <div class="expo-field-grid">
                 <div class="expo-field" data-jivs-role="container" data-field="FirstName">
                     <label data-jivs-role="label" data-field="FirstName" for="expo-first-name">First name</label>
+                    <jivs-demo-hint topic="field-first-name"></jivs-demo-hint>
                     <input id="expo-first-name" type="text" autocomplete="given-name"
                         data-jivs-role="editor" data-field="FirstName">
                     <span data-jivs-role="required" data-field="FirstName">*</span>
@@ -38,6 +43,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="LastName">
                     <label data-jivs-role="label" data-field="LastName" for="expo-last-name">Last name</label>
+                    <jivs-demo-hint topic="field-last-name"></jivs-demo-hint>
                     <input id="expo-last-name" type="text" autocomplete="family-name"
                         data-jivs-role="editor" data-field="LastName">
                     <span data-jivs-role="required" data-field="LastName">*</span>
@@ -46,6 +52,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="JobTitle">
                     <label data-jivs-role="label" data-field="JobTitle" for="expo-job-title">Job title</label>
+                    <jivs-demo-hint topic="field-job-title"></jivs-demo-hint>
                     <input id="expo-job-title" type="text" autocomplete="organization-title"
                         data-jivs-role="editor" data-field="JobTitle">
                     <span data-jivs-role="required" data-field="JobTitle" hidden>*</span>
@@ -54,6 +61,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="HomeCountry">
                     <label data-jivs-role="label" data-field="HomeCountry" for="expo-home-country">Home country</label>
+                    <jivs-demo-hint topic="field-home-country"></jivs-demo-hint>
                     <input id="expo-home-country" type="text" autocomplete="country-name"
                         data-jivs-role="editor" data-field="HomeCountry">
                     <span data-jivs-role="required" data-field="HomeCountry">*</span>
@@ -62,6 +70,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="HomeState">
                     <label data-jivs-role="label" data-field="HomeState" for="expo-home-state">Home state</label>
+                    <jivs-demo-hint topic="field-home-state"></jivs-demo-hint>
                     <input id="expo-home-state" type="text" autocomplete="address-level1"
                         data-jivs-role="editor" data-field="HomeState">
                     <span data-jivs-role="required" data-field="HomeState" hidden>*</span>
@@ -74,6 +83,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
             <div class="expo-field-grid">
                 <div class="expo-field" data-jivs-role="container" data-field="CompanyName">
                     <label data-jivs-role="label" data-field="CompanyName" for="expo-company-name">Company name</label>
+                    <jivs-demo-hint topic="field-company-name"></jivs-demo-hint>
                     <input id="expo-company-name" type="text" autocomplete="organization"
                         data-jivs-role="editor" data-field="CompanyName">
                     <span data-jivs-role="required" data-field="CompanyName">*</span>
@@ -82,6 +92,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="CompanyEmail">
                     <label data-jivs-role="label" data-field="CompanyEmail" for="expo-company-email">Company email</label>
+                    <jivs-demo-hint topic="field-company-email"></jivs-demo-hint>
                     <input id="expo-company-email" type="email" autocomplete="email"
                         data-jivs-role="editor" data-field="CompanyEmail">
                     <span data-jivs-role="required" data-field="CompanyEmail">*</span>
@@ -90,6 +101,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="BusinessType">
                     <label data-jivs-role="label" data-field="BusinessType" for="expo-business-type">Business type</label>
+                    <jivs-demo-hint topic="field-business-type"></jivs-demo-hint>
                     <select id="expo-business-type" data-jivs-role="editor" data-field="BusinessType">
                         <option value="">Select a business type</option>
                         <option>Retail sales</option>
@@ -103,6 +115,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="Role">
                     <label data-jivs-role="label" data-field="Role" for="expo-role">Role</label>
+                    <jivs-demo-hint topic="field-role"></jivs-demo-hint>
                     <select id="expo-role" data-jivs-role="editor" data-field="Role">
                         <option value="">Select a role</option>
                         <option>Senior management</option>
@@ -132,7 +145,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
     <button type="button" data-demo-show-topic="intro">Intro</button>
     <button type="button" data-demo-show-topic="loading">Loading the page</button>
     <button type="button" data-demo-show-topic="rules">Model business rules</button>
-    <button type="button" data-demo-show-topic="attendee-html">Attendee form</button>
+    <button type="button" data-demo-show-topic="attendee-html">Registration form</button>
     <button type="button" data-demo-show-topic="order-html">Order form</button>
     <button type="button" data-demo-show-topic="credit-card">Credit card form</button>
     <button type="button" data-demo-show-topic="localization">Localization</button>
@@ -151,7 +164,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
             factories used to configure and run validation. An application configures one instance and
             shares it across its forms.</p>
         <h2>Configure services once</h2>
-        <p><code>createExpoServices()</code> starts with the demo's <code>createJivsServices()</code>,
+        <p><code>createExpoJivsServices()</code> starts with the demo's <code>createJivsServices()</code>,
             adds Expo's data types and form labels, and configures JivsDOM. The exported <code>jivsServices</code> is
             intended to be shared by the form managers and the simulated server, rather than configured
             again for each form.</p>
@@ -190,17 +203,151 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <pre><code class="language-typescript" data-expo-form-labels-code></code></pre>
     </article>
     <article data-demo-topic="attendee-html">
-        <h1>Attendee form</h1>
+        <h1>Registration form</h1>
         <p>The Registration tab contains the attendee and company fields, both in the main
             <code>ValueHostsManager</code>. Each field uses a Jivs label, required indicator, editor,
             and popup error presentation. The inline Validation Summary remains above both tabs.</p>
         <p>SimpleDom connects each element to its ValueHost using <code>data-jivs-role</code>
             and <code>data-field</code>. The error presentation is selected by name; the CSS
             reserves room for its indicator whether or not an error is present.</p>
-        <p>The Validation Summary uses summary messages, which can include the field label.
-            Expo refreshes it with the combined manager state after group validation, so issues
-            from both tabs can appear together.</p>
+        <p>The info buttons beside the field labels open focused examples. The examples omit
+            demo-only info buttons so the SimpleDom markup is easier to see.</p>
+        <p>The ungrouped Validation Summary uses summary messages, which can include the field label.
+            When moving between tabs, the form validates the group for the tab being left:
+            <code>Contact</code> for Registration and <code>Payment</code> for Order.</p>
         <pre><code class="language-markup" data-expo-attendee-html></code></pre>
+    </article>
+    <article data-demo-topic="tab-registration">
+        <h1>Registration tab</h1>
+        <p>The attendee and company fields demonstrate these Jivs features. Use a field's info button
+            to explore its rules and HTML.</p>
+        <ul>
+            <li>SimpleDom editors and labels, required indicators, and popup errors: all fields.</li>
+            <li>Conditional requirements: Job title depends on Role; Home state depends on Home country.</li>
+            <li>Custom parsers and data-type checks: Home country and Home state.</li>
+            <li>Custom email data-type check: Company email.</li>
+        </ul>
+        <p>These fields belong to the <code>Contact</code> validation group. The form validates that
+            group before allowing a switch to Order.</p>
+    </article>
+    <article data-demo-topic="tab-order">
+        <h1>Order tab</h1>
+        <p>Order's controls will be added in a later implementation step. They will demonstrate:</p>
+        <ul>
+            <li>At-least-one selection validation: Day 1 and Day 2.</li>
+            <li>Calculated values: Amount, Discount, and Total due.</li>
+            <li>Asynchronous lookup, separate from an async validator: Discount code.</li>
+            <li>Simulated payment and its validation: Payment state and Transaction ID.</li>
+        </ul>
+        <p>Order's validatable ValueHosts belong to the <code>Payment</code> validation group. The
+            form validates that group before allowing a return to Registration. Payment validation
+            prevents returning until approval is recorded. The payment controls are not yet available,
+            so reloading is currently the way to return after entering Order.</p>
+    </article>
+    <article data-demo-topic="tab-groups">
+        <h1>Validation groups and tab switching</h1>
+        <p>Both tabs share one <code>ValueHostsManager</code>. A validation group selects which
+            ValueHosts participate in a validation call; it does not create another manager.
+            The shared Validation Summary can display issues from either group.</p>
+        <p>When a different tab is selected, the form validates the group for the tab being left:
+            <code>Contact</code> for Registration or <code>Payment</code> for Order. It stays on
+            the current tab if the result has <code>doNotSave</code> or <code>asyncProcessing</code>
+            set; otherwise it switches tabs.</p>
+        <pre><code class="language-typescript" data-expo-tab-validation></code></pre>
+    </article>
+    <article data-demo-topic="field-first-name">
+        <h1>First name</h1>
+        <p>This required text field belongs to the <code>Contact</code> group. Its ValueHost name
+            connects the rules to the SimpleDom elements, while <code>propertyName</code> identifies the model property.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="FirstName"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="FirstName"></code></pre>
+    </article>
+    <article data-demo-topic="field-last-name">
+        <h1>Last name</h1>
+        <p>Last name uses the same required-text rule and <code>Contact</code> validation group.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="LastName"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="LastName"></code></pre>
+    </article>
+    <article data-demo-topic="field-job-title">
+        <h1>Job title</h1>
+        <p><code>when()</code> makes job title required when Role is <code>Senior management</code>;
+            it remains optional for other roles.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="JobTitle"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="JobTitle"></code></pre>
+    </article>
+    <article data-demo-topic="field-home-country">
+        <h1>Home country</h1>
+        <p>This required field uses a custom <code>Country</code> data type. Its parser maps supported
+            aliases to canonical country names, and the generated data-type check validates native values.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="HomeCountry"></code></pre>
+        <h2>Form adaptation</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="HomeCountry"></code></pre>
+        <h2>Data type registration</h2>
+        <pre><code class="language-typescript" data-expo-field-setup="HomeCountry"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="HomeCountry"></code></pre>
+    </article>
+    <article data-demo-topic="field-home-state">
+        <h1>Home state</h1>
+        <p>The state is required when the canonical home country is <code>United States</code>.
+            The form adapter enables the field for that condition and uses an uppercase formatter.</p>
+        <p>The parser accepts the listed two-letter state codes, and the generated data-type check
+            validates native values. Hiding the row and clearing its value when the country changes
+            are planned for the next implementation step.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="HomeState"></code></pre>
+        <h2>Form adaptation</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="HomeState"></code></pre>
+        <h2>Data type registration</h2>
+        <pre><code class="language-typescript" data-expo-field-setup="HomeState"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="HomeState"></code></pre>
+    </article>
+    <article data-demo-topic="field-company-name">
+        <h1>Company name</h1>
+        <p>Company name is required and belongs to the same <code>Contact</code> group as the attendee fields.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="CompanyName"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="CompanyName"></code></pre>
+    </article>
+    <article data-demo-topic="field-company-email">
+        <h1>Company email</h1>
+        <p>The custom email data type generates a syntax check in addition to the required rule.
+            It does not verify that the address exists or belongs to the company.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="CompanyEmail"></code></pre>
+        <h2>Email condition</h2>
+        <pre><code class="language-typescript" data-expo-email-condition></code></pre>
+        <h2>Data type registration</h2>
+        <pre><code class="language-typescript" data-expo-field-setup="CompanyEmail"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="CompanyEmail"></code></pre>
+    </article>
+    <article data-demo-topic="field-business-type">
+        <h1>Business type</h1>
+        <p>A required string ValueHost receives the selected native value from a standard
+            <code>select</code> editor.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="BusinessType"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="BusinessType"></code></pre>
+    </article>
+    <article data-demo-topic="field-role">
+        <h1>Role</h1>
+        <p>The required selection also drives the conditional Job title rule. The
+            <code>Senior management</code> option must match the value in that rule.</p>
+        <h2>Model rules</h2>
+        <pre><code class="language-typescript" data-expo-field-rules="Role"></code></pre>
+        <h2>Field HTML</h2>
+        <pre><code class="language-markup" data-expo-field-html="Role"></code></pre>
     </article>
     <article data-demo-topic="order-html">
         <h1>Order form</h1>

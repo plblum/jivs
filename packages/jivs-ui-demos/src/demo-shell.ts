@@ -6,6 +6,7 @@ import './demo-shell.css';
 /**
  * Extracts source sections marked for display in a documentation topic.
  * Marker lines are excluded; a section can name multiple topic IDs separated by `|`.
+ * Sections may be nested so a focused example can also appear in a larger one.
  * Ordinary source comments outside capture blocks remain available for direct display.
  * @param code - Complete TypeScript source text.
  * @param topicId - Documentation topic ID from `data-demo-show-topic`.
@@ -13,20 +14,41 @@ import './demo-shell.css';
  */
 export function extractCapturedTypeScript(code: string, topicId: string): string
 {
-    const capturePattern = /^[ \t]*\/\/CAPTURE:([^\r\n]+)\r?\n([\s\S]*?)^[ \t]*\/\/ENDCAPTURE[ \t]*(?:\r?\n|$)/gm;
-    const captured: string[] = [];
-    for (const match of code.matchAll(capturePattern))
+    const active: boolean[] = [];
+    const captured: string[][] = [];
+    let section: string[] | null = null;
+    for (const line of code.replace(/\r\n/g, '\n').split('\n'))
     {
-        const topicIds = match[1].split('|').map((id) => id.trim());
-        if (topicIds.includes(topicId))
+        const start = line.match(/^[ \t]*\/\/CAPTURE:([^\r\n]+)$/);
+        const end = /^[ \t]*\/\/ENDCAPTURE[ \t]*$/.test(line);
+        if (start)
+            active.push(start[1].split('|').some((id) => id.trim() === topicId));
+        else if (end)
         {
-            const lines = match[2].replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
-            const indentation = Math.min(...lines.filter((line) => line.trim())
-                .map((line) => line.match(/^[ \t]*/)?.[0].length ?? 0));
-            captured.push(lines.map((line) => line.slice(indentation)).join('\n').trim());
+            if (!active.length)
+                throw new Error('Unexpected ENDCAPTURE marker.');
+            active.pop();
         }
+        else if (active.some(Boolean))
+        {
+            if (!section)
+            {
+                section = [];
+                captured.push(section);
+            }
+            section.push(line);
+        }
+        if (!active.some(Boolean))
+            section = null;
     }
-    return captured.join('\n\n');
+    if (active.length)
+        throw new Error('Unclosed CAPTURE marker.');
+    return captured.map((lines) =>
+    {
+        const indentation = Math.min(...lines.filter((line) => line.trim())
+            .map((line) => line.match(/^[ \t]*/)?.[0].length ?? 0));
+        return lines.map((line) => line.slice(indentation)).join('\n').trim();
+    }).join('\n\n');
 }
 
 function stripExplorerComments(code: string): string

@@ -22,6 +22,8 @@ import setupCode from './expoSetup.ts?raw';
 import servicesCode from './createJivsServices.ts?raw';
 import rulesCode from './RegistrationModelRules.ts?raw';
 import formRulesCode from './ExpoFormRules.ts?raw';
+import emailConditionCode from './EmailAddressDataType.ts?raw';
+import pageCode from './expo.ts?raw';
 
 function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLElement): void
 {
@@ -31,12 +33,17 @@ function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLEleme
     async function activateTab(tabName: 'registration' | 'order', fromKeyboard = false): Promise<void>
     {
         const currentTab = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
-        if (currentTab?.dataset.expoTab === 'registration' && tabName === 'order')
+        const currentName = currentTab?.dataset.expoTab;
+        if (currentName === tabName)
+            return;
+        //CAPTURE:tab-groups
+        if (currentName === 'registration' || currentName === 'order')
         {
-            const state = await manager.validate({ group: 'Contact' });
-            if (!state.isValid)
+            const state = await manager.validate({ group: currentName === 'registration' ? 'Contact' : 'Payment' });
+            if (state.doNotSave || state.asyncProcessing)
                 return;
         }
+        //ENDCAPTURE
 
         for (const tab of tabs)
         {
@@ -109,6 +116,27 @@ async function start(): Promise<void>
         example.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
         attendeeHtml.textContent = html_beautify(example.outerHTML, { indent_size: 2, wrap_line_length: 100 });
         Prism.highlightElement(attendeeHtml);
+        const fields = [
+            { name: 'FirstName', topic: 'field-first-name' },
+            { name: 'LastName', topic: 'field-last-name' },
+            { name: 'JobTitle', topic: 'field-job-title' },
+            { name: 'HomeCountry', topic: 'field-home-country' },
+            { name: 'HomeState', topic: 'field-home-state' },
+            { name: 'CompanyName', topic: 'field-company-name' },
+            { name: 'CompanyEmail', topic: 'field-company-email' },
+            { name: 'BusinessType', topic: 'field-business-type' },
+            { name: 'Role', topic: 'field-role' }
+        ];
+        for (const field of fields)
+        {
+            const container = example.querySelector<HTMLElement>(
+                `[data-jivs-role="container"][data-field="${ field.name }"]`);
+            const target = root.querySelector<HTMLElement>(`[data-expo-field-html="${ field.name }"]`);
+            if (!container || !target)
+                throw new Error(`The Expo field HTML example for ${ field.name } is missing.`);
+            target.textContent = html_beautify(container.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+            Prism.highlightElement(target);
+        }
         // DEMO: Set up the ValueHostsManager and attach the UI elements to Jivs via SimpleDom
         const manager = setupValueHostsManager();
 
@@ -120,7 +148,21 @@ async function start(): Promise<void>
             { selector: '[data-expo-form-rules-code]', source: formRulesCode, topic: 'form-rules' },
             { selector: '[data-expo-form-labels-code]', source: formRulesCode, topic: 'form-labels' },
             { selector: '[data-expo-cultures-code]', source: servicesCode, topic: 'localization' },
-            { selector: '[data-expo-messages-code]', source: setupCode, topic: 'localization' }
+            { selector: '[data-expo-messages-code]', source: setupCode, topic: 'localization' },
+            ...fields.map((field) => ({
+                selector: `[data-expo-field-rules="${ field.name }"]`, source: rulesCode, topic: field.topic
+            })),
+            ...fields.filter((field) => field.name === 'HomeCountry' || field.name === 'HomeState')
+                .map((field) => ({
+                    selector: `[data-expo-field-adaptation="${ field.name }"]`,
+                    source: formRulesCode, topic: field.topic
+                })),
+            ...fields.filter((field) => ['HomeCountry', 'HomeState', 'CompanyEmail'].includes(field.name))
+                .map((field) => ({
+                    selector: `[data-expo-field-setup="${ field.name }"]`, source: setupCode, topic: field.topic
+                })),
+            { selector: '[data-expo-email-condition]', source: emailConditionCode, topic: 'field-company-email' },
+            { selector: '[data-expo-tab-validation]', source: pageCode, topic: 'tab-groups' }
         ];
         for (const example of examples)
         {
