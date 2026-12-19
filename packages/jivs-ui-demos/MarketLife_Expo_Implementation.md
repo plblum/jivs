@@ -12,7 +12,7 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 5. Implement the shared registration and order model rules, including registration fields, conditional rules, validation groups, discount and calculated ValueHosts, and shared business dependencies.
 - [x] 6. Implement the form-specific `IAdaptModelRulesToForm` configuration, including labels, the UI-only discount-code field, value-host adaptations, and localized form labels.
 - [x] 7. Implement and verify the Registration tab and its popup field presentations.
-- [ ] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
+- [x] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
 - [ ] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, external issues, and normal-submit lookup gates.
 - [ ] 10. Implement the separate payment dialog, card rules and data types, fake fill buttons, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
 - [ ] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
@@ -295,7 +295,8 @@ class ExpoFormRules extends RegistrationModelRules implements IAdaptModelRulesTo
         adapter.modify('HomeCountry', {
             label: 'Home country',
             parserLookupKey: 'Country',
-            formatterLookupKey: LookupKey.String
+            formatterLookupKey: LookupKey.String,
+            reformatTextValue: true
         });
         const isUS: EqualToConditionConfig = {
             conditionType: ConditionType.EqualTo, valueHostName: 'HomeCountry', secondValue: 'United States'
@@ -427,7 +428,7 @@ function registerExpoEmailAddress(services: IJivsServices): void {
 }
 ```
 
-For example, `usa` becomes the native value `United States`, and `ca` becomes `CA`. The country editor uses `StringFormatter`; the state editor uses `UppercaseStringFormatter` and `reformatTextValue`. The fallback keys also let model-loaded native values use the existing string formatter. Empty text remains empty for the required rules; unsupported nonempty text produces a parser issue. See [StringMappingParser](../jivs-examples/src/StringMappingParser.ts).
+For example, `usa` becomes the native value `United States`, and `ca` becomes `CA`. Both editors use `reformatTextValue` to show the canonical value: the country editor uses `StringFormatter`, and the state editor uses `UppercaseStringFormatter`. The fallback keys also let model-loaded native values use the existing string formatter. Empty text remains empty for the required rules; unsupported nonempty text produces a parser issue. See [StringMappingParser](../jivs-examples/src/StringMappingParser.ts).
 
 The supported countries and state codes are business requirements, not only input-formatting rules. Each registration generates a data-type check for the canonical native values; no additional validator is needed in the builder. The checks allow empty values so the separate required rules govern when a value is needed. `supportsDuringEdit: false` avoids testing unparsed aliases such as `USA` against the canonical list while the visitor types.
 
@@ -627,7 +628,7 @@ Country is a text input using a case-insensitive mapping to canonical names:
 | `Mexico` | `MX`, `Mexico` |
 | `United Kingdom` | `GB`, `UK`, `Great Britain`, `United Kingdom` |
 
-Use the canonical value for the state condition, not the text as typed. An unsupported nonempty country produces a parser error; an empty country is handled by the required rule. The country does not affect price or currency.
+Use the canonical value for the state condition, not the text as typed. Reformat the country editor to show that canonical value after parsing. An unsupported nonempty country produces a parser error; an empty country is handled by the required rule. The country does not affect price or currency.
 
 For home state, accept only the two-letter codes for the 50 US states, case-insensitively. Normalize accepted codes to uppercase and enable `reformatTextValue` with an uppercase formatter so the editor displays the normalized value. An unsupported nonempty code produces a parser error; an empty state is handled by the conditional required rule.
 
@@ -806,6 +807,8 @@ The current shell deliberately excludes hint buttons from the tab order. Standar
 
 Field topics show the relevant builder lines and field-specific HTML with SimpleDom attributes. Explain the behavior and how the developer implements it. In particular, distinguish the asynchronous discount lookup from an async validator, the two managers from the two main-form validation groups, and the payment transaction from final submission.
 
+Where a topic showcases an interaction, add a **Try this** section with short steps and the expected result. Keep the steps aligned with the features currently available in the demo.
+
 When a field needs custom data-type support, its info-icon topics also show the relevant data and service registration, not just the builder and HTML. For Home state, include the complete `stateCodes` list, the pattern helper, and the dedicated `registerUSState()` function, including its automatically generated data-type check. Connect that setup to the field's parser and formatter configuration. Apply the same focused presentation to other fields that need it.
 
 ### Documentation for the payment dialog
@@ -817,6 +820,8 @@ The dialog is modal while the shell's code explorer is outside it. The Credit ca
 ### Source presentation, comments, and code examples
 
 The code explorer can show HTML and TypeScript from the demo's own files. Organize those files for readers as well as maintainers: use meaningful names, readable formatting, and comments that explain Jivs concepts or non-obvious decisions. Ordinary source comments remain visible in displayed TypeScript.
+
+Format builder and form-adapter configuration objects in the source with one property per line, including nested objects. Keep builder examples concise in width so they are readable in the code explorer without unnecessary horizontal scrolling. Preserve this format as the demo grows.
 
 Every Expo source file starts with guidance for demo users: its purpose, the Jivs-specific features it contains (or that it contains none), and a short summary of its key features. Use useful comments aimed at maintainers for demo internals and at demo users for code shown in the explorer.
 

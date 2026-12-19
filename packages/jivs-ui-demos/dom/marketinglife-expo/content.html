@@ -68,7 +68,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                     <div data-jivs-role="error" data-field="HomeCountry"
                         data-jivs-presentation="PopupErrorBeside"></div>
                 </div>
-                <div class="expo-field" data-jivs-role="container" data-field="HomeState">
+                <div class="expo-field" data-jivs-role="container" data-field="HomeState" hidden>
                     <label data-jivs-role="label" data-field="HomeState" for="expo-home-state">Home state</label>
                     <jivs-demo-hint topic="field-home-state"></jivs-demo-hint>
                     <input id="expo-home-state" type="text" autocomplete="address-level1"
@@ -229,6 +229,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ul>
         <p>These fields belong to the <code>Contact</code> validation group. The form validates that
             group before allowing a switch to Order.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Leave First name empty and select the Order tab which will invoke validation.</li>
+            <li>The form stays on Registration and the Validation Summary lists the missing fields.
+                Hover over an error icon to see its field message.</li>
+            <li>Complete the required Registration fields and select Order again. The form switches tabs.</li>
+        </ol>
     </article>
     <article data-demo-topic="tab-order">
         <h1>Order tab</h1>
@@ -243,6 +250,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
             form validates that group before allowing a return to Registration. Payment validation
             prevents returning until approval is recorded. The payment controls are not yet available,
             so reloading is currently the way to return after entering Order.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Complete the required Registration fields and select Order.</li>
+            <li>Select Registration. The form stays on Order, and the Validation Summary reports
+                that payment approval is required.</li>
+            <li>Reload the page to return to Registration. This clears the data entered so far.</li>
+        </ol>
     </article>
     <article data-demo-topic="tab-groups">
         <h1>Validation groups and tab switching</h1>
@@ -259,6 +273,12 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <h1>First name</h1>
         <p>This required text field belongs to the <code>Contact</code> group. Its ValueHost name
             connects the rules to the SimpleDom elements, while <code>propertyName</code> identifies the model property.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Leave First name empty and select Order which will invoke validation. The form stays on Registration and reports
+                the missing value in the Validation Summary.</li>
+            <li>Hover over the error icon beside First name to see its field message.</li>
+        </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="FirstName"></code></pre>
         <h2>Field HTML</h2>
@@ -276,6 +296,12 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <h1>Job title</h1>
         <p><code>when()</code> makes job title required when Role is <code>Senior management</code>;
             it remains optional for other roles.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Leave Job title empty, select <code>Senior management</code> for Role.
+                The Validation Summary reports that Job title requires a value.</li>
+            <li>Change Role to <code>Marketing</code>. The Job title error is gone.</li>
+        </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="JobTitle"></code></pre>
         <h2>Field HTML</h2>
@@ -283,8 +309,15 @@ Key features: keeps user-facing form and documentation markup separate from the 
     </article>
     <article data-demo-topic="field-home-country">
         <h1>Home country</h1>
-        <p>This required field uses a custom <code>Country</code> data type. Its parser maps supported
-            aliases to canonical country names, and the generated data-type check validates native values.</p>
+        <p>Home country accepts several ways to enter the same country. Its parser maps those entries
+            to one canonical native value, and reformatting replaces the editor text with that value.
+            A generated data-type check also validates native values.</p>
+        <p>This demo supports United States, Canada, Mexico, and United Kingdom.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Enter <code>USA</code> in Home country and press Tab.</li>
+            <li>The editor changes to <code>United States</code>, and Home state appears.</li>
+        </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="HomeCountry"></code></pre>
         <h2>Form adaptation</h2>
@@ -299,14 +332,26 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>The state is required when the canonical home country is <code>United States</code>.
             The form adapter enables the field for that condition and uses an uppercase formatter.</p>
         <p>The parser accepts the listed two-letter state codes, and the generated data-type check
-            validates native values. Hiding the row and clearing its value when the country changes
-            are planned for the next implementation step.</p>
+            validates native values. When the country changes, the form uses the enabler's result
+            to show or hide the row and clears the state when it is no longer applicable.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Enter <code>USA</code> in Home country and press Tab. Home state appears.</li>
+            <li>Enter <code>ca</code> in Home state and press Tab. It changes to <code>CA</code>.</li>
+            <li>Change Home country to <code>Canada</code>. Home state disappears. Change it back to
+                <code>USA</code> and Home state returns empty.</li>
+        </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="HomeState"></code></pre>
         <h2>Form adaptation</h2>
         <pre><code class="language-typescript" data-expo-field-adaptation="HomeState"></code></pre>
         <h2>Data type registration</h2>
         <pre><code class="language-typescript" data-expo-field-setup="HomeState"></code></pre>
+        <h2>Show and clear the state field</h2>
+        <p>The enabler controls the ValueHost, not the HTML row. The change callback keeps the row
+            in sync and uses <code>overrideDisabled</code> to clear the value after it is disabled.
+            It retains the existing callback so JivsDOM continues to receive value changes.</p>
+        <pre><code class="language-typescript" data-expo-state-visibility></code></pre>
         <h2>Field HTML</h2>
         <pre><code class="language-markup" data-expo-field-html="HomeState"></code></pre>
     </article>
@@ -322,6 +367,12 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <h1>Company email</h1>
         <p>The custom email data type generates a syntax check in addition to the required rule.
             It does not verify that the address exists or belongs to the company.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Enter <code>not-an-email</code> in Company email and press Tab. An error icon appears.</li>
+            <li>Hover over the icon to see the message, then enter <code>alex@example.com</code>
+                and press Tab. The error clears.</li>
+        </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="CompanyEmail"></code></pre>
         <h2>Email condition</h2>
@@ -344,6 +395,12 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <h1>Role</h1>
         <p>The required selection also drives the conditional Job title rule. The
             <code>Senior management</code> option must match the value in that rule.</p>
+        <h2>Try this</h2>
+        <ol>
+            <li>Leave Job title empty and choose <code>Senior management</code> for Role.</li>
+            <li>The Validation Summary reports that Job title requires a value.
+                Change Role to <code>Marketing</code>; that error is gone.</li>
+        </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="Role"></code></pre>
         <h2>Field HTML</h2>

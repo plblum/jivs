@@ -53,65 +53,121 @@ export class RegistrationModelRules extends ValueHostRulesBase
     {
         // Null represents an initially empty field, allowing required conditions to evaluate.
         //CAPTURE:field-first-name
-        builder.field('FirstName', LookupKey.String, { propertyName: 'firstName', group: 'Contact', initialValue: null })
+        builder.field('FirstName', LookupKey.String, {
+            propertyName: 'firstName',
+            group: 'Contact',
+            initialValue: null
+        })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-last-name
-        builder.field('LastName', LookupKey.String, { propertyName: 'lastName', group: 'Contact', initialValue: null })
+        builder.field('LastName', LookupKey.String, {
+            propertyName: 'lastName',
+            group: 'Contact',
+            initialValue: null
+        })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-job-title
-        builder.field('JobTitle', LookupKey.String, { propertyName: 'jobTitle', group: 'Contact', initialValue: null })
+        builder.field('JobTitle', LookupKey.String, {
+            propertyName: 'jobTitle',
+            group: 'Contact',
+            initialValue: null
+        })
             .when(
                 (when) => when.fieldValue('Role').equalTo('Senior management'),
                 (then) => then.parentValue().requireText()
             );
         //ENDCAPTURE
         //CAPTURE:field-home-country
-        builder.field('HomeCountry', 'Country', { propertyName: 'homeCountry', group: 'Contact', initialValue: null })
+        builder.field('HomeCountry', 'Country', {
+            propertyName: 'homeCountry',
+            group: 'Contact',
+            initialValue: null
+        })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-home-state
-        builder.field('HomeState', 'USState', { propertyName: 'homeState', group: 'Contact', initialValue: null })
+        builder.field('HomeState', 'USState', {
+            propertyName: 'homeState',
+            group: 'Contact',
+            initialValue: null
+        })
             .when(
                 (when) => when.fieldValue('HomeCountry').equalTo('United States'),
                 (then) => then.parentValue().requireText()
             );
         //ENDCAPTURE
         //CAPTURE:field-company-name
-        builder.field('CompanyName', LookupKey.String, { propertyName: 'companyName', group: 'Contact', initialValue: null })
+        builder.field('CompanyName', LookupKey.String, {
+            propertyName: 'companyName',
+            group: 'Contact',
+            initialValue: null
+        })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-company-email
-        builder.field('CompanyEmail', EmailAddressLookupKey, { propertyName: 'companyEmail', group: 'Contact', initialValue: null })
+        builder.field('CompanyEmail', EmailAddressLookupKey, {
+            propertyName: 'companyEmail',
+            group: 'Contact',
+            initialValue: null
+        })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-business-type
-        builder.field('BusinessType', LookupKey.String, { propertyName: 'businessType', group: 'Contact', initialValue: null })
+        builder.field('BusinessType', LookupKey.String, {
+            propertyName: 'businessType',
+            group: 'Contact',
+            initialValue: null
+        })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-role
-        builder.field('Role', LookupKey.String, { propertyName: 'role', group: 'Contact', initialValue: null })
+        builder.field('Role', LookupKey.String, {
+            propertyName: 'role',
+            group: 'Contact',
+            initialValue: null
+        })
             .requireText();
         //ENDCAPTURE
 
-        builder.static('DayPrice', LookupKey.Currency, { initialValue: 10 });
-        builder.static('TwoDayDiscountRate', LookupKey.Percentage, { initialValue: 0.10 });
-        builder.field('Day1', LookupKey.Boolean, { propertyName: 'day1', group: 'Payment', initialValue: true })
+        builder.static('DayPrice', LookupKey.Currency, {
+            initialValue: 10
+        });
+        builder.static('TwoDayDiscountRate', LookupKey.Percentage, {
+            initialValue: 0.10
+        });
+        builder.field('Day1', LookupKey.Boolean, {
+            propertyName: 'day1',
+            group: 'Payment',
+            initialValue: true
+        })
             .any((children) => {
                 children.fieldValue('Day1').equalTo(true);
                 children.fieldValue('Day2').equalTo(true);
             }, 'Select at least one day.');
-        builder.field('Day2', LookupKey.Boolean, { propertyName: 'day2', group: 'Payment', initialValue: true });
+        builder.field('Day2', LookupKey.Boolean, {
+            propertyName: 'day2',
+            group: 'Payment',
+            initialValue: true
+        });
         builder.field('DiscountFromCode', LookupKey.Currency, {
-            propertyName: 'discountFromCode', group: 'Payment', initialValue: 0
+            propertyName: 'discountFromCode',
+            group: 'Payment',
+            initialValue: 0
         });
         builder.field('PaymentState', LookupKey.String, {
-            propertyName: 'paymentState', group: 'Payment', initialValue: null
-        }).requireText('Payment approval is required.', 'Payment approval is required.')
-            .equalTo('approved', 'Payment approval is required.', 'Payment approval is required.');
+            propertyName: 'paymentState',
+            group: 'Payment',
+            initialValue: null
+        })
+            .requireText('Payment approval is required.', 'Payment approval is required.')
+            .equalTo('approved', 'Payment approval is required.',
+                'Payment approval is required.');
         builder.field('TransactionId', LookupKey.String, {
-            propertyName: 'transactionId', group: 'Payment', initialValue: null
+            propertyName: 'transactionId',
+            group: 'Payment',
+            initialValue: null
         })
             .when(
                 (when) => when.any((children) => {
@@ -134,30 +190,53 @@ export class RegistrationModelRules extends ValueHostRulesBase
                 }),
                 'A transaction ID requires a completed payment.'
             );
-        builder.field('Paid', LookupKey.Currency, { propertyName: 'paid', group: 'Payment' });
+        builder.field('Paid', LookupKey.Currency, {
+            propertyName: 'paid',
+            group: 'Payment'
+        });
 
         // Configure calculated fields in dependency order so initialization can publish each result.
         builder.calc({
-            name: 'AmountCalc', dataType: LookupKey.Number, calcFn: calculateAmount,
+            name: 'AmountCalc',
+            dataType: LookupKey.Number,
+            calcFn: calculateAmount,
             dependencyValueHostNames: ['Day1', 'Day2', 'DayPrice']
         });
         builder.field('Amount', LookupKey.Currency, {
-            propertyName: 'amount', group: 'Payment', calculation: { sourceValueHostName: 'AmountCalc' }
+            propertyName: 'amount',
+            group: 'Payment',
+            calculation: {
+                sourceValueHostName: 'AmountCalc'
+            }
         });
         builder.calc({
-            name: 'DiscountCalc', dataType: LookupKey.Number, calcFn: calculateDiscount,
-            dependencyValueHostNames: ['Day1', 'Day2', 'Amount', 'TwoDayDiscountRate', 'DiscountFromCode']
+            name: 'DiscountCalc',
+            dataType: LookupKey.Number,
+            calcFn: calculateDiscount,
+            dependencyValueHostNames: [
+                'Day1', 'Day2', 'Amount', 'TwoDayDiscountRate', 'DiscountFromCode'
+            ]
         });
         builder.field('Discount', LookupKey.Currency, {
-            propertyName: 'discount', group: 'Payment', calculation: { sourceValueHostName: 'DiscountCalc' }
+            propertyName: 'discount',
+            group: 'Payment',
+            calculation: {
+                sourceValueHostName: 'DiscountCalc'
+            }
         });
         builder.calc({
-            name: 'TotalDueCalc', dataType: LookupKey.Number, calcFn: calculateTotalDue,
+            name: 'TotalDueCalc',
+            dataType: LookupKey.Number,
+            calcFn: calculateTotalDue,
             dependencyValueHostNames: ['Day1', 'Day2', 'Amount', 'Discount']
         });
         builder.field('TotalDue', LookupKey.Currency, {
-            propertyName: 'totalDue', group: 'Payment',
-            calculation: { sourceValueHostName: 'TotalDueCalc', textForUndefined: 'n/a' }
+            propertyName: 'totalDue',
+            group: 'Payment',
+            calculation: {
+                sourceValueHostName: 'TotalDueCalc',
+                textForUndefined: 'n/a'
+            }
         });
     }
 }

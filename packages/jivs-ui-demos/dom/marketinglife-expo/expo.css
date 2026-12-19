@@ -113,6 +113,10 @@ body {
     row-gap: 0.2rem;
 }
 
+.expo-field[hidden] {
+    display: none;
+}
+
 .expo-field label {
     grid-column: 1;
     grid-row: 1;

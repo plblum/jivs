@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
-import { NumberParser, ShortDatePatternParser } from '@plblum/jivs-engine/build/DataTypes/DataTypeParsers';
+import { CleanUpStringParser, NumberParser, ShortDatePatternParser } from '@plblum/jivs-engine/build/DataTypes/DataTypeParsers';
 import { ValidationSeverity, ValidationStatus } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
 import { createTestForm, TestForm } from './TestingSupport/CreateTestForm';
@@ -144,6 +144,22 @@ function createRepository()
                 formatterLookupKey: LookupKey.Number,
                 reformatTextValue: true
             }).dataTypeCheck();
+        },
+        addEditor: (page, name, o) =>
+        {
+            page.inputEditor(name, 'text', o.presentationName, o.adapterKey, o.additionalAttributes);
+        }
+    });
+    repository.registerIdentity({
+        name: 'String_Parse_Format',
+        description: 'Text input that parses a string to uppercase and reformats the editor',
+        addConfig: (builder, name) =>
+        {
+            builder.field(name, LookupKey.String, {
+                parserLookupKey: 'NormalizedString',
+                formatterLookupKey: LookupKey.String,
+                reformatTextValue: true
+            });
         },
         addEditor: (page, name, o) =>
         {
@@ -786,6 +802,40 @@ describe('Number parser and formatter value flow', () =>
         expect(logger.findMessage('Reformatted text value is the same as original. No change.', LoggingLevel.Debug)).toBeTruthy();
         expect(logger.findMessage('Reformatting updated text value', LoggingLevel.Debug)).toBeNull();
         expectElementsMatchValidationState(t, identity, ValidationStatus.Valid);
+    });
+});
+
+/**
+ * A string parser can produce a different canonical string without changing data types.
+ * The formatted value must reach the editor even when it matches the previous native value.
+ */
+describe('String parser and formatter value flow', () =>
+{
+    test('Reformats lowercase input to uppercase, including when its native value is unchanged', () =>
+    {
+        let identity = 'String_Parse_Format';
+        let t = installForm({
+            repository: createRepository(), fields: [identity], verbose: verbose,
+            servicesConfigOptions: {
+                dataTypeParsers: [new CleanUpStringParser('NormalizedString', { convertCase: 'upper' })]
+            }
+        });
+        let editor = t.element('editor') as HTMLInputElement;
+        let valueHost = t.vhm.getFieldValueHost(identity)!;
+
+        editor.value = 'ca';
+        fireChange(editor);
+        expect(valueHost.getValue()).toBe('CA');
+        expect(valueHost.getTextValue()).toBe('CA');
+        expect(editor.value).toBe('CA');
+
+        editor.value = 'ca';
+        fireChange(editor);
+        expect(valueHost.getValue()).toBe('CA');
+        expect(valueHost.getTextValue()).toBe('CA');
+        expect(editor.value).toBe('CA');
+        expectElementsMatchValidationState(t, identity, ValidationStatus.Valid);
+        expect(t.services.loggingService.entryCount).toBe(0);
     });
 });
 

@@ -15,6 +15,7 @@ import { html_beautify } from 'js-beautify';
 import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
 import { createExpoJivsServices, setupValueHostsManager } from './expoSetup';
+import { installHomeStateBehavior } from './expoRegistration';
 
 // NOTE: the ?raw parameter is associated with Vite
 // and tells Vite to import the file content as a raw string rather than executing it as a module.
@@ -24,6 +25,7 @@ import rulesCode from './RegistrationModelRules.ts?raw';
 import formRulesCode from './ExpoFormRules.ts?raw';
 import emailConditionCode from './EmailAddressDataType.ts?raw';
 import pageCode from './expo.ts?raw';
+import registrationCode from './expoRegistration.ts?raw';
 
 function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLElement): void
 {
@@ -109,8 +111,9 @@ async function start(): Promise<void>
         if (!status)
             throw new Error('The Expo content is missing its status element.');
         const registration = formArea.querySelector<HTMLElement>('[data-expo-panel="registration"]');
+        const stateRow = registration?.querySelector<HTMLElement>('[data-jivs-role="container"][data-field="HomeState"]');
         const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-attendee-html]');
-        if (!registration || !attendeeHtml)
+        if (!registration || !stateRow || !attendeeHtml)
             throw new Error('The Expo registration markup or documentation is missing.');
         const example = registration.cloneNode(true) as HTMLElement;
         example.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
@@ -140,6 +143,7 @@ async function start(): Promise<void>
         // DEMO: Set up the ValueHostsManager and attach the UI elements to Jivs via SimpleDom
         const manager = setupValueHostsManager();
 
+        installHomeStateBehavior(manager, stateRow);
         installRegistrationTabs(manager, formArea);
 
         const examples = [
@@ -162,6 +166,7 @@ async function start(): Promise<void>
                     selector: `[data-expo-field-setup="${ field.name }"]`, source: setupCode, topic: field.topic
                 })),
             { selector: '[data-expo-email-condition]', source: emailConditionCode, topic: 'field-company-email' },
+            { selector: '[data-expo-state-visibility]', source: registrationCode, topic: 'field-state-visibility' },
             { selector: '[data-expo-tab-validation]', source: pageCode, topic: 'tab-groups' }
         ];
         for (const example of examples)

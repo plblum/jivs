@@ -67,13 +67,18 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         adapter.modify('JobTitle', formLabel('JobTitle'));
         //CAPTURE:field-home-country
         adapter.modify('HomeCountry', {
-            ...formLabel('HomeCountry'), parserLookupKey: 'Country', formatterLookupKey: LookupKey.String
+            ...formLabel('HomeCountry'),
+            parserLookupKey: 'Country',
+            formatterLookupKey: LookupKey.String,
+            reformatTextValue: true
         });
         //ENDCAPTURE
 
         //CAPTURE:field-home-state
         const isUS: EqualToConditionConfig = {
-            conditionType: ConditionType.EqualTo, valueHostName: 'HomeCountry', secondValue: 'United States'
+            conditionType: ConditionType.EqualTo,
+            valueHostName: 'HomeCountry',
+            secondValue: 'United States'
         };
         // An unknown country must disable the state field, not leave the enabler undetermined.
         const stateEnabler: AllMatchConditionConfig = {
@@ -82,8 +87,10 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
             treatUndeterminedAs: ConditionEvaluateResult.NoMatch
         };
         adapter.modify('HomeState', {
-            ...formLabel('HomeState'), parserLookupKey: 'USState',
-            formatterLookupKey: LookupKey.Uppercase, reformatTextValue: true
+            ...formLabel('HomeState'),
+            parserLookupKey: 'USState',
+            formatterLookupKey: LookupKey.Uppercase,
+            reformatTextValue: true
         }).whenToEnable((when) => when.conditionConfig(stateEnabler));
         //ENDCAPTURE
 
@@ -107,8 +114,13 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
                 'A transaction ID is required for a completed payment.');
 
         adapter.field('DiscountCode', LookupKey.String, {
-            ...formLabel('DiscountCode'), group: 'Payment', initialValue: null,
-            writerRule: { when: 'always', then: 'skip' }
+            ...formLabel('DiscountCode'),
+            group: 'Payment',
+            initialValue: null,
+            writerRule: {
+                when: 'always',
+                then: 'skip'
+            }
         }).regExp(/^[A-Z0-9]{0,6}(?![\s\S])/, 'That is not a valid discount code.');
     }
 }
