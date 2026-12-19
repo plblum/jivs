@@ -22,6 +22,27 @@ import { PresentationBaseOptions } from '../Presentations_common/PresentationBas
  *   such as the host of the CSS class names.
  * - optionally override getStaticAriaUpdater()
  *   to provide ARIA updates on another element than the presentation element.
+ * 
+ * ## Groups impact
+ * There are two types of groups to consider:
+ * - Specific group names: validation includes only specific valuehosts that have the same group name assigned.
+ * - No group name: validation includes all valuehosts.
+ * 
+ * There are several ways to handle validation groups within a form presentation.
+ * 1. Form presentation has a specific group name. It will only shows issues for that specific group.
+ *    Case 1: validate(same group name) - shows issues for that group.
+ *    Case 2: validate(all) - does not show issues for other groups.
+ *    Case 3: validate(all) but has the option respondToWildcardGroup=true - shows issues for its own group only.
+ *    Case 4: validate(different group name) - retains what was already present, which is only issues for its own group.
+ *    
+ *    You may need separate form presentations for each group to handle them independently.
+ * 
+ * 2. Form presentation has no specific group name.
+ *    Case 1: validate(all) - shows issues for all groups.
+ *    Case 2: validate(specific group name) - shows issues for that specific group only.
+ *    
+ *    This allows a single ValidationSummary to cover all calls to validate().
+
  */
 export abstract class FormPresentationBase<
     TOptions extends FormPresentationBaseOptions,
@@ -69,10 +90,15 @@ export abstract class FormPresentationBase<
 
         const presentationGroup = this.element.jivsFormPresentationGroup;
         const presentationIsWildcard = this.isWildcardGroup(presentationGroup);
+        if (presentationIsWildcard)
+        {
+            this.applyCore(state);
+            return;
+        }        
         const stateIsWildcard = this.isWildcardGroup(state.group);
 
         // Handle the case where the presentation group is not a wildcard but the state group is a wildcard.
-        if (!presentationIsWildcard && stateIsWildcard)
+        if (stateIsWildcard)
         {
             if (!this.options.respondToWildcardGroup)
             {
@@ -86,17 +112,10 @@ export abstract class FormPresentationBase<
             return;
         }
 
-        if (presentationIsWildcard !== stateIsWildcard)
+        if (groupsMatch(presentationGroup, state.group))
         {
-            return;
+            this.applyCore(state);
         }
-
-        if (!groupsMatch(presentationGroup, state.group))
-        {
-            return;
-        }
-
-        this.applyCore(state);
     }
 
     /**
@@ -136,11 +155,14 @@ export abstract class FormPresentationBase<
 export interface FormPresentationBaseGlobalOptions extends PresentationBaseGlobalOptions
 {
     /**
-     * Indicates whether the form presentation should respond to wildcard validation groups
-     * when it has been configured for a specific validation group.
-     * So it has two possible behaviors depending on this setting:
-     * - just issues for the validation group
-     * - all validation groups when validation without specifying a group occurs.
+     * Use when form presentation has a specific group to allow it to display issues 
+     * specific to that group when ValueHostsManager.validate() does not specify a group.
+     * 
+     * Outcomes:
+     * - validate(matching group) - shows issues for that specific group.
+     * - validate(wildcard group), respondToWildcardGroup = true - shows issues for that specific group.
+     * - validate(wildcard group), respondToWildcardGroup = false - retains the current list of issues, which are specific to the presentation's group.
+     * - validate(non-matching group) - does not show issues at all.
      */
     respondToWildcardGroup?: boolean;
     

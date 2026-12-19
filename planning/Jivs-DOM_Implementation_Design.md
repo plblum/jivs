@@ -343,53 +343,39 @@ The standard explicit wildcard group is `"*"`. Omitting the group remains valid 
 ```ts
 interface IValueHostsManager {
     currentValidationState(
-        group?: string
+        options?: ValidateOptions | null
     ): ValidationState;
 }
 ```
 
-`currentValidationState(group)` returns a state calculated for the requested group:
+`currentValidationState({ group })` returns a snapshot for the requested group:
 
-* `isValid`, `doNotSave`, `issuesFound`, and `asyncProcessing` include only the Value Hosts and validation results applicable to that group;
+* `isValid`, `doNotSave`, `issuesFound`, and `asyncProcessing` are calculated for the requested group, subject to the known engine filtering limitations noted in the group-routing section;
 * the returned state carries the requested group in `state.group`;
-* omitting the argument returns the unrestricted manager state;
+* passing `{ group: '*' }` requests the unrestricted manager state;
 * calling the method does not run validation;
 * calling the method does not invoke validation callbacks.
 
-This allows a newly installed Validation Summary or submit-control presentation to receive the correct existing state:
+This allows a newly installed Validation Summary or submit-control presentation to receive the existing state for its group:
 
 ```ts
 presentation.apply(
-    valueHostsManager.currentValidationState(
-        options.group
-    )
+    valueHostsManager.currentValidationState({ group: options.group })
 );
 ```
 
 #### Group-Specific Caching
 
-Constructing a manager `ValidationState` requires calculating several aggregate values and collecting the applicable issues. The result is therefore cached.
+Constructing a manager `ValidationState` requires calculating several aggregate values and collecting issues. The manager caches one current snapshot. With options supplied, it reuses that snapshot when the stored group and `duringEdit` values match; otherwise it calculates and caches a new one. The cache comparison uses the supplied group value, not normalized group-matching semantics.
 
-The cache must associate each state with the group for which it was created. A state created for one specific group must never satisfy a request for another group.
-
-Group keys follow the same case-insensitive semantics used by validation-group matching. Wildcard forms represent the unrestricted state.
-
-Whenever engine activity changes validation information that could affect a manager state, all cached manager states are invalidated. Clearing the complete cache is required because one change may affect:
-
-* a specifically grouped state;
-* the unrestricted state;
-* another state whose applicable validators overlap that group.
-
-The next call to `currentValidationState(group)` reconstructs and caches the missing state for that group. Repeated calls for the same group return the cached instance until invalidation.
+Currently, omitting options or passing `null` reuses any cached snapshot, even if it is group-specific. Do not rely on `currentValidationState()` to request All after a group-specific snapshot; explicitly request `{ group: '*' }`. Whether an omitted argument should instead always mean All is a separate engine design question.
 
 #### State Construction
 
 The existing protected state-construction behavior remains the source of the calculated values:
 
 ```ts
-protected createValidationState(
-    options?: ValidateOptions
-): ValidationState {
+private buildValidationState(options?: ValidateOptions): ValidationState {
     return {
         group: options?.group,
         isValid:
@@ -404,9 +390,7 @@ protected createValidationState(
 }
 ```
 
-Normal validation processing continues to create one `ValidationState` instance and deliver that same instance to every validation-state listener.
-
-Cache invalidation and state calculation must be separated sufficiently for `currentValidationState(group)` to populate one missing cache entry without invalidating valid entries for other groups. This may be implemented with a private calculation helper shared by `createValidationState()` and `currentValidationState()`, while normal state-changing engine paths invalidate the cache before creating and notifying their new state.
+The manager sends the resulting `ValidationState` to its validation-state callback, and the DOM dispatcher forwards it to the form presentations.
 
 This support allows `jivs-dom` to initialize and update grouped form presentations without rerunning validation and without independently reconstructing manager validation state.
 
@@ -2773,7 +2757,7 @@ and attaches both persistent and stateful style sheet classes.
 ### Form Presentation Contracts
 Form presentations are separate from field presentations because they receive an `IValueHostsManager` and `ValidationState` rather than an individual `IFieldValueHost` and `ValueHostValidationState`.
 
-`FormValidationDispatcher` locates each relevant element, reads its installed `IJivsElement.jivsFormPresentation`, and invokes `apply()` with the callback’s `IValueHostsManager` and complete `ValidationState`.
+`FormValidationDispatcher` locates each relevant element, reads its installed `IJivsElement.jivsFormPresentation`, and invokes `apply()` with the callback's `ValidationState`. That state may cover all groups or a specific group.
 
 #### Form Presentation Interface and Base Class
 
@@ -2795,7 +2779,7 @@ abstract class FormPresentationBase<
 > 
 extends PresentationBase<TOptions, TElement>
 implements IFormPresentation {
-    public constructor(element: TElement, options?: TOptions, jivsElement: IJivsElement) {
+    public constructor(element: TElement, options?: TOptions, jivsElement?: IJivsElement) {
         super(element, options, jivsElement);
     }
     public init(valueHostsManager: IValueHostsManager): void {}
@@ -2811,52 +2795,34 @@ implements IFormPresentation {
                 presentationGroup
             );
 
-        const stateIsWildcard =
-            this.isWildcardGroup(
-                state.group
-            );
+        if (presentationIsWildcard) {
+            this.applyCore(state);
+            return;
+        }
 
-        if (
-            !presentationIsWildcard
-            && stateIsWildcard
-        ) {
+        const stateIsWildcard =
+            this.isWildcardGroup(state.group);
+
+        if (stateIsWildcard) {
             if (!this.options.respondToWildcardGroup) {
                 return;
             }
 
             this.applyCore(
-                valueHostsManager
-                    .currentValidationState(
-                        presentationGroup
-                    )
+                this.valueHostsManager
+                    .currentValidationState({
+                        group: presentationGroup
+                    })
             );
             return;
         }
 
-        if (
-            presentationIsWildcard
-            !== stateIsWildcard
-        ) {
-            return;
+        if (groupsMatch(presentationGroup, state.group)) {
+            this.applyCore(state);
         }
-
-        if (
-            !groupsMatch(
-                presentationGroup,
-                state.group
-            )
-        ) {
-            return;
-        }
-
-        this.applyCore(
-            valueHostsManager,
-            state
-        );
     }
 
     protected abstract applyCore(
-        valueHostsManager: IValueHostsManager,
         state: ValidationState
     ): void;
 
@@ -2887,33 +2853,72 @@ interface FormPresentationBaseOptions extends PresentationBaseOptions
 }
 ```
 
-An `IFormPresentation` instance may retain presentation-specific state belonging to its element. The base class retains its element and the `IValueHostsManager` supplied to `init()`, but not a validation state. The manager and state are still supplied to every `apply()` call.
+An `IFormPresentation` instance may retain presentation-specific state belonging to its element. The base class retains its element and the `IValueHostsManager` supplied to `init()`, but not a validation state. Each `apply()` call receives a `ValidationState`.
 
 `FormPresentationBase.apply()` owns the standard group-routing behavior. Derived presentations implement `applyCore()` to update their element after the base class has determined that the state applies.
 
-Group routing is intentionally asymmetric:
+Group routing distinguishes an All presentation from a presentation dedicated to one group:
 
-| Presentation group                                  | Validation-state group | Result                                                                              |
-| --------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
-| Same normalized group                               | Same group             | Call `applyCore()` with the supplied state.                                         |
-| Specific group                                      | Wildcard               | Ignore unless `respondToWildcardGroup` is `true`.                                   |
-| Specific group with `respondToWildcardGroup = true` | Wildcard               | Obtain the current state for the presentation’s group and pass it to `applyCore()`. |
-| Wildcard                                            | Specific group         | Ignore.                                                                             |
-| Different specific groups                           | Different groups       | Ignore.                                                                             |
+| Presentation group | Validation-state group | Result |
+| --- | --- | --- |
+| All | All or any specific group | Apply the supplied state. |
+| Specific group | Same group | Apply the supplied state. |
+| Specific group | Different specific group | Ignore the notification; leave the presentation unchanged. |
+| Specific group | All, with `respondToWildcardGroup` omitted or `false` | Ignore the notification; leave the presentation unchanged. |
+| Specific group | All, with `respondToWildcardGroup: true` | Apply the current state for the presentation's own group. |
 
-In jivs-engine, the `groupsMatch()` function provides the established case-insensitive comparison. `null`, `undefined`, `""`, and `"*"` are treated as wildcard forms when determining the routing case.
+Group names are compared case-insensitively using jivs-engine's `groupsMatch()` function. `null`, `undefined`, `""`, and `"*"` are treated as All (wildcard) forms for routing.
 
-When wildcard response is enabled for a group-specific presentation, the base class obtains:
+When wildcard response is enabled for a group-specific presentation, the base class obtains a group-specific snapshot:
 
 ```ts
-valueHostsManager.currentValidationState(
-    presentationGroup
-);
+valueHostsManager.currentValidationState({ group: presentationGroup });
 ```
 
-The resulting group-specific state is passed intact to `applyCore()`. The base class does not create a replacement `ValidationState` or copy selected properties from the wildcard state.
+The resulting state is passed intact to `applyCore()`; this does not run validation again. The option applies to a notification whose state covers All, whether it came from an explicit `validate()` call or another validation-state change.
 
-`respondToWildcardGroup` defaults to `false`. It is presentation configuration rather than an installation option. A registered presentation creator may set this property, along with any other configurable presentation properties, before returning the instance. An application that needs different configurations registers different presentation names.
+`respondToWildcardGroup` defaults to `false`. It affects only a presentation dedicated to a specific group when the incoming state is All. It has no effect on an All presentation. It is presentation configuration rather than an installation option; use global options or pass it to the presentation constructor in a registered creator.
+
+#### Choosing summaries for a form with groups
+
+Imagine a form with an Attendee tab and an Order tab. Give the ValueHosts on each tab the corresponding validation group. The presentation's group is a separate choice: it determines which results update that summary.
+
+**One shared summary.** Leave `data-jivs-group` off the summary, so it represents All:
+
+```html
+<div data-jivs-role="summary" data-jivs-presentation="SharedSummary"></div>
+```
+
+```ts
+domServices.formPresentationFactory.register('SharedSummary', element =>
+    new ValidationSummaryPresentation(element, new MessageFrame(), {}));
+```
+
+Call `valueHostsManager.validate({ group: 'Attendee' })` for the Attendee tab and `valueHostsManager.validate({ group: 'Order' })` for the Order tab. The same summary shows the results of the group just validated, replacing its previous contents. A group with no issues clears the summary. Calling `validate()` without a group shows results for all groups. The summary does not combine the results of separate group-specific validations on its own. Other validation-state notifications, including those from field edits, can also refresh it with the state they supply.
+
+**One summary per group.** Give each summary its own group:
+
+```html
+<div data-jivs-role="summary" data-jivs-group="Attendee"
+     data-jivs-presentation="GroupSummary"></div>
+<div data-jivs-role="summary" data-jivs-group="Order"
+     data-jivs-presentation="GroupSummary"></div>
+```
+
+Each summary responds when its own group is validated and leaves its existing content alone when a different group is validated. To refresh both summaries when the whole form is validated, register the presentation with `respondToWildcardGroup: true`:
+
+```ts
+domServices.formPresentationFactory.register('GroupSummary', element =>
+    new ValidationSummaryPresentation(element, new MessageFrame(), {
+        respondToWildcardGroup: true
+    }));
+```
+
+After `validate()`, the Attendee summary shows Attendee issues and the Order summary shows Order issues. Without that option, an All notification leaves both summaries unchanged; their content can therefore be stale until their own group is validated again. Alternatively, set `domServices.options.validationSummary.respondToWildcardGroup` globally before installation. Constructor options override the global setting.
+
+These choices apply to other form presentations as well. In particular, an All submit presentation uses the supplied state's `doNotSave`; after a group-specific notification that reflects only that group, not necessarily the whole form. Decide whether the button represents one step or the entire form, and validate the intended scope before saving.
+
+Implementation follow-up: group-specific issue lists can currently include external issues from other ValueHosts, and validation with `group: '*'` can affect subsequent group-specific snapshots. The engine filtering issues discussed for this work must be addressed before strict group isolation can be assumed. The visibility of model-level external issues in a group-specific result remains to be decided.
 
 Applications may implement `IFormPresentation` directly instead of deriving from `FormPresentationBase`. A direct implementation receives every state supplied by the dispatcher and is responsible for its own group-routing policy.
 
@@ -3047,12 +3052,11 @@ if (presentation === undefined) {
                 group;
 
             try {
-                presentation.apply(
+                const state =
                     valueHostsManager
-                        .currentValidationState(
-                            group
-                        )
-                );
+                        .currentValidationState({ group });
+                presentation.init(valueHostsManager);
+                presentation.apply(state);
 
                 element.jivsFormPresentation =
                     presentation;
@@ -3070,7 +3074,7 @@ if (presentation === undefined) {
 
 Assigning the group before the initial `apply()` allows `FormPresentationBase` to read it from the element while performing routing.
 
-The initial call does not invoke validation or notify validation callbacks. `currentValidationState(group)` returns the ValueHostsManager’s cached current state for that group or creates it when no cached state exists.
+The initial call does not invoke validation or notify validation callbacks. `currentValidationState({ group })` returns the ValueHostsManager’s cached current state for that group or creates it when no cached state exists.
 
 A later validation callback may apply the same effective state again. Form presentations must therefore tolerate repeated `apply()` calls.
 
@@ -3086,7 +3090,7 @@ For every discovered form-level element, the dispatcher:
 
 1. Reads `element.jivsFormPresentation`.
 2. Skips the element when the property is `undefined` or `null`.
-3. Calls the installed presentation with the callback’s `IValueHostsManager` and complete `ValidationState`.
+3. Calls the installed presentation with the callback’s `ValidationState`.
 
 Conceptually:
 
@@ -3173,12 +3177,13 @@ The built-in configuration:
 
 * registers `ValidationSummary` and assigns it as the default presentation for `ElementRole.summary`
 * registers `SubmitButton` and assigns it as the default presentation for `ElementRole.submit`
+* registers `LocalizeText` and assigns it as the default presentation for `ElementRole.localize`
 
-Consequently, a Validation Summary receives the standard summary presentation unless it requests another one. A submit-role element without an explicit or application-configured default receives no presentation; it changes only when applicable static ARIA behavior has been registered. Submit-role elements are not limited to buttons, and additional submit presentations may implement other approaches.
+Consequently, a Validation Summary or submit-role element receives its standard presentation unless it requests another one. Submit-role elements are not limited to buttons, and additional submit presentations may implement other approaches.
 
 The built-in `validationSummary` registration leaves `respondToWildcardGroup` at its default value of `false`. Applications that want a group-specific summary to respond when wildcard validation occurs can register another presentation name whose creator enables the property.
 
-Applications may register additional form presentations and may assign their own default for either role. The detailed HTML, group-display policy, and CSS design of the initial presentations remain part of the focused presentation-design work. The submit class is currently not registered under `disableSubmit` anywhere in `src`; wiring it into the built-in configuration is still to do.
+Applications may register additional form presentations and may assign their own default for these roles. The detailed HTML, group-display policy, and CSS design of the initial presentations remain part of the focused presentation-design work.
 
 
 ## Issues Found Formatter Service

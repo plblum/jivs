@@ -250,12 +250,17 @@ describe('SubmitButtonPresentation group routing', () => {
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
     });
 
-    test('A wildcard presentation ignores a state for a specific group', () => {
+    test('A wildcard presentation follows the supplied state for each specific group', () => {
         let testData = setup();
 
         testData.presentation.apply(createState(true, 'Shipping'));
 
+        expect((testData.element as HTMLButtonElement).disabled).toBe(true);
+
+        testData.presentation.apply(createState(false, 'Billing'));
+
         expect((testData.element as HTMLButtonElement).disabled).toBe(false);
+        expect(testData.currentStateRequests).toHaveLength(0);
     });
 
     test('A group presentation ignores a wildcard state by default', () => {

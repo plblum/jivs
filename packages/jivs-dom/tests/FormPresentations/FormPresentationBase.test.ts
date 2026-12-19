@@ -55,7 +55,6 @@ interface ISetup
     element: IJivsElement;
     presentation: TestFormPresentation;
     valueHostsManager: IValueHostsManager;
-    state: ValidationState;
     filteredState: ValidationState;
     currentStateOptions: Array<object | null | undefined>;
 }
@@ -81,7 +80,6 @@ function setup(
     domServices.options.validationSummary = globalOptions ?? {};
     let element = document.createElement('div') as IJivsElement;
     element.jivsFormPresentationGroup = presentationGroup;
-    let state = createValidationState('Billing');
     let filteredState = createValidationState(presentationGroup);
     let currentStateOptions: Array<object | null | undefined> = [];
     let valueHostsManager = {
@@ -99,7 +97,6 @@ function setup(
         element: element,
         presentation: presentation,
         valueHostsManager: valueHostsManager,
-        state: state,
         filteredState: filteredState,
         currentStateOptions: currentStateOptions
     };
@@ -194,13 +191,26 @@ describe('FormPresentationBase.apply group matching', () => {
         expect(testData.presentation.applyCalls).toHaveLength(0);
     });
 
-    test('Ignores specific states for a presentation configured for a wildcard group', () => {
-        let testData = setup();
+    test('An all-groups presentation applies each specific group state regardless of the wildcard response option', () => {
+        let allGroups: Array<string | null | undefined> = [undefined, '', '*', null];
 
-        testData.presentation.apply(testData.state);
+        for (let group of allGroups)
+            for (let respondToWildcardGroup of [false, true])
+            {
+                let testData = setup(undefined, { respondToWildcardGroup });
+                // Null is accepted at runtime even though the element property is typed as optional string.
+                Reflect.set(testData.element, 'jivsFormPresentationGroup', group);
+                let billing = createValidationState('Billing');
+                let shipping = createValidationState('Shipping');
 
-        expect(testData.presentation.applyCalls).toHaveLength(0);
-        expect(testData.currentStateOptions).toHaveLength(0);
+                testData.presentation.apply(billing);
+                testData.presentation.apply(shipping);
+
+                expect(testData.presentation.applyCalls).toHaveLength(2);
+                expect(testData.presentation.applyCalls[0].state).toBe(billing);
+                expect(testData.presentation.applyCalls[1].state).toBe(shipping);
+                expect(testData.currentStateOptions).toHaveLength(0);
+            }
     });
 
     test('Applies wildcard validation states to a presentation configured for a wildcard group', () => {

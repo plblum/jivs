@@ -406,8 +406,8 @@ describe('Two summaries and submits, one per validation group', () =>
     });
 });
 
-// validate() with no group is a wildcard. An ungrouped summary always shows everything. A group-bound element
-// ignores the wildcard unless respondToWildcardGroup is true, and then shows only the issues of its own group.
+// An ungrouped summary follows the supplied validation group. A group-bound element ignores wildcard
+// validation unless respondToWildcardGroup is true, and then shows only the issues of its own group.
 describe('Wildcard validation with group-bound and ungrouped elements', () =>
 {
     function installAllAndGroupA(respondToWildcardGroup: boolean): TestForm
@@ -422,6 +422,30 @@ describe('Wildcard validation with group-bound and ungrouped elements', () =>
         return t;
     }
 
+    test('A shared summary replaces its issues as each group or all groups are validated', async () =>
+    {
+        let t = installAllAndGroupA(false);
+        let summary = ungroupedSummary();
+
+        await t.vhm.validate();
+        expect(summary.textContent).toContain('REQ-MSG');
+        expect(summary.textContent).toContain('CODE-UPPER-MSG');
+
+        await t.vhm.validate({ group: 'GroupA' });
+        expect(summary.textContent).toContain('REQ-MSG');
+        expect(summary.textContent).not.toContain('CODE-UPPER-MSG');
+
+        await t.vhm.validate({ group: 'GroupB' });
+        expect(summary.textContent).toContain('CODE-UPPER-MSG');
+        expect(summary.textContent).not.toContain('REQ-MSG');
+
+        t.vhm.getFieldValueHost(nameField)!.setTextValue('VALID', { reset: true });
+        await t.vhm.validate({ group: 'GroupA' });
+        expect(summary.textContent).toBe('');
+        expect(summary.classList.contains('jivs-has-issues')).toBe(false);
+        expect(t.services.loggingService.entryCount).toBe(0);
+    });
+
     test('By default validate() updates the ungrouped summary and leaves the GroupA elements alone', async () =>
     {
         let t = installAllAndGroupA(false);
@@ -434,6 +458,27 @@ describe('Wildcard validation with group-bound and ungrouped elements', () =>
         expect(groupElement('summary', 'GroupA').classList.contains('jivs-has-issues')).toBe(false);
         expect(groupElement('summary', 'GroupA').textContent).toBe('');
         expect(groupElement('submit', 'GroupA').hasAttribute('disabled')).toBe(false);
+        expect(t.services.loggingService.entryCount).toBe(0);
+    });
+
+    test('A group summary retains its existing issue after the field is corrected and all groups are validated', async () =>
+    {
+        let t = installAllAndGroupA(false);
+        let summary = groupElement('summary', 'GroupA');
+        let field = t.vhm.getFieldValueHost(nameField)!;
+
+        await t.vhm.validate({ group: 'GroupA' });
+        expect(summary.textContent).toContain('REQ-MSG');
+        let previousContent = summary.textContent;
+
+        field.setTextValue('VALID', { reset: true });
+        let state = await t.vhm.validate();
+
+        expect(field.validationStatus).toBe(ValidationStatus.Valid);
+        expect(state.issuesFound?.some(issue => issue.valueHostName === nameField)).toBe(false);
+        expect(state.issuesFound?.some(issue => issue.valueHostName === codeField)).toBe(true);
+        expect(summary.textContent).toBe(previousContent);
+        expect(summary.classList.contains('jivs-has-issues')).toBe(true);
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 
