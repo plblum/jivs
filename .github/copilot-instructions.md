@@ -7,6 +7,11 @@ Ask all questions directly in the normal chat response, and wait for my reply in
 
 Number mid-task questions sequentially as `Q01`, `Q02`, and so on. This numbering applies within the active task or discussion; restart only for a new, explicitly separate task or discussion.
 
+## Review feedback
+Number individual findings or suggestions for evaluation as `P01`, `P02`, and so on. Continue the sequence within the active discussion so each point can be referenced unambiguously; keep these identifiers distinct from numbering in the material under review.
+
+When reviewing a document or source comment, identify the precise location and use its existing section or case numbers where available. For a proposed wording change, quote the relevant original text and show the suggested replacement so the author can readily compare them. Explain the concern and its consequences; for conceptual findings without a specific replacement, provide enough evidence and context to locate and evaluate the point.
+
 ## Writing or reviewing user documentation
 Before writing or reviewing user-facing documentation, read and apply:
 
