@@ -39,6 +39,7 @@ import { ColumnarErrorIndicatorContentGlobalOptions } from '../FieldPresentation
 import { ValidationSummaryPresentationGlobalOptions, ValidationSummaryPresentationOptions } from '../FormPresentations/ValidationSummaryPresentation';
 import { SubmitButtonPresentationGlobalOptions } from '../FormPresentations/SubmitButtonPresentation';
 import { SelfNamingLabelPresentationGlobalOptions } from '../FieldPresentations/SelfNamingLabelPresentation';
+import { NotificationMessageFrameGlobalOptions } from '../Presentations_common/NotificationMessageFrame';
 
 
 /**
@@ -279,6 +280,7 @@ export interface JivsDomGlobalOptions
     templatedMessageFrame: TemplatedMessageFrameGlobalOptions,
     headerFooterMessageFrame: HeaderFooterMessageFrameGlobalOptions,
     iconMessageFrame: IconMessageFrameGlobalOptions,
+    notificationMessageFrame: NotificationMessageFrameGlobalOptions,
     columnarErrorIndicatorContent: ColumnarErrorIndicatorContentGlobalOptions,
     validationSummary: ValidationSummaryPresentationGlobalOptions,
     submitButton: SubmitButtonPresentationGlobalOptions,
@@ -303,6 +305,7 @@ export function initJivsDomGlobalOptions(): JivsDomGlobalOptions
         templatedMessageFrame: {},
         headerFooterMessageFrame: {},
         iconMessageFrame: {},
+        notificationMessageFrame: {},
         columnarErrorIndicatorContent: {},
         validationSummary: {},
         submitButton: {},

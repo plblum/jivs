@@ -580,6 +580,23 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
      *    - IconMessageFrame places an icon to the side of the Message Content.
      *    - HeaderFooterMessageFrame includes an optional localized header and footer 
      *      around the Message Content.
+     *    - NotificationMessageFrame displays one notification instead of listing individual issues.
+     *      Its default is "Fix the errors." The notification can include the {Count} token.
+     *      Add this import at the top of the file:
+     *
+     *      import { NotificationMessageFrame } from '@plblum/jivs-dom/build/Presentations_common/NotificationMessageFrame';
+     *
+     *      Then register a separate summary presentation:
+     *
+     *      factory.register('ValidationSummaryNotification', (element) =>
+     *          new ValidationSummaryPresentation(element, new NotificationMessageFrame({
+     *              contentHtml: 'Please review {Count} issues.',
+     *              contentHtmll10n: 'ValidationSummaryNotification' // optional localization key
+     *          }), {}));
+     *
+     *      Register localized text with ErrorMessagesService. If no translation matches,
+     *      the frame falls back to contentHtml. Global defaults can be set on
+     *      options.notificationMessageFrame; instance options override them.
      * 
      * 3. The Message Content, which contains the actual error message HTML.
      *    IssuesFoundFormatterService generates just the Message Content, either as a single
@@ -612,7 +629,7 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
 
 
     /**
-     * We provide examples of all 3 Message Frames and suitable options.
+     * The examples show Message Frame configuration and suitable options.
      * Please create their instance within the register() command because each Message Frame instance
      * is specific to the created Presentation.
      */
@@ -621,6 +638,9 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
     options.iconMessageFrame.iconContent = iconInErrorMessages; // The "Warning" symbol: ⚠; Alternative suggestion: ✖ = '&#x2716;'
     // options.headerHtml = 'Please fix the errors';
     // options.headerHtmll10n = 'ErrorMessageHeader'; // suggested localization key. Set it up with the ErrorMessagesService
+    // NotificationMessageFrame options assigned globally
+    options.notificationMessageFrame.contentHtml = 'Please review {Count} issues.';
+    // options.notificationMessageFrame.contentHtmll10n = 'ValidationSummaryNotification'; // optional localization key
 
     // IconMessageFrame options assigned locally, overrides global options if needed
     const iconMFOptions: IconMessageFrameOptions = {

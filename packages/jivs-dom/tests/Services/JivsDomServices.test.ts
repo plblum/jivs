@@ -131,6 +131,7 @@ describe('JivsDomServices.options', () => {
             templatedMessageFrame: {},
             headerFooterMessageFrame: {},
             iconMessageFrame: {},
+            notificationMessageFrame: {},
             columnarErrorIndicatorContent: {},
             validationSummary: {},
             validationBehaviors: {},

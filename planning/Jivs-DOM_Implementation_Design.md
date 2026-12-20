@@ -2183,6 +2183,7 @@ interface IMessageFrame
 |---|---|
 | `MessageFrameBase` | Supplies DOM-service access, Message Content generation, localized text resolution, summary-message selection, and message limits. |
 | `MessageFrame` | Provides the minimal frame containing only Message Content. |
+| `NotificationMessageFrame` | Displays one configured notification instead of listing individual issues. |
 | `TemplatedMessageFrame` | Uses an application-supplied HTML template containing Message Frame tokens. |
 | `LayoutMessageFrameBase` | Generates a fixed outer layout, persistent frame classes, and the standard Message Content container. |
 | `HeaderFooterMessageFrame` | Generates an optional header, Message Content, and an optional footer. |
@@ -2199,6 +2200,7 @@ classDiagram
         <<abstract>>
     }
     class MessageFrame
+    class NotificationMessageFrame
     class TemplatedMessageFrame
     class LayoutMessageFrameBase {
         <<abstract>>
@@ -2208,6 +2210,7 @@ classDiagram
 
     IMessageFrame <|.. MessageFrameBase
     MessageFrameBase <|-- MessageFrame
+    MessageFrameBase <|-- NotificationMessageFrame
     MessageFrameBase <|-- TemplatedMessageFrame
     TemplatedMessageFrame <|-- LayoutMessageFrameBase
     LayoutMessageFrameBase <|-- HeaderFooterMessageFrame
@@ -2217,6 +2220,8 @@ classDiagram
 `MessageFrameBaseOptions` supplies `useSummaryMessages` and `messagesLimit`. `TemplatedMessageFrameOptions` adds localized or fallback header and footer text. `LayoutMessageFrameBaseOptions` adds `outerClasses`, which applies application classes to a generated Message Frame rather than to the Presentation Container.
 
 `MessageFrame` adds `jivs-messageframe` to its target and places Message Content directly into that element. Because it does not generate a separate Message Content wrapper, `needsContainerUpdate()` returns `true` so the presentation also applies `jivs-messagecontent` to the target.
+
+`NotificationMessageFrame` writes one notification into its target instead of generating individual issue messages. It is useful when a Validation Summary only needs to say that errors exist while field presentations show the details. Configure `contentHtml` and, optionally, the `contentHtmll10n` localization key; the default content is `Fix the errors.`. Resolved content supports `{Count}` and, when a Field Value Host is supplied, its HTML-encoded `{Label}`. Instance options override `domServices.options.notificationMessageFrame`, which overrides defaults. The frame uses its target as the content container, so `needsContainerUpdate()` returns `true`. Its inherited issue-message selection and limit options do not affect the notification.
 
 `HeaderFooterMessageFrame` generates:
 
