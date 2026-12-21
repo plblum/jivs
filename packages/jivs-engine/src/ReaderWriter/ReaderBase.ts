@@ -226,6 +226,15 @@ export abstract class ValueRulesReaderBase<TExternalData extends object, TOption
 
         // we have a value to assign.
         let setValueOptions = this.getSetValueOptions();
+
+        if (this.options.alignEnabled)
+            valueHost.setEnabled(true); // so setValue can be applied and later invoke callbacks.
+        else if (!setValueOptions.overrideDisabled && !setValueOptions.ensureEnabled && !valueHost.isEnabled())
+        {
+            this.logger.message(LoggingLevel.Warn, () => `ValueHost '${ valueHostName }' is disabled and cannot be assigned a value.`);
+            return false;
+        }
+
         if (fieldValue !== undefined)
         {
             this.setValueIntoValueHost(valueHost, fieldValue, setValueOptions);
@@ -237,8 +246,6 @@ export abstract class ValueRulesReaderBase<TExternalData extends object, TOption
             valueHost.setValueToUndefined(setValueOptions);
             this.logger.message(LoggingLevel.Info, () => `Field '${ fieldName }' value of undefined will be assigned to ValueHost '${ valueHostName }'.`);
         }
-        if (this.options.alignEnabled)
-            valueHost.setEnabled(true);
         return true;
     }
 

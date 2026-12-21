@@ -1,7 +1,7 @@
 import { LookupKey } from '../../src/DataTypes/LookupKeys';
 import { CalcValueHostConfig } from '../../src/Interfaces/CalcValueHost';
 import { ValueAdapterResolution, ValueAdapterRule } from '../../src/Interfaces/ValueAdapterService';
-import { FieldValueHostConfig, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
+import { FieldValueHostConfig, FieldValueHostSetValueOptions, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
 import { IJivsServices } from '../../src/Interfaces/JivsServices';
 import { LoggingLevel } from '../../src/Interfaces/LoggingService';
 import { StaticValueHostConfig } from '../../src/Interfaces/StaticValueHost';
@@ -447,6 +447,107 @@ describe('ModelReader', () =>
         test('property is value of null, which our readerRule will skip, so the valueHost should be disabled', () =>
         {
             execute({ 'prop1': null }, { alignEnabled: true }, undefined, undefined, 0, 0, false);
+        });
+    });
+
+    // A field may be disabled before reading because no editor was installed for it.
+    describe('reading model values into previously disabled fields', () =>
+    {
+        class ModelReaderWithSetValueOptions extends ModelReader<object>
+        {
+            constructor(manager: IValueHostsManager, model: object, options?: ReaderOptions,
+                private readonly setValueOptions: FieldValueHostSetValueOptions = {})
+            {
+                super(manager, model, options);
+            }
+
+            protected override getSetValueOptions(): FieldValueHostSetValueOptions
+            {
+                return { ...super.getSetValueOptions(), ...this.setValueOptions };
+            }
+        }
+
+        function setupDisabledFields(options?: ReaderOptions, setValueOptions?: FieldValueHostSetValueOptions)
+        {
+            let services = new MockJivsServices(false, false);
+            services.valueAdapterService = new ValueAdapterService();
+            let logger = services.loggingService as TestingLoggingService;
+            logger.minLevel = LoggingLevel.Debug;
+            let manager = new ValueHostsManager({
+                services: services,
+                valueHostConfigs: [
+                    <FieldValueHostConfig>{
+                        valueHostType: ValueHostType.Field, name: 'DiscountFromCode',
+                        propertyName: 'discountFromCode', dataType: LookupKey.Number, initialValue: 0
+                    },
+                    <FieldValueHostConfig>{
+                        valueHostType: ValueHostType.Field, name: 'Amount',
+                        propertyName: 'amount', dataType: LookupKey.Number, initialValue: 0
+                    }
+                ]
+            });
+            for (let valueHost of manager.enumerateValueHosts())
+                valueHost.setEnabled(false);
+            let reader = new ModelReaderWithSetValueOptions(manager, { discountFromCode: 5, amount: 20 },
+                options, setValueOptions);
+            logger.clearAll();
+            return { manager, reader, logger };
+        }
+
+        test('Without alignEnabled, disabled fields retain their values and log that assignment was blocked', () =>
+        {
+            let { manager, reader, logger } = setupDisabledFields();
+            reader.read();
+
+            for (let name of ['DiscountFromCode', 'Amount'])
+            {
+                let field = manager.getFieldValueHost(name)!;
+                expect(field.isEnabled()).toBe(false);
+                expect(field.getValue()).toBe(0);
+                expect(logger.findMessage(`ValueHost '${ name }' is disabled and cannot`, LoggingLevel.Warn)).toBeTruthy();
+            }
+        });
+
+        test('With alignEnabled, previously disabled fields receive their model values when enabled', () =>
+        {
+            let { manager, reader, logger } = setupDisabledFields({ alignEnabled: true });
+            reader.read();
+
+            expect(manager.getFieldValueHost('DiscountFromCode')!.isEnabled()).toBe(true);
+            expect(manager.getFieldValueHost('Amount')!.isEnabled()).toBe(true);
+            expect(manager.getFieldValueHost('DiscountFromCode')!.getValue()).toBe(5);
+            expect(manager.getFieldValueHost('Amount')!.getValue()).toBe(20);
+            expect(logger.findMessage('disabled. Value not changed', LoggingLevel.Warn)).toBeNull();
+        });
+
+        test('A subclass can use ensureEnabled to enable disabled fields before assigning model values', () =>
+        {
+            let { manager, reader, logger } = setupDisabledFields(undefined, { ensureEnabled: true });
+            reader.read();
+
+            for (let [name, value] of [['DiscountFromCode', 5], ['Amount', 20]] as const)
+            {
+                let field = manager.getFieldValueHost(name)!;
+                expect(field.isEnabled()).toBe(true);
+                expect(field.getValue()).toBe(value);
+                expect(logger.findMessage(`ValueHost '${ name }' is disabled and cannot`, LoggingLevel.Warn)).toBeNull();
+                expect(logger.findMessage(`value assigned to ValueHost '${ name }'`, LoggingLevel.Info)).toBeTruthy();
+            }
+        });
+
+        test('A subclass can use overrideDisabled to assign model values while fields remain disabled', () =>
+        {
+            let { manager, reader, logger } = setupDisabledFields(undefined, { overrideDisabled: true });
+            reader.read();
+
+            for (let [name, value] of [['DiscountFromCode', 5], ['Amount', 20]] as const)
+            {
+                let field = manager.getFieldValueHost(name)!;
+                expect(field.isEnabled()).toBe(false);
+                expect(field.getValue()).toBe(value);
+                expect(logger.findMessage(`ValueHost '${ name }' is disabled and cannot`, LoggingLevel.Warn)).toBeNull();
+                expect(logger.findMessage(`value assigned to ValueHost '${ name }'`, LoggingLevel.Info)).toBeTruthy();
+            }
         });
     });
 
