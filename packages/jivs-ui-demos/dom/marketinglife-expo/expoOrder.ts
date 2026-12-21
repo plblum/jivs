@@ -19,15 +19,10 @@ export interface ExpoLookupState
 //CAPTURE:discount-code-lookup
 export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: HTMLElement): ExpoLookupState
 {
-    const targets = {
-        code: manager.getFieldValueHost('DiscountCode'),
-        discount: manager.getFieldValueHost('DiscountFromCode'),
-        codeEditor: formArea.querySelector<HTMLInputElement>('[data-field="DiscountCode"][data-jivs-role="editor"]'),
-        statusText: formArea.querySelector<HTMLElement>('[data-expo-code-status]')
-    };
-    if (!targets.code || !targets.discount || !targets.codeEditor || !targets.statusText)
-        throw new Error('The Expo discount-code markup or ValueHosts are missing.');
-    const { code, discount, codeEditor, statusText } = targets;
+    const code = manager.getFieldValueHost('DiscountCode')!;
+    const discount = manager.getFieldValueHost('DiscountFromCode')!;
+    const codeEditor = formArea.querySelector<HTMLInputElement>('[data-field="DiscountCode"][data-jivs-role="editor"]')!;
+    const statusText = formArea.querySelector<HTMLElement>('[data-expo-code-status]')!;
 
     const lookupState: ExpoLookupState = { status: 'idle', code: null };
     let lookupGeneration = 0;
@@ -60,6 +55,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
             }, 600);
         });
 
+        // Ignore a response if a later edit or lookup has made it stale.
         if (generation !== lookupGeneration || codeEditor.value !== text)
             return;
 
@@ -89,6 +85,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
 
     function handleCodeInput(): void
     {
+        // An edit invalidates pending responses and removes the previous discount immediately.
         lookupGeneration++;
         lookupState.status = 'idle';
         lookupState.code = null;
@@ -100,6 +97,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
     function handleCodeChange(): void
     {
         const text = codeEditor.value.trim();
+        // Validate the local format before starting a lookup.
         code.validate({});
         if (!text)
         {

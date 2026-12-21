@@ -15,8 +15,8 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 8. Implement and verify country and US-state parsing, canonical native values, conditional state visibility and enabling, and field-specific code-explorer documentation.
 - [x] 8a. Add and verify the Registration demo quick-fill select and its `ModelReader` code-explorer topic, without replacing existing Order or payment state.
 - [x] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, and external issues.
-- [ ] 10. Implement the separate payment dialog, card rules and data types, demo quick-fill select, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
-- [ ] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
+- [x] 10. Implement the separate payment dialog, card rules and data types, demo quick-fill select, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
+- [x] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
 - [ ] 12. Implement the reusable split Submit control, normal Jivs submission workflow and lookup gates, demo-only bypass and server-error paths, and the local server stand-in.
 - [ ] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
 - [ ] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
@@ -144,7 +144,7 @@ The content file supplies the three sections expected by the shell:
 - `data-demo-buttons` contains the standard topic buttons in display order. Each button's `data-demo-show-topic` names one topic.
 - `data-demo-topic-list` contains the documentation blocks, each identified by a unique `data-demo-topic`.
 
-The standard topics are Intro, Loading the page, Model business rules, Attendee form, Order form, Credit card form, Localization, and Submission. The Intro topic uses the name `intro`.
+The standard topics are Intro, Loading the page, Model business rules, Attendee form, Order form, Payment form, Localization, and Submission. The Intro topic uses the name `intro`.
 
 Info icons declare their topic connections in the HTML using `jivs-demo-hint`. An icon can name multiple topics, which the shell displays together in the specified order. Topic blocks can be reused by multiple icons or standard buttons. Payment-dialog documentation is available through the Credit card standard topic outside the modal.
 
@@ -340,7 +340,7 @@ Create one application-wide `JivsServices` instance at startup and share it with
 
 Register the demo's user-facing cultures as `en-US`, `fr-US`, and `es-US`. These retain French or Spanish text localization while identifying the United States as the application region. Culture fallback should be `fr-US -> fr -> en` and `es-US -> es -> en`; do not use `es-MX` or another region because regional conventions can change the displayed USD format.
 
-Currency and number formatting remain separate from text localization. The standard `CurrencyFormatter('USD')` asks `Intl.NumberFormat` to use the active culture, so `fr-US` does not automatically produce US number formatting. Because this demo always uses USD and always displays US number formatting, register the Expo `LookupKey.Currency` formatter with an explicit US formatting implementation or an Expo-specific USD formatter that formats through `en-US`, even while labels, messages, and static text use `fr-US` or `es-US`. Keep native numeric values unchanged. The standard amount formatting can also use fixed US-style display options; do not let a different language alter thousands or decimal separators.
+Currency and number formatting remain separate from text localization. The standard `CurrencyFormatter('USD')` asks `Intl.NumberFormat` to use the active culture, so `fr-US` does not automatically produce US number formatting. Expo registers a separate whole-dollar USD formatter that formats through `en-US`, even while labels, messages, and static text use `fr-US` or `es-US`. The currency fields select it with `formatterLookupKey`, leaving the standard Currency formatter available for other formats. Keep native numeric values unchanged; a different language must not alter the whole-dollar display's thousands or decimal separators.
 
 The builder's `dataType` is normally the lookup key for both parsing and formatting. The DOM adapter sends editor text to `setTextValue()`; the FieldValueHost asks the parser service for that key. The explicit `parserLookupKey` settings in `ExpoFormRules` above show the connection, but are redundant here because they equal the fields' data types. The formatter can use a different key, as HomeState does. A parser registration does not automatically add a native-value validator.
 
@@ -441,16 +441,16 @@ The dialog has its own manager, but uses the same application-wide services. Reg
 
 ```ts
 function registerExpoCreditCardNumber(services: IJivsServices): void {
-    services.lookupKeyFallbackService.register(CreditCardNumberConditionType, LookupKey.String);
+    services.lookupKeyFallbackService.register(CreditCardLookupKey, LookupKey.String);
     services.conditionFactory.register<CreditCardNumberConditionConfig>(
         CreditCardNumberConditionType, (config) => new CreditCardNumberCondition(config)
     );
-    services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardNumberConditionType));
-    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardNumberConditionType, [
+    services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardLookupKey));
+    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardLookupKey, [
         { conditionType: CreditCardNumberConditionType }
     ]);
     services.errorMessagesService.registerErrorMessage(
-        CreditCardNumberConditionType, CreditCardNumberConditionType,
+        CreditCardNumberConditionType, CreditCardLookupKey,
         { '*': 'Enter a valid card number.' }
     );
 }
@@ -483,22 +483,25 @@ registerAdditionalDataTypes(services);
 configureJivsDom(services);
 ```
 
-The payment rules would select the registrations like this; the separate expiry rule is still to be designed:
+The payment rules select the registrations and use a `CurrentMonth` StaticValueHost for the expiry comparison:
 
 ```ts
-builder.field('CardNumber', CreditCardNumberConditionType, {
+builder.field('CardNumber', CreditCardLookupKey, {
     propertyName: 'cardNumber'
 }).requireText().stringLength(19, {
     minimum: 12,
     supportsDuringEdit: false,
     errorMessage: 'Enter 12 to 19 digits.'
 });
-builder.field('Expiry', ExpiryLookupKey, { propertyName: 'expiry' }).notNull();
+builder.static('CurrentMonth', ExpiryLookupKey);
+builder.field('Expiry', ExpiryLookupKey, { propertyName: 'expiry' })
+    .notNull('Enter an expiry date.')
+    .greaterThanOrEqual(valueHost('CurrentMonth'), 'The card has expired.');
 builder.field('SecurityCode', LookupKey.String, { propertyName: 'securityCode' })
     .requireText().regExp(/^\d{3,4}$/, 'Enter 3 or 4 digits.');
 ```
 
-The automatic credit-card data-type check supplies Luhn validation; it does not replace the required and length rules. The length rule uses `stringLength`, whose category does not suppress automatic data-type checks. A separate `regExp` condition defaults to the DataTypeCheck category and would suppress the automatically generated Luhn validator. Configure `ExpiryConverter` from [ExpiryDataType](../jivs-examples/src/ExpiryDataType.ts) if the chosen expiry rule uses Jivs comparisons that need month/year conversion. See also [CreditCardNumberDataType](../jivs-examples/src/CreditCardNumberDataType.ts) and [EmailAddressDataType](../jivs-examples/src/EmailAddressDataType.ts).
+The automatic credit-card data-type check supplies Luhn validation; it does not replace the required and length rules. The length rule uses `stringLength`, whose category does not suppress automatic data-type checks. A separate `regExp` condition defaults to the DataTypeCheck category and would suppress the automatically generated Luhn validator. `ExpiryConverter` supports the month/year comparison; the dialog refreshes `CurrentMonth` using UTC when opened, when loading an example, and before validation. See also [CreditCardNumberDataType](../jivs-examples/src/CreditCardNumberDataType.ts) and [EmailAddressDataType](../jivs-examples/src/EmailAddressDataType.ts).
 
 #### Native values and the simulated server
 
@@ -532,7 +535,7 @@ The main `ValueHostsManager` owns the registration and order ValueHosts and thei
 
 Its form-specific configuration also supplies the code-entry field. Payment state connects the order to the payment dialog without creating separate managers for the two tabs.
 
-The payment dialog uses a separate `ValueHostsManager` and form. It validates the card-entry model and handles results from the simulated payment service. Approval returns a transaction ID to the main form; cancellation returns no ID. The dialog clears its card-entry values on cancellation and clears its fields and validation state after approval before reuse.
+The payment dialog uses a separate `ValueHostsManager` and form. It validates the card-entry model and handles results from the simulated payment service. It returns an approval result containing the transaction ID and amount to the main form. Cancellation returns no ID. The dialog clears its card-entry values on cancellation and clears its fields and validation state after approval before reuse.
 
 All managers share the single configured services instance. DOM setup and form installation belong to the browser; shared model rules must not require them. The local stand-in shares the browser's services and DOM-oriented token resolver, so response conversion must account for that rather than pretending it runs with a separate server resolver. The request/response design for final submission remains open.
 
@@ -701,11 +704,11 @@ Use read-only formatted displays for the calculated fields. For `TotalDue`, use 
 
 ### Payment status and changes to the payable amount
 
-The order's payment action opens the separate dialog with the current USD amount. It cannot start a transaction when `TotalDue` is undefined. Approval closes the dialog and returns a fake transaction ID; the parent records approved payment and shows the ID. The main form's Submit remains separate and requires approved payment.
+The order's payment action opens the separate dialog with the current USD amount. If a transaction ID already exists, show an alert that the order has already been paid instead of opening the dialog. It cannot start a transaction when `TotalDue` is undefined. Approval closes the dialog and returns a fake transaction ID; the parent records approved payment and shows the ID. The main form's Submit remains separate and requires approved payment.
 
 The model represents `pending`, `approved`, and `denied` payment states. Its transaction ID is present for an approved or denied transaction and empty for pending or undefined payment state. In this demo, opening, processing, denial, and cancellation leave the parent payment fields unchanged; only approval updates them. On approval, set `paid` to the amount passed to the dialog for that transaction. A denial stays in the dialog; its status and transaction ID are not returned to the parent. Cancel returns no new transaction ID and clears the dialog's card-entry values.
 
-If the payable total changes later, `paid` remains the amount actually paid. Revising or invalidating that payment is outside this demo's scope.
+After approval, disable the Day 1, Day 2, and discount-code editors, leaving their ValueHosts enabled for validation and model output. A discount lookup started before payment can still resolve afterward; this demo does not gate payment on the lookup. If the payable total changes later, `paid` remains the amount actually paid. Revising or invalidating that payment is outside this demo's scope.
 
 Verify initial selections and totals, all pricing cases above, local and lookup errors, code changes and removal, stale responses, day changes during a lookup, USD formatting and read-only displays, and the connection between payment state and submission availability.
 
@@ -719,33 +722,35 @@ The payment transaction is separate from the main form's final submission. Card 
 
 The dialog collects card number, expiry, and security code. All three are needed for a payment attempt. Configure the dialog's own rules using the shared services; use popup field errors with hover enabled.
 
+The form adds an Amount FieldValueHost to the card-model rules through a form-specific subclass. A placeholder editor displays the captured order total using the registered whole-dollar USD formatter; the writer excludes it from the card model. Pass the captured amount separately to the simulated API. The payment quick fill reads only the card fields and must not change the amount.
+
 - **Card number:** Reuse `CreditCardNumberParser` to remove spaces and hyphens and reject other non-digits. Use `CreditCardNumberCondition` for the Luhn check and any configured card-type rules. Add a separate 12–19 digit rule for this demo; do not present it as a universal card-network rule.
 - **Expiry:** Show one month-first input with a hint that accepts two- or four-digit years. Configure `ExpiryParser` with month-first order and `/`, accepting one- or two-digit months and surrounding whitespace. Two-digit years represent `20YY`; the native value is a UTC `Date` on the first of the month. Add a separate expiry rule that accepts the current month through its end and rejects earlier months.
 - **Security code:** Require three or four digits.
 
-Show local validation errors through the field presentations. Place the dialog's Validation Summary below Submit and Cancel, and filter it to show payment-processor issues rather than local validation errors. Associate labels and messages with their fields, and keep the modal usable with keyboard navigation.
+Show local validation errors through the field presentations. The dialog-specific popup presentation appends its popups inside the modal so they appear above the dialog backdrop. A Validation Summary beside Cancel uses `NotificationMessageFrame` to show only "Please fix the errors" for field issues, while a separate summary below the buttons shows payment-processor issues. Register the dialog's presentations when application-wide services are created. Use a Submit button presentation to disable Submit when validation blocks saving; processor responses remain non-blocking so the visitor can retry. Associate labels and messages with their fields, and keep the modal usable with keyboard navigation.
 
 ### Demo tools and simulated payment responses
 
-Place a separate demo quick-fill select along the bottom of the dialog. Offer four named examples: two locally valid fake cards, one accepted and one denied by the simulated processor, and two locally invalid examples demonstrating a Luhn violation and an expired card. Use `ModelReader` with native payment-model values, including a UTC `Date` for expiry. Its default preliminary validation applies here too. The fake card number determines approval or denial; invalid examples fail local validation before reaching the processor. There is no separate response selector.
+Place a separate demo quick-fill select along the bottom of the dialog. Offer four named examples: two locally valid fake cards, one accepted and one denied by the simulated processor, and two locally invalid examples demonstrating a Luhn violation and an expired card. Use `ModelReader` with native payment-model values, including a UTC `Date` for expiry. Its default preliminary validation applies here too. The fake card number determines approval or denial: `4000000000000002` is declined and other locally valid numbers are approved. Invalid examples fail local validation before reaching the processor. There is no separate response selector.
 
-Explain the dialog's Jivs features and demo tools in the Credit card standard topic outside the modal.
+Explain the dialog's Jivs features and demo tools in the Payment form standard topic outside the modal.
 
 ### Processing, errors, cancellation, and approval
 
-Submit first validates the dialog's fields. Only a locally valid attempt invokes the simulated payment service. Show a processing state during the three-second asynchronous delay, and disable both Submit and Cancel while the request is pending. Other dismissal paths, including Escape, must not bypass that pending restriction.
+Submit uses the payment manager's Submission and Submitter to validate and prepare its card model. Only a locally valid attempt invokes a separate async simulated payment API with the validated model and the captured amount. Process its response through the submission before updating the order; finish each attempt to release the submission guard. Show a processing state during the three-second asynchronous delay, and disable both Submit and Cancel while the request is pending. Other dismissal paths, including Escape, must not bypass that pending restriction.
 
 Show payment-processor errors in the dialog's filtered Validation Summary, not as client field-validation errors. Keep the dialog open after a decline so the visitor can correct the data, retry, or cancel. Clear the decline message as soon as any card field changes, including changes made by the quick-fill select; a retry can show a new response. Surface unexpected service failures and leave the dialog usable after processing ends.
 
 The stock `ValidationSummaryPresentation` renders the issues it receives and does not provide an issue-type or error-code filter option. Use a dialog-specific presentation that filters for predictable processor error codes before rendering, without removing other issues from the manager. This customization is another Jivs feature to explain in the code explorer.
 
-Cancel closes the dialog, returns no new transaction ID, and clears the card-entry values, validation state, and processor errors. Escape has the same behavior when the dialog is not processing. Approval returns the fake transaction ID to the order, closes the dialog, and clears the dialog's fields, validation state, and processor errors. Each reopening starts with empty fields and no stale messages.
+Cancel closes the dialog, returns no new transaction ID, and clears the card-entry values, validation state, and processor errors. Escape has the same behavior when the dialog is not processing. Approval returns the fake transaction ID and amount to the order, closes the dialog, and clears the dialog's fields, validation state, and processor errors. Each reopening starts with empty fields and no stale messages.
 
 ### Transaction ID and interaction with the order
 
 Approval updates the parent order to `approved`, sets `paid` to the amount passed to the dialog, and returns a fake transaction ID for display. The final confirmation also shows the approved ID. The parent ID is empty when its payment state is pending or undefined.
 
-A denied transaction remains in the dialog; its status and ID are not returned to the parent. Opening, processing, denial, retries, and cancellation leave existing parent payment fields unchanged. The model includes `pending` and `denied` for realism, although the demo does not assign those states. The dialog validates its own manager and calls the simulated processor directly; the main form demonstrates the full Jivs submission workflow.
+A denied transaction remains in the dialog; its status and ID are not returned to the parent. Opening, processing, denial, retries, and cancellation leave existing parent payment fields unchanged. The model includes `pending` and `denied` for realism, although the demo does not assign those states. The dialog and the main form each use a separate submission workflow.
 
 Verify local validation and expiry boundaries, each simulated response, field-error and filtered-summary placement, pending controls and dismissal, retries, cancellation and approval cleanup, and the parent order's payment state. Ensure card details never enter the main model.
 
@@ -809,7 +814,7 @@ The demo supplies these standard topic buttons in the shell's documentation head
 | Model business rules | `rules` | Show the shared model rules and their form-specific adaptation. |
 | Registration form | `attendee-html` | Show the registration fields and their SimpleDom markup. |
 | Order form | `order-html` | Show the day selection, discount, calculated displays, and payment action. |
-| Credit card form | `credit-card` | Explain the payment dialog's model, rules, initialization, and transaction. |
+| Payment form | `credit-card` | Explain the payment dialog's model, form-only amount, services, initialization, and transaction. |
 | Localization | `localization` | Explain culture registration, localized text, language switching, and USD formatting. |
 | Submission | `submission` | Explain preparation, request and response handling, and final confirmation. |
 
@@ -819,7 +824,11 @@ Place info icons on approximately every field, the tabs, Submit, and other featu
 
 The current shell deliberately excludes hint buttons from the tab order. Standard topic buttons are keyboard accessible, but field-specific topics available only through hints are not reachable through normal keyboard navigation. Account for that limitation when organizing the topics; do not imply that the existing hint control already provides keyboard access.
 
-Field topics show the relevant builder lines and field-specific HTML with SimpleDom attributes. Explain the behavior and how the developer implements it. In particular, distinguish the asynchronous discount lookup from an async validator, the two managers from the two main-form validation groups, and the payment transaction from final submission.
+Field topics show the relevant builder lines and field-specific HTML with SimpleDom attributes. When a field has both model-builder rules and form-adapter changes, show both so the complete configuration is visible; explain form-only fields where no model-builder rule exists. Explain the behavior and how the developer implements it. In particular, distinguish the asynchronous discount lookup from an async validator, the two managers from the two main-form validation groups, and the payment transaction from final submission.
+
+Use **Model rules**, **Adapting the model rules for the form**, and **SimpleDom HTML** for those sections in individual field topics, where applicable. Introduce the HTML with a short explanation of the roles used by that field. Show form-adapter configuration as literal objects rather than hiding their properties in a helper.
+
+Topics should offer a **Jivs features** section near the introduction: a concise list of the Jivs features the example demonstrates and why they matter. Link each item to relevant subsections so readers can explore the implementation. The Payment and Order form topics demonstrate this approach; revisit the remaining topics in a later documentation pass.
 
 Where a topic showcases an interaction, add a **Try this** section with short steps and the expected result. Keep the steps aligned with the features currently available in the demo.
 
@@ -831,11 +840,17 @@ When a field needs custom data-type support, its info-icon topics also show the 
 
 Explain the card-number parser and validation, expiry handling, simulated responses, filtered Validation Summary, and the dialog's separate manager. Identify fake card values and simulated transactions clearly; never imply that the demo accepts real payment information.
 
-The dialog is modal while the shell's code explorer is outside it. The Credit card standard topic is available outside the dialog; the explorer does not need to be accessible while the dialog is open.
+The dialog is modal while the shell's code explorer is outside it. The Payment form standard topic is available outside the dialog; the explorer does not need to be accessible while the dialog is open.
 
 ### Source presentation, comments, and code examples
 
 The code explorer can show HTML and TypeScript from the demo's own files. Organize those files for readers as well as maintainers: use meaningful names, readable formatting, and comments that explain Jivs concepts or non-obvious decisions. Ordinary source comments remain visible in displayed TypeScript.
+
+Code shown in a topic must teach the reader what each meaningful section does and why it is there, rather than expecting the reader to interpret an uncommented implementation. Introduce registrations individually, explaining the behavior each one enables and how it relates to the form. Explain important Jivs workflow steps and application-specific decisions in the displayed code, while avoiding comments that merely repeat an obvious statement.
+
+Keep demo examples focused on Jivs and the intended workflow, not defensive programming. Avoid redundant checks for invariants already established by the demo and use the known contract of its simulated services. Retain the error handling needed to report failures explicitly and avoid presenting an invalid response as success.
+
+Revisit every existing standard and info-icon topic to check that its source examples provide this guidance, not just the Payment form topic. Keep comments and surrounding explanations aligned with the actual behavior as the demo evolves.
 
 Format builder and form-adapter configuration objects in the source with one property per line, including nested objects. Keep builder examples concise in width so they are readable in the code explorer without unnecessary horizontal scrolling. Preserve this format as the demo grows.
 

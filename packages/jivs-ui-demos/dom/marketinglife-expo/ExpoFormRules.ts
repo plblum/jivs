@@ -38,13 +38,6 @@ const formLabels = {
     Paid: { 'en-US': 'Paid', 'fr-US': 'Montant payé', 'es-US': 'Importe pagado' }
 };
 
-type FormLabelName = keyof typeof formLabels;
-
-function formLabel(name: FormLabelName): { label: string; labell10n: string }
-{
-    return { label: formLabels[name]['en-US'], labell10n: `Expo.Label.${ name }` };
-}
-
 /** Register the form's labels before creating a manager that uses ExpoFormRules. */
 export function registerExpoFormLabels(services: IJivsServices): void
 {
@@ -62,12 +55,28 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
 {
     public adaptToForm(adapter: IFormConfigAdapter): void
     {
-        adapter.modify('FirstName', formLabel('FirstName'));
-        adapter.modify('LastName', formLabel('LastName'));
-        adapter.modify('JobTitle', formLabel('JobTitle'));
+        //CAPTURE:field-first-name
+        adapter.modify('FirstName', {
+            label: formLabels.FirstName['en-US'],
+            labell10n: 'Expo.Label.FirstName'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-last-name
+        adapter.modify('LastName', {
+            label: formLabels.LastName['en-US'],
+            labell10n: 'Expo.Label.LastName'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-job-title
+        adapter.modify('JobTitle', {
+            label: formLabels.JobTitle['en-US'],
+            labell10n: 'Expo.Label.JobTitle'
+        });
+        //ENDCAPTURE
         //CAPTURE:field-home-country
         adapter.modify('HomeCountry', {
-            ...formLabel('HomeCountry'),
+            label: formLabels.HomeCountry['en-US'],
+            labell10n: 'Expo.Label.HomeCountry',
             parserLookupKey: 'Country',
             formatterLookupKey: LookupKey.String,
             reformatTextValue: true
@@ -87,34 +96,97 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
             treatUndeterminedAs: ConditionEvaluateResult.NoMatch
         };
         adapter.modify('HomeState', {
-            ...formLabel('HomeState'),
+            label: formLabels.HomeState['en-US'],
+            labell10n: 'Expo.Label.HomeState',
             parserLookupKey: 'USState',
             formatterLookupKey: LookupKey.Uppercase,
             reformatTextValue: true
         }).whenToEnable((when) => when.conditionConfig(stateEnabler));
         //ENDCAPTURE
 
-        adapter.modify('CompanyName', formLabel('CompanyName'));
-        adapter.modify('CompanyEmail', formLabel('CompanyEmail'));
-        adapter.modify('BusinessType', formLabel('BusinessType'));
-        adapter.modify('Role', formLabel('Role'));
-        adapter.modify('Day1', formLabel('Day1'));
-        adapter.modify('Day2', formLabel('Day2'));
-        adapter.modify('DiscountFromCode', formLabel('DiscountFromCode'));
-        adapter.modify('Amount', formLabel('Amount'));
-        adapter.modify('Discount', formLabel('Discount'));
-        adapter.modify('TotalDue', formLabel('TotalDue'));
-        adapter.modify('Paid', formLabel('Paid'));
-        adapter.modify('PaymentState', formLabel('PaymentState'));
+        //CAPTURE:field-company-name
+        adapter.modify('CompanyName', {
+            label: formLabels.CompanyName['en-US'],
+            labell10n: 'Expo.Label.CompanyName'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-company-email
+        adapter.modify('CompanyEmail', {
+            label: formLabels.CompanyEmail['en-US'],
+            labell10n: 'Expo.Label.CompanyEmail'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-business-type
+        adapter.modify('BusinessType', {
+            label: formLabels.BusinessType['en-US'],
+            labell10n: 'Expo.Label.BusinessType'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-role
+        adapter.modify('Role', {
+            label: formLabels.Role['en-US'],
+            labell10n: 'Expo.Label.Role'
+        });
+        //ENDCAPTURE
+        //CAPTURE:order-days
+        adapter.modify('Day1', {
+            label: formLabels.Day1['en-US'],
+            labell10n: 'Expo.Label.Day1'
+        });
+        adapter.modify('Day2', {
+            label: formLabels.Day2['en-US'],
+            labell10n: 'Expo.Label.Day2'
+        });
+        //ENDCAPTURE
+        adapter.modify('DiscountFromCode', {
+            label: formLabels.DiscountFromCode['en-US'],
+            labell10n: 'Expo.Label.DiscountFromCode'
+        });
+        //CAPTURE:field-order-amount
+        adapter.modify('Amount', {
+            label: formLabels.Amount['en-US'],
+            labell10n: 'Expo.Label.Amount'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-order-discount
+        adapter.modify('Discount', {
+            label: formLabels.Discount['en-US'],
+            labell10n: 'Expo.Label.Discount'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-order-total
+        adapter.modify('TotalDue', {
+            label: formLabels.TotalDue['en-US'],
+            labell10n: 'Expo.Label.TotalDue'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-order-paid
+        adapter.modify('Paid', {
+            label: formLabels.Paid['en-US'],
+            labell10n: 'Expo.Label.Paid'
+        });
+        //ENDCAPTURE
+        //CAPTURE:field-order-payment-state
+        adapter.modify('PaymentState', {
+            label: formLabels.PaymentState['en-US'],
+            labell10n: 'Expo.Label.PaymentState'
+        });
+        //ENDCAPTURE
 
-        // Keep this actionable form message even when the adapter favors service messages.
-        adapter.modify('TransactionId', formLabel('TransactionId'))
+        //CAPTURE:field-order-transaction-id
+        // Override the existing conditional RequireText validator's messages for the form.
+        adapter.modify('TransactionId', {
+            label: formLabels.TransactionId['en-US'],
+            labell10n: 'Expo.Label.TransactionId'
+        })
             .validator(ConditionType.RequireText, 'A transaction ID is required for a completed payment.',
                 'A transaction ID is required for a completed payment.');
+        //ENDCAPTURE
 
         //CAPTURE:field-discount-code
         adapter.field('DiscountCode', LookupKey.String, {
-            ...formLabel('DiscountCode'),
+            label: formLabels.DiscountCode['en-US'],
+            labell10n: 'Expo.Label.DiscountCode',
             group: 'Payment',
             initialValue: null,
             writerRule: {

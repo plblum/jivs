@@ -14,6 +14,10 @@ import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsSer
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { EmailAddressLookupKey } from './EmailAddressDataType';
 
+//CAPTURE:order-currency-rules
+export const ExpoWholeDollarFormatterKey = 'ExpoWholeDollarUSD';
+//ENDCAPTURE
+
 //CAPTURE:rules
 /** Registration and order data shared with the simulated server, with all amounts in USD. */
 export interface RegistrationData
@@ -131,13 +135,20 @@ export class RegistrationModelRules extends ValueHostRulesBase
             .requireText();
         //ENDCAPTURE
 
+        //CAPTURE:field-order-amount
+        // A static ValueHost supplies a shared input to the amount calculation.
         builder.static('DayPrice', LookupKey.Currency, {
             initialValue: 10
         });
+        //ENDCAPTURE
+        //CAPTURE:field-order-discount
+        // Store the two-day offer as a reusable calculation input.
         builder.static('TwoDayDiscountRate', LookupKey.Percentage, {
             initialValue: 0.10
         });
+        //ENDCAPTURE
         //CAPTURE:order-days
+        // Day 1 owns the rule, which succeeds when either checkbox is selected.
         builder.field('Day1', LookupKey.Boolean, {
             propertyName: 'day1',
             group: 'Payment',
@@ -153,16 +164,25 @@ export class RegistrationModelRules extends ValueHostRulesBase
             initialValue: true
         });
         //ENDCAPTURE
+        //CAPTURE:field-order-discount
+        // The lookup writes its result here; the entered code stays in the form.
         builder.field('DiscountFromCode', LookupKey.Currency, {
             propertyName: 'discountFromCode',
             group: 'Payment',
+            formatterLookupKey: ExpoWholeDollarFormatterKey,
             initialValue: 0
         });
+        //ENDCAPTURE
+        //CAPTURE:field-order-payment-state
+        // The application updates this field when the simulated payment completes.
         builder.field('PaymentState', LookupKey.String, {
             propertyName: 'paymentState',
             group: 'Payment',
             initialValue: null
         });
+        //ENDCAPTURE
+        //CAPTURE:field-order-transaction-id
+        // A completed payment needs an ID, and an ID requires a completed payment.
         builder.field('TransactionId', LookupKey.String, {
             propertyName: 'transactionId',
             group: 'Payment',
@@ -189,25 +209,39 @@ export class RegistrationModelRules extends ValueHostRulesBase
                 }),
                 'A transaction ID requires a completed payment.'
             );
+        //ENDCAPTURE
+        //CAPTURE:field-order-paid
+        // Paid records the amount charged rather than tracking subsequent calculations.
         builder.field('Paid', LookupKey.Currency, {
             propertyName: 'paid',
-            group: 'Payment'
+            group: 'Payment',
+            formatterLookupKey: ExpoWholeDollarFormatterKey
         });
+        //ENDCAPTURE
 
         // Configure calculated fields in dependency order so initialization can publish each result.
+        //CAPTURE:field-order-amount
+        // Recalculate when either selected day or the static price changes.
         builder.calc({
             name: 'AmountCalc',
             dataType: LookupKey.Number,
             calcFn: calculateAmount,
             dependencyValueHostNames: ['Day1', 'Day2', 'DayPrice']
         });
+        //CAPTURE:order-currency-rules
+        // Keep the native currency value while selecting the registered whole-dollar formatter.
         builder.field('Amount', LookupKey.Currency, {
             propertyName: 'amount',
             group: 'Payment',
+            formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'AmountCalc'
             }
         });
+        //ENDCAPTURE
+        //ENDCAPTURE
+        //CAPTURE:field-order-discount
+        // Combine the two-day offer and the lookup result whenever their inputs change.
         builder.calc({
             name: 'DiscountCalc',
             dataType: LookupKey.Number,
@@ -216,71 +250,79 @@ export class RegistrationModelRules extends ValueHostRulesBase
                 'Day1', 'Day2', 'Amount', 'TwoDayDiscountRate', 'DiscountFromCode'
             ]
         });
+        // Publish the calculated native value through a formatted Currency FieldValueHost.
         builder.field('Discount', LookupKey.Currency, {
             propertyName: 'discount',
             group: 'Payment',
+            formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'DiscountCalc'
             }
         });
+        //ENDCAPTURE
+        //CAPTURE:field-order-total
+        // Derive the total from the selected days, amount, and discount.
         builder.calc({
             name: 'TotalDueCalc',
             dataType: LookupKey.Number,
             calcFn: calculateTotalDue,
             dependencyValueHostNames: ['Day1', 'Day2', 'Amount', 'Discount']
         });
+        // Show n/a when the calculation has no value, such as when no day is selected.
         builder.field('TotalDue', LookupKey.Currency, {
             propertyName: 'totalDue',
             group: 'Payment',
+            formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'TotalDueCalc',
                 textForUndefined: 'n/a'
             }
         });
+        //ENDCAPTURE
     }
 }
 
+//CAPTURE:field-order-amount
 /** Returns the selected days' full price, or undefined when an input is unavailable. */
 export function calculateAmount(_calc: ICalcValueHost, manager: IValueHostsManager): number | undefined
 {
-    const day1 = manager.getValueHost('Day1')?.getValue();
-    const day2 = manager.getValueHost('Day2')?.getValue();
-    const price = manager.getValueHost('DayPrice')?.getValue();
-    if (typeof day1 !== 'boolean' || typeof day2 !== 'boolean' ||
-        typeof price !== 'number' || !Number.isFinite(price))
+    const day1 = manager.getValueHost('Day1')!.getValue() as boolean;
+    const day2 = manager.getValueHost('Day2')!.getValue() as boolean;
+    const price = manager.getValueHost('DayPrice')!.getValue() as number;
+    if (isNaN(price))
         return undefined;
     return (Number(day1) + Number(day2)) * price;
 }
+//ENDCAPTURE
 
+//CAPTURE:field-order-discount
 /** Combines the two-day and code discounts, or returns zero when no days are selected. */
 export function calculateDiscount(_calc: ICalcValueHost, manager: IValueHostsManager): number | undefined
 {
-    const day1 = manager.getValueHost('Day1')?.getValue();
-    const day2 = manager.getValueHost('Day2')?.getValue();
-    const amount = manager.getValueHost('Amount')?.getValue();
-    const rate = manager.getValueHost('TwoDayDiscountRate')?.getValue();
-    const codeDiscount = manager.getValueHost('DiscountFromCode')?.getValue();
-    if (typeof day1 !== 'boolean' || typeof day2 !== 'boolean' ||
-        typeof amount !== 'number' || !Number.isFinite(amount) ||
-        typeof rate !== 'number' || !Number.isFinite(rate) ||
-        typeof codeDiscount !== 'number' || !Number.isFinite(codeDiscount))
+    const day1 = manager.getValueHost('Day1')!.getValue() as boolean;
+    const day2 = manager.getValueHost('Day2')!.getValue() as boolean;
+    const amount = manager.getValueHost('Amount')!.getValue() as number;
+    const rate = manager.getValueHost('TwoDayDiscountRate')!.getValue() as number;
+    const codeDiscount = manager.getValueHost('DiscountFromCode')!.getValue() as number;
+    if (isNaN(amount) || isNaN(rate) || isNaN(codeDiscount))
         return undefined;
     if (!day1 && !day2)
         return 0;
     return (day1 && day2 ? amount * rate : 0) + codeDiscount;
 }
+//ENDCAPTURE
 
+//CAPTURE:field-order-total
 /** Returns the discounted total, never below zero, or undefined when an input is unavailable. */
 export function calculateTotalDue(_calc: ICalcValueHost, manager: IValueHostsManager): number | undefined
 {
-    const day1 = manager.getValueHost('Day1')?.getValue();
-    const day2 = manager.getValueHost('Day2')?.getValue();
-    const amount = manager.getValueHost('Amount')?.getValue();
-    const discount = manager.getValueHost('Discount')?.getValue();
-    if (typeof day1 !== 'boolean' || typeof day2 !== 'boolean' || (!day1 && !day2) ||
-        typeof amount !== 'number' || !Number.isFinite(amount) ||
-        typeof discount !== 'number' || !Number.isFinite(discount))
+    const day1 = manager.getValueHost('Day1')!.getValue() as boolean;
+    const day2 = manager.getValueHost('Day2')!.getValue() as boolean;
+    const amount = manager.getValueHost('Amount')!.getValue() as number;
+    const discount = manager.getValueHost('Discount')!.getValue() as number;
+    if ((!day1 && !day2) || isNaN(amount) || isNaN(discount))
         return undefined;
     return Math.max(0, amount - discount);
 }
+//ENDCAPTURE
 //ENDCAPTURE

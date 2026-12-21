@@ -17,6 +17,7 @@ import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
 import { createExpoJivsServices, setupValueHostsManager } from './expoSetup';
 import { installHomeStateBehavior, installRegistrationQuickFill } from './expoRegistration';
 import { installExpoOrderBehavior } from './expoOrder';
+import { installExpoPayment } from './expoPayment';
 
 // NOTE: the ?raw parameter is associated with Vite
 // and tells Vite to import the file content as a raw string rather than executing it as a module.
@@ -28,6 +29,10 @@ import emailConditionCode from './EmailAddressDataType.ts?raw';
 import pageCode from './expo.ts?raw';
 import registrationCode from './expoRegistration.ts?raw';
 import orderCode from './expoOrder.ts?raw';
+import paymentCode from './expoPayment.ts?raw';
+import paymentRulesCode from './PaymentModelRules.ts?raw';
+import paymentPresentationsCode from './expoPaymentPresentations.ts?raw';
+import paymentSubmissionCode from './expoPaymentSubmission.ts?raw';
 
 function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLElement): void
 {
@@ -136,6 +141,12 @@ async function start(): Promise<void>
             throw new Error('The Expo event-day HTML example is missing.');
         dayFieldsHtml.textContent = html_beautify(dayFields.outerHTML, { indent_size: 2, wrap_line_length: 100 });
         Prism.highlightElement(dayFieldsHtml);
+        const paymentAmount = formArea.querySelector<HTMLElement>('[data-expo-payment-amount]');
+        const paymentAmountHtml = root.querySelector<HTMLElement>('[data-expo-payment-amount-html]');
+        if (!paymentAmount || !paymentAmountHtml)
+            throw new Error('The Expo payment amount HTML example is missing.');
+        paymentAmountHtml.textContent = html_beautify(paymentAmount.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(paymentAmountHtml);
         const fields = [
             { name: 'FirstName', topic: 'field-first-name' },
             { name: 'LastName', topic: 'field-last-name' },
@@ -166,12 +177,52 @@ async function start(): Promise<void>
         discountTarget.textContent = html_beautify(discountContainer.outerHTML,
             { indent_size: 2, wrap_line_length: 100 });
         Prism.highlightElement(discountTarget);
+        const orderFields = [
+            { name: 'Amount', topic: 'field-order-amount' },
+            { name: 'Discount', topic: 'field-order-discount' },
+            { name: 'TotalDue', topic: 'field-order-total' },
+            { name: 'PaymentState', topic: 'field-order-payment-state' },
+            { name: 'Paid', topic: 'field-order-paid' },
+            { name: 'TransactionId', topic: 'field-order-transaction-id' }
+        ];
+        for (const field of orderFields)
+        {
+            const editor = orderExample.querySelector<HTMLElement>(
+                `[data-jivs-role="editor"][data-field="${ field.name }"]`);
+            const container = editor?.closest<HTMLElement>('.expo-amount, .expo-payment-status-item');
+            const target = root.querySelector<HTMLElement>(`[data-expo-order-field-html="${ field.name }"]`);
+            if (!container || !target)
+                throw new Error(`The Expo order field HTML example for ${ field.name } is missing.`);
+            target.textContent = html_beautify(container.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+            Prism.highlightElement(target);
+        }
         // DEMO: Set up the ValueHostsManager and attach the UI elements to Jivs via SimpleDom
         const manager = setupValueHostsManager();
 
         installHomeStateBehavior(manager, stateRow);
         installRegistrationQuickFill(manager, quickFill);
         installExpoOrderBehavior(manager, formArea);
+        //CAPTURE:payment-order-link
+        // Install the separate payment dialog and supply the callback it invokes on approval.
+        // manager is the main order manager, not the dialog's payment manager.
+        installExpoPayment(manager, formArea, function (approval)
+        {
+            // Card data remains in the dialog; only the approved transaction and amount reach the order.
+            const paymentState = manager.getFieldValueHost('PaymentState')!;
+            const transactionId = manager.getFieldValueHost('TransactionId')!;
+            const paid = manager.getFieldValueHost('Paid')!;
+            const paymentStatus = formArea.querySelector<HTMLElement>('[data-expo-payment-open-status]')!;
+            // Store the amount actually sent to the processor, even if the order changes later.
+            // Set the state before validating the ID, whose rules depend on that state.
+            paymentState.setValue('approved');
+            paid.setValue(approval.amount);
+            transactionId.setValue(approval.transactionId, { validate: true });
+            // Lock the editors, not their ValueHosts, so validation and model output remain available.
+            for (const name of ['Day1', 'Day2', 'DiscountCode'])
+                formArea.querySelector<HTMLInputElement>(`[data-jivs-role="editor"][data-field="${ name }"]`)!.disabled = true;
+            paymentStatus.textContent = 'Simulated payment approved.';
+        });
+        //ENDCAPTURE
         installRegistrationTabs(manager, formArea);
 
         const examples = [
@@ -184,11 +235,10 @@ async function start(): Promise<void>
             ...fields.map((field) => ({
                 selector: `[data-expo-field-rules="${ field.name }"]`, source: rulesCode, topic: field.topic
             })),
-            ...fields.filter((field) => field.name === 'HomeCountry' || field.name === 'HomeState')
-                .map((field) => ({
-                    selector: `[data-expo-field-adaptation="${ field.name }"]`,
-                    source: formRulesCode, topic: field.topic
-                })),
+            ...fields.map((field) => ({
+                selector: `[data-expo-field-adaptation="${ field.name }"]`,
+                source: formRulesCode, topic: field.topic
+            })),
             ...fields.filter((field) => ['HomeCountry', 'HomeState', 'CompanyEmail'].includes(field.name))
                 .map((field) => ({
                     selector: `[data-expo-field-setup="${ field.name }"]`, source: setupCode, topic: field.topic
@@ -197,9 +247,31 @@ async function start(): Promise<void>
             { selector: '[data-expo-state-visibility]', source: registrationCode, topic: 'field-state-visibility' },
             { selector: '[data-expo-registration-quick-fill]', source: registrationCode, topic: 'registration-quick-fill' },
             { selector: '[data-expo-day-rules]', source: rulesCode, topic: 'order-days' },
+            { selector: '[data-expo-day-adaptation]', source: formRulesCode, topic: 'order-days' },
+            ...orderFields.map((field) => ({
+                selector: `[data-expo-order-field-rules="${ field.name }"]`, source: rulesCode, topic: field.topic
+            })),
+            ...orderFields.map((field) => ({
+                selector: `[data-expo-order-field-adaptation="${ field.name }"]`, source: formRulesCode, topic: field.topic
+            })),
+            ...orderFields.filter((field) => ['PaymentState', 'Paid', 'TransactionId'].includes(field.name))
+                .map((field) => ({
+                    selector: `[data-expo-order-field-update="${ field.name }"]`, source: pageCode, topic: 'payment-order-link'
+                })),
+            { selector: '[data-expo-currency-formatter]', source: setupCode, topic: 'order-currency-formatter' },
+            { selector: '[data-expo-currency-rules]', source: rulesCode, topic: 'order-currency-rules' },
             { selector: '[data-expo-tab-validation]', source: pageCode, topic: 'tab-groups' },
             { selector: '[data-expo-discount-code-rules]', source: formRulesCode, topic: 'field-discount-code' },
-            { selector: '[data-expo-discount-code-lookup]', source: orderCode, topic: 'discount-code-lookup' }
+            { selector: '[data-expo-discount-code-lookup]', source: orderCode, topic: 'discount-code-lookup' },
+            { selector: '[data-expo-payment-rules]', source: paymentRulesCode, topic: 'payment-rules' },
+            { selector: '[data-expo-payment-form-rules]', source: paymentRulesCode, topic: 'payment-form-rules' },
+            { selector: '[data-expo-payment-services]', source: setupCode, topic: 'payment-services' },
+            { selector: '[data-expo-payment-summary]', source: paymentPresentationsCode, topic: 'payment-summary' },
+            { selector: '[data-expo-payment-transaction-models]', source: paymentSubmissionCode, topic: 'payment-transaction-models' },
+            { selector: '[data-expo-payment-submission]', source: paymentSubmissionCode, topic: 'payment-submission' },
+            { selector: '[data-expo-payment-dialog-code]', source: paymentCode, topic: 'payment-dialog' },
+            { selector: '[data-expo-payment-order-link]', source: pageCode, topic: 'payment-order-link' },
+            { selector: '[data-expo-order-payment-code]', source: pageCode, topic: 'payment-order-link' }
         ];
         for (const example of examples)
         {

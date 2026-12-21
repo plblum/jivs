@@ -192,7 +192,7 @@ body {
 
 .expo-order-days {
     display: grid;
-    grid-template-columns: repeat(3, max-content);
+    grid-template-columns: max-content max-content 1.5em minmax(0, 1fr);
     align-items: center;
     gap: 0.5rem 1rem;
     border: 1px solid #aeb8c6;
@@ -221,6 +221,10 @@ body {
 .expo-order-days [data-jivs-role="error"] {
     min-width: 1.5em;
     min-height: 1.5em;
+}
+
+.expo-order-days jivs-demo-hint {
+    justify-self: end;
 }
 
 .expo-order-days input {
@@ -260,6 +264,13 @@ body {
     border-radius: 0.25rem;
 }
 
+.expo-amount-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem;
+}
+
 .expo-amount [data-jivs-role="label"] {
     color: #526173;
 }
@@ -275,11 +286,66 @@ body {
 
 .expo-payment-status {
     grid-column: 1 / 3;
-    display: grid;
-    grid-template-columns: max-content max-content max-content max-content max-content max-content;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem 0.75rem;
     color: #526173;
+}
+
+.expo-payment-status-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.expo-payment-status-item [data-jivs-role="label"]::after {
+    content: ':';
+}
+
+.expo-payment-action {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#expo-payment-dialog {
+    width: min(28rem, calc(100vw - 3rem));
+    border: 1px solid #aeb8c6;
+    border-radius: 0.5rem;
+    color: #17283e;
+    font: inherit;
+}
+
+#expo-payment-dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+
+.expo-payment-fields {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.expo-payment-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 1rem 0 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+}
+
+.expo-payment-buttons button {
+    font: inherit;
+}
+
+.expo-payment-buttons [data-jivs-role="summary"] {
+    --jivs-messagecontent-font-size: 1em;
 }
 
 @media (max-width: 800px) {
@@ -299,7 +365,4 @@ body {
         grid-column: 1;
     }
 
-    .expo-payment-status {
-        grid-template-columns: max-content max-content;
-    }
 }

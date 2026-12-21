@@ -158,7 +158,6 @@ Key features: keeps user-facing form and documentation markup separate from the 
                                 checked>
                             Day 1
                         </label>
-                        <jivs-demo-hint topic="order-days"></jivs-demo-hint>
                     </div>
                     <div class="expo-order-day">
                         <label>
@@ -166,10 +165,10 @@ Key features: keeps user-facing form and documentation markup separate from the 
                                 checked>
                             Day 2
                         </label>
-                        <jivs-demo-hint topic="order-days"></jivs-demo-hint>
                     </div>
                     <div data-jivs-role="error" data-field="Day1"
                         data-jivs-presentation="PopupErrorBeside"></div>
+                    <jivs-demo-hint topic="order-days"></jivs-demo-hint>
                     <p class="expo-days-offer">$2 off when you attend both days!</p>
                 </fieldset>
 
@@ -187,36 +186,112 @@ Key features: keeps user-facing form and documentation markup separate from the 
 
                 <div class="expo-order-amounts" aria-label="Order totals">
                     <div class="expo-amount">
-                        <span data-jivs-role="label" data-field="Amount">Amount</span>
+                        <div class="expo-amount-header">
+                            <span data-jivs-role="label" data-field="Amount">Amount</span>
+                            <jivs-demo-hint topic="field-order-amount"></jivs-demo-hint>
+                        </div>
                         <span data-jivs-role="editor" data-field="Amount"
                             data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
                     </div>
                     <div class="expo-amount">
-                        <span data-jivs-role="label" data-field="Discount">Discount</span>
+                        <div class="expo-amount-header">
+                            <span data-jivs-role="label" data-field="Discount">Discount</span>
+                            <jivs-demo-hint topic="field-order-discount"></jivs-demo-hint>
+                        </div>
                         <span data-jivs-role="editor" data-field="Discount"
                             data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
                     </div>
                     <div class="expo-amount expo-amount-total">
-                        <span data-jivs-role="label" data-field="TotalDue">Total due</span>
+                        <div class="expo-amount-header">
+                            <span data-jivs-role="label" data-field="TotalDue">Total due</span>
+                            <jivs-demo-hint topic="field-order-total"></jivs-demo-hint>
+                        </div>
                         <span data-jivs-role="editor" data-field="TotalDue"
                             data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
                     </div>
                 </div>
 
                 <div class="expo-payment-status" aria-label="Payment status">
-                    <span>Payment:</span>
-                    <span data-jivs-role="editor" data-field="PaymentState"
-                        data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor">Pending</span>
-                    <span>Paid:</span>
-                    <span data-jivs-role="editor" data-field="Paid"
-                        data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor">US$0</span>
-                    <span>Transaction ID:</span>
-                    <span data-jivs-role="editor" data-field="TransactionId"
-                        data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
+                    <span class="expo-payment-status-item">
+                        <span data-jivs-role="label" data-field="PaymentState"
+                            data-jivs-presentation="SelfNamingLabel">Payment</span>
+                        <span data-jivs-role="editor" data-field="PaymentState"
+                            data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor">Pending</span>
+                        <jivs-demo-hint topic="field-order-payment-state"></jivs-demo-hint>
+                    </span>
+                    <span class="expo-payment-status-item">
+                        <span data-jivs-role="label" data-field="Paid"
+                            data-jivs-presentation="SelfNamingLabel">Paid</span>
+                        <span data-jivs-role="editor" data-field="Paid"
+                            data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor">US$0</span>
+                        <jivs-demo-hint topic="field-order-paid"></jivs-demo-hint>
+                    </span>
+                    <span class="expo-payment-status-item">
+                        <span data-jivs-role="label" data-field="TransactionId"
+                            data-jivs-presentation="SelfNamingLabel">Transaction ID</span>
+                        <span data-jivs-role="editor" data-field="TransactionId"
+                            data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></span>
+                        <jivs-demo-hint topic="field-order-transaction-id"></jivs-demo-hint>
+                    </span>
+                </div>
+                <div class="expo-payment-action">
+                    <button type="button" data-expo-payment-open>Make a simulated payment</button>
+                    <jivs-demo-hint topic="order-payment"></jivs-demo-hint>
+                    <span data-expo-payment-open-status role="status" aria-live="polite"></span>
                 </div>
             </div>
         </section>
     </form>
+
+    <dialog id="expo-payment-dialog" aria-labelledby="expo-payment-title">
+        <form id="expo-payment-form" novalidate>
+            <h2 id="expo-payment-title">Simulated payment</h2>
+            <p>This is a demo. Use only fake card data.</p>
+            <p>Amount due: <strong data-expo-payment-amount data-jivs-role="editor" data-field="Amount"
+                data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></strong></p>
+            <div class="expo-payment-fields">
+                <div class="expo-field" data-jivs-role="container" data-field="CardNumber">
+                    <label data-jivs-role="label" data-field="CardNumber" for="expo-card-number">Card number</label>
+                    <input id="expo-card-number" type="text" inputmode="numeric" autocomplete="off"
+                        data-jivs-role="editor" data-field="CardNumber">
+                    <span data-jivs-role="required" data-field="CardNumber">*</span>
+                    <div data-jivs-role="error" data-field="CardNumber" data-jivs-presentation="ExpoPaymentPopup"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="Expiry">
+                    <label data-jivs-role="label" data-field="Expiry" for="expo-card-expiry">Expiry (MM/YY or MM/YYYY)</label>
+                    <input id="expo-card-expiry" type="text" autocomplete="off"
+                        data-jivs-role="editor" data-field="Expiry">
+                    <span data-jivs-role="required" data-field="Expiry">*</span>
+                    <div data-jivs-role="error" data-field="Expiry" data-jivs-presentation="ExpoPaymentPopup"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="SecurityCode">
+                    <label data-jivs-role="label" data-field="SecurityCode" for="expo-security-code">Security code</label>
+                    <input id="expo-security-code" type="text" inputmode="numeric" autocomplete="off"
+                        data-jivs-role="editor" data-field="SecurityCode">
+                    <span data-jivs-role="required" data-field="SecurityCode">*</span>
+                    <div data-jivs-role="error" data-field="SecurityCode" data-jivs-presentation="ExpoPaymentPopup"></div>
+                </div>
+            </div>
+            <fieldset class="expo-payment-buttons" data-expo-payment-buttons>
+                <button type="submit" data-expo-payment-submit data-jivs-role="submit">Submit payment</button>
+                <button type="button" data-expo-payment-cancel>Cancel</button>
+                <span data-jivs-role="summary" data-jivs-presentation="ExpoPaymentFieldSummary"
+                    data-jivs-group="*" role="status" aria-live="polite"></span>
+            </fieldset>
+            <p data-expo-payment-processing role="status" aria-live="polite" tabindex="-1"></p>
+            <div data-jivs-role="summary" data-jivs-presentation="ExpoPaymentSummary" data-jivs-group="*"></div>
+            <div class="expo-quick-fill">
+                <label for="expo-payment-example">For this demo:</label>
+                <select id="expo-payment-example" data-expo-payment-example>
+                    <option value="" selected disabled>Fill fields with</option>
+                    <option value="approved">Valid: payment approved</option>
+                    <option value="declined">Valid: payment declined</option>
+                    <option value="invalidCard">Invalid: card number</option>
+                    <option value="expired">Invalid: expired card</option>
+                </select>
+            </div>
+        </form>
+    </dialog>
 </section>
 
 <nav data-demo-buttons aria-label="Documentation topics">
@@ -225,7 +300,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
     <button type="button" data-demo-show-topic="rules">Model business rules</button>
     <button type="button" data-demo-show-topic="attendee-html">Registration form</button>
     <button type="button" data-demo-show-topic="order-html">Order form</button>
-    <button type="button" data-demo-show-topic="credit-card">Credit card form</button>
+    <button type="button" data-demo-show-topic="credit-card">Payment form</button>
     <button type="button" data-demo-show-topic="localization">Localization</button>
     <button type="button" data-demo-show-topic="submission">Submission</button>
 </nav>
@@ -272,12 +347,12 @@ Key features: keeps user-facing form and documentation markup separate from the 
             configuration to create its manager; it does not call <code>adaptToForm()</code> directly.</p>
         <p>The state enabler treats an undetermined country comparison as no match, so an empty or
             unparseable country does not leave the state field enabled.</p>
-        <p>The <code>formLabel()</code> helper supplies each field's default label and localization key.
-            Its definition follows the form rules.</p>
+        <p>Each field's adaptation supplies a default label and localization key. The label table
+            and registration follow the form rules.</p>
         <pre><code class="language-typescript" data-expo-form-rules-code></code></pre>
         <h3>Supply localized labels</h3>
         <p>Expo registers these labels with <code>ErrorMessagesService</code> during service setup.
-            <code>formLabel()</code> connects the form rules to those registrations.</p>
+            Each field's <code>labell10n</code> connects the form rules to its registered translations.</p>
         <pre><code class="language-typescript" data-expo-form-labels-code></code></pre>
     </article>
     <article data-demo-topic="attendee-html">
@@ -332,16 +407,24 @@ Key features: keeps user-facing form and documentation markup separate from the 
     </article>
     <article data-demo-topic="tab-order">
         <h1>Order tab</h1>
-        <p>Order demonstrates:</p>
+        <p>Order brings together day selection, pricing, discounts, and a simulated payment.</p>
+        <h2>Jivs features</h2>
         <ul>
-            <li>At-least-one selection validation: Day 1 and Day 2.</li>
-            <li>Calculated values: Amount, Discount, and Total due.</li>
-            <li>Asynchronous lookup, separate from an async validator: Discount code.</li>
-            <li>Payment state and Transaction ID displays; simulated payment will be added later.</li>
+            <li><a href="#order-tab-validation">Validation group:</a> Validate Order independently
+                before switching tabs.</li>
+            <li><a href="#order-tab-explore">Calculations and presentations:</a> Follow changes
+                from the day selections and discount lookup to the displayed totals.</li>
+            <li><a href="#order-tab-explore">Separate payment manager:</a> Capture simulated
+                payment details outside the main order model.</li>
         </ul>
+        <h2 id="order-tab-validation">Tab validation</h2>
         <p>Order's validatable ValueHosts belong to the <code>Payment</code> validation group. The
-            form validates that group before allowing a return to Registration. Payment approval
-            is a submission requirement, not a requirement for switching tabs.</p>
+            form validates that group before allowing a return to Registration. Final submission
+            is not implemented yet; it will require payment approval. Switching tabs does not.</p>
+        <h2 id="order-tab-explore">Explore the order</h2>
+        <p>The <strong>Order form</strong> button above introduces its calculations and discount
+            lookup. The <strong>Payment form</strong> button explains the separate payment dialog.
+            Field Info icons show their individual rules and HTML.</p>
         <h2>Try this</h2>
         <ol>
             <li>Complete the required Registration fields and select Order.</li>
@@ -374,7 +457,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="FirstName"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>Adapting the model rules for the form</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="FirstName"></code></pre>
+        <h2>SimpleDom HTML</h2>
+        <p>The label, text editor, required indicator, and popup error display share
+            <code>FirstName</code> as their <code>data-field</code>.</p>
         <pre><code class="language-markup" data-expo-field-html="FirstName"></code></pre>
     </article>
     <article data-demo-topic="field-last-name">
@@ -382,7 +469,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>Last name uses the same required-text rule and <code>Contact</code> validation group.</p>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="LastName"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>Adapting the model rules for the form</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="LastName"></code></pre>
+        <h2>SimpleDom HTML</h2>
+        <p>The label, text editor, required indicator, and popup error display are connected
+            to the LastName ValueHost.</p>
         <pre><code class="language-markup" data-expo-field-html="LastName"></code></pre>
     </article>
     <article data-demo-topic="field-job-title">
@@ -397,7 +488,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="JobTitle"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>Adapting the model rules for the form</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="JobTitle"></code></pre>
+        <h2>SimpleDom HTML</h2>
+        <p>The text editor and popup error display connect to JobTitle. The markup also includes
+            a required indicator that starts hidden.</p>
         <pre><code class="language-markup" data-expo-field-html="JobTitle"></code></pre>
     </article>
     <article data-demo-topic="field-home-country">
@@ -413,11 +508,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="HomeCountry"></code></pre>
-        <h2>Form adaptation</h2>
+        <h2>Adapting the model rules for the form</h2>
         <pre><code class="language-typescript" data-expo-field-adaptation="HomeCountry"></code></pre>
         <h2>Data type registration</h2>
         <pre><code class="language-typescript" data-expo-field-setup="HomeCountry"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>SimpleDom HTML</h2>
+        <p>The text editor connects to HomeCountry, alongside its label, required indicator,
+            and popup error display.</p>
         <pre><code class="language-markup" data-expo-field-html="HomeCountry"></code></pre>
     </article>
     <article data-demo-topic="field-home-state">
@@ -436,7 +533,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="HomeState"></code></pre>
-        <h2>Form adaptation</h2>
+        <h2>Adapting the model rules for the form</h2>
         <pre><code class="language-typescript" data-expo-field-adaptation="HomeState"></code></pre>
         <h2>Data type registration</h2>
         <pre><code class="language-typescript" data-expo-field-setup="HomeState"></code></pre>
@@ -445,7 +542,9 @@ Key features: keeps user-facing form and documentation markup separate from the 
             in sync and uses <code>overrideDisabled</code> to clear the value after it is disabled.
             It retains the existing callback so JivsDOM continues to receive value changes.</p>
         <pre><code class="language-typescript" data-expo-state-visibility></code></pre>
-        <h2>Field HTML</h2>
+        <h2>SimpleDom HTML</h2>
+        <p>The HomeState container starts hidden. Its text editor, label, required indicator,
+            and popup error display connect to the same ValueHost.</p>
         <pre><code class="language-markup" data-expo-field-html="HomeState"></code></pre>
     </article>
     <article data-demo-topic="field-company-name">
@@ -453,7 +552,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>Company name is required and belongs to the same <code>Contact</code> group as the attendee fields.</p>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="CompanyName"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>Adapting the model rules for the form</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="CompanyName"></code></pre>
+        <h2>SimpleDom HTML</h2>
+        <p>The label, text editor, required indicator, and popup error display connect
+            to CompanyName.</p>
         <pre><code class="language-markup" data-expo-field-html="CompanyName"></code></pre>
     </article>
     <article data-demo-topic="field-company-email">
@@ -468,11 +571,15 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="CompanyEmail"></code></pre>
+        <h2>Adapting the model rules for the form</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="CompanyEmail"></code></pre>
         <h2>Email condition</h2>
         <pre><code class="language-typescript" data-expo-email-condition></code></pre>
         <h2>Data type registration</h2>
         <pre><code class="language-typescript" data-expo-field-setup="CompanyEmail"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>SimpleDom HTML</h2>
+        <p>The email input is the editor for CompanyEmail. Its label, required indicator,
+            and popup error display connect to that same field.</p>
         <pre><code class="language-markup" data-expo-field-html="CompanyEmail"></code></pre>
     </article>
     <article data-demo-topic="field-business-type">
@@ -481,7 +588,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
             <code>select</code> editor.</p>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="BusinessType"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>Adapting the model rules for the form</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="BusinessType"></code></pre>
+        <h2>SimpleDom HTML</h2>
+        <p>The <code>select</code> is the BusinessType editor. The field also has a label,
+            required indicator, and popup error display.</p>
         <pre><code class="language-markup" data-expo-field-html="BusinessType"></code></pre>
     </article>
     <article data-demo-topic="field-role">
@@ -496,7 +607,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ol>
         <h2>Model rules</h2>
         <pre><code class="language-typescript" data-expo-field-rules="Role"></code></pre>
-        <h2>Field HTML</h2>
+        <h2>Adapting the model rules for the form</h2>
+        <pre><code class="language-typescript" data-expo-field-adaptation="Role"></code></pre>
+        <h2>SimpleDom HTML</h2>
+        <p>The <code>select</code> is the Role editor. The field also has a label,
+            required indicator, and popup error display.</p>
         <pre><code class="language-markup" data-expo-field-html="Role"></code></pre>
     </article>
     <article data-demo-topic="order-html">
@@ -504,22 +619,79 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>The Order tab selects event days, applies the available discounts, and displays calculated
             USD amounts. Day selections belong to the shared <code>Payment</code> validation group.
             The discount-code field is form-only and does not become part of the submitted model.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#order-group">Validation groups:</a> Validate the Order fields separately
+                from Registration while both share one manager.</li>
+            <li><a href="#order-calculations">Calculated ValueHosts:</a> Update prices and discounts
+                as the order changes.</li>
+            <li><a href="#order-lookup">External issues:</a> Report an unsupported discount code
+                from an application-managed lookup.</li>
+            <li><a href="#order-fields">Form adaptation and SimpleDom:</a> Add form-specific
+                configuration and connect fields to HTML.</li>
+            <li><a href="#order-whole-dollar">Named formatter:</a> Display currency without cents
+                while retaining the native currency values.</li>
+        </ul>
+        <h2>Try this</h2>
+        <ol>
+            <li>Change the selected days and watch Amount, Discount, and Total due update.</li>
+            <li>Enter <code>EXPO5</code> and leave Discount code. After the simulated lookup,
+                the discount and total update.</li>
+            <li>Use the Info icons beside the fields to explore their rules and HTML.</li>
+        </ol>
+        <h2 id="order-group">Validation group</h2>
+        <p>Order's validatable ValueHosts use the <code>Payment</code> group. The Order tab validates
+            that group before switching back to Registration. The event-day Info icon shows the
+            rule requiring at least one selection.</p>
+        <h2 id="order-calculations">Calculated values</h2>
+        <p>Amount, Discount, and Total due each have a calculation that watches its dependencies
+            and supplies a Currency FieldValueHost. Their Info icons show the individual rules.</p>
+        <h2 id="order-lookup">Discount lookup</h2>
         <p>The code lookup is application behavior, not an async Jivs validator. It tracks pending,
-            resolved, and rejected lookup state separately from the stored US$5 discount amount.</p>
+            resolved, and rejected lookup state separately from the stored US$5 discount amount.
+            The Discount code Info icon shows the lookup and its external issue.</p>
+        <h2 id="order-fields">Form adaptation and HTML</h2>
+        <p>The form adapter supplies labels and localization keys, and adds the form-only discount
+            code. The field Info icons show both the model rules and form adaptations where applicable.
+            SimpleDom connects the HTML elements to their ValueHosts.</p>
         <pre><code class="language-markup" data-expo-order-html></code></pre>
+        <h2 id="order-whole-dollar">Whole-dollar currency display</h2>
+        <p>Order amounts use a named CurrencyFormatter registered at startup. It keeps USD formatting
+            in US style and omits cents, even when the text culture changes. The default Currency
+            formatter remains available for fields that need a different format.</p>
+        <pre><code class="language-typescript" data-expo-currency-formatter></code></pre>
+        <p>Each displayed amount selects the formatter by its lookup key. For example:</p>
+        <pre><code class="language-typescript" data-expo-currency-rules></code></pre>
     </article>
     <article data-demo-topic="order-days">
         <h1>Event days</h1>
-        <p>Each checkbox has its own Boolean ValueHost. Day 1 owns a rule that checks both
-            values, so the shared popup reports an issue when neither day is selected.</p>
+        <p>The registrant must select at least one event day. Selecting both applies a $2 discount.
+            Changing either selection updates the amounts below.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#order-days-rules">Cross-field validation:</a> Day 1 holds the <code>any()</code>
+                rule that requires at least one day.</li>
+            <li><a href="#order-days-adaptation">Form adaptation:</a> Supply localized labels
+                without changing the model rules.</li>
+            <li><a href="#order-days-html">SimpleDom:</a> Connect each checkbox to its ValueHost.</li>
+            <li>When you explore Amount, Discount, and Total due, look at their CalcValueHosts.
+                They depend on the Day1 and Day2 ValueHosts, so their results update when
+                the selections change.</li>
+        </ul>
         <h2>Try this</h2>
         <ol>
             <li>Clear both day selections. The error indicator appears beside the checkboxes.</li>
             <li>Hover over the indicator to see the message, then select either day to clear it.</li>
         </ol>
-        <h2>Model rules</h2>
+        <h2 id="order-days-rules">Model rules</h2>
         <pre><code class="language-typescript" data-expo-day-rules></code></pre>
-        <h2>Field HTML</h2>
+        <h2 id="order-days-adaptation">Adapting the model rules for the form</h2>
+        <p>The form adapter modifies the Day 1 and Day 2 fields created by the model rules.
+            It adds a default label from the form's label table and a localization key for each field.</p>
+        <pre><code class="language-typescript" data-expo-day-adaptation></code></pre>
+        <h2 id="order-days-html">SimpleDom HTML</h2>
+        <p>Each checkbox is an editor connected to its own ValueHost. The popup error display
+            connects to Day1, which owns the shared validation rule.</p>
         <pre><code class="language-markup" data-expo-day-html></code></pre>
     </article>
     <article data-demo-topic="field-discount-code">
@@ -527,6 +699,16 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>The supported codes are <code>EXPO5</code>, <code>LIFE5</code>, and <code>SHOW5</code>.
             Each simulated lookup returns a fixed US$5 discount. An unsupported code is reported
             as a local external issue that aligns with the matching regular-expression validator.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#discount-code-rules">Form-only field:</a> Keep the entered code out of
+                the shared model while validating its format.</li>
+            <li><a href="#discount-code-lookup">External issue added:</a> Look for
+                <code>addExternalIssueFound()</code> to see how a lookup rejection is shown through
+                the field's existing Jivs validation presentation.</li>
+            <li><a href="#discount-code-html">SimpleDom:</a> Connect the editor and error display
+                to the field.</li>
+        </ul>
         <h2>Try this</h2>
         <ol>
             <li>Enter <code>EXPO5</code> and leave the field. The code status reports a pending lookup,
@@ -535,18 +717,283 @@ Key features: keeps user-facing form and documentation markup separate from the 
             <li>Enter <code>NOPE99</code> and leave the field. The lookup reports an unsupported-code
                 issue. Later local validation may clear that issue.</li>
         </ol>
-        <h2>Form rules</h2>
+        <h2 id="discount-code-rules">Adapting the model rules for the form</h2>
+        <p>The adapter adds DiscountCode to the form; there is no corresponding field in the
+            shared model rules. The model stores the resulting discount amount instead.</p>
         <pre><code class="language-typescript" data-expo-discount-code-rules></code></pre>
-        <h2>Lookup and stale-response handling</h2>
+        <h2 id="discount-code-lookup">Lookup and stale-response handling</h2>
+        <p>Editing the code clears the previous discount. A generation counter keeps a response
+            from applying after the code has changed. Only locally valid, nonempty codes are
+            sent to the simulated lookup.</p>
         <pre><code class="language-typescript" data-expo-discount-code-lookup></code></pre>
-        <h2>Field HTML</h2>
+        <h2 id="discount-code-html">SimpleDom HTML</h2>
+        <p>The text input is the DiscountCode editor, and the error role selects a popup display.
+            The status text reports lookup progress separately from Jivs validation.</p>
         <pre><code class="language-markup" data-expo-field-html="DiscountCode"></code></pre>
     </article>
+    <article data-demo-topic="field-order-amount">
+        <h1>Amount</h1>
+        <p>Amount is the selected days' full price before discounts. A calculated ValueHost
+            recomputes it when either day or the static day price changes; the Amount
+            FieldValueHost displays its formatted result.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#amount-rules">Calculation and static value:</a> Keep the displayed
+                amount in sync with the day selections and price.</li>
+            <li><a href="#amount-adaptation">Form adaptation:</a> Add a localized label.</li>
+            <li><a href="#amount-html">Placeholder editor:</a> Display formatted currency without
+                allowing direct edits.</li>
+        </ul>
+        <h2>Try this</h2>
+        <p>Change the selected days and watch Amount update.</p>
+        <h2 id="amount-rules">Model rules</h2>
+        <pre><code class="language-typescript" data-expo-order-field-rules="Amount"></code></pre>
+        <h2 id="amount-adaptation">Adapting the model rules for the form</h2>
+        <p>The adapter supplies a default label and localization key for Amount.</p>
+        <pre><code class="language-typescript" data-expo-order-field-adaptation="Amount"></code></pre>
+        <h2 id="amount-html">SimpleDom HTML</h2>
+        <p>The label is connected to Amount, and the placeholder editor displays its formatted
+            value without allowing the user to edit it.</p>
+        <pre><code class="language-markup" data-expo-order-field-html="Amount"></code></pre>
+    </article>
+    <article data-demo-topic="field-order-discount">
+        <h1>Discount</h1>
+        <p>Discount combines the two-day offer with the discount-code result. Its calculated
+            ValueHost watches those inputs and the Amount; the Discount FieldValueHost displays
+            the result.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#discount-rules">Calculated ValueHost:</a> Combine the day offer and
+                code discount as their inputs change.</li>
+            <li><a href="#discount-adaptation">Form adaptation:</a> Add a localized label.</li>
+            <li><a href="#discount-html">Placeholder editor:</a> Display the formatted result.</li>
+        </ul>
+        <h2>Try this</h2>
+        <p>Select both days, then enter <code>EXPO5</code> and leave the field. The Discount
+            updates after the simulated lookup.</p>
+        <h2 id="discount-rules">Model rules</h2>
+        <pre><code class="language-typescript" data-expo-order-field-rules="Discount"></code></pre>
+        <h2 id="discount-adaptation">Adapting the model rules for the form</h2>
+        <p>The adapter supplies a default label and localization key for Discount.</p>
+        <pre><code class="language-typescript" data-expo-order-field-adaptation="Discount"></code></pre>
+        <h2 id="discount-html">SimpleDom HTML</h2>
+        <p>The label is connected to Discount, and the placeholder editor displays its formatted
+            value without allowing the user to edit it.</p>
+        <pre><code class="language-markup" data-expo-order-field-html="Discount"></code></pre>
+    </article>
+    <article data-demo-topic="field-order-total">
+        <h1>Total due</h1>
+        <p>Total due subtracts the discount from the amount without going below zero. Its
+            calculated ValueHost updates when the order changes. With no days selected, its
+            value is undefined and the placeholder displays <code>n/a</code>.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#total-rules">Calculated ValueHost:</a> Derive the total and supply
+                text for an undefined result.</li>
+            <li><a href="#total-adaptation">Form adaptation:</a> Add a localized label.</li>
+            <li><a href="#total-html">Placeholder editor:</a> Display the formatted result.</li>
+        </ul>
+        <h2>Try this</h2>
+        <p>Clear both days to see <code>n/a</code>, then select a day to see the total.</p>
+        <h2 id="total-rules">Model rules</h2>
+        <pre><code class="language-typescript" data-expo-order-field-rules="TotalDue"></code></pre>
+        <h2 id="total-adaptation">Adapting the model rules for the form</h2>
+        <p>The adapter supplies a default label and localization key for TotalDue.</p>
+        <pre><code class="language-typescript" data-expo-order-field-adaptation="TotalDue"></code></pre>
+        <h2 id="total-html">SimpleDom HTML</h2>
+        <p>The label is connected to TotalDue, and the placeholder editor displays its formatted
+            value or the text for an undefined value.</p>
+        <pre><code class="language-markup" data-expo-order-field-html="TotalDue"></code></pre>
+    </article>
+    <article data-demo-topic="field-order-payment-state">
+        <h1>Payment state</h1>
+        <p>PaymentState tracks the simulated payment's status. The user doesn't edit it:
+            code sets it to <code>approved</code> after a successful payment. Final submission
+            is not implemented yet; it will require approval. Switching tabs does not.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#payment-state-rules">FieldValueHost:</a> Store the payment state
+                alongside the registration data.</li>
+            <li><a href="#payment-state-adaptation">Form adaptation:</a> Supply its localized label.</li>
+            <li><a href="#payment-state-update">Set a value:</a> Update the field after payment
+                approval. Look for <code>paymentState.setValue()</code>.</li>
+            <li><a href="#payment-state-html">SimpleDom:</a> Connect a label and a read-only
+                placeholder to the field.</li>
+        </ul>
+        <h2>Try this</h2>
+        <p>Complete an approved simulated payment. Payment changes to <code>approved</code>.</p>
+        <h2 id="payment-state-rules">Model rules</h2>
+        <pre><code class="language-typescript" data-expo-order-field-rules="PaymentState"></code></pre>
+        <h2 id="payment-state-adaptation">Adapting the model rules for the form</h2>
+        <p>The adapter supplies a default label and localization key for PaymentState.</p>
+        <pre><code class="language-typescript" data-expo-order-field-adaptation="PaymentState"></code></pre>
+        <h2 id="payment-state-update">Updating payment</h2>
+        <pre><code class="language-typescript" data-expo-order-field-update="PaymentState"></code></pre>
+        <h2 id="payment-state-html">SimpleDom HTML</h2>
+        <p>The <code>label</code> role uses <code>SelfNamingLabel</code> to display the ValueHost's
+            label, updating it when the element registry is notified of a culture change. CSS adds
+            the colon separately. The <code>editor</code> role uses a placeholder to display the state.</p>
+        <pre><code class="language-markup" data-expo-order-field-html="PaymentState"></code></pre>
+    </article>
+    <article data-demo-topic="field-order-paid">
+        <h1>Paid</h1>
+        <p>Paid records the amount charged by the simulated payment. The user doesn't edit it:
+            code sets it after approval. It doesn't follow later changes to the order total.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#paid-rules">Currency FieldValueHost:</a> Store and format the amount
+                actually charged.</li>
+            <li><a href="#paid-adaptation">Form adaptation:</a> Supply its localized label.</li>
+            <li><a href="#paid-update">Set a value:</a> Record the approved payment amount.
+                Look for <code>paid.setValue()</code>.</li>
+            <li><a href="#paid-html">SimpleDom:</a> Connect a label and a read-only placeholder
+                to the field.</li>
+        </ul>
+        <h2>Try this</h2>
+        <p>Complete an approved simulated payment. Paid shows the amount charged.</p>
+        <h2 id="paid-rules">Model rules</h2>
+        <pre><code class="language-typescript" data-expo-order-field-rules="Paid"></code></pre>
+        <h2 id="paid-adaptation">Adapting the model rules for the form</h2>
+        <p>The adapter supplies a default label and localization key for Paid.</p>
+        <pre><code class="language-typescript" data-expo-order-field-adaptation="Paid"></code></pre>
+        <h2 id="paid-update">Updating payment</h2>
+        <pre><code class="language-typescript" data-expo-order-field-update="Paid"></code></pre>
+        <h2 id="paid-html">SimpleDom HTML</h2>
+        <p>The <code>label</code> role uses <code>SelfNamingLabel</code> to display the ValueHost's
+            label, updating it when the element registry is notified of a culture change. CSS adds
+            the colon separately. The <code>editor</code> role uses a placeholder to display the formatted amount.</p>
+        <pre><code class="language-markup" data-expo-order-field-html="Paid"></code></pre>
+    </article>
+    <article data-demo-topic="field-order-transaction-id">
+        <h1>Transaction ID</h1>
+        <p>TransactionId holds the identifier returned by the simulated payment. The user doesn't
+            edit it: after approval, code records the returned ID and displays it on the form.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#transaction-rules">Conditional validation:</a> Keep the transaction ID
+                and payment state consistent.</li>
+            <li><a href="#transaction-adaptation">Form adaptation:</a> Supply a localized label
+                and the form's validator message.</li>
+            <li><a href="#transaction-update">Set and validate:</a> Record the approved ID and
+                validate it against the payment state.</li>
+            <li><a href="#transaction-html">SimpleDom:</a> Connect a label and a read-only
+                placeholder to the field.</li>
+        </ul>
+        <h2>Try this</h2>
+        <p>Complete an approved simulated payment. Transaction ID shows the returned ID.</p>
+        <h2 id="transaction-rules">Model rules</h2>
+        <pre><code class="language-typescript" data-expo-order-field-rules="TransactionId"></code></pre>
+        <h2 id="transaction-adaptation">Adapting the model rules for the form</h2>
+        <p>The adapter supplies the label and localization key. Its <code>validator()</code> call
+            selects the existing conditional RequireText validator and overrides its messages for
+            this form; it does not add another validation rule.</p>
+        <pre><code class="language-typescript" data-expo-order-field-adaptation="TransactionId"></code></pre>
+        <h2 id="transaction-update">Updating payment</h2>
+        <pre><code class="language-typescript" data-expo-order-field-update="TransactionId"></code></pre>
+        <h2 id="transaction-html">SimpleDom HTML</h2>
+        <p>The <code>label</code> role uses <code>SelfNamingLabel</code> to display the ValueHost's
+            label, updating it when the element registry is notified of a culture change. CSS adds
+            the colon separately. The <code>editor</code> role uses a placeholder to display the ID.</p>
+        <pre><code class="language-markup" data-expo-order-field-html="TransactionId"></code></pre>
+    </article>
+    <article data-demo-topic="order-payment">
+        <h1>Order payment</h1>
+        <p>Payment opens a separate dialog with the current amount due. When the simulated payment
+            is approved, the dialog returns a transaction ID and the amount paid to the order.</p>
+        <p>For details about the dialog, click the <strong>Payment form</strong> button above.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#order-payment-update">Separate managers:</a> Keep card details in the
+                dialog's model while updating the order with the result.</li>
+            <li><a href="#order-payment-update">Set and validate:</a> Record the payment values
+                on the main manager's FieldValueHosts.</li>
+        </ul>
+        <h2>Try this</h2>
+        <p>Open the simulated payment dialog, choose an approved example, and submit it. The order
+            shows the payment details and disables the day and discount-code editors. Select the
+            payment button again to see the already-paid alert.</p>
+        <p>Paid records the amount charged rather than following later changes to the order total. An existing
+            transaction ID prevents another payment. Card details stay in the dialog's model.</p>
+        <p>After approval, the day and discount-code editors are disabled while their ValueHosts
+            remain available for validation and model output.</p>
+        <h2 id="order-payment-update">Updating the order</h2>
+        <pre><code class="language-typescript" data-expo-order-payment-code></code></pre>
+    </article>
     <article data-demo-topic="credit-card">
-        <h1>Credit card form</h1>
-        <p>Expiry dates use a month/year parser and formatter. The native value is a UTC
-            <code>Date</code>; formatting in UTC keeps the displayed month consistent across time zones.</p>
-        <p>The separate simulated payment dialog will appear here in a later implementation step.</p>
+        <h1>Payment form</h1>
+        <p>This dialog emulates a payment service, allowing users to enter fake card details
+            and submit a simulated payment.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#payment-dialog-behavior">Multiple models and managers:</a> A page can
+                use several models at once, each with its own ValueHostsManager. The Payment form creates its own. 
+                All ValueHostsManagers share one application-wide Jivs services instance.</li>
+            <li><a href="#payment-service-registrations">Custom data types:</a> Credit card and
+                expiry types bring together their parsers, formatters, and validation support.</li>
+            <li><a href="#payment-rules">Static ValueHost and comparison:</a> The Expiry rule
+                compares the card's month with the current month stored in a static ValueHost.</li>
+            <li><a href="#payment-form-amount">Form-specific rules and a placeholder:</a> The
+                form adds Amount without adding it to the card model. A placeholder editor displays
+                its formatted value in a <code>strong</code> element.</li>
+            <li><a href="#payment-dialog-behavior">ModelReader:</a> Demo quick fill loads native
+                card values without replacing the captured amount.</li>
+            <li><a href="#payment-presentation-registrations">Validation summaries:</a> Custom
+                presentations filter field and processor issues; NotificationMessageFrame shows
+                a single prompt for field errors.</li>
+            <li><a href="#payment-submission">Submission and Submitter:</a> The payment manager
+                validates the model, processes the simulated API response, and reports failures.</li>
+        </ul>
+        <h2>Try this</h2>
+        <ol>
+            <li>Open the simulated payment dialog from Order. Choose an example from the demo select.</li>
+            <li>Try an invalid example to see a field error and the summary beside Cancel. Submit
+                is disabled while the fields are invalid.</li>
+            <li>Try the declined example and submit it to see the processor issue in a separate
+                filtered Validation Summary.</li>
+            <li>Try the approved example. The Order displays the paid amount and transaction ID.
+                Trying to pay again shows an alert.</li>
+        </ol>
+        <h2 id="payment-rules">Payment rules</h2>
+        <p><code>PaymentData</code> contains the card details. <code>PaymentModelRules</code> defines
+            their validation, including a static ValueHost for the current month.</p>
+        <pre><code class="language-typescript" data-expo-payment-rules></code></pre>
+        <h2 id="payment-form-amount">Form-specific amount</h2>
+        <p><code>PaymentFormRules</code> extends the card rules with an Amount FieldValueHost for the
+            captured order total. It selects the same whole-dollar formatter as the Order form and
+            excludes the display-only field from the card model. The submission passes the amount
+            separately to the simulated API.</p>
+        <pre><code class="language-typescript" data-expo-payment-form-rules></code></pre>
+        <p>The placeholder editor displays the FieldValueHost's formatted text:</p>
+        <pre><code class="language-markup" data-expo-payment-amount-html></code></pre>
+        <h2 id="payment-service-registrations">Payment service registrations</h2>
+        <p>At application startup, the shared services receive the card and expiry data types and
+            the dialog's presentations before its manager is created.</p>
+        <pre><code class="language-typescript" data-expo-payment-services></code></pre>
+        <h2 id="payment-presentation-registrations">Payment presentation registrations</h2>
+        <p>The field summary uses <code>NotificationMessageFrame</code> to show one prompt;
+            the individual issues appear at their fields. Processor issues appear in a separate summary.
+            These presentations are registered with the shared services at application startup.</p>
+        <p>Submit follows the validation state's <code>doNotSave</code> flag. Untouched empty fields
+            may not report errors until validation runs; a processor response does not block a retry.</p>
+        <pre><code class="language-typescript" data-expo-payment-summary></code></pre>
+        <h2 id="payment-submission">Payment submission</h2>
+        <p>The payment manager prepares a validated model before the simulated API call.
+            The Submitter interprets the response and reports a decline or failure.</p>
+        <p><code>PaymentResponse</code> describes the simulated API response;
+            <code>PaymentApproval</code> carries only an approved transaction back to the order.</p>
+        <pre><code class="language-typescript" data-expo-payment-transaction-models></code></pre>
+        <pre><code class="language-typescript" data-expo-payment-submission></code></pre>
+        <h2 id="payment-dialog-behavior">Dialog behavior</h2>
+        <p>The dialog uses its own ValueHostsManager and Submitter with the shared services. Opening
+            it captures the current order total; demo quick fill uses ModelReader to load card
+            values without replacing that amount. On approval, the callback returns the transaction
+            ID and captured amount to the main form.</p>
+        <pre><code class="language-typescript" data-expo-payment-dialog-code></code></pre>
+        <h2>Updating the order</h2>
+        <p>The main form calls <code>installExpoPayment</code>, shown in Dialog behavior above,
+            and supplies this approval callback. The callback updates the main form's manager;
+            it does not copy the dialog's card data.</p>
+        <pre><code class="language-typescript" data-expo-payment-order-link></code></pre>
     </article>
     <article data-demo-topic="localization">
         <h1>Localization</h1>
@@ -561,11 +1008,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
             The country registration supplies text for both the validator and the parser:</p>
         <pre><code class="language-typescript" data-expo-messages-code></code></pre>
         <h2>Localize field labels</h2>
-        <p>The form rules assign each field a default label and a <code>labell10n</code> key.
-            Expo registers English, French, and Spanish label text under those keys. The form's
-            label presentations will use these labels when the form is installed.</p>
-        <p>Other form text and a language selector will be added as the form is implemented. Culture
-            switching is not available on the current page yet.</p>
+        <p>The main form rules assign fields a default label and a <code>labell10n</code> key.
+            Expo registers English, French, and Spanish label text under those keys. ValueHosts
+            use them when providing their labels; fields using <code>SelfNamingLabel</code> also
+            display those labels. Other label presentations currently use their HTML text.</p>
+        <p>The Payment form's labels and much of its other dialog text are not yet localized. A
+            language selector and the remaining localization will be added later; culture switching
+            is not available on the current page yet.</p>
         <h2>Keep currency formatting separate</h2>
         <p>Expo's USD formatter uses US number formatting regardless of the text culture. Changing
             language will not convert the amount or change its native numeric value.</p>

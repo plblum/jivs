@@ -30,6 +30,7 @@ import {
     CreditCardNumberCondition,
     type CreditCardNumberConditionConfig,
     CreditCardNumberConditionType,
+    CreditCardLookupKey,
     CreditCardNumberParser
 } from './CreditCardNumberDataType';
 import {
@@ -42,9 +43,12 @@ import {
 } from './ExpiryDataType';
 import { StringMappingParser } from './StringMappingParser';
 import { ExpoFormRules, registerExpoFormLabels } from './ExpoFormRules';
+import { ExpoWholeDollarFormatterKey } from './RegistrationModelRules';
 import { configureJivsDom } from '../../src/jivs-setup/configureJivsDom';
 import { createJivsServices } from './createJivsServices';
+import { registerExpoPaymentPresentations } from './expoPaymentPresentations';
 
+//CAPTURE:order-currency-formatter
 /**
  * Expo uses fixed US currency presentation while text can switch between US English,
  * French, and Spanish. Changing the culture must not change native numeric values
@@ -62,16 +66,24 @@ export class ExpoUsdFormatter extends CurrencyFormatter
         });
     }
 
+    // A separate lookup key lets fields choose this format without replacing the default Currency formatter.
+    protected override get expectedLookupKeys(): string
+    {
+        return ExpoWholeDollarFormatterKey;
+    }
+
     public override format(value: any, dataTypeLookupKey: string, cultureId: string): DataTypeResolution<string>
     {
-        return this.formatNumber(value, 'en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        });
+        return super.format(value, dataTypeLookupKey, 'en-US');
     }
 }
+
+// Called by registerAdditionalExpoDataTypes during application startup.
+function registerExpoCurrencyFormatter(services: IJivsServices): void
+{
+    services.dataTypeFormatterService.register(new ExpoUsdFormatter());
+}
+//ENDCAPTURE
 
 //CAPTURE:field-home-country
 export const countryMapping: string[][] = [
@@ -179,14 +191,16 @@ function registerExpoEmailAddress(services: IJivsServices): void
 }
 //ENDCAPTURE
 
+//CAPTURE:payment-services
+// Add the card parser, Luhn condition, automatic data-type check, and their messages.
 function registerExpoCreditCardNumber(services: IJivsServices): void
 {
-    services.lookupKeyFallbackService.register(CreditCardNumberConditionType, LookupKey.String);
+    services.lookupKeyFallbackService.register(CreditCardLookupKey, LookupKey.String);
     services.conditionFactory.register<CreditCardNumberConditionConfig>(
         CreditCardNumberConditionType,
         (config) => new CreditCardNumberCondition(config));
-    services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardNumberConditionType));
-    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardNumberConditionType, [
+    services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardLookupKey));
+    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardLookupKey, [
         { conditionType: CreditCardNumberConditionType }
     ]);
     const messages = {
@@ -195,11 +209,12 @@ function registerExpoCreditCardNumber(services: IJivsServices): void
         'es-US': 'Ingrese un número de tarjeta válido.'
     };
     services.errorMessagesService.registerErrorMessage(
-        CreditCardNumberConditionType, CreditCardNumberConditionType, messages);
+        CreditCardNumberConditionType, CreditCardLookupKey, messages);
     services.errorMessagesService.register(
-        `${ DataTypeParserBase.ParserErrorCode }_${ CreditCardNumberConditionType }_l10n`, messages);
+        `${ DataTypeParserBase.ParserErrorCode }_${ CreditCardLookupKey }_l10n`, messages);
 }
 
+// Add the month/year converter, parser, formatter, and their messages.
 function registerExpoExpiry(services: IJivsServices): void
 {
     (services.dataTypeConverterService as DataTypeConverterService).register(new ExpiryConverter());
@@ -236,15 +251,22 @@ function registerExpoExpiry(services: IJivsServices): void
     });
 }
 
+// Called once at startup, after the shared DOM services are configured.
+export function registerExpoPaymentServices(services: IJivsServices): void
+{
+    registerExpoCreditCardNumber(services);
+    registerExpoExpiry(services);
+    registerExpoPaymentPresentations(services);
+}
+//ENDCAPTURE
+
 //CAPTURE:loading
 export function registerAdditionalExpoDataTypes(services: IJivsServices): void
 {
     registerCountry(services);
     registerUSState(services);
     registerExpoEmailAddress(services);
-    registerExpoCreditCardNumber(services);
-    registerExpoExpiry(services);
-    services.dataTypeFormatterService.register(new ExpoUsdFormatter());
+    registerExpoCurrencyFormatter(services);
 }
 
 /** Application-wide Jivs services shared by every MarketingLife Expo manager. */
@@ -259,6 +281,7 @@ export function createExpoJivsServices(): IJivsServices
     registerAdditionalExpoDataTypes(services);
     registerExpoFormLabels(services);
     configureJivsDom(services);
+    registerExpoPaymentServices(services);
     services.domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>
         new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {}));
     jivsServices = services;

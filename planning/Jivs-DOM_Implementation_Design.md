@@ -3166,6 +3166,16 @@ Both classes live in `packages/jivs-dom/build/FormPresentations/`, derive from `
 * A click on any descendant with a `data-identifier` attribute dispatches an `IssueClickedEvent` (`'IssueClicked'`, property `elementIdentifier`) from the container element so application code can focus the field. Clicks without an identifier, or with an empty one, raise nothing. `dispose()` removes the listener.
 * Options: `ValidationSummaryPresentationOptions`; adds nothing beyond `FormPresentationBaseOptions` (`variationClasses`, `respondToWildcardGroup`).
 
+#### Use case: filter issues per summary
+
+A form can need more than one summary for the same validation state, with each summary showing a different subset of issues. For example, the MarketingLife Expo payment dialog has a notification beside Cancel for field issues and a separate summary for payment-processor errors. Both summaries receive the payment manager's state; validation groups do not distinguish these two kinds of issues.
+
+Today each summary requires a `ValidationSummaryPresentation` subclass that filters `state.issuesFound` before calling `super.applyCore()`. See [expoPaymentPresentations.ts](../packages/jivs-ui-demos/dom/marketinglife-expo/expoPaymentPresentations.ts). Consider supporting a per-presentation issue predicate so applications can register summary variations without creating subclasses.
+
+Any such filtering should affect only that summary's display, not the manager's issues or validation state, other presentations, or the submit button. Apply it before deciding whether there are issues to display: when no issues match, clear the summary and its `jivs-has-issues` class and do not render the message frame. When issues match, pass only those issues to the frame, including for notification frames and `{Count}`. Group routing remains a separate concern.
+
+The shared Issues Found Formatter Service is not a per-summary filter: changing it can affect field presentations and other consumers, and filtering there happens after the summary has decided whether it has issues. CSS can hide formatted messages, but likewise does not change that decision or the issues passed to a notification frame. The predicate's API and its interaction with global options are design decisions for a future change.
+
 ### SubmitButtonPresentation
 
 `SubmitButtonPresentation(element, options)` disables a submit control while `ValidationState.doNotSave` is true. It supports `<button>`, `<input type="submit">` and `<input type="button">`.

@@ -31,6 +31,7 @@ import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices
 import { IValueHost } from '@plblum/jivs-engine/build/Interfaces/ValueHost';
 import { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 
+export const CreditCardLookupKey = 'CreditCard';
 export const CreditCardNumberConditionType = 'CreditCard';    // we'll extend Jivs ConditionType enum with this
 
 export interface CreditCardNumberConditionConfig extends OneValueConditionBaseConfig
@@ -242,12 +243,12 @@ export function registerCreditCardNumberCondition(services: IJivsServices): void
         return new CreditCardNumberConditionBuilder(services, parentBuilder, completed) as unknown as IConditionBuilder;
     });
 
-    services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardNumberConditionType));
+    services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardLookupKey));
 
-    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardNumberConditionType, [
+    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardLookupKey, [
         <CreditCardNumberConditionConfig> {
             conditionType: CreditCardNumberConditionType
         }
     ])
 }
-// Removed extra closing brace
+
