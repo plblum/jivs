@@ -218,6 +218,32 @@
     color: #1b4d7e;
 }
 
+.demo-shell-info-example {
+    display: inline-flex;
+    box-sizing: border-box;
+    width: var(--demo-hint-size, 0.8rem);
+    height: var(--demo-hint-size, 0.8rem);
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    border: 1px solid #8997aa;
+    border-radius: 50%;
+    background: white;
+    color: #17283e;
+    font: bold var(--demo-hint-font-size, 6pt) system-ui, sans-serif;
+    line-height: 1;
+}
+
+.demo-shell-topics button[data-demo-topic-link] {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1b4d7e;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .demo-shell-topics :not(pre) > code {
     font-family: Consolas, Monaco, monospace;
     background: #e8edf4;

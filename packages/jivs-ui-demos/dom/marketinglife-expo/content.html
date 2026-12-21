@@ -245,8 +245,9 @@ Key features: keeps user-facing form and documentation markup separate from the 
 
     <dialog id="expo-payment-dialog" aria-labelledby="expo-payment-title">
         <form id="expo-payment-form" novalidate>
-            <h2 id="expo-payment-title">Simulated payment</h2>
-            <p>This is a demo. Use only fake card data.</p>
+            <h2 id="expo-payment-title">Pay for your registration</h2>
+            <p><em>Note: This code does not call a real API. No data is submitted to a server.
+                However, we recommend using <b>Fill fields with</b> selector to insert predefined examples.</em></p>
             <p>Amount due: <strong data-expo-payment-amount data-jivs-role="editor" data-field="Amount"
                 data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></strong></p>
             <div class="expo-payment-fields">
@@ -298,7 +299,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
     <button type="button" data-demo-show-topic="intro">Intro</button>
     <button type="button" data-demo-show-topic="loading">Loading the page</button>
     <button type="button" data-demo-show-topic="rules">Model business rules</button>
-    <button type="button" data-demo-show-topic="attendee-html">Registration form</button>
+    <button type="button" data-demo-show-topic="registration-html">Registration form</button>
     <button type="button" data-demo-show-topic="order-html">Order form</button>
     <button type="button" data-demo-show-topic="credit-card">Payment form</button>
     <button type="button" data-demo-show-topic="localization">Localization</button>
@@ -355,39 +356,119 @@ Key features: keeps user-facing form and documentation markup separate from the 
             Each field's <code>labell10n</code> connects the form rules to its registered translations.</p>
         <pre><code class="language-typescript" data-expo-form-labels-code></code></pre>
     </article>
-    <article data-demo-topic="attendee-html">
+    <article data-demo-topic="registration-html">
         <h1>Registration form</h1>
-        <p>The Registration tab contains the attendee and company fields, both in the main
-            <code>ValueHostsManager</code>. Each field uses a Jivs label, required indicator, editor,
-            and popup error presentation. The inline Validation Summary remains above both tabs.</p>
-        <p>SimpleDom connects each element to its ValueHost using <code>data-jivs-role</code>
-            and <code>data-field</code>. The error presentation is selected by name; the CSS
-            reserves room for its indicator whether or not an error is present.</p>
-        <p>The info buttons beside the field labels open focused examples. The examples omit
-            demo-only info buttons so the SimpleDom markup is easier to see.</p>
-        <p>The ungrouped Validation Summary uses summary messages, which can include the field label.
-            When moving between tabs, the form validates the group for the tab being left:
-            <code>Contact</code> for Registration and <code>Payment</code> for Order.</p>
-        <pre><code class="language-markup" data-expo-attendee-html></code></pre>
+        <p>Registration collects the attendee and company information needed for the event.</p>
+        <p>Its model is <button type="button" data-demo-topic-link="rules"><code>RegistrationData</code></button>.
+        RegistrationData actually contains fields found in both Registration and Order forms. The two tabs
+        work together to handle the complete registration and order process. Both must be filled out before the Submit button will attempt to save the data.</p>
+        <p>Notice the <b>Fill fields with</b> dropdown near the bottom. It quickly populates the form with example data for demonstration purposes.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li><a href="#registration-form-rules">Model rules and form adaptation:</a> Connect
+                Jivs to the model's business rules and tailor them for the form.</li>
+            <li><a href="#registration-form-group">Validation group:</a> The <code>Contact</code>
+                group lets the form validate Registration separately from Order.</li>
+            <li><a href="#registration-form-presentations">Validation presentations:</a> Show issues
+                at the fields and in the shared Validation Summary.</li>
+            <li><a href="#registration-form-html">SimpleDom:</a> Connect each field's HTML elements
+                to its ValueHost.</li>
+            <li><a href="#registration-form-quick-fill">ModelReader:</a> Load example model values
+                into Registration without replacing Order values.</li>
+        </ul>
+        <h2>Try this</h2>
+        <ol>
+            <li>Leave First name empty and select Order. The form stays on Registration and
+                reports the missing fields in the Validation Summary.</li>
+            <li>Hover over a field's error indicator to see its message. Use a field's Info icon
+                to explore its rules and HTML.</li>
+        </ol>
+        <h2 id="registration-form-rules">Providing Jivs with your model's rules</h2>
+        <p>This demo connects Jivs to the <button type="button" data-demo-topic-link="rules"><code>RegistrationData</code></button>
+            model through a <code>ValueHostRulesBase</code> subclass. It then extends those rules for
+            the form, which has its own labels and configuration:</p>
+        <ul>
+            <li><b>RegistrationModelRules:</b> Defines the model's business rules independently of the form.</li>
+            <li><b>ExpoFormRules:</b> Extends those rules with form-specific labels, validation
+                messages, and the discount-code field.</li>
+        </ul>
+        <p>Field Info icons show the individual model rules and form adaptations.</p>
+        <h2 id="registration-form-group">Validation group</h2>
+        <p>Registration's validatable ValueHosts belong to the <code>Contact</code> group. The form
+            validates that group before switching to Order, without requiring the Order fields to
+            be valid first.</p>
+        <h2 id="registration-form-presentations">Jivs-dom Presentations</h2>
+        <p>Jivs-dom presentations define how validation messages and other field-related UI elements are displayed within the form.
+        </p>
+        <ul>
+            <li>Error message presentations: An error icon appears beside the field; hovering
+                over it opens the message.
+            </li>
+            <li>Validation summary presentations: Display issues from the form in one place.</li>
+        </ul>
+        <p>Presentations are registered by name with Jivs DOM services. SimpleDom uses those names
+            to select presentations for the HTML elements. This simplified example shows the two
+            registrations used by the form. Expo registers the popup lazily during DOM setup and
+            the summary separately during service setup; some options are omitted here.</p>
+        <pre><code class="language-typescript">const domServices = services.domServices;
+
+// The popup presentation needs a popup mechanism, supplied here by Tippy.js.
+domServices.popupMechanism = new TippyPopupMechanism();
+
+// Show a field's error message in a popup beside its editor.
+domServices.fieldPresentationFactory.register('PopupErrorBeside', (element) =>
+    new PopupErrorMessageDisplayPresentation(
+        element,
+        new ColumnarErrorIndicatorContent({
+            column1Html: '&amp;#9888;',
+            column2Html: '',
+            column3Html: '',
+            column2Htmll10n: '',
+            column3Htmll10n: ''
+        }),
+        new MessageFrame(),
+        {},
+        { variationClasses: ['jivs-position-beside'], popupOnHover: true }
+    ));
+
+// Show summary messages from both tabs in the shared Validation Summary.
+domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>
+    new ValidationSummaryPresentation(
+        element, new MessageFrame({ useSummaryMessages: true }), {}));</code></pre>
+        <h2 id="registration-form-html">Simple HTML</h2>
+        <p>The shared Validation Summary sits above both tabs. Its
+            <code>data-jivs-presentation</code> selects <code>ExpoValidationSummary</code>.</p>
+        <pre><code class="language-markup" data-expo-registration-summary-html></code></pre>
+        <p>Each field's <code>data-jivs-role</code> and <code>data-field</code> connect its label,
+            editor, required indicator, and error presentation to the ValueHost. The error elements
+            select <code>PopupErrorBeside</code>. The example omits demo-only Info icons and the
+            quick-fill control.</p>
+        <pre><code class="language-markup" data-expo-registration-html></code></pre>
+        <h2 id="registration-form-quick-fill">Loading example data</h2>
+        <p>The demo-only dropdown uses <code>ModelReader</code> to load native model values into
+            Registration's ValueHosts, leaving Order values unchanged. The
+            <button type="button" data-demo-topic-link="registration-quick-fill">ModelReader topic</button>
+            shows the examples and reader.</p>
     </article>
     <article data-demo-topic="tab-registration">
         <h1>Registration tab</h1>
-        <p>The attendee and company fields demonstrate these Jivs features. Use a field's info button
-            to explore its rules and HTML.</p>
+        <p>Registration collects the attendee and company details needed for the event. Use a
+            field's <span class="demo-shell-info-example" role="img" aria-label="info">i</span>
+            icon to explore its rules and HTML.</p>
+        <h2>Jivs features</h2>
         <ul>
-            <li>SimpleDom editors and labels, required indicators, and popup errors: all fields.</li>
-            <li>Conditional requirements: Job title depends on Role; Home state depends on Home country.</li>
-            <li>Custom parsers and data-type checks: Home country and Home state.</li>
-            <li>Custom email data-type check: Company email.</li>
+            <li><a href="#tab-groups-validation">Validation group:</a> Validate Registration
+                independently before switching tabs.</li>
+            <li><a href="#tab-groups-validation">Validation state:</a> Keep Registration
+                active when validation cannot proceed.</li>
         </ul>
-        <p>These fields belong to the <code>Contact</code> validation group. The form validates that
-            group before allowing a switch to Order.</p>
         <h2>Try this</h2>
         <ol>
-            <li>Leave First name empty and select the Order tab which will invoke validation.</li>
+            <li>On Registration, clear First name and select Order to invoke validation.</li>
             <li>The form stays on Registration and the Validation Summary lists the missing fields.
                 Hover over an error icon to see its field message.</li>
-            <li>Complete the required Registration fields and select Order again. The form switches tabs.</li>
+            <li>Complete the required Registration fields, or choose a valid demo example, and
+                select Order again. The form switches tabs.</li>
         </ol>
     </article>
     <article data-demo-topic="registration-quick-fill">
@@ -410,39 +491,32 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>Order brings together day selection, pricing, discounts, and a simulated payment.</p>
         <h2>Jivs features</h2>
         <ul>
-            <li><a href="#order-tab-validation">Validation group:</a> Validate Order independently
+            <li><a href="#tab-groups-validation">Validation group:</a> Validate Order independently
                 before switching tabs.</li>
-            <li><a href="#order-tab-explore">Calculations and presentations:</a> Follow changes
-                from the day selections and discount lookup to the displayed totals.</li>
-            <li><a href="#order-tab-explore">Separate payment manager:</a> Capture simulated
-                payment details outside the main order model.</li>
+            <li><a href="#tab-groups-validation">Validation state:</a> Keep Order active when
+                validation cannot proceed.</li>
         </ul>
-        <h2 id="order-tab-validation">Tab validation</h2>
-        <p>Order's validatable ValueHosts belong to the <code>Payment</code> validation group. The
-            form validates that group before allowing a return to Registration. Final submission
-            is not implemented yet; it will require payment approval. Switching tabs does not.</p>
-        <h2 id="order-tab-explore">Explore the order</h2>
-        <p>The <strong>Order form</strong> button above introduces its calculations and discount
-            lookup. The <strong>Payment form</strong> button explains the separate payment dialog.
-            Field Info icons show their individual rules and HTML.</p>
         <h2>Try this</h2>
         <ol>
-            <li>Complete the required Registration fields and select Order.</li>
-            <li>Select Registration. With at least one day selected, the form returns to Registration
-                even though payment has not been approved.</li>
+            <li>Before making a payment, complete Registration or choose a valid demo example,
+                then select Order.</li>
+            <li>With at least one day selected, select Registration. The form switches tabs even
+                though payment has not been approved.</li>
             <li>Return to Order, clear both days, and select Registration. The form stays on Order
                 and reports that at least one day is required.</li>
         </ol>
     </article>
     <article data-demo-topic="tab-groups">
-        <h1>Validation groups and tab switching</h1>
+        <h1 id="tab-groups-validation">Validation groups and tab switching</h1>
         <p>Both tabs share one <code>ValueHostsManager</code>. A validation group selects which
             ValueHosts participate in a validation call; it does not create another manager.
             The shared Validation Summary can display issues from either group.</p>
-        <p>When a different tab is selected, the form validates the group for the tab being left:
-            <code>Contact</code> for Registration or <code>Payment</code> for Order. It stays on
-            the current tab if the result has <code>doNotSave</code> or <code>asyncProcessing</code>
-            set; otherwise it switches tabs.</p>
+        <p>Registration's validatable ValueHosts belong to the <code>Contact</code> group;
+            Order's belong to <code>Payment</code>. When a different tab is selected, the form
+            validates the group for the tab being left. It stays on the current tab if the result
+            has <code>doNotSave</code> or <code>asyncProcessing</code> set; otherwise it switches tabs.</p>
+        <p>Final submission is not implemented yet; it will require payment approval.
+            Switching tabs does not.</p>
         <pre><code class="language-typescript" data-expo-tab-validation></code></pre>
     </article>
     <article data-demo-topic="field-first-name">
@@ -616,21 +690,30 @@ Key features: keeps user-facing form and documentation markup separate from the 
     </article>
     <article data-demo-topic="order-html">
         <h1>Order form</h1>
-        <p>The Order tab selects event days, applies the available discounts, and displays calculated
-            USD amounts. Day selections belong to the shared <code>Payment</code> validation group.
-            The discount-code field is form-only and does not become part of the submitted model.</p>
+        <p>Choose event days, apply an available discount, and make a simulated payment.
+            Order displays the amounts in USD.</p>
+        <p>Its model is <button type="button" data-demo-topic-link="rules"><code>RegistrationData</code></button>.
+            RegistrationData actually contains fields found in both Registration and Order forms. The two tabs
+            work together to handle the complete registration and order process. Both must be filled out before the Submit
+            button will attempt to save the data.</p>
         <h2>Jivs features</h2>
         <ul>
-            <li><a href="#order-group">Validation groups:</a> Validate the Order fields separately
-                from Registration while both share one manager.</li>
+            <li><a href="#order-rules">Model rules and form adaptation:</a> Connect Jivs to the
+                shared model's rules and add the form-only discount-code field.</li>
+            <li><a href="#order-group">Validation group:</a> The <code>Payment</code> group lets
+                the form validate Order separately from Registration.</li>
+            <li><a href="#order-presentations">Validation presentations:</a> Show issues at the fields
+                and in the shared Validation Summary.</li>
             <li><a href="#order-calculations">Calculated ValueHosts:</a> Update prices and discounts
                 as the order changes.</li>
             <li><a href="#order-lookup">External issues:</a> Report an unsupported discount code
-                from an application-managed lookup.</li>
-            <li><a href="#order-fields">Form adaptation and SimpleDom:</a> Add form-specific
-                configuration and connect fields to HTML.</li>
+                from an application-managed API call. It calls addExternalIssueFound to include the issue in the UI.</li>
+            <li><a href="#order-fields">SimpleDom:</a> Connect each field's HTML elements
+                to its ValueHost.</li>
             <li><a href="#order-whole-dollar">Named formatter:</a> Display currency without cents
                 while retaining the native currency values.</li>
+            <li><a href="#order-payment-form">Separate payment manager:</a> Keep card details in
+                the payment dialog's own ValueHostsManager.</li>
         </ul>
         <h2>Try this</h2>
         <ol>
@@ -639,10 +722,28 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 the discount and total update.</li>
             <li>Use the Info icons beside the fields to explore their rules and HTML.</li>
         </ol>
+        <h2 id="order-rules">Providing Jivs with your model's rules</h2>
+        <p>This demo connects Jivs to the <button type="button" data-demo-topic-link="rules"><code>RegistrationData</code></button>
+            model through a <code>ValueHostRulesBase</code> subclass. It then extends those rules for
+            the form:</p>
+        <ul>
+            <li><b>RegistrationModelRules:</b> Defines the shared model's business rules, including
+                event-day validation and order calculations.</li>
+            <li><b>ExpoFormRules:</b> Adds form-specific configuration, including labels and the
+                discount-code field, which is not part of the model.</li>
+        </ul>
+        <p>Field Info icons show the individual model rules and form adaptations.</p>
         <h2 id="order-group">Validation group</h2>
         <p>Order's validatable ValueHosts use the <code>Payment</code> group. The Order tab validates
-            that group before switching back to Registration. The event-day Info icon shows the
-            rule requiring at least one selection.</p>
+            that group before switching back to Registration. The event-day Info icon shows the rule
+            requiring at least one selection.</p>
+        <h2 id="order-presentations">Jivs-dom Presentations</h2>
+        <p>Order uses the same popup field errors and shared Validation Summary as Registration.
+            An error icon appears beside a field; hovering over it opens its message. The summary
+            above the tabs can show issues from either group.</p>
+        <p>The <button type="button" data-demo-topic-link="registration-html">Registration form</button>
+            topic's Jivs-dom Presentations section shows how these presentations are registered
+            with Jivs DOM services.</p>
         <h2 id="order-calculations">Calculated values</h2>
         <p>Amount, Discount, and Total due each have a calculation that watches its dependencies
             and supplies a Currency FieldValueHost. Their Info icons show the individual rules.</p>
@@ -650,10 +751,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>The code lookup is application behavior, not an async Jivs validator. It tracks pending,
             resolved, and rejected lookup state separately from the stored US$5 discount amount.
             The Discount code Info icon shows the lookup and its external issue.</p>
-        <h2 id="order-fields">Form adaptation and HTML</h2>
-        <p>The form adapter supplies labels and localization keys, and adds the form-only discount
-            code. The field Info icons show both the model rules and form adaptations where applicable.
-            SimpleDom connects the HTML elements to their ValueHosts.</p>
+        <h2 id="order-fields">Simple HTML</h2>
+        <p>The shared Validation Summary sits above both tabs. Its
+            <code>data-jivs-presentation</code> selects <code>ExpoValidationSummary</code>.</p>
+        <pre><code class="language-markup" data-expo-order-summary-html></code></pre>
+        <p>SimpleDom connects the Order HTML elements to their ValueHosts. The error elements
+            select <code>PopupErrorBeside</code>; placeholder editors display the calculated amounts
+            and payment status. The example omits the demo-only Info icons.</p>
         <pre><code class="language-markup" data-expo-order-html></code></pre>
         <h2 id="order-whole-dollar">Whole-dollar currency display</h2>
         <p>Order amounts use a named CurrencyFormatter registered at startup. It keeps USD formatting
@@ -662,6 +766,10 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <pre><code class="language-typescript" data-expo-currency-formatter></code></pre>
         <p>Each displayed amount selects the formatter by its lookup key. For example:</p>
         <pre><code class="language-typescript" data-expo-currency-rules></code></pre>
+        <h2 id="order-payment-form">Separate payment form</h2>
+        <p>The simulated payment dialog uses its own ValueHostsManager, separate from the shared
+            Registration and Order manager. The <button type="button" data-demo-topic-link="credit-card">Payment form</button>
+            topic explains its rules, presentations, and submission.</p>
     </article>
     <article data-demo-topic="order-days">
         <h1>Event days</h1>
@@ -713,9 +821,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <ol>
             <li>Enter <code>EXPO5</code> and leave the field. The code status reports a pending lookup,
                 then applies the US$5 discount.</li>
-            <li>Edit the code before the response arrives. The earlier response is ignored.</li>
+            <li>Edit the code. The previous discount is removed immediately.</li>
             <li>Enter <code>NOPE99</code> and leave the field. The lookup reports an unsupported-code
                 issue. Later local validation may clear that issue.</li>
+            <li>Replace it with <code>LIFE5</code> and leave the field. The issue clears and the
+                US$5 discount is applied.</li>
         </ol>
         <h2 id="discount-code-rules">Adapting the model rules for the form</h2>
         <p>The adapter adds DiscountCode to the form; there is no corresponding field in the
@@ -900,7 +1010,8 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <h1>Order payment</h1>
         <p>Payment opens a separate dialog with the current amount due. When the simulated payment
             is approved, the dialog returns a transaction ID and the amount paid to the order.</p>
-        <p>For details about the dialog, click the <strong>Payment form</strong> button above.</p>
+        <p>The <button type="button" data-demo-topic-link="credit-card">Payment form</button> topic
+            explains the dialog.</p>
         <h2>Jivs features</h2>
         <ul>
             <li><a href="#order-payment-update">Separate managers:</a> Keep card details in the
@@ -921,8 +1032,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
     </article>
     <article data-demo-topic="credit-card">
         <h1>Payment form</h1>
-        <p>This dialog emulates a payment service, allowing users to enter fake card details
-            and submit a simulated payment.</p>
+        <p>The Payment form appears as a stand-alone dialog that emulates a payment service. 
+            It allows users to enter credit card details and submit a simulated payment.</p>
+        <p>To use the Payment form, start on the <b>Order</b> tab and click the <b>Make a Simulated Payment</b> button.</p>
+        <p><em>Note:</em> This code does not call a real API. No data is submitted to a server.
+        However, we recommend using <b>Fill fields with</b> selector to insert predefined examples.</p>
         <h2>Jivs features</h2>
         <ul>
             <li><a href="#payment-dialog-behavior">Multiple models and managers:</a> A page can

@@ -146,7 +146,9 @@ The content file supplies the three sections expected by the shell:
 
 The standard topics are Intro, Loading the page, Model business rules, Attendee form, Order form, Payment form, Localization, and Submission. The Intro topic uses the name `intro`.
 
-Info icons declare their topic connections in the HTML using `jivs-demo-hint`. An icon can name multiple topics, which the shell displays together in the specified order. Topic blocks can be reused by multiple icons or standard buttons. Payment-dialog documentation is available through the Credit card standard topic outside the modal.
+Info icons declare their topic connections in the HTML using `jivs-demo-hint`. An icon can name multiple topics, which the shell displays together in the specified order. In the stacked layout, selecting an icon scrolls to the topic heading, respecting reduced-motion preferences. Topic blocks can be reused by multiple icons or standard buttons. Payment-dialog documentation is available through the Credit card standard topic outside the modal.
+
+Within a topic, use a `<button type="button" data-demo-topic-link="rules">` to navigate directly to another topic. The attribute names one `data-demo-topic`; the shell validates it when loading the content, shows the destination, and moves keyboard focus to its heading. If the destination has a standard topic button, that button becomes selected. A link to an info-only topic does not select an info icon.
 
 Make the split Submit control from the shell fixture reusable by any demo, including Expo. The fixture currently owns its markup and behavior; promote the reusable control into shared demo support rather than tying it to the fixture's model or API. Each demo supplies its own submission behavior. Keep the shell independent of Jivs and application-specific submission code.
 
@@ -812,7 +814,7 @@ The demo supplies these standard topic buttons in the shell's documentation head
 | Intro | `intro` | Introduce the scenario, simulated payment, and ways to explore the demo. |
 | Loading the page | `loading` | Explain application-wide services, app-specific registration, and form initialization. |
 | Model business rules | `rules` | Show the shared model rules and their form-specific adaptation. |
-| Registration form | `attendee-html` | Show the registration fields and their SimpleDom markup. |
+| Registration form | `registration-html` | Show the registration fields and their SimpleDom markup. |
 | Order form | `order-html` | Show the day selection, discount, calculated displays, and payment action. |
 | Payment form | `credit-card` | Explain the payment dialog's model, form-only amount, services, initialization, and transaction. |
 | Localization | `localization` | Explain culture registration, localized text, language switching, and USD formatting. |
@@ -820,7 +822,7 @@ The demo supplies these standard topic buttons in the shell's documentation head
 
 Use the content-file structure in section 3: buttons name topics with `data-demo-show-topic`, topic blocks have unique `data-demo-topic` names, and the Intro topic is named `intro`. The shell displays Intro initially and checks that references are valid.
 
-Place info icons on approximately every field, the tabs, Submit, and other features worth exploring. Each `jivs-demo-hint` names one or more topics in its `topic` attribute. Reuse shared topic blocks for concepts such as required validation or calculated fields, and combine them with field-specific topics when useful. The shell displays a selected icon's topics in the declared order and provides the selected-topic button for returning to them.
+Place info icons on approximately every field, the tabs, Submit, and other features worth exploring. Each `jivs-demo-hint` names one or more topics in its `topic` attribute. Reuse shared topic blocks for concepts such as required validation or calculated fields, and combine them with field-specific topics when useful. The shell displays a selected icon's topics in the declared order. The selected-topic button returns to those topics and scrolls the icon into view; if the icon is hidden, it reports that without changing the form.
 
 The current shell deliberately excludes hint buttons from the tab order. Standard topic buttons are keyboard accessible, but field-specific topics available only through hints are not reachable through normal keyboard navigation. Account for that limitation when organizing the topics; do not imply that the existing hint control already provides keyboard access.
 

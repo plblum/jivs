@@ -120,11 +120,21 @@ async function start(): Promise<void>
         const registration = formArea.querySelector<HTMLElement>('[data-expo-panel="registration"]');
         const stateRow = registration?.querySelector<HTMLElement>('[data-jivs-role="container"][data-field="HomeState"]');
         const quickFill = registration?.querySelector<HTMLSelectElement>('[data-expo-registration-example]');
-        const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-attendee-html]');
+        const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-registration-html]');
+        const summary = formArea.querySelector<HTMLElement>(
+            '[data-jivs-role="summary"][data-jivs-presentation="ExpoValidationSummary"]');
+        const summaryHtml = root.querySelector<HTMLElement>('[data-expo-registration-summary-html]');
+        const orderSummaryHtml = root.querySelector<HTMLElement>('[data-expo-order-summary-html]');
         const order = formArea.querySelector<HTMLElement>('[data-expo-panel="order"]');
         const orderHtml = root.querySelector<HTMLElement>('[data-expo-order-html]');
-        if (!registration || !stateRow || !quickFill || !attendeeHtml || !order || !orderHtml)
+        if (!registration || !stateRow || !quickFill || !attendeeHtml || !summary || !summaryHtml ||
+            !orderSummaryHtml || !order || !orderHtml)
             throw new Error('The Expo registration markup or documentation is missing.');
+        for (const target of [summaryHtml, orderSummaryHtml])
+        {
+            target.textContent = html_beautify(summary.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+            Prism.highlightElement(target);
+        }
         const example = registration.cloneNode(true) as HTMLElement;
         example.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
         example.querySelector('[data-expo-quick-fill-control]')?.remove();

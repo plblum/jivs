@@ -209,6 +209,13 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
             throw new Error('A standard documentation button must name one topic.');
         findTopics(names);
     }
+    for (const link of topicList.querySelectorAll<HTMLButtonElement>('button[data-demo-topic-link]'))
+    {
+        const names = topicNames(link, 'data-demo-topic-link');
+        if (names.length !== 1)
+            throw new Error('A documentation topic link must name one topic.');
+        findTopics(names);
+    }
     for (const icon of formArea.querySelectorAll<DemoHint>('jivs-demo-hint'))
         findTopics(topicNames(icon, 'topic'));
     if (!standardButtons.some((button) => button.getAttribute('data-demo-show-topic') === 'intro'))
@@ -238,11 +245,13 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
     const selectedButton = document.createElement('button');
     selectedButton.type = 'button';
     selectedButton.textContent = 'i';
-    selectedButton.setAttribute('aria-label', 'Selected topic');
-    selectedButton.title = 'Return to selected topic';
+    selectedButton.setAttribute('aria-label', 'Return to selected topic and Info icon');
+    selectedButton.title = 'Return to selected topic and Info icon';
     selectedButton.hidden = true;
     selectedButton.className = 'demo-shell-selected-topic';
-    buttons.append(selectedButton);
+    const selectedStatus = document.createElement('span');
+    selectedStatus.setAttribute('role', 'status');
+    buttons.append(selectedButton, selectedStatus);
     documentation.append(heading, buttons, topicList);
     layout.append(formArea, divider, documentation);
     root.replaceChildren(layout);
@@ -364,9 +373,125 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
 
     let selectedIcon: DemoHint | null = null;
     let selectedTopics: string[] = [];
+    let topicScrollFrame = 0;
 
-    function showTopics(names: string[], activeButton: HTMLButtonElement): void
+    function stopTopicScroll(): void
     {
+        cancelAnimationFrame(topicScrollFrame);
+        topicScrollFrame = 0;
+        window.removeEventListener('wheel', stopTopicScroll);
+        window.removeEventListener('touchstart', stopTopicScroll);
+        window.removeEventListener('pointerdown', stopTopicScroll);
+        window.removeEventListener('keydown', stopTopicScroll);
+    }
+
+    const scrollTime = 1000;
+
+    function animateTopicScroll(update: (progress: number) => void): void
+    {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        {
+            update(1);
+            return;
+        }
+
+        const started = performance.now();
+        function scrollFrame(now: number): void
+        {
+            const progress = Math.min((now - started) / scrollTime, 1);
+            update(1 - (1 - progress) ** 3);
+            if (progress < 1)
+                topicScrollFrame = requestAnimationFrame(scrollFrame);
+            else
+                stopTopicScroll();
+        }
+        window.addEventListener('wheel', stopTopicScroll, { passive: true });
+        window.addEventListener('touchstart', stopTopicScroll, { passive: true });
+        window.addEventListener('pointerdown', stopTopicScroll, { passive: true });
+        window.addEventListener('keydown', stopTopicScroll);
+        topicScrollFrame = requestAnimationFrame(scrollFrame);
+    }
+
+    function scrollToTopic(topic: HTMLElement): void
+    {
+        const heading = topic.querySelector<HTMLElement>('h1') ?? topic;
+        let bounds = heading.getBoundingClientRect();
+        const documentationBounds = documentation.getBoundingClientRect();
+        if (bounds.bottom > documentationBounds.bottom)
+        {
+            documentation.scrollTop += bounds.bottom - documentationBounds.bottom;
+            bounds = heading.getBoundingClientRect();
+        }
+
+        const start = window.scrollY;
+        const target = Math.max(0, Math.min(start + bounds.top,
+            document.documentElement.scrollHeight - window.innerHeight));
+        if (start === target)
+            return;
+        animateTopicScroll((progress) =>
+            window.scrollTo({ top: start + (target - start) * progress, behavior: 'instant' }));
+    }
+
+    function nearestScroll(start: number, itemStart: number, itemEnd: number,
+        viewStart: number, viewEnd: number, max: number): number
+    {
+        const offset = itemStart < viewStart ? itemStart - viewStart :
+            itemEnd > viewEnd ? itemEnd - viewEnd : 0;
+        return Math.max(0, Math.min(start + offset, max));
+    }
+
+    function scrollToIcon(icon: DemoHint): void
+    {
+        if (!formArea.contains(icon) || !icon.getClientRects().length ||
+            getComputedStyle(icon).visibility !== 'visible')
+        {
+            selectedStatus.textContent = 'The selected Info icon is not currently visible in the form.';
+            return;
+        }
+        const iconBounds = icon.getBoundingClientRect();
+        const formBounds = formArea.getBoundingClientRect();
+        const formTop = formArea.scrollTop;
+        const formLeft = formArea.scrollLeft;
+        const targetFormTop = nearestScroll(formTop, iconBounds.top, iconBounds.bottom,
+            formBounds.top + formArea.clientTop, formBounds.top + formArea.clientTop + formArea.clientHeight,
+            formArea.scrollHeight - formArea.clientHeight);
+        const targetFormLeft = nearestScroll(formLeft, iconBounds.left, iconBounds.right,
+            formBounds.left + formArea.clientLeft, formBounds.left + formArea.clientLeft + formArea.clientWidth,
+            formArea.scrollWidth - formArea.clientWidth);
+
+        const top = window.scrollY;
+        const left = window.scrollX;
+        const verticalOffset = targetFormTop - formTop;
+        const horizontalOffset = targetFormLeft - formLeft;
+        const verticalMargin = Math.min(16, window.innerHeight / 4);
+        const horizontalMargin = Math.min(16, window.innerWidth / 4);
+        const targetTop = nearestScroll(top, iconBounds.top - verticalOffset, iconBounds.bottom - verticalOffset,
+            verticalMargin, window.innerHeight - verticalMargin,
+            document.documentElement.scrollHeight - window.innerHeight);
+        const targetLeft = nearestScroll(left, iconBounds.left - horizontalOffset, iconBounds.right - horizontalOffset,
+            horizontalMargin, window.innerWidth - horizontalMargin,
+            document.documentElement.scrollWidth - window.innerWidth);
+        if (formTop === targetFormTop && formLeft === targetFormLeft && top === targetTop && left === targetLeft)
+            return;
+        animateTopicScroll((progress) =>
+        {
+            formArea.scrollTo({
+                top: formTop + (targetFormTop - formTop) * progress,
+                left: formLeft + (targetFormLeft - formLeft) * progress,
+                behavior: 'instant'
+            });
+            window.scrollTo({
+                top: top + (targetTop - top) * progress,
+                left: left + (targetLeft - left) * progress,
+                behavior: 'instant'
+            });
+        });
+    }
+
+    function showTopics(names: string[], activeButton: HTMLButtonElement | null): void
+    {
+        stopTopicScroll();
+        selectedStatus.textContent = '';
         const visible = findTopics(names);
         for (const topic of topics.values())
         {
@@ -389,9 +514,28 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
         {
             showTopics(topicNames(button, 'data-demo-show-topic'), button);
         });
+    topicList.addEventListener('click', (event) =>
+    {
+        if (!(event.target instanceof Element))
+            return;
+        const link = event.target.closest<HTMLButtonElement>('button[data-demo-topic-link]');
+        if (!link || !topicList.contains(link))
+            return;
+        const names = topicNames(link, 'data-demo-topic-link');
+        const target = findTopics(names)[0];
+        const button = standardButtons.find((item) =>
+            topicNames(item, 'data-demo-show-topic')[0] === names[0]) ?? null;
+        showTopics(names, button);
+        const heading = target.querySelector<HTMLElement>('h1') ?? target;
+        if (!heading.hasAttribute('tabindex'))
+            heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+    });
     selectedButton.addEventListener('click', () =>
     {
         showTopics(selectedTopics, selectedButton);
+        if (selectedIcon)
+            scrollToIcon(selectedIcon);
     });
     formArea.addEventListener('click', (event) =>
     {
@@ -407,6 +551,8 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
         selectedTopics = names;
         selectedButton.hidden = false;
         showTopics(names, selectedButton);
+        if (stackedLayout.matches)
+            scrollToTopic(findTopics(names)[0]);
     });
 
     Prism.highlightAllUnder(topicList);

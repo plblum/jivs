@@ -39,6 +39,8 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
 
     async function lookUpCode(text: string, generation: number): Promise<void>
     {
+        if (text)
+            text = text.trim();
         lookupState.status = 'pending';
         lookupState.code = text;
         setStatus('Checking code...');
@@ -56,7 +58,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
         });
 
         // Ignore a response if a later edit or lookup has made it stale.
-        if (generation !== lookupGeneration || codeEditor.value !== text)
+        if (generation !== lookupGeneration || codeEditor.value.trim() !== text)
             return;
 
         if (response.success)
