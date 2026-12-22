@@ -17,7 +17,7 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 9. Implement and verify the Order tab, day selections, USD calculations, read-only displays, discount-code lookup, stale-response handling, and external issues.
 - [x] 10. Implement the separate payment dialog, card rules and data types, demo quick-fill select, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
 - [x] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
-- [ ] 12. Implement the reusable split Submit control, normal Jivs submission workflow and lookup gates, demo-only bypass and server-error paths, and the local server stand-in.
+- [x] 12. Implement the reusable split Submit control, normal Jivs submission workflow and lookup gates, demo-only bypass and server-error paths, and the local server stand-in.
 - [ ] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
 - [ ] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
 - [ ] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
@@ -209,7 +209,7 @@ A form-specific subclass adapts or extends the model rules for the browser form.
 
 The shared rules and their dependencies must also be available to the local server stand-in. If configuration is modified for an individual manager after `configure()`, disable caching for that configuration so the changes do not affect a cached configuration shared elsewhere.
 
-The implemented [RegistrationModelRules](./dom/marketinglife-expo/RegistrationModelRules.ts) configures the shared fields, validation groups, payment rules, and calculations. The following preliminary sketch illustrates the overall structure; use the source for the complete implementation.
+The [RegistrationModelRules](./dom/marketinglife-expo/RegistrationModelRules.ts) class configures the shared fields, payment rules, and calculations. The form adaptation assigns the UI validation groups. The following preliminary sketch illustrates the overall structure; use the source for the complete implementation.
 
 ```ts
 class RegistrationModelRules extends ValueHostRulesBase {
@@ -253,8 +253,11 @@ class RegistrationModelRules extends ValueHostRulesBase {
             ], 'Select at least one day.');
         builder.field('Day2', LookupKey.Boolean, { propertyName: 'day2', initialValue: true });
         builder.field('DiscountFromCode', LookupKey.Currency, { propertyName: 'discountFromCode', initialValue: 0 });
-        builder.field('PaymentState', LookupKey.String, { propertyName: 'paymentState' });
-        builder.field('TransactionId', LookupKey.String, { propertyName: 'transactionId' });
+        builder.field('PaymentState', LookupKey.String, { propertyName: 'paymentState', initialValue: null })
+            .requireText('Payment approval is required.')
+            .equalTo('approved', 'Payment approval is required.');
+        builder.field('TransactionId', LookupKey.String, { propertyName: 'transactionId' })
+            .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, 'Invalid transaction ID.');
         builder.field('Paid', LookupKey.Currency, { propertyName: 'paid' });
 
         builder.calc({
@@ -283,7 +286,7 @@ class RegistrationModelRules extends ValueHostRulesBase {
 }
 ```
 
-`calculateAmount` reads the two day selections and day price, returning zero when neither is selected. `calculateDiscount` returns zero when neither day is selected; otherwise it adds the 10% two-day reduction, when applicable, to the USD code discount. `calculateTotalDue` returns `undefined` if neither day is selected; otherwise it subtracts the combined discount from the full amount, with a minimum of zero. Each function reads its inputs through the manager. The implementation also assigns groups and validates transaction-ID consistency. Payment approval is checked during submission instead.
+`calculateAmount` reads the two day selections and day price, returning zero when neither is selected. `calculateDiscount` returns zero when neither day is selected; otherwise it adds the 10% two-day reduction, when applicable, to the USD code discount. `calculateTotalDue` returns `undefined` if neither day is selected; otherwise it subtracts the combined discount from the full amount, with a minimum of zero. Each function reads its inputs through the manager. The planned payment rules require approval and check the format of a nonempty transaction ID, as described in sections 8 and 9.
 
 The country and state mappings and data-type checks, and the email data-type check, must be registered with the services used by these rules. The draft uses canonical country and role values in the conditional rules. Country and state checks are generated from their data types, so the builder does not need to repeat them.
 
@@ -577,7 +580,7 @@ Verify all four examples, repeated selection, editing afterward, US and non-US s
 
 ### Validation groups, tab navigation, and submission availability
 
-Assign the registration and order ValueHosts to the two groups named in section 4: `Contact` for Registration and `Payment` for Order. Group membership belongs to the validatable ValueHosts; the manager's group filter selects which hosts participate in a validation call. Shared model rules remain independent of DOM installation.
+Assign the registration and order ValueHosts to the two groups named in section 4: `Contact` for Registration and `Payment` for Order. Leave `PaymentState` ungrouped so its approval rule participates in full submission validation but not Payment-group tab validation. Group membership belongs to the validatable ValueHosts; the manager's group filter selects which hosts participate in a validation call. Shared model rules remain independent of DOM installation.
 
 When a visitor selects the other tab, validate the current tab's group and wait for the result. Switch only when that group can proceed; otherwise remain on the current tab and show its issues. This applies in either direction, including when returning from Order to Registration. A click on a Validation Summary issue is the exception described below.
 
@@ -708,7 +711,7 @@ Use read-only formatted displays for the calculated fields. For `TotalDue`, use 
 
 The order's payment action opens the separate dialog with the current USD amount. If a transaction ID already exists, show an alert that the order has already been paid instead of opening the dialog. It cannot start a transaction when `TotalDue` is undefined. Approval closes the dialog and returns a fake transaction ID; the parent records approved payment and shows the ID. The main form's Submit remains separate and requires approved payment.
 
-The model represents `pending`, `approved`, and `denied` payment states. Its transaction ID is present for an approved or denied transaction and empty for pending or undefined payment state. In this demo, opening, processing, denial, and cancellation leave the parent payment fields unchanged; only approval updates them. On approval, set `paid` to the amount passed to the dialog for that transaction. A denial stays in the dialog; its status and transaction ID are not returned to the parent. Cancel returns no new transaction ID and clears the dialog's card-entry values.
+The model represents `pending`, `approved`, and `denied` payment states. In this demo, opening, processing, denial, and cancellation leave the parent payment fields unchanged; only approval updates them. On approval, set `paid` to the amount passed to the dialog for that transaction. A denial stays in the dialog; its status and transaction ID are not returned to the parent. Cancel returns no new transaction ID and clears the dialog's card-entry values.
 
 After approval, disable the Day 1, Day 2, and discount-code editors, leaving their ValueHosts enabled for validation and model output. A discount lookup started before payment can still resolve afterward; this demo does not gate payment on the lookup. If the payable total changes later, `paid` remains the amount actually paid. Revising or invalidating that payment is outside this demo's scope.
 
@@ -750,11 +753,15 @@ Cancel closes the dialog, returns no new transaction ID, and clears the card-ent
 
 ### Transaction ID and interaction with the order
 
-Approval updates the parent order to `approved`, sets `paid` to the amount passed to the dialog, and returns a fake transaction ID for display. The final confirmation also shows the approved ID. The parent ID is empty when its payment state is pending or undefined.
+Approval updates the parent order to `approved`, sets `paid` to the amount passed to the dialog, and returns a fake transaction ID for display. The fake processor generates `DEMO` followed by ten lowercase letters or digits. The final confirmation also shows the ID when present.
 
 A denied transaction remains in the dialog; its status and ID are not returned to the parent. Opening, processing, denial, retries, and cancellation leave existing parent payment fields unchanged. The model includes `pending` and `denied` for realism, although the demo does not assign those states. The dialog and the main form each use a separate submission workflow.
 
-Verify local validation and expiry boundaries, each simulated response, field-error and filtered-summary placement, pending controls and dismissal, retries, cancellation and approval cleanup, and the parent order's payment state. Ensure card details never enter the main model.
+The shared model rules check TransactionId against `/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/`: an empty string or four uppercase letters followed by ten lowercase letters or digits. A null or missing ID is also allowed. Replace the existing rules that couple the ID to PaymentState; payment approval is validated separately.
+
+To let visitors try the server-only check, clicking an assigned Transaction ID prompts for a replacement. For example, `TESTabcdefghij` passes the shared format but fails the simulated payment service's check. The visitor can restore the original generated ID and retry; cancelling the prompt leaves the ID unchanged. This interaction is demo-only, not a recommendation to let users edit real payment IDs. Document it in both the Transaction ID and Server validation topics.
+
+Verify local validation and expiry boundaries, each simulated response, field-error and filtered-summary placement, pending controls and dismissal, retries, cancellation and approval cleanup, and the parent order's payment state. Also verify the generated ID format, empty IDs, the replacement and restore interaction, and the distinct shared-format and server-only rejections. Ensure card details never enter the main model.
 
 ## 9. Submission lifecycle
 
@@ -766,14 +773,14 @@ Install a submitter on the main manager and use the Jivs submission workflow for
 
 1. Start a submission and check `canProceed`; an attempt can already be blocked if another submission is active.
 2. Run `tryResolveValidatedModel()`. It validates the manager's ValueHosts, resolves a model, and runs any configured business-model validation. Use the default all-groups validation so both Registration and Order participate.
-3. During business-model validation, check that `paymentState` is `approved`. If not, report "Payment approval is required." as a blocking model-level external issue, so it appears in the shared summary without belonging to the `Payment` group. Clear the issue when payment is approved or a later submission rechecks it.
+3. Validate `PaymentState` as part of the shared rules: it must be present and equal to `approved`. Leave its form ValueHost ungrouped so the rule does not block Payment-group tab navigation. Use an initial `null` value so the required validator can report a missing state on submission while preliminary validation suppresses its required error. Remove the duplicate payment check from the Submitter's business-model validation.
 4. Check `canProceed` again. Only proceed with the resolved `submission.model` when preparation succeeded and the current discount lookup also permits submission.
 5. Send that model to the local server stand-in, then pass the response to `applyResponse()`.
 6. Show confirmation only when response processing leaves `canProceed` true. Pass unexpected request or response-processing errors to `applyError()`, and call `finish()` in a `finally` block for every attempt.
 
-Use the reusable split Submit control from section 3. As in the fixture, its main button always performs the normal workflow. The dropdown immediately invokes **Bypass client validation** or **Simulate server error**, then leaves the main button in normal mode. Both alternatives bypass client submission validation but do not suppress validation during editing; they are also available while the discount lookup is pending or rejected. They are demo-only paths: build the request model separately rather than calling `tryResolveValidatedModel()`, and use the submission guard and response handling. Define how those paths interact with Expo's payment prerequisites without weakening the normal workflow. In the code explorer, show the recommended normal application workflow and explain the demo-only alternatives and simulated server.
+Use the reusable split Submit control from section 3. As in the fixture, its main button always performs the normal workflow. The dropdown immediately invokes **Bypass client validation** or **Simulate server error**, then leaves the main button in normal mode. Both alternatives bypass client submission validation and the normal payment and lookup gates; they remain available while the discount lookup is pending or rejected and send the current model to the stand-in even when unpaid or incomplete. The stand-in still applies its server-side rules, including payment approval. The options do not suppress validation during editing. Build the request model separately rather than calling `tryResolveValidatedModel()`, and use the submission guard and response handling. In the code explorer, show the recommended normal application workflow and explain the demo-only alternatives and simulated server.
 
-`canProceed` controls progression of the submission attempt; it is distinct from the manager's validation state and `doNotSave`. Keep the normal submission's lookup gate effective even if validation clears a swapped unsupported-code issue. The exact integration of that gate and other application-specific pre-submit work remains open.
+`canProceed` controls progression of the submission attempt; it is distinct from the manager's validation state and `doNotSave`. The normal submission checks the current lookup state during business-model validation, after manager validation may have cleared an external lookup issue. The lookup is application-side async work, not a Jivs AsyncValidator.
 
 `startSubmission()` guards against overlapping attempts. During `tryResolveValidatedModel()`, Jivs detects changes and retries stale preparation within its configured limit. Make processing and failure visible. Handling edits after the prepared model is sent is outside this demo's scope.
 
@@ -783,19 +790,25 @@ The submitted model contains the shared registration and order data, including t
 
 The receiving side validates the model using the applicable shared business rules; client success is not a substitute for server validation. The local stand-in uses the application's shared services, including the country and state data-type checks. Its `ModelReader` runs `valuesInitialized()` by default, recalculating the amount, discount, and total due in the configured dependency order. Use the manager's recalculated values for validation and subsequent processing; reading does not modify the original submitted model. The stand-in accepts `discountFromCode` without independently verifying the form-only code, an intentional demo limitation. No Jivs enhancement is needed for this recalculation.
 
+After shared validation succeeds, perform a server-side business check by calling a simulated payment service for a nonempty transaction ID. The service accepts only `/^DEMO[a-z0-9]{10}(?![\s\S])/`; an empty ID skips the check. A format-valid ID with a different prefix demonstrates an issue that only the server reports. This service checks a fictional pattern, not an actual payment; a real service must verify the transaction itself.
+
+On rejection, add a blocking external issue associated with `TransactionId`, do not call the mock save, and return the manager's current issues, including the new issue, rather than only the earlier validation snapshot. The client shows it in the shared Validation Summary; do not add a TransactionId field-error display. A service failure is an operational error, not a validation rejection. Do not treat an unsuccessful or obsolete validation run as permission to save.
+
+The recalculated values are also a useful example of preparing data for saving. The current mock save receives the original request model, which may still contain different amounts. After successful server validation, use a `ModelWriter` filtered to `Amount`, `Discount`, and `TotalDue` to update the model before passing it to the mock save. Handle undefined calculated values explicitly rather than leaving an older submitted value behind. Verify that the mock save receives the recalculated amounts when the request contains different ones. This remains a simulation; it does not make the unverified code discount trustworthy.
+
 Use a local server stand-in, clearly identified as a simulation rather than a network request or actual server-side security. Define the request and response shapes, success criteria, and mapping of server error codes and field names before implementation. Account for the model property names such as `firstName` being different from ValueHost names such as `FirstName`; the external contract need not expose Jivs names. No persistence is required.
 
 ### Field errors, form-level errors, and confirmation
 
-Use an `ApiSubmitterBase` subclass, or another submitter suited to the eventual response contract, to interpret the response. For an application-specific error format, convert returned errors into Jivs issues. Field-specific issues belong to their corresponding main-form fields and appear in their popup presentations and the shared Validation Summary; form-level issues appear in the summary.
+Use an `ApiSubmitterBase` subclass, or another submitter suited to the eventual response contract, to interpret the response. For an application-specific error format, convert returned errors into Jivs issues. Field-specific issues belong to their corresponding main-form fields and appear in their popup presentations when provided, as well as the shared Validation Summary; form-level issues appear in the summary. TransactionId has no field-error display.
 
 Preserve the server's error codes where they correspond to client validators so Jivs can use the matching client validator's message and behavior. Treat operational failures and malformed or unrecognized responses as failures rather than success. Keep the form available for correction and retry.
 
-After a successful response, show a simulated confirmation with the approved fake transaction ID. Confirmation must not appear for validation issues, operational failures, or an attempt that did not proceed. Its detailed content and the form's state after confirmation remain open.
+After a successful response, show a simulated confirmation with the fake transaction ID when one is present. Confirmation must not appear for validation issues, operational failures, or an attempt that did not proceed. Its detailed content and the form's state after confirmation remain open.
 
 ### Payment's relationship to submission
 
-The payment dialog's separate manager handles card validation and the simulated payment service. An approved payment supplies the order's `approved` state and transaction ID; denied, pending, or absent payment does not satisfy the submission requirement. `PaymentState` has no approval validator during ordinary form validation, so unapproved payment alone does not prevent tab navigation. The final submission carries order payment information, never the card-entry data.
+The payment dialog's separate manager handles card validation and the simulated payment service. An approved payment supplies the order's `approved` state and transaction ID; denied, pending, or absent payment does not satisfy the submission requirement. The ungrouped `PaymentState` approval validators do not participate in Payment-group tab validation, so unapproved payment alone does not prevent tab navigation. Full submission validates the state even when the optional transaction ID is empty. The final submission carries order payment information, never the card-entry data.
 
 Opening, processing, denial, retries, and cancellation leave existing parent payment fields unchanged. Revising a prior payment after the order amount changes remains outside this demo's scope.
 
@@ -906,11 +919,11 @@ Exercise the submission stand-in in the deployed environment, including success 
 
 The principal remaining choices are:
 
-- **Submission:** Define the request and response contract, error mapping, and the integration of the normal lookup and payment gates. Specify how the demo-only alternatives interact with payment prerequisites. Decide what the confirmation shows and what happens to the form afterward.
+- **Submission:** Define the request and response contract, field and form error mapping, and confirmation content and form state. Step 12 implements the normal client-side payment and lookup gates; its demo-only alternatives bypass those gates and reach the stand-in with the current model, while the stand-in still checks payment approval.
 - **Source presentation:** Choose how field HTML is supplied to the explorer.
 - **Deployment:** Confirm the IIS destination, workflow trigger, and secrets when deployment work begins.
 
-The preliminary shared rules also need implementation verification: the server stand-in must not interpret a missing day selection as selected merely because the shared configuration supplied a UI initial value. The current two-way tab gate means an unpaid Order tab can prevent returning to Registration; that is a consequence of the agreed navigation rule, not a new rule to silently change.
+The planned ungrouped PaymentState approval rule keeps an unpaid Order from blocking tab navigation solely because payment has not been approved.
 
 
 ## 13. Implementation phases and verification

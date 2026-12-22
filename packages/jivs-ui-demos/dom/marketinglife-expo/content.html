@@ -241,6 +241,11 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
             </div>
         </section>
+        <div class="expo-submit-area">
+            <div data-demo-split-submit></div>
+            <jivs-demo-hint topic="submission"></jivs-demo-hint>
+        </div>
+        <p class="expo-submit-status" data-expo-submit-status role="status" aria-live="polite"></p>
     </form>
 
     <dialog id="expo-payment-dialog" aria-labelledby="expo-payment-title">
@@ -304,6 +309,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
     <button type="button" data-demo-show-topic="credit-card">Payment form</button>
     <button type="button" data-demo-show-topic="localization">Localization</button>
     <button type="button" data-demo-show-topic="submission">Submission</button>
+    <button type="button" data-demo-show-topic="server-validation">Server validation</button>
 </nav>
 
 <section data-demo-topic-list>
@@ -329,15 +335,15 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <pre><code class="language-typescript" data-expo-loading-code></code></pre>
         <h2>Install the form</h2>
         <p><code>setupValueHostsManager()</code> creates the manager, installs SimpleDom presentations
-            and editors, reads the editors, and initializes the values.</p>
+            and editors, and initializes the values from a model.</p>
     </article>
     <article data-demo-topic="rules">
         <h1>Model business rules</h1>
         <p><code>RegistrationModelRules</code> defines the registration and order rules once, independently
             of the form. Both the form and the simulated server can use them with the same Jivs services.</p>
         <p>Conditional validators require a job title for senior management and a state for a US country.
-            Calculated fields keep the amounts available for display and model output. Validation groups
-            let the form validate Registration and Order separately.</p>
+            Calculated fields keep the amounts available for display and model output. The form rules add
+            validation groups so Registration and Order can be validated separately.</p>
         <pre><code class="language-typescript" data-expo-rules-code></code></pre>
         <h2>Adapt the rules for the form</h2>
         <p><code>ExpoFormRules</code> extends the shared rules through <code>IAdaptModelRulesToForm</code>.
@@ -1135,6 +1141,100 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
     </article>
     <article data-demo-topic="submission">
         <h1>Submission</h1>
-        <p>The normal submission workflow and local server stand-in will appear here in a later implementation step.</p>
+        <p>Final submission is separate from the payment transaction. When the user clicks
+            <b>Submit</b>, Jivs and application code share three steps:</p>
+        <ul>
+            <li><b>Validate and prepare:</b> Jivs validates the ValueHosts and resolves the model.
+                Application-specific business checks run through the Submitter.</li>
+            <li><b>Make the API call:</b> Application code sends the prepared model. The server must
+                validate it independently and return its response.</li>
+            <li><b>Apply the response:</b> Application code passes the response back to Jivs which displays any returned issues.</li>
+        </ul>
+        <p><em>Note:</em> In this demo, we do not make a network request. You can see our stand-in logic as the <a href="#expo-submission-api-call">submitExpoRegistration function</a>.</p>
+        <h2>Jivs features</h2>
+        <ul>
+            <li>The <a href="#expo-submission-workflow">Submission object</a> coordinates the attempt.</li>
+            <li>Your <a href="#expo-submission-submitter">Submitter class</a> provides your application-specific requirements into the
+            Submission process. In this demo, that class is ExpoSubmitter.</li>
+            <li><button type="button" data-demo-topic-link="server-validation">Server validation</button>: Jivs can be used on the server when Node.js is running.</li>
+        </ul>
+        <h2>Try this</h2>
+        <ul>
+            <li>Click <b>Submit</b> to trigger the submission workflow and see how Jivs and the application handle validation and API interaction.</li>
+            <li>Leave First name blank, then choose the first option in the <b>Submit</b> dropdown. The server validates the same data using
+            the shared model rules and returns the same required-field error. The second option simulates an operational error.</li>
+        </ul>
+        <h2 id="expo-submission-workflow">Submission object</h2>
+        <p>The normal Submit action starts a Submission attempt and calls
+            <code>tryResolveValidatedModel()</code>. Jivs validates both groups and builds the model;
+            Expo's business checks then require approved payment and an empty or resolved discount lookup.
+            The attempt proceeds only while <code>canProceed</code> remains true.</p>
+        <pre><code class="language-typescript" data-expo-submission-workflow></code></pre>
+        <h2 id="expo-submission-api-call">API call</h2>
+        <p>The application owns the API call and its request and response contract. In this demo, a local
+            function returns a fetch-style <code>Response</code>; the request contains the registration
+            model. The response body contains the server's validation error list.</p>
+        <pre><code class="language-typescript" data-expo-submission-api-call></code></pre>
+        <p>The <button type="button" data-demo-topic-link="server-validation">Server validation</button>
+            topic shows the <code>serverHandler</code> function, which simulates the server validating the request and returns errors.</p>
+        <h2 id="expo-submission-submitter">Submitter and supporting classes</h2>
+        <p>A Submitter class must be created to represent several facets of the submission process.
+            <ul>
+                <li>Creates and populates a new model instance.</li>
+                <li>Provide your business validation logic, if needed.</li>
+                <li>Handle the API response object to extract its errors, if any.</li>
+                <li>Supply conversion between the server's errors and Jivs own format, <code>IssueFound</code>.</li>
+            </ul>
+        </p>    
+            <p>The <code>ExpoSubmitter</code> extends <code>ApiSubmitterBase</code>, which is the base class for handling API calls supplied with Jivs.
+            In our demo, we implement the following:
+            <ul>
+                <li>Provide business validation logic in the <code>validateBusinessModelWorker()</code> method.</li>
+                <li>Handle the API response object. If the response had a status of 200, look for JSON in the body
+                    and lift the content from the errors property.
+                </li>
+                <li>Provide conversion between the server's errors and Jivs own format, <code>IssueFound</code>
+                through the <code>ExpoServerErrorsConverter</code> and the <code>createResponseIssuesConverter()</code> method.</li>
+            </ul>
+            The default behavior of <code>ApiSubmitterBase</code> creates the desired model, a plain object populated with data from the ValueHosts.
+        </p>
+        <pre><code class="language-typescript" data-expo-submission-submitter></code></pre>
+        <h2 id="expo-submission-manager-setup">Attach your Submitter class to ValueHostsManager</h2>
+        <p>Here is the process that creates the <code>ValueHostsManager</code>. It attaches the ExpoSubmitter in its final step.</p>
+        <pre><code class="language-typescript" data-expo-submission-manager-factory></code></pre>
+        <h2 id="expo-submission-ui">Connect the Submit control</h2>
+        <p>This final part installs the reusable split control and connects its buttons to the submission
+            workflow. Keeping this UI wiring after the workflow, API call, and Submitter makes the
+            submission process easier to follow first.</p>
+        <pre><code class="language-typescript" data-expo-submission-ui></code></pre>
+    </article>
+    <article data-demo-topic="server-validation">
+        <h1>Server validation</h1>
+        <p>The server must validate submitted data independently of the client. Otherwise you are wide open to hacking attacks. Here are the actions the server should take:
+            <ul>
+                <li>Validate the submitted model against the server-side rules.</li>
+                <li>Perform any necessary business logic checks.</li>
+                <li>Save or otherwise do what you want with the data.</li>
+                <li>Return errors in a structured format that the client can understand.</li>
+            </ul>
+        </p>
+        <p>Expo's <code>serverHandler</code> function is a mock running in the page, but it illustrates the process.</p>
+        <p>In this demo, we are actually using Jivs to handle the validation. If you have the benefit of a Node.js server, you could use the same approach there.
+            There are several advantages:</p>
+        <ul>
+            <li>You really don't have to write any new model-level validation logic for the server.
+            Use the same model rules code by creating the <button type="button" data-demo-topic-link="rules"><code>RegistrationModelRules</code></button> instance.</li>
+            <li>Share the JivsServices configuration code between the client and server.</li>
+            <li>Supply any business validation or operational errors to <code>ValueHostsManager</code>. 
+                Then call <code>ValueHostsManager.toValidationPayload()</code> and pass along its result in the response. 
+                The client-side submission code will then be able to interpret it correctly.</li>
+        </ul>
+        <p>This demo changes errors into <code>ExpoServerError</code> format and returns them
+            in the response. On the client, <code>ExpoSubmitter</code> extracts the errors and converts them to
+            <code>IssueFound</code> objects using the <code>ExpoServerErrorsConverter</code>. See
+            <button type="button" data-demo-topic-link="submission">Submission</button> for the client workflow.</p>
+        <p>A great way to see the server report validation errors: use the <b>Submit button's</b>
+            <b>Bypass client validation</b> option.</p>
+        <pre><code class="language-typescript" data-expo-submission-server></code></pre>
     </article>
 </section>

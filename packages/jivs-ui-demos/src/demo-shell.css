@@ -36,8 +36,7 @@
 
 .demo-shell-documentation {
     box-sizing: border-box;
-    max-height: 100vh;
-    max-height: 100dvh;
+    max-height: 200dvh;
     overflow-y: auto;
     background: #f5f8fc;
 }

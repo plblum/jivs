@@ -14,7 +14,7 @@ import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { DataTypeResolution } from '@plblum/jivs-engine/build/Interfaces/DataTypes';
 import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/DataTypeConverterService';
-import { EditorReader } from '@plblum/jivs-dom/build/Editors/EditorReader';
+import { ModelReader } from '@plblum/jivs-engine/build/ReaderWriter/Reader_classes';
 import { FormInstaller } from '@plblum/jivs-dom/build/FormInstaller/FormInstaller';
 import { ValidationSummaryPresentation } from '@plblum/jivs-dom/build/FormPresentations/ValidationSummaryPresentation';
 import { MessageFrame } from '@plblum/jivs-dom/build/Presentations_common/MessageFrame';
@@ -43,10 +43,12 @@ import {
 } from './ExpiryDataType';
 import { StringMappingParser } from './StringMappingParser';
 import { ExpoFormRules, registerExpoFormLabels } from './ExpoFormRules';
-import { ExpoWholeDollarFormatterKey } from './RegistrationModelRules';
+import { ExpoWholeDollarFormatterKey, RegistrationData } from './RegistrationModelRules';
 import { configureJivsDom } from '../../src/jivs-setup/configureJivsDom';
 import { createJivsServices } from './createJivsServices';
 import { registerExpoPaymentPresentations } from './expoPaymentPresentations';
+import { ExpoLookupStateInstance } from './expoOrder';
+import { ExpoSubmitter } from './expoSubmission';
 
 //CAPTURE:order-currency-formatter
 /**
@@ -288,29 +290,30 @@ export function createExpoJivsServices(): IJivsServices
     return jivsServices;
 }
 
+//CAPTURE:submission-manager-factory
 /**
  * Creates and initializes the main Expo registration and order manager.
  * Call createExpoJivsServices() first so rules and DOM presentations use the shared setup.
  */
-export function setupValueHostsManager(): ValueHostsManager
+export function setupValueHostsManager(model: RegistrationData): ValueHostsManager
 {
     if (!jivsServices)
         throw new Error('Expo Jivs services must be created before the main manager.');
-
+    // Configure the rules for the Expo form and use it to create the ValueHostsManager
     const config = new ExpoFormRules(jivsServices).configure();
     config.containerIdentifier = '#expo-form';
     const manager = new ValueHostsManager(config);
-    FormInstaller.install(manager, new SimpleDomElementCollector());
-    // These values are set by application workflows, not by editors in the main form.
-    for (const name of ['DiscountFromCode', 'PaymentState', 'TransactionId'])
-    {
-        const field = manager.getFieldValueHost(name);
-        if (!field)
-            throw new Error(`The Expo application-managed field ${ name } was not found.`);
-        field.setEnabled(true);
-    }
-    new EditorReader(manager).read();
-    manager.valuesInitialized();
+
+    // Attach the form elements to the manager using jivs-dom
+    FormInstaller.install(manager, new SimpleDomElementCollector(),
+        true, false, ['DiscountFromCode']); // NOTE: The array contains fields that have no editor but will be used.
+    
+    // Populate both the ValueHosts and editors with values from the model
+    new ModelReader(manager, model).read(); // also finishes by running initial validation and executing any calculations
+
+    // Install the Submitter
+    manager.setSubmitter(new ExpoSubmitter(ExpoLookupStateInstance));    
     return manager;
 }
+//ENDCAPTURE
 //ENDCAPTURE

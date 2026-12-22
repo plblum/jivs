@@ -8,23 +8,43 @@
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 
-type LookupStatus = 'idle' | 'pending' | 'resolved' | 'rejected';
-
+/**
+ * We maintain a global lookup state for the discount code to handle asynchronous responses correctly.
+ * This object is attached to our Submitter, allowing its business logic to report errors related to the discount code lookup.
+ */
 export interface ExpoLookupState
 {
     status: LookupStatus;
     code: string | null;
+    currentText: string;
+}
+
+type LookupStatus = 'idle' | 'pending' | 'resolved' | 'rejected';
+
+// The manager's Submitter and this tab behavior share the same application-level lookup state.
+export const ExpoLookupStateInstance: ExpoLookupState = { status: 'idle', code: null, currentText: '' };
+
+export function resetExpoLookupState(): void
+{
+    ExpoLookupStateInstance.status = 'idle';
+    ExpoLookupStateInstance.code = null;
+    ExpoLookupStateInstance.currentText = '';
 }
 
 //CAPTURE:discount-code-lookup
-export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: HTMLElement): ExpoLookupState
+// The Discount Count field invokes a lookup for the discount code and updates the discount accordingly.
+// It updates ExpoLookupStateInstance with the current text and status of the lookup.
+// That process is asynchronous and may return after the user has edited the code again.
+// So we have a state object globally defined in ExpoLookupStateInstance to track the current lookup.
+// The DiscountCode editor triggers the lookup when its value changes.
+export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: HTMLElement): void
 {
     const code = manager.getFieldValueHost('DiscountCode')!;
     const discount = manager.getFieldValueHost('DiscountFromCode')!;
     const codeEditor = formArea.querySelector<HTMLInputElement>('[data-field="DiscountCode"][data-jivs-role="editor"]')!;
     const statusText = formArea.querySelector<HTMLElement>('[data-expo-code-status]')!;
 
-    const lookupState: ExpoLookupState = { status: 'idle', code: null };
+    const lookupState = ExpoLookupStateInstance;
     let lookupGeneration = 0;
 
     function clearStatusIssue(): void
@@ -43,6 +63,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
             text = text.trim();
         lookupState.status = 'pending';
         lookupState.code = text;
+        lookupState.currentText = text;
         setStatus('Checking code...');
         // DEMO: This delay and response stand in for an asynchronous API call.
         const response = await new Promise<{ success: true; value: number } |
@@ -65,6 +86,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
         {
             lookupState.status = 'resolved';
             lookupState.code = text;
+            lookupState.currentText = text;
             discount.setValue(response.value);
             setStatus('US$5 discount applied.');
             clearStatusIssue();
@@ -73,6 +95,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
         {
             lookupState.status = 'rejected';
             lookupState.code = text;
+            lookupState.currentText = text;
             discount.setValue(0);
             setStatus('This discount code is not supported.');
             manager.addExternalIssueFound({
@@ -91,6 +114,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
         lookupGeneration++;
         lookupState.status = 'idle';
         lookupState.code = null;
+        lookupState.currentText = codeEditor.value.trim();
         discount.setValue(0);
         clearStatusIssue();
         setStatus('');
@@ -106,6 +130,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
             lookupGeneration++;
             lookupState.status = 'idle';
             lookupState.code = null;
+            lookupState.currentText = '';
             discount.setValue(0);
             clearStatusIssue();
             setStatus('');
@@ -121,7 +146,5 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
 
     codeEditor.addEventListener('input', handleCodeInput);
     codeEditor.addEventListener('change', handleCodeChange);
-
-    return lookupState;
 }
 //ENDCAPTURE

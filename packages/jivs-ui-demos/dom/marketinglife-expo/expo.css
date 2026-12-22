@@ -311,6 +311,19 @@ body {
     gap: 0.5rem;
 }
 
+.expo-submit-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.expo-submit-status {
+    min-height: 1.25rem;
+    margin: 0.35rem 0 0;
+}
+
 #expo-payment-dialog {
     width: min(28rem, calc(100vw - 3rem));
     border: 1px solid #aeb8c6;

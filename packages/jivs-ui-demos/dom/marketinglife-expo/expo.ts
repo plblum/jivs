@@ -13,11 +13,15 @@ import './expo.css';
 import Prism from 'prismjs';
 import { html_beautify } from 'js-beautify';
 import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
+import { ModelValidatorsValueHostName } from '@plblum/jivs-engine/build/ValueHosts/ModelValidatorsValueHost';
+import { toIValidatableValueHost } from '@plblum/jivs-engine/build/Interfaces/ValidatableValueHostBase';
 import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
 import { createExpoJivsServices, setupValueHostsManager } from './expoSetup';
+import { createEmptyRegistrationData } from './RegistrationModelRules';
 import { installHomeStateBehavior, installRegistrationQuickFill } from './expoRegistration';
-import { installExpoOrderBehavior } from './expoOrder';
+import { installExpoOrderBehavior, resetExpoLookupState } from './expoOrder';
 import { installExpoPayment } from './expoPayment';
+import { installExpoSubmission } from './expoSubmission';
 
 // NOTE: the ?raw parameter is associated with Vite
 // and tells Vite to import the file content as a raw string rather than executing it as a module.
@@ -33,6 +37,8 @@ import paymentCode from './expoPayment.ts?raw';
 import paymentRulesCode from './PaymentModelRules.ts?raw';
 import paymentPresentationsCode from './expoPaymentPresentations.ts?raw';
 import paymentSubmissionCode from './expoPaymentSubmission.ts?raw';
+import submissionCode from './expoSubmission.ts?raw';
+import serverCode from './expoServer.ts?raw';
 
 function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLElement): void
 {
@@ -207,7 +213,9 @@ async function start(): Promise<void>
             Prism.highlightElement(target);
         }
         // DEMO: Set up the ValueHostsManager and attach the UI elements to Jivs via SimpleDom
-        const manager = setupValueHostsManager();
+        resetExpoLookupState();
+        
+        const manager = setupValueHostsManager(createEmptyRegistrationData());
 
         installHomeStateBehavior(manager, stateRow);
         installRegistrationQuickFill(manager, quickFill);
@@ -224,6 +232,8 @@ async function start(): Promise<void>
             const paymentStatus = formArea.querySelector<HTMLElement>('[data-expo-payment-open-status]')!;
             // Store the amount actually sent to the processor, even if the order changes later.
             // Set the state before validating the ID, whose rules depend on that state.
+            toIValidatableValueHost(manager.getValueHost(ModelValidatorsValueHostName))
+                ?.clearExternalIssuesFound({ retainFailureIssues: true });
             paymentState.setValue('approved');
             paid.setValue(approval.amount);
             transactionId.setValue(approval.transactionId, { validate: true });
@@ -234,6 +244,7 @@ async function start(): Promise<void>
         });
         //ENDCAPTURE
         installRegistrationTabs(manager, formArea);
+        installExpoSubmission(manager, formArea);
 
         const examples = [
             { selector: '[data-expo-loading-code]', source: setupCode, topic: 'loading' },
@@ -281,7 +292,13 @@ async function start(): Promise<void>
             { selector: '[data-expo-payment-submission]', source: paymentSubmissionCode, topic: 'payment-submission' },
             { selector: '[data-expo-payment-dialog-code]', source: paymentCode, topic: 'payment-dialog' },
             { selector: '[data-expo-payment-order-link]', source: pageCode, topic: 'payment-order-link' },
-            { selector: '[data-expo-order-payment-code]', source: pageCode, topic: 'payment-order-link' }
+            { selector: '[data-expo-order-payment-code]', source: pageCode, topic: 'payment-order-link' },
+            { selector: '[data-expo-submission-workflow]', source: submissionCode, topic: 'submission-workflow' },
+            { selector: '[data-expo-submission-api-call]', source: serverCode, topic: 'submission-api-call' },
+            { selector: '[data-expo-submission-submitter]', source: submissionCode, topic: 'submission-submitter' },
+            { selector: '[data-expo-submission-server]', source: serverCode, topic: 'submission-server' },
+            { selector: '[data-expo-submission-manager-factory]', source: setupCode, topic: 'submission-manager-factory' },
+            { selector: '[data-expo-submission-ui]', source: submissionCode, topic: 'submission-ui' }
         ];
         for (const example of examples)
         {

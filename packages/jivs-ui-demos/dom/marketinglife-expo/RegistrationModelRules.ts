@@ -1,7 +1,7 @@
 /**
  * Demo end-user guidance:
  * Purpose: define the registration and order model and its UI-independent business rules.
- * Jivs-specific features: ValueHostRulesBase, fluent validators, validation groups,
+ * Jivs-specific features: ValueHostRulesBase, fluent validators,
  * static values, and calculated FieldValueHosts.
  * Key features: shares registration, payment, and pricing rules between the form and
  * the simulated server. The discount code and card details do not belong to this model.
@@ -59,7 +59,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-first-name
         builder.field('FirstName', LookupKey.String, {
             propertyName: 'firstName',
-            group: 'Contact',
             initialValue: null
         })
             .requireText();
@@ -67,7 +66,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-last-name
         builder.field('LastName', LookupKey.String, {
             propertyName: 'lastName',
-            group: 'Contact',
             initialValue: null
         })
             .requireText();
@@ -75,7 +73,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-job-title
         builder.field('JobTitle', LookupKey.String, {
             propertyName: 'jobTitle',
-            group: 'Contact',
             initialValue: null
         })
             .when(
@@ -86,7 +83,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-home-country
         builder.field('HomeCountry', 'Country', {
             propertyName: 'homeCountry',
-            group: 'Contact',
             initialValue: null
         })
             .requireText();
@@ -94,7 +90,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-home-state
         builder.field('HomeState', 'USState', {
             propertyName: 'homeState',
-            group: 'Contact',
             initialValue: null
         })
             .when(
@@ -105,7 +100,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-company-name
         builder.field('CompanyName', LookupKey.String, {
             propertyName: 'companyName',
-            group: 'Contact',
             initialValue: null
         })
             .requireText();
@@ -113,7 +107,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-company-email
         builder.field('CompanyEmail', EmailAddressLookupKey, {
             propertyName: 'companyEmail',
-            group: 'Contact',
             initialValue: null
         })
             .requireText();
@@ -121,7 +114,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-business-type
         builder.field('BusinessType', LookupKey.String, {
             propertyName: 'businessType',
-            group: 'Contact',
             initialValue: null
         })
             .requireText();
@@ -129,7 +121,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-role
         builder.field('Role', LookupKey.String, {
             propertyName: 'role',
-            group: 'Contact',
             initialValue: null
         })
             .requireText();
@@ -151,7 +142,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // Day 1 owns the rule, which succeeds when either checkbox is selected.
         builder.field('Day1', LookupKey.Boolean, {
             propertyName: 'day1',
-            group: 'Payment',
             initialValue: true
         })
             .any((children) => {
@@ -160,7 +150,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
             }, 'Select at least one day.');
         builder.field('Day2', LookupKey.Boolean, {
             propertyName: 'day2',
-            group: 'Payment',
             initialValue: true
         });
         //ENDCAPTURE
@@ -168,7 +157,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // The lookup writes its result here; the entered code stays in the form.
         builder.field('DiscountFromCode', LookupKey.Currency, {
             propertyName: 'discountFromCode',
-            group: 'Payment',
             formatterLookupKey: ExpoWholeDollarFormatterKey,
             initialValue: 0
         });
@@ -177,7 +165,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // The application updates this field when the simulated payment completes.
         builder.field('PaymentState', LookupKey.String, {
             propertyName: 'paymentState',
-            group: 'Payment',
             initialValue: null
         });
         //ENDCAPTURE
@@ -185,7 +172,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // A completed payment needs an ID, and an ID requires a completed payment.
         builder.field('TransactionId', LookupKey.String, {
             propertyName: 'transactionId',
-            group: 'Payment',
             initialValue: null
         })
             .when(
@@ -214,7 +200,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // Paid records the amount charged rather than tracking subsequent calculations.
         builder.field('Paid', LookupKey.Currency, {
             propertyName: 'paid',
-            group: 'Payment',
             formatterLookupKey: ExpoWholeDollarFormatterKey
         });
         //ENDCAPTURE
@@ -232,7 +217,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // Keep the native currency value while selecting the registered whole-dollar formatter.
         builder.field('Amount', LookupKey.Currency, {
             propertyName: 'amount',
-            group: 'Payment',
             formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'AmountCalc'
@@ -253,7 +237,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // Publish the calculated native value through a formatted Currency FieldValueHost.
         builder.field('Discount', LookupKey.Currency, {
             propertyName: 'discount',
-            group: 'Payment',
             formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'DiscountCalc'
@@ -271,7 +254,6 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // Show n/a when the calculation has no value, such as when no day is selected.
         builder.field('TotalDue', LookupKey.Currency, {
             propertyName: 'totalDue',
-            group: 'Payment',
             formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'TotalDueCalc',
@@ -326,3 +308,26 @@ export function calculateTotalDue(_calc: ICalcValueHost, manager: IValueHostsMan
 }
 //ENDCAPTURE
 //ENDCAPTURE
+export function createEmptyRegistrationData(): RegistrationData
+{
+    return {
+        firstName: undefined,
+        lastName: undefined,
+        day1: true,
+        day2: true,
+        amount: undefined,
+        discount: undefined,
+        businessType: undefined,
+        companyEmail: undefined,
+        companyName: undefined,
+        discountFromCode: undefined,
+        homeCountry: undefined,
+        homeState: undefined,
+        jobTitle: undefined,
+        paid: undefined,
+        paymentState: undefined,
+        role: undefined,
+        totalDue: undefined,
+        transactionId: undefined
+    };
+}
