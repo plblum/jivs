@@ -73,6 +73,12 @@
   - Limited set of top level conditions: customRule, any, all, none. Because these generally require multiple fields. Actually when consuming calc() values, comparison evaluators can be top level.
   - builder.model().customRule().any(), etc.
 
+* Consider expanding Validator configuration setting that only runs the validator in certain cases:
+  - Every time - default
+  - Only on the server (check jivsSettings environment)
+  - Only on the client (field and model level)
+  - Only on submission. So client model level and server always. No field level.
+
 Product name: Fivase (OBSOLETE)
 Field Validation Service - FiVaSe Fivase "Fee-Vah-Seh" "Fih-Vah-See"
 

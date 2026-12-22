@@ -215,11 +215,16 @@ export class FormInstaller
      * @param collector - the element collector to be used
      * @param useTextValue - when true, attach the text value dispatcher. Default=true
      * @param useNativeValue - when true, attach the native value dispatcher. Default=false (rarely used)
+     * @param preserveEnabledStateFor By default, every FieldValueHost is disabled if it lacks an editor.
+     * Add the names of FieldValueHosts that should not be disabled despite lacking an editor.
+     * Alternative, you can set the initialEnabled configuration property of the FieldValueHost to prevent it 
+     * from being disabled.
      */
     public static install(valueHostsManager: IValueHostsManager, collector: IElementCollector,
-        useTextValue: boolean = true, useNativeValue: boolean = false): void
+        useTextValue: boolean = true, useNativeValue: boolean = false,
+        preserveEnabledStateFor?: Array<string>): void
     {
-        let formInstaller = new FormInstaller(valueHostsManager, collector);
+        let formInstaller = new FormInstaller(valueHostsManager, collector, preserveEnabledStateFor);
         formInstaller.install();
         let domServices = valueHostsManager.services.domServices;
         domServices.dispatchers.attach(valueHostsManager, useTextValue, useNativeValue);
