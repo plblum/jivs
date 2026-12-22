@@ -1263,7 +1263,7 @@ public install(
 
 After a successful (non-guarded) install, the editor installer does two more things:
 
-- It calls `valueHost.setEnabled(true)`. This intentionally overrides any earlier setting, including `enabled` from the user's ValueHost configuration. A field with an editor starts enabled. A Reader with `alignEnabled` may disable it afterward.
+- It calls `valueHost.setEnabled(true)`. This intentionally overrides the earlier instance setting, including the effect of `initialEnabled`. An enabler condition can still make `isEnabled()` return false. A Reader with `alignEnabled` may change the instance setting afterward when `initialEnabled` is undefined.
 - It stamps `jivsInstallCounter` with the manager's current install counter.
 
 Both happen only for editors installed by this run. An editor that already has `jivsEditorAdapterDefinition` returns early, so it keeps its old counter and its FieldValueHost's enabled state is not touched. `FieldPresentationInstaller` also stamps the counter on each element it creates a presentation for. That is harmless, because the Reader filter looks only at editor elements.
@@ -4522,6 +4522,15 @@ valueHostsManager.services.domServices.dispatchers.attach(
 );
 ```
 
+For fields intentionally managed without an editor, the instance constructor accepts their ValueHost names as `preserveEnabledStateFor`:
+
+```ts
+const installer = new FormInstaller(valueHostsManager, collector, ['DiscountFromCode']);
+installer.install();
+```
+
+Attach dispatchers separately as shown above. The static convenience method does not accept this list. Alternatively, configure a field's `initialEnabled` to prevent `FormInstaller` from disabling it when no editor is found. Both approaches preserve the current state; neither forces a disabled field to become enabled. Their effect on later Reader alignment differs, as described under [Enabled State](#enabled-state).
+
 ### Detail look at the steps to fully initialize a page
 1. Create `JivsServices` itself
     ```ts
@@ -4904,7 +4913,8 @@ The Collector has no logging dependency. It may throw; `FormInstaller` logs and 
 class FormInstaller {
     public constructor(
         private readonly valueHostsManager: IValueHostsManager,
-        private readonly collector: IElementCollector
+        private readonly collector: IElementCollector,
+        preserveEnabledStateFor?: Array<string>
     );
 
     public install(): void;
@@ -4922,7 +4932,7 @@ The installer obtains DOM services from `valueHostsManager.services.domServices`
 5. Invokes the Collector.
 6. Enumerates the Registry once for editor and presentation installation.
 7. Records each returned editor jivsElement.
-8. Disables every `FieldValueHost` that has no editor in the Registry.
+8. Disables each `FieldValueHost` without an editor in the Registry, unless its `initialEnabled` is defined or its name is in `preserveEnabledStateFor`.
 9. Asks `AriaService` to enumerate the completed Registry and install ARIA.
 10. Applies initial dynamic ARIA once per resolved field.
 
@@ -5001,15 +5011,21 @@ Only equality matters. A first install after a call to `getInstallCounter()` rep
 
 #### Enabled State
 
-`FormInstaller` establishes `FieldValueHost.enabled` for every FieldValueHost, overriding earlier settings including those from user configuration:
+`FormInstaller` coordinates enabled state with the editors found on each install:
 
-- A field with an editor in the Registry is enabled by `EditorInstaller`.
-- During `installFromRegistry`, the installer lists all `FieldValueHost`s, removes each one that has an editor, and calls `setEnabled(false)` on the remainder. Other kinds, such as `ModelValidatorsValueHost`, are not touched.
+- When installing a new editor, `EditorInstaller` calls `setEnabled(true)` even if `initialEnabled` is set or the field is listed in `preserveEnabledStateFor`. An already installed editor returns early and does not change the state.
+- During `installFromRegistry`, the installer lists all `FieldValueHost`s and removes each one that has an editor. For each remaining field, it calls `setEnabled(false)` only when `initialEnabled` is undefined and the field's name is not in `preserveEnabledStateFor`. Other kinds, such as `ModelValidatorsValueHost`, are not touched.
 - A field left with only a label or other non-editor elements counts as having no editor.
 
-A disabled field refuses `setValue`, is skipped by validation, and drops out of the summary. When the editor returns and the install runs again, the field is enabled again.
+`IValueHost.initialEnabled` exposes the configured value as a readonly `boolean | undefined`. Setting `ValueHostConfig.initialEnabled` to either `true` or `false` excludes the field from the installer's missing-editor change. `preserveEnabledStateFor` is a list of ValueHost names for the same installer-specific purpose. Neither restores the configured value: a field that was already disabled stays disabled when the installer skips it.
 
-A Reader may then override the flag. A Reader based on `ValueRulesReaderBase` with `alignEnabled` calls `setEnabled(false)` for a field the `ValueAdapterService` skips. Because `EditorReader` extends `ReaderBase`, it does not align enabled state.
+A disabled field normally refuses `setValue`, is skipped by validation, and drops out of the summary. When a new editor returns and is installed, `EditorInstaller` sets the field's instance state to enabled. The effective state from `isEnabled()` can still be false when an enabler condition does not match.
+
+Reader alignment is separate from installation. By default, a `ValueRulesReaderBase` Reader with `alignEnabled` changes the instance enabled state only when `initialEnabled` is undefined. It disables a field when the source field is missing, its value is skipped by a reader rule, or its value is undefined without a rule; it enables the field when a value is to be assigned. The protected `canChangeEnabled()` hook allows a subclass to customize that decision. Skipping alignment preserves the current state rather than restoring `initialEnabled`.
+
+The installer's `preserveEnabledStateFor` list does not protect a field from later Reader alignment. Configure `initialEnabled` when both the installer and the default Reader alignment should leave its state alone. This matters for calculated and application-managed fields without editors, especially when they are absent from the source model. Alternatively, use the Reader's filter when excluding a field from reading is appropriate.
+
+Enabler conditions are not inputs to the alignment decision. After alignment, the Reader still checks effective `isEnabled()` before assigning a value, so an enabler can block loading and the Reader logs a warning rather than reporting a successful assignment. The normal setter options `overrideDisabled` and `ensureEnabled` can alter that behavior when supplied by a Reader subclass; they are not Reader constructor options. Because `EditorReader` extends `ReaderBase` rather than `ValueRulesReaderBase`, it does not align enabled state.
 
 #### Reading Only Replaced Editors
 
@@ -5032,7 +5048,7 @@ export function onlyReplacedEditors(valueHost: IFieldValueHost): boolean
     const elements = Array.from(
         registry.getTextValueAdapterElements(valueHost.getElementIdentifier()));
     if (elements.length === 0)
-        return true;    // no editor: let the Reader run so alignEnabled can disable the field
+        return true;    // no editor: let the Reader decide whether to align the field
 
     const currentCounter = domServices.getInstallCounter(valueHostsManager);
     return elements.some(element => element.jivsInstallCounter === currentCounter);
@@ -5046,7 +5062,7 @@ FormInstaller.install(valueHostsManager, collector);
 new EditorReader(valueHostsManager, { filter: onlyReplacedEditors }).read();
 ```
 
-The function reads the Registry and counter at call time, so one instance serves any number of installs. Fields with no editor pass the filter so that a Reader with `alignEnabled` still reaches them.
+The function reads the Registry and counter at call time, so one instance serves any number of installs. Fields with no editor pass the filter so that a Reader with `alignEnabled` still reaches them; the Reader's `initialEnabled` check still applies.
 
 The filter is not wired in automatically. The user passes it.
 
@@ -5062,7 +5078,7 @@ Same-value caution: without `reset: true`, an unchanged text value does not noti
 
 #### Test Coverage
 
-`tests/Integration_Tests/FieldReplacement.integration.test.ts` covers injected values, replaced elements with and without ARIA, a removed field, a field left with only its label, a planned field added later, an unchanged reinstall, and the Reader filter with and without `onlyReplacedEditors`. Unit tests cover the counter in `JivsDomServices`, `EditorInstaller`, `FieldPresentationInstaller` and `FormInstaller`, `onlyReplacedEditors` in `ReaderAssistance.test.ts`, and `filter` in the engine's `Reader.test.ts`.
+`tests/Integration_Tests/FieldReplacement.integration.test.ts` covers injected values, replaced elements with and without ARIA, a removed field, a field left with only its label, a planned field added later, an unchanged reinstall, and the Reader filter with and without `onlyReplacedEditors`. Unit tests cover the counter in `JivsDomServices`, `EditorInstaller`, `FieldPresentationInstaller` and `FormInstaller`, `onlyReplacedEditors` in `ReaderAssistance.test.ts`, and `filter` in the engine's `Reader.test.ts`. `FormInstaller.test.ts` covers the missing-editor exceptions and editor installation for a listed field; the engine's `Reader.test.ts` covers enabled-state alignment and its exceptions.
 
 ### Server page round trip
 
@@ -5076,7 +5092,7 @@ new ServerPageValuesReader(vhm).read();
 
 What each part contributes:
 - **Restoring `capturedState`** gives every FieldValueHost its previous value, text and validation state. It fires no callbacks.
-- **`FormInstaller.install()`** draws that restored state into the DOM, because the presentation installers apply `currentValidationState` when they install. Fields with no editor are disabled. Fields with an editor are enabled.
+- **`FormInstaller.install()`** draws that restored state into the DOM, because the presentation installers apply `currentValidationState` when they install. Fields without editors are disabled unless excluded by `initialEnabled` or `preserveEnabledStateFor`; newly installed editors have their fields' instance state set to enabled.
 - **`ServerPageValuesReader`** extends `EditorReader`.
   - It reads every editor, with no filter, using `setTextValue` and `skipIfUnchanged`, `skipValueChangedCallback`, `validate: false` and `reset: true`.
   - A field with unchanged text and enabled state keeps its captured state. A field whose text changed, or that became enabled, is reset to NotAttempted and then validated by the preliminary validation.
@@ -5086,8 +5102,6 @@ What each part contributes:
 - **Why `EditorReader` alone is not enough.** It skips unchanged fields, so the application's validation-state callbacks never hear about them. The DOM looks the same with either reader. The difference is only in the application's own callbacks, for example one that enables a submit button.
 
 A callback may be called more than once for the same state, because install draws it and the broadcast reports it again. Drawing is idempotent.
-
-Design note: a user-settable `ValueHostConfig.enabled` conflicts with `FormInstaller` and the Readers, which now set it. This may need to be revisited.
 
 #### Server page round trip test coverage
 
