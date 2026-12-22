@@ -72,7 +72,7 @@ async function payByCard(model: PaymentData, amount: number): Promise<PaymentRes
     await new Promise<void>((resolve) => window.setTimeout(resolve, 3000));
     return model.cardNumber === '4000000000000002'
         ? { approved: false }
-        : { approved: true, transactionId: `DEMO-${ Date.now() }` };
+        : { approved: true, transactionId: `DEMO${ Date.now().toString(36).padStart(10, '0').slice(-10) }` };
 }
 
 // ApiSubmitterBase prepares the model and applies the response. This subclass tells

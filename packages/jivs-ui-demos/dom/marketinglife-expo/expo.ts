@@ -13,8 +13,6 @@ import './expo.css';
 import Prism from 'prismjs';
 import { html_beautify } from 'js-beautify';
 import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
-import { ModelValidatorsValueHostName } from '@plblum/jivs-engine/build/ValueHosts/ModelValidatorsValueHost';
-import { toIValidatableValueHost } from '@plblum/jivs-engine/build/Interfaces/ValidatableValueHostBase';
 import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
 import { createExpoJivsServices, setupValueHostsManager } from './expoSetup';
 import { createEmptyRegistrationData } from './RegistrationModelRules';
@@ -102,6 +100,32 @@ function reportError(target: HTMLElement, error: unknown): void
     console.error(error);
     target.textContent = error instanceof Error ? error.message : String(error);
     target.setAttribute('role', 'alert');
+}
+
+// DEMO: Allow a visitor to try the server-only transaction check and restore the original ID.
+function installTransactionIdDemo(manager: ValueHostsManager, formArea: HTMLElement): void
+{
+    const transactionId = manager.getFieldValueHost('TransactionId')!;
+    const editor = formArea.querySelector<HTMLElement>('[data-jivs-role="editor"][data-field="TransactionId"]')!;
+    const container = editor.closest<HTMLElement>('.expo-payment-status-item')!;
+    let originalId: string | undefined;
+
+    container.addEventListener('click', (event) =>
+    {
+        if (event.target !== editor && event.target !== container.querySelector('[data-jivs-role="label"]'))
+            return;
+        const currentId = transactionId.getValue();
+        if (!originalId && typeof currentId === 'string' && currentId)
+            originalId = currentId;
+        if (!originalId)
+            return;
+        const replacement = window.prompt('Change "DEMO" to "TEST" leaving the rest unchanged:', originalId);
+        if (replacement !== null && replacement !== currentId)
+        {
+            transactionId.clearExternalIssuesFound({ retainFailureIssues: true });
+            transactionId.setValue(replacement, { validate: true });
+        }
+    });
 }
 
 async function start(): Promise<void>
@@ -220,6 +244,7 @@ async function start(): Promise<void>
         installHomeStateBehavior(manager, stateRow);
         installRegistrationQuickFill(manager, quickFill);
         installExpoOrderBehavior(manager, formArea);
+        installTransactionIdDemo(manager, formArea);
         //CAPTURE:payment-order-link
         // Install the separate payment dialog and supply the callback it invokes on approval.
         // manager is the main order manager, not the dialog's payment manager.
@@ -231,9 +256,6 @@ async function start(): Promise<void>
             const paid = manager.getFieldValueHost('Paid')!;
             const paymentStatus = formArea.querySelector<HTMLElement>('[data-expo-payment-open-status]')!;
             // Store the amount actually sent to the processor, even if the order changes later.
-            // Set the state before validating the ID, whose rules depend on that state.
-            toIValidatableValueHost(manager.getValueHost(ModelValidatorsValueHostName))
-                ?.clearExternalIssuesFound({ retainFailureIssues: true });
             paymentState.setValue('approved');
             paid.setValue(approval.amount);
             transactionId.setValue(approval.transactionId, { validate: true });

@@ -6,7 +6,7 @@
  * returns server validation issues in a fetch-style response.
  */
 import type { MessageText } from '@plblum/jivs-engine/build/Interfaces/TokenResolverService';
-import { ValidationRunOutcome, IssueType } from '@plblum/jivs-engine/build/Interfaces/Validation';
+import { IssueType } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { ModelReader } from '@plblum/jivs-engine/build/ReaderWriter/Reader_classes';
 import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import { RegistrationModelRules, type RegistrationData } from './RegistrationModelRules';
@@ -48,22 +48,24 @@ async function serverHandler(request: Request): Promise<Response>
         // The request contains native values, so ModelReader does not parse editor text again.
         const model: RegistrationData = await request.json();
         new ModelReader(manager, model).read();
-        // model validation
-        const result = await manager.validate();
-        // business logic validation
-        if (!manager.doNotSave && model.paymentState !== 'approved')
+        // Validate the model
+        await manager.validate();
+
+        // Business logic validation
+        // The payment service is simulated; a real service would verify the transaction itself.
+        if (!manager.doNotSave && model.transactionId &&
+            !await verifyExpoTransaction(model.transactionId))
         {
             manager.addExternalIssueFound({
-                errorMessage: 'Payment approval is required.',
-                errorCode: 'ExpoPaymentRequired',
+                valueHostName: 'TransactionId',
+                errorMessage: 'The payment service could not verify the transaction ID.',
+                errorCode: 'ExpoTransactionNotVerified',
                 type: IssueType.Validation
-            }, false);
-        } 
+            }, true);
+        }
 
-        try
-        {
-            if (!manager.doNotSave)
-                await mockSaveToDatabase(model);
+        if (!manager.doNotSave)
+            await mockSaveToDatabase(model);
     /*
     // This is how we would code up for node.js...
             let payload = manager.toValidationPayload(null);
@@ -71,18 +73,20 @@ async function serverHandler(request: Request): Promise<Response>
                 jivsIssues: payload // in this demo, we use null to mean no errors
             });
     */
+        // Include both shared-rule issues and any issue added by the payment check.
         // Pretend our errors were generated in the ExpoServerError format for the purposes of this demo.
-            const errors: ExpoServerError[] = (result.issuesFound ?? []).map((issue) => ({
-                field: issue.valueHostName,
-                code: issue.errorCode,
-                message: messageText(issue.errorMessage)
-            }));
+        const errors: ExpoServerError[] = (manager.getIssuesFound() ?? []).map((issue) => ({
+            field: issue.valueHostName,
+            code: issue.errorCode,
+            message: messageText(issue.errorMessage)
+        }));
 
-            return Response.json({ errors });
-        }
-        catch (error)
-        {
-            let message = error instanceof Error ? error.message : String(error);
+        return Response.json({ errors });
+    }
+    catch (error)
+    {
+        console.error('Simulated server failed.', error);
+        let message = error instanceof Error ? error.message : String(error);
 /*           
             // This is how we would code up for node.js...
             manager.addExternalIssueFound({
@@ -95,8 +99,7 @@ async function serverHandler(request: Request): Promise<Response>
                 jivsIssues: payload
             });
 */         
-            return Response.json({ errors: [{ message }] }, { status: 500 });
-        }            
+        return Response.json({ errors: [{ message }] }, { status: 500 });
     }
     finally
     {
@@ -122,6 +125,14 @@ function messageText(message: MessageText): string
         ? message
         : message.map((part) => part.text ?? part.formatted ?? '').join('');
 }
+
+async function verifyExpoTransaction(transactionId: string): Promise<boolean>
+{
+    // This fake service checks a pattern, not an actual payment.
+    await new Promise<void>((resolve) => setTimeout(resolve, 200));
+    return /^DEMO[a-z0-9]{10}(?![\s\S])/.test(transactionId);
+}
+
 function mockSaveToDatabase(data: RegistrationData): Promise<void>
 {
     // Simulate saving to a database with a delay.

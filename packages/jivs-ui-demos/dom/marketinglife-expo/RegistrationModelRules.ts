@@ -166,35 +166,17 @@ export class RegistrationModelRules extends ValueHostRulesBase
         builder.field('PaymentState', LookupKey.String, {
             propertyName: 'paymentState',
             initialValue: null
-        });
+        })
+            .requireText('Payment approval is required.', 'Payment approval is required.')
+            .equalTo('approved', 'Payment approval is required.', 'Payment approval is required.');
         //ENDCAPTURE
         //CAPTURE:field-order-transaction-id
-        // A completed payment needs an ID, and an ID requires a completed payment.
+        // An ID is optional, but a supplied ID must have the expected format.
         builder.field('TransactionId', LookupKey.String, {
             propertyName: 'transactionId',
             initialValue: null
         })
-            .when(
-                (when) => when.any((children) => {
-                    children.fieldValue('PaymentState').equalTo('approved');
-                    children.fieldValue('PaymentState').equalTo('denied');
-                }),
-                (then) => then.parentValue().requireText(),
-                'A transaction ID is required for a completed payment.'
-            )
-            .when(
-                (when) => when.parentValue().requireText(),
-                (then) => then.all((children) => {
-                    // The comparison conditions are undetermined for null; requireText
-                    // makes an absent payment state fail when an ID is present.
-                    children.fieldValue('PaymentState').requireText();
-                    children.any((states) => {
-                        states.fieldValue('PaymentState').equalTo('approved');
-                        states.fieldValue('PaymentState').equalTo('denied');
-                    });
-                }),
-                'A transaction ID requires a completed payment.'
-            );
+            .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, 'Invalid transaction ID.');
         //ENDCAPTURE
         //CAPTURE:field-order-paid
         // Paid records the amount charged rather than tracking subsequent calculations.

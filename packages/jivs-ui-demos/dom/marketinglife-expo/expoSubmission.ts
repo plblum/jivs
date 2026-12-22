@@ -26,25 +26,12 @@ export class ExpoSubmitter extends ApiSubmitterBase
         super();
     }
 
-    // This demo has several business rules that must be checked after Jivs validates and resolves the model.
-    // - Require payment approval
-    // - Ensure discount lookup is resolved
-    // Those that fail will create an IssueFound object for Jivs to show in the UI
+    // Check the discount lookup after Jivs validates and resolves the model.
+    // Payment approval is already covered by the shared model rules.
     protected override async validateBusinessModelWorker(
         submission: ISubmission, model: object): Promise<unknown | null>
     {
-        const registration = model as RegistrationData;
         const issues: IssueFound[] = [];
-        // Require payment approval
-        if (registration.paymentState !== 'approved')
-        {
-            issues.push({
-                errorCode: 'ExpoPaymentRequired',
-                errorMessage: 'Payment approval is required.',
-                summaryMessage: 'Payment approval is required.'
-            });
-        }
-
         // We have supplied an object representing the current lookup state in the constructor
         // It helps determine whether the discount lookup is still pending or unresolved.
         const lookupIsUnresolved = Boolean(this.lookupState.currentText) &&

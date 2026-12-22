@@ -254,8 +254,8 @@ class RegistrationModelRules extends ValueHostRulesBase {
         builder.field('Day2', LookupKey.Boolean, { propertyName: 'day2', initialValue: true });
         builder.field('DiscountFromCode', LookupKey.Currency, { propertyName: 'discountFromCode', initialValue: 0 });
         builder.field('PaymentState', LookupKey.String, { propertyName: 'paymentState', initialValue: null })
-            .requireText('Payment approval is required.')
-            .equalTo('approved', 'Payment approval is required.');
+            .requireText('Payment approval is required.', 'Payment approval is required.')
+            .equalTo('approved', 'Payment approval is required.', 'Payment approval is required.');
         builder.field('TransactionId', LookupKey.String, { propertyName: 'transactionId' })
             .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, 'Invalid transaction ID.');
         builder.field('Paid', LookupKey.Currency, { propertyName: 'paid' });

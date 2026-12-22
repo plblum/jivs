@@ -518,11 +518,11 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
             ValueHosts participate in a validation call; it does not create another manager.
             The shared Validation Summary can display issues from either group.</p>
         <p>Registration's validatable ValueHosts belong to the <code>Contact</code> group;
-            Order's belong to <code>Payment</code>. When a different tab is selected, the form
+            Order's use <code>Payment</code>, except for the ungrouped PaymentState. When a different tab is selected, the form
             validates the group for the tab being left. It stays on the current tab if the result
             has <code>doNotSave</code> or <code>asyncProcessing</code> set; otherwise it switches tabs.</p>
-        <p>Final submission is not implemented yet; it will require payment approval.
-            Switching tabs does not.</p>
+        <p>Final submission validates all ValueHosts, including PaymentState, and requires payment
+            approval. Switching tabs does not.</p>
         <pre><code class="language-typescript" data-expo-tab-validation></code></pre>
     </article>
     <article data-demo-topic="field-first-name">
@@ -740,9 +740,9 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         </ul>
         <p>Field Info icons show the individual model rules and form adaptations.</p>
         <h2 id="order-group">Validation group</h2>
-        <p>Order's validatable ValueHosts use the <code>Payment</code> group. The Order tab validates
-            that group before switching back to Registration. The event-day Info icon shows the rule
-            requiring at least one selection.</p>
+        <p>Order's validatable ValueHosts use the <code>Payment</code> group, except for PaymentState.
+            The Order tab validates that group before switching back to Registration. The event-day
+            Info icon shows the rule requiring at least one selection.</p>
         <h2 id="order-presentations">Jivs-dom Presentations</h2>
         <p>Order uses the same popup field errors and shared Validation Summary as Registration.
             An error icon appears beside a field; hovering over it opens its message. The summary
@@ -925,7 +925,7 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <h1>Payment state</h1>
         <p>PaymentState tracks the simulated payment's status. The user doesn't edit it:
             code sets it to <code>approved</code> after a successful payment. Final submission
-            is not implemented yet; it will require approval. Switching tabs does not.</p>
+            requires approval; switching tabs does not.</p>
         <h2>Jivs features</h2>
         <ul>
             <li><a href="#payment-state-rules">FieldValueHost:</a> Store the payment state
@@ -941,7 +941,8 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <h2 id="payment-state-rules">Model rules</h2>
         <pre><code class="language-typescript" data-expo-order-field-rules="PaymentState"></code></pre>
         <h2 id="payment-state-adaptation">Adapting the model rules for the form</h2>
-        <p>The adapter supplies a default label and localization key for PaymentState.</p>
+        <p>The adapter supplies a default label and localization key. It leaves PaymentState
+            ungrouped, so its approval rule runs on submission but not when switching tabs.</p>
         <pre><code class="language-typescript" data-expo-order-field-adaptation="PaymentState"></code></pre>
         <h2 id="payment-state-update">Updating payment</h2>
         <pre><code class="language-typescript" data-expo-order-field-update="PaymentState"></code></pre>
@@ -982,27 +983,32 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
     </article>
     <article data-demo-topic="field-order-transaction-id">
         <h1>Transaction ID</h1>
-        <p>TransactionId holds the identifier returned by the simulated payment. The user doesn't
-            edit it: after approval, code records the returned ID and displays it on the form.</p>
+        <p>TransactionId holds the identifier returned by the simulated payment. After approval,
+            code records the returned ID and displays it on the form. This demo also lets you
+            change the displayed ID to try a server-only validation error.</p>
         <h2>Jivs features</h2>
         <ul>
-            <li><a href="#transaction-rules">Conditional validation:</a> Keep the transaction ID
-                and payment state consistent.</li>
-            <li><a href="#transaction-adaptation">Form adaptation:</a> Supply a localized label
-                and the form's validator message.</li>
+            <li><a href="#transaction-rules">Regular expression:</a> Check the format of an optional ID.</li>
+            <li><a href="#transaction-adaptation">Form adaptation:</a> Supply a localized label.</li>
             <li><a href="#transaction-update">Set and validate:</a> Record the approved ID and
-                validate it against the payment state.</li>
+                validate its format.</li>
             <li><a href="#transaction-html">SimpleDom:</a> Connect a label and a read-only
                 placeholder to the field.</li>
         </ul>
         <h2>Try this</h2>
-        <p>Complete an approved simulated payment. Transaction ID shows the returned ID.</p>
+        <ol>
+            <li>Complete an approved simulated payment. Transaction ID shows the returned ID.</li>
+            <li>Click the displayed ID and make the edit it describes. Now submit the form to trigger server validation. 
+                It will report an business logic validation error when the ID does not start with "DEMO".
+                See the
+                <button type="button" data-demo-topic-link="server-validation">Server validation</button> topic.</li>
+        </ol>
+        <p>This prompt is a demo tool, not a way to edit a real payment transaction.</p>
         <h2 id="transaction-rules">Model rules</h2>
         <pre><code class="language-typescript" data-expo-order-field-rules="TransactionId"></code></pre>
         <h2 id="transaction-adaptation">Adapting the model rules for the form</h2>
-        <p>The adapter supplies the label and localization key. Its <code>validator()</code> call
-            selects the existing conditional RequireText validator and overrides its messages for
-            this form; it does not add another validation rule.</p>
+        <p>The adapter supplies the label and localization key and assigns the field to the
+            <code>Payment</code> validation group.</p>
         <pre><code class="language-typescript" data-expo-order-field-adaptation="TransactionId"></code></pre>
         <h2 id="transaction-update">Updating payment</h2>
         <pre><code class="language-typescript" data-expo-order-field-update="TransactionId"></code></pre>
@@ -1166,8 +1172,8 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         </ul>
         <h2 id="expo-submission-workflow">Submission object</h2>
         <p>The normal Submit action starts a Submission attempt and calls
-            <code>tryResolveValidatedModel()</code>. Jivs validates both groups and builds the model;
-            Expo's business checks then require approved payment and an empty or resolved discount lookup.
+            <code>tryResolveValidatedModel()</code>. Jivs validates both groups and the ungrouped
+            PaymentState, then builds the model. Expo's business check requires an empty or resolved discount lookup.
             The attempt proceeds only while <code>canProceed</code> remains true.</p>
         <pre><code class="language-typescript" data-expo-submission-workflow></code></pre>
         <h2 id="expo-submission-api-call">API call</h2>
@@ -1233,8 +1239,13 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
             in the response. On the client, <code>ExpoSubmitter</code> extracts the errors and converts them to
             <code>IssueFound</code> objects using the <code>ExpoServerErrorsConverter</code>. See
             <button type="button" data-demo-topic-link="submission">Submission</button> for the client workflow.</p>
-        <p>A great way to see the server report validation errors: use the <b>Submit button's</b>
-            <b>Bypass client validation</b> option.</p>
-        <pre><code class="language-typescript" data-expo-submission-server></code></pre>
+        <h2>Try this</h2>
+        <ul>
+            <li>Use the <b>Submit button's</b> <b>Bypass client validation</b> option to skip client-side checks and let the server deal with all of the errors you've left for it.</li>
+            <li>Use the <b>Submit button's</b> <b>Simulate server error</b> option to have the server emulate an operational failure.</li>
+            <li>The server has a business rule that ensures the payment's Transaction ID is valid. To make it detect an error,
+                complete a simulated payment. Then click on the Transaction ID value and change the first 4 characters to 'TEST'. Then submit.</li>
+        </ul>
+         <pre><code class="language-typescript" data-expo-submission-server></code></pre>
     </article>
 </section>

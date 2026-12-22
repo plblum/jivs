@@ -184,21 +184,17 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         //ENDCAPTURE
         //CAPTURE:field-order-payment-state
         adapter.modify('PaymentState', {
-            group: 'Payment',
             label: formLabels.PaymentState['en-US'],
             labell10n: 'Expo.Label.PaymentState'
-        });
+        }).validator(ConditionType.RequireText, 'Payment approval is required.', 'Payment approval is required.');
         //ENDCAPTURE
 
         //CAPTURE:field-order-transaction-id
-        // Override the existing conditional RequireText validator's messages for the form.
         adapter.modify('TransactionId', {
             group: 'Payment',
             label: formLabels.TransactionId['en-US'],
             labell10n: 'Expo.Label.TransactionId'
-        })
-            .validator(ConditionType.RequireText, 'A transaction ID is required for a completed payment.',
-                'A transaction ID is required for a completed payment.');
+        });
         //ENDCAPTURE
 
         //CAPTURE:field-discount-code
