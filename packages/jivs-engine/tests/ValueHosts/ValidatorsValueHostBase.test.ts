@@ -5718,6 +5718,11 @@ describe('toIValidatorsValueHost function', () => {
         setEnabled(enabled: boolean): void {
             this.hostEnabled = enabled;
         }        
+        get initialEnabled(): boolean | undefined
+        {
+            return undefined;
+        }
+
         saveIntoInstanceState(key: string, value: ValidTypesForInstanceStateStorage | undefined): void {
             if (value === undefined) {
                 this.data.delete(key);

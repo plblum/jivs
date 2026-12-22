@@ -2208,6 +2208,11 @@ describe('toIValidatableValueHost', () => {
             setEnabled(enabled: boolean): void {
                 throw new Error("Method not implemented.");
             },
+            get initialEnabled(): boolean | undefined
+            {
+                return undefined;
+            },
+
             groupCheck: function (options?: ValidateOptions | undefined): boolean {
                 throw new Error('Function not implemented.');
             },
@@ -2525,6 +2530,11 @@ describe('toIValidatableValueHost function', () => {
         setEnabled(enabled: boolean): void {
             throw new Error("Method not implemented.");
         }        
+        get initialEnabled(): boolean | undefined
+        {
+            return undefined;
+        }
+
         saveIntoInstanceState(key: string, value: ValidTypesForInstanceStateStorage | undefined): void {
             throw new Error("Method not implemented.");
         }

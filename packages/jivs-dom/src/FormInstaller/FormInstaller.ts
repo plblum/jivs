@@ -52,15 +52,26 @@ import { FieldValueHost } from '@plblum/jivs-engine/build/ValueHosts/FieldValueH
  */
 export class FormInstaller
 {
+    /**
+     * Initializes a new instance of the FormInstaller class.
+     * @param valueHostsManager The manager responsible for handling FieldValueHosts.
+     * @param collector The element collector used to gather form elements.
+     * @param preserveEnabledStateFor By default, every FieldValueHost is disabled if it lacks an editor.
+     * Add the names of FieldValueHosts that should not be disabled despite lacking an editor.
+     * Alternative, you can set the initialEnabled configuration property of the FieldValueHost to prevent it 
+     * from being disabled.
+     */
     public constructor(
         valueHostsManager: IValueHostsManager,
-        collector: IElementCollector
+        collector: IElementCollector,
+        preserveEnabledStateFor?: Array<string>
     )
     {
         assertNotNull(valueHostsManager, 'valueHostsManager');
         assertNotNull(collector, 'collector');
         this._valueHostsManager = valueHostsManager;
         this._collector = collector;
+        this._preserveEnabledStateFor = preserveEnabledStateFor ?? [];
     }
 
     protected get valueHostsManager(): IValueHostsManager {
@@ -72,6 +83,19 @@ export class FormInstaller
         return this._collector;
     } 
     private readonly _collector: IElementCollector;
+
+    /**
+     * Gets the list of FieldValueHost names that are known to lack editors.
+     * Supplied in the constructor.
+     * By default, every FieldValueHost is disabled if it lacks an editor.
+     * That allows setup a form without all ValueHosts having editors.
+     * But if a FieldValueHost initially does not have an editor, it will be disabled
+     * unless it is listed here, or has its initialEnabled configuration property set.
+     */
+    protected get preserveEnabledStateFor(): Array<string> {
+        return this._preserveEnabledStateFor;
+    }
+    private readonly _preserveEnabledStateFor: Array<string>;
 
     protected get domServices(): IJivsDomServices {
         return this.valueHostsManager.services.domServices;
@@ -88,6 +112,7 @@ export class FormInstaller
      *    The results:
      *    - IJivsElement properties are populated, except for Aria specific ones.
      *    - Presentations have been applied to the corresponding elements.
+     *    - FieldValueHosts that lack editors will be disabled unless they are configured with initialEnabled set.
      * 3. Letting AriaService handle its own installation based on ElementRegistry.
      */
     public install(): void
@@ -176,7 +201,11 @@ export class FormInstaller
             }
         }        
         for (let item of fvhWithEditors)
-            item[0].setEnabled(false);
+        {
+            let vh = item[0];
+            if (vh.initialEnabled === undefined && !this.preserveEnabledStateFor.includes(vh.getName()))
+                vh.setEnabled(false);
+        }
     }
 
     /**

@@ -375,6 +375,19 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
             return stateToUpdate;
         }, this);
     }
+    /**
+     * The initial enabled state of the ValueHost as specified in the configuration.
+     * This configuration value is used when instance state has not set enabled and no enabler is configured.
+     * When undefined, the ValueHost will use true unless overridden by an EnablerCondition
+     * or setEnabled().
+     * 
+     * FormInstaller and Readers can explicitly change the enabled state if
+     * this is undefined. It helps to set this explicitly on FieldValueHosts 
+     * that do not have an editor in the form when using FormInstaller.
+     */
+    public get initialEnabled(): boolean | undefined {
+        return this.config.initialEnabled;
+    }
 
     //#endregion IValueHost
 

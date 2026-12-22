@@ -16,6 +16,7 @@ import { ValueHostsManager } from '../../src/Validation/ValueHostsManager';
 import { NumberParser } from '../../src/DataTypes/DataTypeParsers';
 import { NumberCultureInfo } from '../../src/DataTypes/DataTypeParserBase';
 import { ModelReader, FormReaderOptions, FormReader } from '../../src/ReaderWriter/Reader_classes';
+import { NeverMatchesConditionType } from '../../src/Support/conditionsForTesting';
 
 /**
  * This class is used to expose the protected members of ModelReader for testing purposes.
@@ -447,6 +448,179 @@ describe('ModelReader', () =>
         test('property is value of null, which our readerRule will skip, so the valueHost should be disabled', () =>
         {
             execute({ 'prop1': null }, { alignEnabled: true }, undefined, undefined, 0, 0, false);
+        });
+    });
+
+    // Alignment changes instance state only for fields without an explicit initialEnabled setting.
+    describe('alignEnabled and initialEnabled', () =>
+    {
+        function setupAlignment(model: object, config: Partial<FieldValueHostConfig>,
+            currentEnabled: boolean, options: ReaderOptions = { alignEnabled: true })
+        {
+            let services = new MockJivsServices(true, false);
+            services.valueAdapterService = new ValueAdapterService();
+            let logger = services.loggingService as TestingLoggingService;
+            logger.minLevel = LoggingLevel.Debug;
+            let valueHostConfig: FieldValueHostConfig = {
+                valueHostType: ValueHostType.Field,
+                name: 'Amount',
+                dataType: LookupKey.Number,
+                initialValue: 1,
+                ...config
+            };
+            let manager = new ValueHostsManager({
+                services,
+                valueHostConfigs: [valueHostConfig]
+            });
+            let valueHost = manager.getFieldValueHost('Amount')!;
+            valueHost.setEnabled(currentEnabled);
+            logger.clearAll();
+            let reader = new ModelReader(manager, model, options);
+            return { manager, valueHost, reader, logger };
+        }
+
+        test.each([true, false])(
+            'initialEnabled=%s preserves an independently disabled state when a value is present',
+            (initialEnabled) =>
+            {
+                let { valueHost, reader, logger } = setupAlignment({ Amount: 5 }, { initialEnabled }, false);
+
+                expect(reader.readField(valueHost)).toBe(false);
+                expect(valueHost.isEnabled()).toBe(false);
+                expect(valueHost.getValue()).toBe(1);
+                expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
+                expect(logger.findMessage("ValueHost 'Amount' is disabled and cannot be assigned a value.", LoggingLevel.Warn)).toBeTruthy();
+            });
+
+        test.each([true, false])(
+            'initialEnabled=%s preserves an independently enabled state when a value is present',
+            (initialEnabled) =>
+            {
+                let { valueHost, reader, logger } = setupAlignment({ Amount: 5 }, { initialEnabled }, true);
+
+                expect(reader.readField(valueHost)).toBe(true);
+                expect(valueHost.isEnabled()).toBe(true);
+                expect(valueHost.getValue()).toBe(5);
+                expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
+                expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeTruthy();
+            });
+
+        test('without initialEnabled, alignment enables a disabled field before assigning its value', () =>
+        {
+            let { valueHost, reader, logger } = setupAlignment({ Amount: 5 }, {}, false);
+
+            expect(reader.readField(valueHost)).toBe(true);
+            expect(valueHost.isEnabled()).toBe(true);
+            expect(valueHost.getValue()).toBe(5);
+            expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeTruthy();
+            expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeTruthy();
+        });
+
+        // Missing fields, skipped rules, and undefined values use separate alignment paths.
+        describe.each([
+            { name: 'missing source field', model: {}, config: {}, warning: "does not exist in the source data" },
+            { name: 'skipped reader rule', model: { Amount: null }, config: { readerRule: { when: 'null', then: 'skip' } }, warning: undefined },
+            { name: 'undefined value without a rule', model: { Amount: undefined }, config: {}, warning: 'value is undefined and no rule' }
+        ])('$name', ({ model, config, warning }) =>
+        {
+            test.each([true, false, undefined])(
+                'initialEnabled=%s determines whether the current enabled state is preserved',
+                (initialEnabled) =>
+                {
+                    let { valueHost, reader, logger } = setupAlignment(model, { ...config, initialEnabled }, true);
+
+                    expect(reader.readField(valueHost)).toBe(false);
+                    expect(valueHost.isEnabled()).toBe(initialEnabled !== undefined);
+                    expect(valueHost.getValue()).toBe(1);
+                    expect(!!logger.findMessage('setEnabled\\(false\\)', LoggingLevel.Debug)).toBe(initialEnabled === undefined);
+                    expect(logger.findMessage("Reading field 'Amount' for ValueHost 'Amount'.", LoggingLevel.Debug)).toBeTruthy();
+                    if (warning)
+                        expect(logger.findMessage(warning, LoggingLevel.Warn)).toBeTruthy();
+                });
+        });
+
+        test('alignEnabled=false leaves an enabled field unchanged when its source is missing', () =>
+        {
+            let { valueHost, reader, logger } = setupAlignment({}, {}, true, { alignEnabled: false });
+
+            expect(reader.readField(valueHost)).toBe(false);
+            expect(valueHost.isEnabled()).toBe(true);
+            expect(logger.findMessage('setEnabled\\(false\\)', LoggingLevel.Debug)).toBeNull();
+            expect(logger.findMessage('does not exist in the source data', LoggingLevel.Warn)).toBeTruthy();
+        });
+
+        test('alignEnabled=false assigns a value without explicitly enabling an already enabled field', () =>
+        {
+            let { valueHost, reader, logger } = setupAlignment({ Amount: 5 }, {}, true, { alignEnabled: false });
+
+            expect(reader.readField(valueHost)).toBe(true);
+            expect(valueHost.isEnabled()).toBe(true);
+            expect(valueHost.getValue()).toBe(5);
+            expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
+            expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeTruthy();
+        });
+
+        test('an enabler can block assignment even after alignment enables instance state', () =>
+        {
+            let { valueHost, reader, logger } = setupAlignment(
+                { Amount: 5 }, { enablerConfig: { conditionType: NeverMatchesConditionType } }, false);
+
+            expect(reader.readField(valueHost)).toBe(false);
+            expect(valueHost.isEnabled()).toBe(false);
+            expect(valueHost.getValue()).toBe(1);
+            expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeTruthy();
+            expect(logger.findMessage("ValueHost 'Amount' is disabled and cannot be assigned a value.", LoggingLevel.Warn)).toBeTruthy();
+            expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeNull();
+        });
+
+        test('an enabler can block assignment when initialEnabled prevents alignment', () =>
+        {
+            let { valueHost, reader, logger } = setupAlignment(
+                { Amount: 5 }, { initialEnabled: true, enablerConfig: { conditionType: NeverMatchesConditionType } }, true);
+
+            expect(reader.readField(valueHost)).toBe(false);
+            expect(valueHost.isEnabled()).toBe(false);
+            expect(valueHost.getValue()).toBe(1);
+            expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
+            expect(logger.findMessage("ValueHost 'Amount' is disabled and cannot be assigned a value.", LoggingLevel.Warn)).toBeTruthy();
+            expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeNull();
+        });
+
+        test('overrideDisabled assigns a value without enabling a field protected from alignment', () =>
+        {
+            class ReaderWithOverrideDisabled extends ModelReader<object>
+            {
+                protected override getSetValueOptions(): FieldValueHostSetValueOptions
+                {
+                    return { ...super.getSetValueOptions(), overrideDisabled: true };
+                }
+            }
+            let { manager, valueHost, logger } = setupAlignment({ Amount: 5 }, { initialEnabled: false }, false);
+            let reader = new ReaderWithOverrideDisabled(manager, { Amount: 5 }, { alignEnabled: true });
+
+            expect(reader.readField(valueHost)).toBe(true);
+            expect(valueHost.isEnabled()).toBe(false);
+            expect(valueHost.getValue()).toBe(5);
+            expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
+            expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeTruthy();
+        });
+
+        test('a subclass can prevent alignment through canChangeEnabled', () =>
+        {
+            class ReaderWithoutAlignment extends ModelReader<object>
+            {
+                protected override canChangeEnabled(valueHost: IFieldValueHost): boolean
+                {
+                    return false;
+                }
+            }
+            let { manager, valueHost, logger } = setupAlignment({}, {}, true);
+            let reader = new ReaderWithoutAlignment(manager, {}, { alignEnabled: true });
+
+            expect(reader.readField(valueHost)).toBe(false);
+            expect(valueHost.isEnabled()).toBe(true);
+            expect(logger.findMessage('setEnabled\\(false\\)', LoggingLevel.Debug)).toBeNull();
+            expect(logger.findMessage('does not exist in the source data', LoggingLevel.Warn)).toBeTruthy();
         });
     });
 

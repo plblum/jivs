@@ -1143,6 +1143,43 @@ describe('isEnabled and related enabled', () =>
             expect(setup.logger.findMessage('Value not changed')).toBeTruthy();
         });
     });
+    // initialEnabled exposes configuration, not the current enabled state.
+    describe('initialEnabled', () =>
+    {
+        test.each([true, false, undefined])(
+            'returns configured value %s after the instance enabled state changes',
+            (initialEnabled) =>
+            {
+                let setup = setupTestItem(initialEnabled, false);
+                expect(setup.vh.initialEnabled).toBe(initialEnabled);
+
+                setup.vh.setEnabled(true);
+                expect(setup.vh.initialEnabled).toBe(initialEnabled);
+                expect(setup.logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug, null)).toBeTruthy();
+
+                setup.vh.setEnabled(false);
+                expect(setup.vh.initialEnabled).toBe(initialEnabled);
+                expect(setup.logger.findMessage('setEnabled\\(false\\)', LoggingLevel.Debug, null)).toBeTruthy();
+            });
+
+        test('returns the configured value even when an enabler disables the ValueHost', () =>
+        {
+            let setup = setupTestItem(true, undefined, { conditionType: NeverMatchesConditionType });
+
+            expect(setup.vh.isEnabled()).toBe(false);
+            expect(setup.vh.initialEnabled).toBe(true);
+        });
+
+        test('does not evaluate the enabler when the configured value is undefined', () =>
+        {
+            let setup = setupTestItem(undefined, undefined, { conditionType: ThrowsExceptionConditionType });
+            setup.logger.clearAll();
+
+            expect(setup.vh.initialEnabled).toBeUndefined();
+            expect(setup.logger.entryCount).toBe(0);
+        });
+    });
+
     describe('setEnabled and isEnabled', () =>
     {
         function testSetEnabled(initialEnabled: boolean | undefined, stateEnabled: boolean | undefined,

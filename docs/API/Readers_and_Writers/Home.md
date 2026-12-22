@@ -111,7 +111,7 @@ The `ModelReader`, `DictionaryReader`, and `FormReader` take an options object t
     - `valueHostsManager.behaviors.disableFormatterOnValueChange`
     - `FieldValueHostConfig.formatterLookupKey = null`
 - `skipValueChangedCallback` - Use when you have setup `ValueHostsManager.onValueChanged` or `onTextValueChanged` callbacks to avoid them from being called. Set to true when you have them setup and expect them to be called while the user is editing the form, but not while initializing its values.
-- `alignEnabled` - When true, it updates the enabled setting on each `ValueHost`, allowing them to be determined by whether the source (model, form, dictionary) had a matching property. So long as the `ValueHost` cannot find a source, it is disabled. Otherwise, it is enabled.
+- `alignEnabled` - When true, the reader enables eligible `ValueHosts` when assigning a value and disables them when the source field is missing or the `FieldValueHost` `readerRule` skips the value. Set `initialEnabled` on a `ValueHost` to leave its current enabled state unchanged by alignment.
 - `reformatTextValue` - (Only on `FormReader`) When true, allow the text value to be reformatted before assigning it to the `FieldValueHost's` text value or calling `onTextValueChanged`. Reformatting requires that both parser and formatter are setup. Even if enabled, individual `FieldValueHostConfig.reformatTextValue` can block this when false.
 
 ## Configuring the ValueHosts

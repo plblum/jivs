@@ -176,6 +176,10 @@ export class MockValueHost implements IValueHost
         this._enabled = enabled;
     }
     private _enabled: boolean = true;
+    get initialEnabled(): boolean | undefined
+    {
+        return undefined;
+    }
 
     _captureState(stateContainer: StateContainer): void {
         // Implement the logic to capture the state if needed

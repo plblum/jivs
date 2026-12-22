@@ -59,11 +59,13 @@ interface IRecordingFieldValueHost extends IFieldValueHost
  * The shared stub plus setEnabled(), which FormInstaller calls on fields that have no editor.
  * enabledCalls records each value passed to setEnabled().
  */
-function createStubFieldValueHost(name: string, elementIdentifier?: string): IRecordingFieldValueHost
+function createStubFieldValueHost(name: string, elementIdentifier?: string,
+    initialEnabled?: boolean): IRecordingFieldValueHost
 {
     let enabledCalls: boolean[] = [];
     return Object.assign(createBaseStubFieldValueHost(name, elementIdentifier), {
         enabledCalls,
+        initialEnabled,
         setEnabled: (enabled: boolean) => { enabledCalls.push(enabled); }
     }) as IRecordingFieldValueHost;
 }
@@ -143,7 +145,11 @@ interface IInstallTrace
  */
 function setup(
     addRecords: RegistryEntryAction = (_registry) => undefined,
-    options: { fields?: Record<string, IFieldValueHost>; ariaService?: IAriaService | null } = {}
+    options: {
+        fields?: Record<string, IFieldValueHost>;
+        ariaService?: IAriaService | null;
+        preserveEnabledStateFor?: string[];
+    } = {}
 ): IInstallTrace
 {
     let eventOrder: string[] = [];
@@ -210,7 +216,7 @@ function setup(
         eventOrder.push('collect');
         addRecords(registry);
     });
-    let testItem = new FormInstaller(manager, collector);
+    let testItem = new FormInstaller(manager, collector, options.preserveEnabledStateFor);
     return {
         testItem, valueHostsManager: manager, domServices, collector, registry, root, logger,
         eventOrder, editorCalls, fieldCalls, formCalls, ariaCalls, counter
@@ -286,6 +292,58 @@ describe('FormInstaller.install', () => {
         trace.testItem.install();
 
         expect(withoutEditor.enabledCalls).toEqual([false, false]);
+    });
+
+    test.each([true, false])(
+        'Does not change an editor-less field with initialEnabled=%s',
+        (initialEnabled) => {
+            let configured = createStubFieldValueHost('Configured', 'configured', initialEnabled);
+            let unconfigured = createStubFieldValueHost('Unconfigured', 'unconfigured');
+            let trace = setup(() => undefined, { fields: { configured, unconfigured } });
+
+            trace.testItem.install();
+
+            expect(configured.enabledCalls).toEqual([]);
+            expect(unconfigured.enabledCalls).toEqual([false]);
+            expect(trace.logger.calls).toEqual([]);
+        });
+
+    test('Excludes only the named editor-less fields, using ValueHost names rather than element identifiers', () => {
+        let managed = createStubFieldValueHost('Managed', 'managed-element');
+        let unlisted = createStubFieldValueHost('Unlisted', 'unlisted-element');
+        let trace = setup(() => undefined, {
+            fields: { 'managed-element': managed, 'unlisted-element': unlisted },
+            preserveEnabledStateFor: ['Managed', 'Unknown']
+        });
+
+        trace.testItem.install();
+        trace.testItem.install();
+
+        expect(managed.enabledCalls).toEqual([]);
+        expect(unlisted.enabledCalls).toEqual([false, false]);
+        expect(trace.logger.calls).toEqual([]);
+    });
+
+    test('A subclass can extend the editor-less field names through the protected getter', () => {
+        class CustomFormInstaller extends FormInstaller
+        {
+            protected override get preserveEnabledStateFor(): string[]
+            {
+                return [...super.preserveEnabledStateFor, 'Dynamic'];
+            }
+        }
+        let configured = createStubFieldValueHost('Configured');
+        let dynamic = createStubFieldValueHost('Dynamic');
+        let unlisted = createStubFieldValueHost('Unlisted');
+        let trace = setup(() => undefined, { fields: { configured, dynamic, unlisted } });
+        let installer = new CustomFormInstaller(trace.valueHostsManager, trace.collector, ['Configured']);
+
+        installer.install();
+
+        expect(configured.enabledCalls).toEqual([]);
+        expect(dynamic.enabledCalls).toEqual([]);
+        expect(unlisted.enabledCalls).toEqual([false]);
+        expect(trace.logger.calls).toEqual([]);
     });
 
     test('Increments the installer counter once per install, before the registry is requested', () => {
@@ -551,6 +609,63 @@ describe('FormInstaller.install static convenience', () => {
 
 // The default service graph installs a real editor adapter and presentation through a supporting concrete collector.
 describe('FormInstaller integration with real DOM and engine services', () => {
+    test.each([true, false])(
+        'Preserves a real editor-less field whose current state differs from initialEnabled=%s',
+        (initialEnabled) => {
+            let setup = setupFieldValueHostForTesting({ initialEnabled });
+            let logger = new TestingLoggingService(LoggingLevel.Debug);
+            setup.services.loggingService = logger;
+            let domServices = new JivsDomServices();
+            setup.services.setService('domServices', domServices);
+            domServices.resolveContainerElement = () => document.createElement('form');
+            let collector = new TestElementCollector(() => undefined);
+            setup.valueHost.setEnabled(!initialEnabled);
+            logger.clearAll();
+
+            new FormInstaller(setup.valueHostsManager, collector).install();
+
+            expect(setup.valueHost.isEnabled()).toBe(!initialEnabled);
+            expect(logger.findMessage('setEnabled\\(', LoggingLevel.Debug)).toBeNull();
+        });
+
+    test('A listed editor-less field stays disabled if it was already disabled', () => {
+        let setup = setupFieldValueHostForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        setup.services.loggingService = logger;
+        let domServices = new JivsDomServices();
+        setup.services.setService('domServices', domServices);
+        domServices.resolveContainerElement = () => document.createElement('form');
+        let collector = new TestElementCollector(() => undefined);
+        setup.valueHost.setEnabled(false);
+        logger.clearAll();
+
+        new FormInstaller(setup.valueHostsManager, collector, [setup.config.name]).install();
+
+        expect(setup.valueHost.isEnabled()).toBe(false);
+        expect(logger.findMessage('setEnabled\\(', LoggingLevel.Debug)).toBeNull();
+    });
+
+    test('A listed field with an editor is still enabled by editor installation', () => {
+        let setup = setupFieldValueHostForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        setup.services.loggingService = logger;
+        let domServices = new JivsDomServices();
+        setup.services.setService('domServices', domServices);
+        let root = document.createElement('form');
+        let input = document.createElement('input') as IJivsElement;
+        root.appendChild(input);
+        domServices.resolveContainerElement = () => root;
+        let collector = new TestElementCollector(registry => registry.addEditor(input, setup.config.name));
+        setup.valueHost.setEnabled(false);
+        logger.clearAll();
+
+        new FormInstaller(setup.valueHostsManager, collector, [setup.config.name]).install();
+
+        expect(input.jivsEditorAdapterDefinition).toBeDefined();
+        expect(setup.valueHost.isEnabled()).toBe(true);
+        expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeTruthy();
+    });
+
     test('Collects and installs a text input whose change event updates its FieldValueHost', () => {
         let setup = setupFieldValueHostForTesting();
         setup.services.loggingService = new TestingLoggingService(LoggingLevel.Debug);

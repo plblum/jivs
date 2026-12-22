@@ -180,6 +180,18 @@ export interface IValueHost<TOptions extends SetValueOptions = SetValueOptions>
     setEnabled(enabled: boolean): void;
 
     /**
+     * The initial enabled state of the ValueHost as specified in the configuration.
+     * This configuration value is used when instance state has not set enabled and no enabler is configured.
+     * When undefined, the ValueHost will use true unless overridden by an EnablerCondition
+     * or setEnabled().
+     * 
+     * FormInstaller and Readers can explicitly change the enabled state if
+     * this is undefined. It helps to set this explicitly on FieldValueHosts 
+     * that do not have an editor in the form when using FormInstaller.
+     */
+    readonly initialEnabled: boolean | undefined;
+
+    /**
      * Broadcasts the current state of the ValueHost to any listeners or managers that need to be aware of changes.
      * FieldValueHost uses this to report its textvalue through ValueHostsManager.onTextValueChanged
      * and validation state through ValueHostsManager.onValueHostValidationStateChanged.
@@ -408,7 +420,11 @@ export interface ValueHostConfig {
     /**
      * When defined, it is the initial value for isEnabled(). Its value overridden
      * by calling setEnabled() or using an Enabler condition.
-     * It is not used when enablerConfig is defined.
+     * When undefined, isEnabled() will use true.
+     * 
+     * FormInstaller and Readers can explicitly change the enabled state if
+     * this is undefined. It helps to set this explicitly on FieldValueHosts 
+     * that do not have an editor in the form when using FormInstaller.
      */
     initialEnabled?: boolean;
 

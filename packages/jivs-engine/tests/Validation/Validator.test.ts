@@ -13,7 +13,7 @@ import { WhenConditionConfig } from "../../src/Conditions/WhenCondition";
 import { ValueHostName } from '../../src/DataTypes/BasicTypes';
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import { type ICondition, ConditionCategory, ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
-import { IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
+import { FieldValueHostConfig, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
 import { IDisposable } from "../../src/Interfaces/General_Purpose";
 import type { IJivsServices } from "../../src/Interfaces/JivsServices";
 import { LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
@@ -1051,13 +1051,13 @@ describe('Validator WhenCondition dependency integration', () => {
             let manager = new ValueHostsManager({
                 services,
                 valueHostConfigs: [
-                    {
+                    <FieldValueHostConfig>{
                         name: 'Role', valueHostType: ValueHostType.Field, dataType: LookupKey.String,
                         initialValue: initialRole, validatorConfigs: []
                     },
-                    {
+                    <FieldValueHostConfig>{
                         name: 'JobTitle', valueHostType: ValueHostType.Field, dataType: LookupKey.String,
-                        initialValue: '', validatorConfigs: [{
+                        initialValue: '', validatorConfigs: [<ValidatorConfig>{
                             validatorType: ValidatorType.Validator,
                             conditionConfig: <WhenConditionConfig>{
                                 conditionType: ConditionType.When,

@@ -125,8 +125,16 @@ export interface ReaderOptions
     skipValueChangedCallback?: boolean;
 
     /**
-     * When true, each ValueHost.enabled state is based on whether the corresponding model property is defined 
-     * and not disabled by other means.
+     * When true, ValueRulesReaderBase aligns each FieldValueHost's enabled state
+     * with the source data and its reader rule. It enables the field when a value
+     * will be assigned, and disables it when the source field is missing or the
+     * value is skipped.
+     *
+     * Alignment applies only when initialEnabled is undefined. Otherwise, the
+     * current enabled state is preserved; initialEnabled is not reapplied.
+     * An enabler condition does not affect whether alignment is attempted, but
+     * it can still prevent a value from being assigned.
+     * Defaults to false.
      */
     alignEnabled?: boolean;
 

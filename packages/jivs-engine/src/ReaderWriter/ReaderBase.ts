@@ -168,8 +168,7 @@ export abstract class ValueRulesReaderBase<TExternalData extends object, TOption
         if (modelPropertyResult.skip)
         {
             this.logger.message(LoggingLevel.Warn, () => `Field '${ fieldName }' does not exist in the source data. ValueHost '${ destination.getName() }' will be treated as unassigned.`);
-            if (this.options.alignEnabled)
-                destination.setEnabled(false);
+            this.tryChangeEnabled(destination, false);
             return false;
         }
         return this.setValueWithRule(fieldName, modelPropertyResult.value, destination);
@@ -208,8 +207,8 @@ export abstract class ValueRulesReaderBase<TExternalData extends object, TOption
             let result = this.adjustValueByRule(fieldValue, rule, valueHost);
             if (result.skip)
             {
-                if (this.options.alignEnabled)
-                    valueHost.setEnabled(false);
+                
+                this.tryChangeEnabled(valueHost, false);
                 return false;
             }
             fieldValue = result.value;
@@ -219,22 +218,23 @@ export abstract class ValueRulesReaderBase<TExternalData extends object, TOption
         else if (rule === undefined && fieldValue === undefined)
         {
             this.logger.message(LoggingLevel.Warn, () => `Field '${ fieldName }' value is undefined and no rule to handle it. No change to the ValueHost '${ valueHostName }'.`);
-            if (this.options.alignEnabled)
-                valueHost.setEnabled(false);
+            this.tryChangeEnabled(valueHost, false);
             return false;
         }
 
         // we have a value to assign.
         let setValueOptions = this.getSetValueOptions();
 
-        if (this.options.alignEnabled)
-            valueHost.setEnabled(true); // so setValue can be applied and later invoke callbacks.
-        else if (!setValueOptions.overrideDisabled && !setValueOptions.ensureEnabled && !valueHost.isEnabled())
+        this.tryChangeEnabled(valueHost, true); // may leave it disabled if alignEnabled was false
+
+        if (!valueHost.isEnabled() && 
+            !setValueOptions.overrideDisabled &&
+            !setValueOptions.ensureEnabled)
         {
-            this.logger.message(LoggingLevel.Warn, () => `ValueHost '${ valueHostName }' is disabled and cannot be assigned a value.`);
+            this.logger.message(LoggingLevel.Warn, () =>
+                `ValueHost '${ valueHostName }' is disabled and cannot be assigned a value.`);
             return false;
         }
-
         if (fieldValue !== undefined)
         {
             this.setValueIntoValueHost(valueHost, fieldValue, setValueOptions);
@@ -302,5 +302,27 @@ export abstract class ValueRulesReaderBase<TExternalData extends object, TOption
     protected getRule(valueHost: IFieldValueHost): ValueAdapterRule | undefined
     {
         return valueHost.getReaderRule();
+    }
+
+    /**
+     * Utility to change ValueHost's enabled that takes options.alignEnabled 
+     * and the initialEnabled property of the ValueHost to determine if the enabled state can be changed.
+     * @param valueHost 
+     * @param enabled 
+     * @returns 
+     */
+    protected tryChangeEnabled(valueHost: IFieldValueHost, enabled: boolean): boolean
+    {
+        if (this.canChangeEnabled(valueHost))
+        {
+            valueHost.setEnabled(enabled);
+            return true;
+        }
+        return false;
+    }
+
+    protected canChangeEnabled(valueHost: IFieldValueHost): boolean
+    {
+        return this.options.alignEnabled === true && valueHost.initialEnabled === undefined;
     }
 }

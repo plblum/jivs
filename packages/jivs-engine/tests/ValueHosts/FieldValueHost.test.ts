@@ -3260,6 +3260,11 @@ describe('toIFieldValueHost function', () => {
         setEnabled(enabled: boolean): void {
             throw new Error("Method not implemented.");
         }
+        get initialEnabled(): boolean | undefined
+        {
+            return undefined;
+        }
+
         _captureState(stateContainer: StateContainer): void {
             throw new Error("Method not implemented.");
         }        
