@@ -24,6 +24,15 @@ export interface IDataTypeIdentifierService extends IDataTypeService<IDataTypeId
     identify(value: any): string | null;
 
     /**
+     * Ensures the value is supported for the given DataType Lookup Key. 
+     * It uses the LookupKeyFallbackService for when there is no exact match for the given Lookup Key.
+     * @param value 
+     * @param lookupKey 
+     * @returns true if supported, false if not, and undefined if the Lookup Key cannot be resolved.
+     */
+    supports(value: any, lookupKey: string): boolean | undefined;
+
+    /**
      * Finds the matching DataType LookupKey for the given value or 
      * null if not supported.
      * @param value 

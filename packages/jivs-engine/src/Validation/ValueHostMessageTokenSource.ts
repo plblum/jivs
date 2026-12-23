@@ -52,6 +52,12 @@ export class ValueHostMessageTokenSource implements IMessageTokenSource
             const fieldValueHost = valueHost as IFieldValueHost;
             if (typeof fieldValueHost.getTextValue === 'function')
                 tokens[1].associatedValue = fieldValueHost.getTextValue();
+            if (!tokens[1].associatedValue)
+                tokens[1].associatedValue =
+                    valueHost.valueHostsManager.services.errorMessagesService.localize(
+                        valueHost.valueHostsManager.behaviors.activeCultureId!,
+                        'NoValueForToken',
+                        '[NO VALUE]') ?? '';
         }
 
         return tokens;

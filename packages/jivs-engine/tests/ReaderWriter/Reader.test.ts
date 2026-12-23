@@ -461,7 +461,7 @@ describe('ModelReader', () =>
             services.valueAdapterService = new ValueAdapterService();
             let logger = services.loggingService as TestingLoggingService;
             logger.minLevel = LoggingLevel.Debug;
-            let valueHostConfig: FieldValueHostConfig = {
+            let valueHostConfig = {
                 valueHostType: ValueHostType.Field,
                 name: 'Amount',
                 dataType: LookupKey.Number,

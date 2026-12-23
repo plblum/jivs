@@ -1,4 +1,5 @@
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
+import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { CalcValueHostConfig, ICalcValueHost } from "../../src/Interfaces/CalcValueHost";
 import { FieldValueHostConfig, IFieldValueHost } from "../../src/Interfaces/FieldValueHost";
 import { LoggingLevel } from "../../src/Interfaces/LoggingService";
@@ -304,11 +305,75 @@ describe('FieldValueHost.otherValueHostChangedNotification with a calculation', 
             validatorConfigs: finishPartialValidatorConfigs([
                 { conditionConfig: { conditionType: NeverMatchesConditionType } }])
         });
+        setup.vhm.services.errorMessagesService.registerErrorMessage(
+            ConditionType.DataTypeCheck, LookupKey.Number, { en: 'Enter a number' });
         // validation must have run once for the revalidate behavior to apply
         setup.display.validate();
+        expect(setup.display.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: ConditionType.DataTypeCheck })
+        ]);
         setup.source.setValue(5, { validate: true });
         expect(setup.display.getValue()).toBe(10);
         expect(setup.display.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.display.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: NeverMatchesConditionType })
+        ]);
+        expect(setup.logger.captured.filter(entry => entry.level === LoggingLevel.Error)).toEqual([]);
+    });
+    test('Revalidating a calculated field reports undefined and recovers when its result becomes a number', () =>
+    {
+        let setup = setupCalculatedField();
+        setup.vhm.services.errorMessagesService.registerErrorMessage(
+            ConditionType.DataTypeCheck, LookupKey.Number, { en: 'Enter a number' });
+
+        setup.display.validate();
+        expect(setup.display.getValue()).toBeUndefined();
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.display.getIssueFound(ConditionType.DataTypeCheck)).toBeTruthy();
+
+        setup.source.setValue(4, { validate: true });
+        expect(setup.display.getValue()).toBe(8);
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Valid);
+        expect(setup.display.getIssuesFound()).toBeNull();
+
+        setup.source.setValue(undefined, { validate: true });
+        expect(setup.display.getValue()).toBeUndefined();
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.display.getIssueFound(ConditionType.DataTypeCheck)).toBeTruthy();
+
+        setup.source.setValue(5, { validate: true });
+        expect(setup.display.getValue()).toBe(10);
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Valid);
+        expect(setup.display.getIssuesFound()).toBeNull();
+        expect(setup.logger.captured.filter(entry => entry.level === LoggingLevel.Error)).toEqual([]);
+    });
+    test('Revalidating a calculated field rejects a wrong native type and recovers when it returns a number', () =>
+    {
+        let setup = setupCalculatedField(['Source'], (calc, vhm) =>
+        {
+            let value = vhm.getValueHost('Source')?.getValue();
+            return value === undefined ? undefined : value === 2 ? 'invalid' : value * 2;
+        }, { formatterLookupKey: null });
+        setup.vhm.services.errorMessagesService.registerErrorMessage(
+            ConditionType.DataTypeCheck, LookupKey.Number, { en: 'Enter a number' });
+
+        setup.source.setValue(1);
+        setup.display.validate();
+        expect(setup.display.getValue()).toBe(2);
+        expect(setup.display.getTextValue()).toBeUndefined();
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Valid);
+
+        setup.source.setValue(2, { validate: true });
+        expect(setup.display.getValue()).toBe('invalid');
+        expect(setup.display.getTextValue()).toBeUndefined();
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.display.getIssueFound(ConditionType.DataTypeCheck)).toBeTruthy();
+
+        setup.source.setValue(3, { validate: true });
+        expect(setup.display.getValue()).toBe(6);
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Valid);
+        expect(setup.display.getIssuesFound()).toBeNull();
+        expect(setup.logger.captured.filter(entry => entry.level === LoggingLevel.Error)).toEqual([]);
     });
     test('When the source changes without validate, a previously validated calculated field is recalculated and needs validation', () =>
     {
@@ -316,6 +381,7 @@ describe('FieldValueHost.otherValueHostChangedNotification with a calculation', 
             validatorConfigs: finishPartialValidatorConfigs([
                 { conditionConfig: { conditionType: AlwaysMatchesConditionType } }])
         });
+        setup.source.setValue(4, {reset: true});
         setup.display.validate();
         expect(setup.display.validationStatus).toBe(ValidationStatus.Valid);
         setup.source.setValue(5);

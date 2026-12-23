@@ -59,6 +59,8 @@ import
         makeDisposable
     } from "../../src/Support/conditionsForTesting";
 import { CodingError } from '../../src/Utilities/ErrorHandling';
+import { FieldValueHost } from '../../src/ValueHosts/FieldValueHost';
+import { createFieldValueHostConfig, createFieldValueHostInstanceState } from '../TestSupport/FieldValueHostTestFunctions';
 import
     {
         MockJivsServices, MockValueHostsManager,
@@ -509,54 +511,284 @@ describe('OneValueConditionBase class', () => {
     });
 });
 
+// Verify that native values are checked against the field's expected data type,
+// independently of text, while parser errors remain the injected validator's responsibility.
 describe('class DataTypeCheckCondition', () => {
+    class RecordingIdentifierService extends DataTypeIdentifierService {
+        public result: boolean | undefined;
+        public calls: Array<{ value: unknown, lookupKey: string }> = [];
+
+        public override supports(value: unknown, lookupKey: string): boolean | undefined {
+            this.calls.push({ value, lookupKey });
+            return this.result;
+        }
+    }
+
     test('DefaultConditionType', () => {
         expect(DataTypeCheckCondition.DefaultConditionType).toBe(ConditionType.DataTypeCheck);
     });
-    test('evaluate returns Match when text value is not undefined and native Value is not undefined', () => {
+    test.each([
+        [true, ConditionEvaluateResult.Match],
+        [false, ConditionEvaluateResult.NoMatch],
+        [undefined, ConditionEvaluateResult.Undetermined]
+    ])('Maps identifier result %s and passes the native value and expected lookup key', (result, expected) => {
         let setup = setupWithValueHost();
-
-        let config: DataTypeCheckConditionConfig = {
+        let identifier = new RecordingIdentifierService();
+        identifier.result = result;
+        setup.services.dataTypeIdentifierService = identifier;
+        let testItem = new DataTypeCheckCondition({
             conditionType: ConditionType.DataTypeCheck,
-            valueHostName: 'Property1',
-        };
+            valueHostName: null
+        });
+        let nativeValue = { code: 'AB' };
+        setup.vh.setValues(nativeValue, 'different text');
 
-        let testItem = new DataTypeCheckCondition(config);
-        setup.vh.setValues('A', 'A');
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
-        setup.vh.setValues(10, '10');
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
-        setup.vh.setValues(null, '');
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
-        setup.vh.setValues(false, 'NO');
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(expected);
+        expect(identifier.calls).toEqual([{ value: nativeValue, lookupKey: LookupKey.String }]);
     });
-    test('evaluate returns NoMatch when text value is not undefined but native Value is undefined', () => {
-        let setup = setupWithValueHost();
 
-        let config: DataTypeCheckConditionConfig = {
+    test.each([undefined, '', 'text'])('Checks defined native values regardless of text value %s', (text) => {
+        let setup = setupWithValueHost();
+        let testItem = new DataTypeCheckCondition({
             conditionType: ConditionType.DataTypeCheck,
-            valueHostName: 'Property1',
-        };
-        let testItem = new DataTypeCheckCondition(config);
-        setup.vh.setTextValue('A');    // at this moment, setValue is undefined
+            valueHostName: null
+        });
+
+        setup.vh.setValues('valid', text);
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        setup.vh.setValues(42, text);
         expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
-        setup.vh.setValues(undefined, '10');
+    });
+
+    test.each([
+        [LookupKey.String, ''],
+        [LookupKey.Boolean, false],
+        [LookupKey.Number, 0]
+    ])('Checks the defined falsy value %s: %s using its identifier', (dataType, value) => {
+        let setup = setupServicesAndVM();
+        let vh = setup.vhm.addMockFieldValueHost('Field1', dataType, 'Label');
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+        vh.setValues(value, undefined);
+
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+    });
+
+    test('Does not read text while evaluating either a defined or undefined native value', () => {
+        let setup = setupWithValueHost();
+        setup.vh.getTextValue = () => { throw new Error('Text should not be read'); };
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        setup.vh.setValue('valid');
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        setup.vh.setValue(undefined);
         expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
-    test('evaluate returns Undetermined when text value is undefined', () => {
-        let setup = setupWithValueHost();
 
-        let config: DataTypeCheckConditionConfig = {
+    test('Checks a Currency native value through the Number fallback', () => {
+        let setup = setupServicesAndVM();
+        let vh = setup.vhm.addMockFieldValueHost('Price', LookupKey.Currency, 'Price');
+        let testItem = new DataTypeCheckCondition({
             conditionType: ConditionType.DataTypeCheck,
-            valueHostName: 'Property1',
-        };
-        let testItem = new DataTypeCheckCondition(config);
-        // at this moment, setValue is undefined
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
-        setup.vh.setValue(10);    // doesn't change text value...
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+            valueHostName: null
+        });
+
+        vh.setValues(0, undefined);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        vh.setValues(10.50, undefined);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        vh.setValues('invalid', undefined);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
+
+    test('Uses the configured custom identifier rather than another identifier matching the value', () => {
+        class CodeIdentifier implements IDataTypeIdentifier {
+            public dataTypeLookupKey = 'Code';
+            public supportsValue(value: unknown): boolean {
+                return typeof value === 'string' && /^[A-Z]{2}$/.test(value);
+            }
+            public sampleValue(): string {
+                return 'AB';
+            }
+        }
+        let setup = setupServicesAndVM();
+        setup.services.dataTypeIdentifierService.register(new CodeIdentifier());
+        setup.services.lookupKeyFallbackService.register('Code', LookupKey.String);
+        let vh = setup.vhm.addMockFieldValueHost('Code', 'Code', 'Code');
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        vh.setValues('AB', undefined);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        vh.setValues('invalid', undefined);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+    });
+
+    test('Returns Undetermined when the expected data type has no identifier or fallback', () => {
+        let setup = setupServicesAndVM();
+        let vh = setup.vhm.addMockFieldValueHost('Custom', 'UnknownType', 'Custom');
+        vh.setValue(42);
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+    });
+
+    test.each([null, undefined])('Returns Undetermined for missing data type %s without calling the identifier', (dataType) => {
+        let setup = setupWithValueHost();
+        let identifier = new RecordingIdentifierService();
+        setup.services.dataTypeIdentifierService = identifier;
+        // Undefined exercises the defensive case of a host violating the declared return type.
+        setup.vh.getDataType = () => dataType!;
+        setup.vh.setValue('value');
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(identifier.calls).toEqual([]);
+    });
+
+    test('Null matches even without a data type and does not consult the identifier', () => {
+        let setup = setupWithValueHost();
+        let identifier = new RecordingIdentifierService();
+        setup.services.dataTypeIdentifierService = identifier;
+        setup.vh.getDataType = () => null;
+        setup.vh.setValues(null, undefined);
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        expect(identifier.calls).toEqual([]);
+    });
+
+    test.each([undefined, '', 'invalid'])('Undefined native value with text %s and no injected error is NoMatch', (text) => {
+        let setup = setupWithValueHost();
+        let identifier = new RecordingIdentifierService();
+        setup.services.dataTypeIdentifierService = identifier;
+        setup.vh.setValues(undefined, text);
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(identifier.calls).toEqual([]);
+    });
+
+    test.each([undefined, '', 'invalid'])('Undefined native value with text %s and an injected error is Undetermined', (text) => {
+        let setup = setupWithValueHost();
+        let identifier = new RecordingIdentifierService();
+        setup.services.dataTypeIdentifierService = identifier;
+        setup.vh.setValues(undefined, text, { injectedError: { errorMessage: 'Cannot parse' } });
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(identifier.calls).toEqual([]);
+    });
+
+    test('A defined native value is still checked when an injected error exists', () => {
+        let setup = setupWithValueHost();
+        let identifier = new RecordingIdentifierService();
+        identifier.result = false;
+        setup.services.dataTypeIdentifierService = identifier;
+        setup.vh.setValue(42);
+        setup.vh.setInjectedError({ errorMessage: 'Injected error' });
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(identifier.calls).toEqual([{ value: 42, lookupKey: LookupKey.String }]);
+    });
+
+    test('A null native value matches even when an injected error exists', () => {
+        let setup = setupWithValueHost();
+        let identifier = new RecordingIdentifierService();
+        setup.services.dataTypeIdentifierService = identifier;
+        setup.vh.setValue(null);
+        setup.vh.setInjectedError({ errorMessage: 'Injected error' });
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        expect(identifier.calls).toEqual([]);
+    });
+
+    test('Propagates a severe error from the identifier service', () => {
+        class ThrowingIdentifierService extends DataTypeIdentifierService {
+            public override supports(value: unknown, lookupKey: string): boolean | undefined {
+                throw new CodingError('Invalid identifier configuration');
+            }
+        }
+        let setup = setupWithValueHost();
+        setup.services.dataTypeIdentifierService = new ThrowingIdentifierService();
+        setup.vh.setValue('value');
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(() => testItem.evaluate(setup.vh, setup.vhm)).toThrow('Invalid identifier configuration');
+    });
+
+    test('Reevaluates a real FieldValueHost after native assignments and an injected parse error', () => {
+        let setup = setupServicesAndVM();
+        let vh = new FieldValueHost(setup.vhm,
+            createFieldValueHostConfig(1, LookupKey.Currency),
+            createFieldValueHostInstanceState());
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        // Server-style assignments need no text to be type checked.
+        vh.setValues('invalid', undefined);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        vh.setValues(0, undefined);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+
+        // An external parser can provide its error and later replace it with a valid value.
+        vh.setValues(undefined, 'bad', { injectedError: { errorMessage: 'Cannot parse' } });
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        vh.setValues(undefined, 'bad');
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        vh.setValues(10.50, '10.50');
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+    });
+
+    test('Configured ValueHost name takes precedence over the supplied ValueHost', () => {
+        let setup = setupWithValueHost();
+        let other = setup.vhm.addMockFieldValueHost('Other', LookupKey.Number, 'Other');
+        setup.vh.setValue('valid');
+        other.setValue('invalid');
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: 'Property1'
+        });
+
+        expect(testItem.evaluate(other, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        expect(testItem.evaluate(null, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+    });
+
     test('Using Unknown property', () => {
         let setup = setupWithValueHost();
 
@@ -567,7 +799,9 @@ describe('class DataTypeCheckCondition', () => {
         let testItem = new DataTypeCheckCondition(config);
         expect(() => testItem.evaluate(setup.vh, setup.vhm)).toThrow(/is unknown/);
         let logger = setup.services.loggingService as TestingLoggingService;
-        expect(logger.findMessage('is unknown', LoggingLevel.Error)).toBeTruthy();
+        expect(logger.containsLog('valueHostName: is unknown', LoggingLevel.Error, LoggingCategory.Configuration,
+            { feature: 'Condition', type: DataTypeCheckCondition, identity: ConditionType.DataTypeCheck,
+                data: { propertyName: 'valueHostName' } })).toBe(true);
 
     });    
 
@@ -583,7 +817,8 @@ describe('class DataTypeCheckCondition', () => {
         let testItem = new DataTypeCheckCondition(config);
         expect(() => testItem.evaluate(vh2, setup.vhm)).toThrow(/Invalid ValueHost used/);
         let logger = setup.services.loggingService as TestingLoggingService;
-        expect(logger.findMessage('Invalid ValueHost used', LoggingLevel.Error)).toBeTruthy();
+        expect(logger.containsLog('Invalid ValueHost used. Must be a FieldValueHost', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Condition', type: DataTypeCheckCondition, identity: ConditionType.DataTypeCheck, hasData: false })).toBe(true);
 
     });        
 

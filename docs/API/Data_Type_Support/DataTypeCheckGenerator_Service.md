@@ -20,16 +20,20 @@ Since [DataTypeCheck Validators](../Validators/DataTypeCheck_validators.md) desc
 ## DataTypeCheckGeneratorService class
 The `DataTypeCheckGeneratorService` already handles the built-in [Lookup Keys](./Home.md#lookup-keys) by applying a `Validator` that uses `DataTypeCheckCondition`. It also maps `LookupKey.Integer` to the `IntegerCondition`. 
 
-For your own Lookup Keys, you automatically get the `DataTypeCheckCondition` too, but you have to ensure that the native value is set to `undefined` to trigger it. Something like an integer, is processed in two steps:
-1. Parser converts string to a number (without stripping off decimals). If the parser has failed, it assigns the native value to undefined and the `DataTypeCheckCondition` handles it.
-2. `IntegerCondition` confirms the native value is actually an integer but only works against a number. For anything else, it expects the `DataTypeCheckCondition` to invalidate the data.
+For your own Lookup Keys, there is some setup. 
 
-```ts
-builder.field('Quantity', LookupKey.Integer)
-    .dataTypeCheck()    // checks the results of parsing
-    .integer();         // checks the number is an integer
-```
-Our preconfigured `IntegerDataTypeCheckGenerator` ensures that `LookupKey.Integer` results in both `dataTypeCheck()` and `integer()`.
+- [Lookup Key preparation](#lookup-key-preparation)
+- [Register with registerLookupKey](#registerlookupkey)
+- [Register your own DataTypeCheckGenerator](#add-your-own-datatypecheckgenerator)
+### Lookup Key Preparation
+Many Lookup Keys are variations of existing data types, such as Email is actually a String.
+- Ensure that you have mapped your Lookup Key to fallback to the existing data type.
+    ```ts
+    const emailLookupKey = 'Email';
+    services.lookupKeyFallbackService.register(emailLookupKey, LookupKey.String);
+    ```
+In rare cases, you may add an entirely new structure for a data type, like a class.
+- Add a `DataTypeIdentifier` through the [DataTypeIdentifierService](DataTypeIdentifiers_Service.md).
 
 ### registerLookupKey
 ```ts
@@ -51,46 +55,60 @@ Use `registerLookupKey()` for these _use cases_:
 - The native value needs additional validators to validate its the Lookup Key. We supply each of those Conditions using their ConditionConfig objects as an array to the _data_ p    
     ```ts
     let intConfig = <IntegerConditionConfig>{
-        conditionType: ConditionType.Integer
-        // don't need valueHostName because that is assigned at runtime
+        conditionType: ConditionType.Integer,
+        valueHostName: null
     };
     let posConfig = <PositiveConditionConfig>{
-        conditionType: ConditionType.Positive
+        conditionType: ConditionType.Positive,
+        valueHostName: null
     };
     services.dataTypeCheckGeneratorService.registerLookupKey('PosInteger',
         [intConfig, posConfig]);
     ```
 ### Add your own DataTypeCheckGenerator
-For cases not covered by `registerLookupKey()`, you will implement a class that extends `IDataTypeCheckGenerator` and call `register()`.
+For cases not covered by `registerLookupKey()`, you will implement a class that extends `IDataTypeCheckGenerator` or extend `DataTypeCheckGeneratorBase`. Then call `register()`.
 
 ```ts
 export const ShortStringLookupKey = 'ShortString';
-export class ShortStringDataTypeCheckGenerator extends DataTypeCheckGeneratorBase
-{
-
-    public addConditions(conditions: Array<ConditionConfig>,
-        valueHost: IFieldValueHost, dataTypeLookupKey: string, conditionFactory: IConditionFactory): Array<ICondition> {
-        let config: StringLengthConditionConfig = {
-            conditionType: ConditionType.StringLength,    // the ConditionFactory depends on this
+class ShortStringDataTypeCheckGenerator extends DataTypeCheckGeneratorBase {
+    constructor() {
+        super(ShortStringLookupKey);
+    }
+    protected addConditions(conditions: ICondition[], valueHost: IFieldValueHost,dataTypeLookupKey: string,
+        conditionFactory: IConditionFactory): void {
+        conditions.push(conditionFactory.create({
+            conditionType: ConditionType.StringLength,
             valueHostName: valueHost.getName(),
-            category: ConditionCategory.DataTypeCheck,  // intentionally using DataTypeCheck
             maximum: 255
-        };
-        return [
-            conditionFactory.create(config)
-        ];
+        } as StringLengthConditionConfig));
     }
 }
 ```
 ```ts
 services.dataTypeCheckGeneratorService.register(new ShortStringDataTypeCheckGenerator());
 ```    
+#### Use multiple Conditions for different failures
+A data type may need different checks and a different message for each kind of failure. Let's take a LookupKey.Integer as an example as it may have as many as 3 checks, and 3 separate error messages.
+1. Text values go through a Parser first. We supply the `NumberParser` for LookupKey.Integer. It converts string to a number (without stripping off decimals) but does not care about it being an integer. If the parser has failed, it provides its own error which fully covers Data Type Check requirement.
+    - Parser reports `That is not a number.`
+2. `DataTypeCheckCondition` is used next. This step will catch directly injected native values that do not match the expected data type, such as assigning a string to a number field. For Integer, it will use the DataTypeIdentifier for LookupKey.Number to test like this: `typeof value === 'number'`.
+    - Validator reports `Invalid value`
+3. `IntegerCondition` confirms the native value is actually an integer.
+    - Validator reports `Enter a whole number`
+```ts
+builder.field('Quantity', LookupKey.Integer)
+    .dataTypeCheck()    // checks the native value's data type
+    .integer();         // checks the number is an integer
+```
+You can register your own `DataTypeCheckGenerator` that creates both of the conditions. We've done that with LookupKey.Integer with the `IntegerDataTypeCheckGenerator` class, which ensures that `LookupKey.Integer` results in both `dataTypeCheck()` and `integer()`.
 
 ## API References
 - [IDataTypeCheckGenerator interface](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_DataTypes_Types_IDataTypeCheckGenerator.IDataTypeCheckGenerator.html)
 - [IntegerDataTypeCheckGenerator class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_DataTypes_ConcreteClasses_DataTypeCheckGenerators.IntegerDataTypeCheckGenerator.html)
 - [DataTypeCheckGeneratorService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckGeneratorService.DataTypeCheckGeneratorService.html)
 - [ConditionConfig interface](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_Conditions_Types.ConditionConfig.html)
+- [DataTypeIdentifierService](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeIdentifierService.DataTypeIdentifierService.html)
+- [registerLookupKey](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckGeneratorService.DataTypeCheckGeneratorService.html#registerlookupkey)
 
 
 ---

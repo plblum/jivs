@@ -1,7 +1,11 @@
-import { BooleanDataTypeIdentifier, DateDataTypeIdentifier, NumberDataTypeIdentifier, StringDataTypeIdentifier } from "../../src/DataTypes/DataTypeIdentifiers";
+import {
+    BooleanDataTypeIdentifier, DateDataTypeIdentifier, DateTimeDataTypeIdentifier,
+    LocalDateDataTypeIdentifier, NumberDataTypeIdentifier, StringDataTypeIdentifier,
+    TimeOfDayDataTypeIdentifier
+} from "../../src/DataTypes/DataTypeIdentifiers";
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import { IDataTypeIdentifier } from "../../src/Interfaces/DataTypeIdentifier";
-import { LoggingLevel } from "../../src/Interfaces/LoggingService";
+import { LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
 import { DataTypeIdentifierService } from "../../src/Services/DataTypeIdentifierService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import { MockJivsServices } from "../TestSupport/mocks";
@@ -84,6 +88,230 @@ describe('DataTypeIdentifierService.identify', () => {
         expect(testItem.identify(new TestDataType())).toBe('TEST');        
         expect(testItem.identify({})).toBeNull();
         expect(testItem.identify([])).toBeNull();
+    });
+
+    test('Date remains the identified Lookup Key after loading the other Date object identifiers', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Debug;
+        testItem.services = services;
+        let loadCount = 0;
+        testItem.lazyLoad = (service) => {
+            loadCount++;
+            service.register(new DateTimeDataTypeIdentifier());
+            service.register(new TimeOfDayDataTypeIdentifier());
+            service.register(new LocalDateDataTypeIdentifier());
+        };
+        let date = new Date('2000-02-15T12:34:56.000Z');
+
+        // A preinstalled match does not trigger lazy loading.
+        expect(testItem.identify(date)).toBe(LookupKey.Date);
+        expect(loadCount).toBe(0);
+
+        // A keyed check loads the additional identifiers without changing identification order.
+        expect(testItem.supports(date, LookupKey.DateTime)).toBe(true);
+        expect(loadCount).toBe(1);
+        expect(testItem.identify(date)).toBe(LookupKey.Date);
+        expect(testItem.find(date)).toBeInstanceOf(DateDataTypeIdentifier);
+        expect(logger.containsLog('Identified "Date"', LoggingLevel.Debug)).toBe(true);
+
+        for (let lookupKey of [LookupKey.DateTime, LookupKey.LocalDate, LookupKey.TimeOfDay]) {
+            expect(testItem.supports(date, lookupKey)).toBe(true);
+            expect(testItem.supports('2000-02-15T12:34:56.000Z', lookupKey)).toBe(false);
+        }
+        expect(testItem.supports(date, LookupKey.TimeOfDayHMS)).toBe(true);
+        expect(testItem.supports('12:34:56', LookupKey.TimeOfDayHMS)).toBe(false);
+        expect(logger.containsLog('Trying fallback: TimeOfDay', LoggingLevel.Debug, null,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+        expect(loadCount).toBe(1);
+        expect(logger.findMessage(null, LoggingLevel.Error)).toBeNull();
+    });
+});
+
+// Verify that supports checks the expected type, following fallbacks only when needed.
+describe('DataTypeIdentifierService.supports', () => {
+    test('Checks a direct identifier against matching and mismatched native values', () => {
+        let testItem = new DataTypeIdentifierService();
+
+        // A direct lookup does not need services or a logger.
+        expect(testItem.supports(0, LookupKey.Number)).toBe(true);
+        expect(testItem.supports('invalid', LookupKey.Number)).toBe(false);
+        expect(testItem.supports('text', LookupKey.String)).toBe(true);
+        expect(testItem.supports(false, LookupKey.Number.toLowerCase())).toBe(false);
+    });
+
+    test('Uses the Number identifier for Currency and logs the fallback', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Debug;
+        testItem.services = services;
+
+        expect(testItem.supports(10.50, LookupKey.Currency)).toBe(true);
+        expect(testItem.supports('invalid', LookupKey.Currency)).toBe(false);
+        expect(logger.containsLog('Trying fallback: Number', LoggingLevel.Debug, null,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+    });
+
+    test('Follows multiple fallback keys until an identifier is found', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Debug;
+        testItem.services = services;
+        services.lookupKeyFallbackService.register('CustomCurrency', LookupKey.Currency);
+
+        expect(testItem.supports(0, 'CustomCurrency')).toBe(true);
+        expect(testItem.supports('0', 'CustomCurrency')).toBe(false);
+        expect(logger.containsLog('Trying fallback: Currency', LoggingLevel.Debug, null,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+        expect(logger.containsLog('Trying fallback: Number', LoggingLevel.Debug, null,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+    });
+
+    test('Uses the nearest custom identifier instead of falling back after a mismatch', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        testItem.services = services;
+        testItem.register(new TestIdentifier());
+        services.lookupKeyFallbackService.register('Special', 'TEST');
+        services.lookupKeyFallbackService.register('TEST', LookupKey.Number);
+
+        expect(testItem.supports(new TestDataType(), 'Special')).toBe(true);
+        expect(testItem.supports(5, 'Special')).toBe(false);
+    });
+
+    test('Uses the expected custom identifier when its values also match the String identifier', () => {
+        class CodeIdentifier implements IDataTypeIdentifier {
+            public dataTypeLookupKey = 'Code';
+            public supportsValue(value: any): boolean {
+                return typeof value === 'string' && /^[A-Z]{2}$/.test(value);
+            }
+            public sampleValue(): string {
+                return 'AB';
+            }
+        }
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        testItem.services = services;
+        testItem.register(new CodeIdentifier());
+        services.lookupKeyFallbackService.register('Code', LookupKey.String);
+
+        // Identifying the value alone would select the preinstalled String identifier.
+        expect(testItem.find('AB')).toBeInstanceOf(StringDataTypeIdentifier);
+        expect(testItem.supports('AB', 'Code')).toBe(true);
+        expect(testItem.supports('invalid', 'Code')).toBe(false);
+    });
+
+    test('Returns undefined when neither the requested key nor its fallback has an identifier', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Debug;
+        testItem.services = services;
+        services.lookupKeyFallbackService.register('Custom', 'UnknownBase');
+
+        expect(testItem.supports(5, 'Unknown')).toBeUndefined();
+        expect(testItem.supports(5, 'Custom')).toBeUndefined();
+        expect(logger.containsLog('Trying fallback: UnknownBase', LoggingLevel.Debug, null,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+        expect(logger.findMessage(null, LoggingLevel.Error)).toBeNull();
+    });
+
+    test('Uses a fallback registered after an earlier lookup was unresolved', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Debug;
+        testItem.services = services;
+        services.lookupKeyFallbackService.register('Custom', 'UnknownBase');
+
+        expect(testItem.supports(5, 'Custom')).toBeUndefined();
+        services.lookupKeyFallbackService.register('UnknownBase', LookupKey.Number);
+        expect(testItem.supports(5, 'Custom')).toBe(true);
+        expect(testItem.supports('5', 'Custom')).toBe(false);
+        expect(logger.containsLog('Trying fallback: UnknownBase', LoggingLevel.Debug, null,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+        expect(logger.containsLog('Trying fallback: Number', LoggingLevel.Debug, null,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+    });
+
+    test('Loads a custom identifier before using the fallback', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        testItem.services = services;
+        services.lookupKeyFallbackService.register('TEST', LookupKey.Number);
+        let loadCount = 0;
+        testItem.lazyLoad = (service) => {
+            loadCount++;
+            service.register(new TestIdentifier());
+        };
+
+        expect(testItem.supports(new TestDataType(), 'TEST')).toBe(true);
+        expect(testItem.supports(5, 'TEST')).toBe(false);
+        expect(loadCount).toBe(1);
+    });
+
+    test('Logs a lazy loader error, returns undefined, and remains usable', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        testItem.services = services;
+        testItem.lazyLoad = () => {
+            throw new Error('Identifier loader failed');
+        };
+
+        expect(testItem.supports(5, LookupKey.Number)).toBeUndefined();
+        expect(logger.containsLog('Identifier loader failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+        expect(testItem.supports(5, LookupKey.Number)).toBe(true);
+    });
+
+    test('Logs an ordinary identifier error and returns undefined', () => {
+        class ThrowingIdentifier extends TestIdentifier {
+            public override supportsValue(value: any): boolean {
+                throw new Error('Identifier failed');
+            }
+        }
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        testItem.services = services;
+        testItem.register(new ThrowingIdentifier());
+
+        expect(testItem.supports(5, 'TEST')).toBeUndefined();
+        expect(logger.containsLog('Identifier failed', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+
+        // Error handling also continues when there is no attached logging service.
+        let withoutServices = new DataTypeIdentifierService();
+        withoutServices.register(new ThrowingIdentifier());
+        expect(withoutServices.supports(5, 'TEST')).toBeUndefined();
+    });
+
+    test('Logs and rethrows a fallback cycle rather than recursing indefinitely', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        testItem.services = services;
+        services.lookupKeyFallbackService.register('First', 'Second');
+        services.lookupKeyFallbackService.register('Second', 'First');
+
+        expect(() => testItem.supports(5, 'First')).toThrow('loop involving First');
+        expect(logger.containsLog('loop involving First', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
+    });
+
+    test('Logs and rethrows an invalid null lookup key', () => {
+        let testItem = new DataTypeIdentifierService();
+        let services = new MockJivsServices(false, false);
+        let logger = services.loggingService as TestingLoggingService;
+        testItem.services = services;
+
+        expect(() => testItem.supports(5, null!)).toThrow('Value type requires a LookupKey');
+        expect(logger.containsLog('Value type requires a LookupKey', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'service', type: DataTypeIdentifierService })).toBe(true);
     });
 });
 

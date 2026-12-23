@@ -83,7 +83,7 @@ export enum LookupKey {
      * | ------                         | ------
      * | Native value                   | value instanceof Date
      * | Lookup Key                     | "DateTime"
-     * | IDataTypeIdentifier            | none
+     * | IDataTypeIdentifier            | DateTimeDataTypeIdentifier
      * | IDataTypeFormatter             | DateTimeFormatter
      * | IDataTypeConverter             | DateTimeConverter
      * | IDataTypeComparer              | default
@@ -95,7 +95,7 @@ export enum LookupKey {
      * | ------                         | ------
      * | Native value                   | value instanceof Date
      * | Lookup Key                     | "LocalDate"
-     * | IDataTypeIdentifier            | none
+     * | IDataTypeIdentifier            | LocalDateDataTypeIdentifier
      * | IDataTypeFormatter             | DateFormatter
      * | IDataTypeConverter             | LocalDateOnlyConverter
      * | IDataTypeComparer              | default
@@ -283,7 +283,7 @@ export enum LookupKey {
      * | ------                         | ------
      * | Native value                   | value instanceof Date
      * | Lookup Key                     | "TimeOfDay"
-     * | IDataTypeIdentifier            | n/a
+     * | IDataTypeIdentifier            | TimeOfDayDataTypeIdentifier
      * | IDataTypeFormatter             | TimeOfDayFormatter, uses Intl API
      * | IDataTypeConverter             | TimeOfDayOnlyConverter, as total minutes
      * | IDataTypeComparer              | n/a

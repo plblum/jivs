@@ -170,7 +170,7 @@ export enum ConditionEvaluateResult {
  */
 export enum ConditionCategory {
     /**
-     * Use when the data is required: RequireTextCondition.
+     * Use when the data is required: RequireTextCondition, NotNullCondition.
      * These will be evaluated first by the ValidatorsValueHostBase, and will stop further evaluation
      * if evaluation is NoMatch (unless user explicitly sets ValidatorConfig.severity to Error or Warning.)
      */

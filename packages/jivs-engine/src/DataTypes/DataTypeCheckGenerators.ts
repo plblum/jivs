@@ -159,7 +159,7 @@ export class RegExpDataTypeCheckGenerator extends DataTypeCheckGeneratorBase
     {
         let encodedData = data.map(str => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
-        return new RegExp('^'+encodedData.join('|')+'$');
+        return new RegExp('^(?:' + encodedData.join('|') + ')$');
     }
 
     public addConditions(conditions: Array<ICondition>, valueHost: IFieldValueHost, dataTypeLookupKey: string,

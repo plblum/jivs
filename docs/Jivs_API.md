@@ -1855,9 +1855,11 @@ Staying with the "single responsibility pattern", Jivs recommends that you use i
 ### DataTypeCheckGenerator
 In Jivs, "Data Type Check" means a Condition that can determine if the data supplied is fully compatible with what the model property intended. 
 
-Jivs provides the DataTypeCheckCondition, and it handles many cases simply by checking if the Input value (from the UI editor) was successfully converted to the native value. For example, converting a date string "31-May-2030" into a Date object. As a rule, when that conversion fails, Jivs expects you to call `ValueHost.setValueToUndefined()`. DataTypeCheckCondition reports an error only when Input value is assigned and native value is undefined.
+Jivs provides `DataTypeCheckCondition` to check a native value against the field's expected data type, whether the value was parsed from text or assigned directly. It uses an identifier for the field's Lookup Key or a registered fallback. If no identifier can be resolved, it returns Undetermined for a defined non-null value.
   
-DataTypeCheckCondition doesn't apply when no conversion is required. Strings are a great example of a native value that doesn't require conversion. Strings represent all kinds of data. For example, an email address or a phone number. For these cases, create a Lookup Key ("EmailAddress", "PhoneNumber") and implement a `IDataTypeCheckGenerator `that supplies a regular expression to validate the string.
+An undefined native value fails the check unless an InjectedError is present, in which case the injected-error validator reports the error. A null value passes; use a separate validator when null is not permitted.
+
+Strings represent all kinds of data. For example, an email address or a phone number may need a pattern check in addition to the native type check. For these cases, create a Lookup Key ("EmailAddress", "PhoneNumber") and implement an `IDataTypeCheckGenerator` that supplies a regular expression.
   
 Take a look at [this example for Email Address](https://github.com/plblum/jivs/blob/main/packages/jivs-examples/src/EmailAddressDataType.ts).
 

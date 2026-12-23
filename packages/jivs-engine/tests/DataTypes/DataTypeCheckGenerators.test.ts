@@ -63,6 +63,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             expect(results[0]).toBeInstanceOf(IntegerCondition);
         });
     });
+    // Verify that generated conditions honor regular expressions and match listed strings completely.
     describe('RegExpDataTypeCheckGenerator', () =>
     {
         
@@ -84,7 +85,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
         test('array of strings converts correctly', () => {
             let testItem = new Publicify_RegExpDataTypeCheckGenerator('TEST', ['abc', 'def']);
             expect(testItem.getPublicDataTypeLookupKey()).toBe('TEST');
-            expect(testItem.getPublicRegExp().source).toBe('^abc|def$');
+            expect(testItem.getPublicRegExp().source).toBe('^(?:abc|def)$');
             expect(testItem.getPublicRegExp().flags).toBe('');
         });
         test('constructor throws when data is null', () =>
@@ -153,6 +154,43 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
             vh.setValue('ABC');
             expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        });
+
+        test('String list matches every complete choice and rejects prefixes and suffixes', () => {
+            let services = new MockJivsServices(true, true);
+            let vhm = new MockValueHostsManager(services);
+            let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
+            let testItem = new RegExpDataTypeCheckGenerator('TEST', ['abc', 'def', 'ghi']);
+            let conditions = testItem.createConditions(vh, 'TEST', services.conditionFactory);
+            let condition = conditions[1];
+
+            for (let value of ['abc', 'def', 'ghi']) {
+                vh.setValue(value);
+                expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+            }
+            // Exercise both anchors for the first, middle, and last alternatives.
+            for (let value of ['xabc', 'abcx', 'xdef', 'defx', 'xghi', 'ghix']) {
+                vh.setValue(value);
+                expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+            }
+        });
+
+        test('String list treats regular expression characters literally and still matches the whole value', () => {
+            let services = new MockJivsServices(true, true);
+            let vhm = new MockValueHostsManager(services);
+            let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
+            let testItem = new RegExpDataTypeCheckGenerator('TEST', ['a+b', 'x.y', '[z]']);
+            let conditions = testItem.createConditions(vh, 'TEST', services.conditionFactory);
+            let condition = conditions[1];
+
+            for (let value of ['a+b', 'x.y', '[z]']) {
+                vh.setValue(value);
+                expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+            }
+            for (let value of ['aaab', 'xay', 'z', 'a+bx', 'xx.y', 'x[z]']) {
+                vh.setValue(value);
+                expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+            }
         });
 
         // createConditions with addDataTypeCheckCondition = false and regex

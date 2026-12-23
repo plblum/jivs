@@ -8,29 +8,25 @@ The data type describes a specification of a value. If that specification is not
 Jivs provides a category of `Validators` called **Data Type Check Validators** that focuses on this problem.
 
 There are several `Conditions` already built to detect invalid values:
-- [`DataTypeCheckCondition`](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck) - When the native value is a value of undefined, which is Jivs own indicator that the value is invalid. That value is determined in several ways:
-    - You set it directly as part of initializing a value
-        ```ts
-        vhm.vh.field('name').setValue(undefined);
-        // or 
-        vhm.vh.field('name').setValueToUndefined();
-        ```
-    - Your editor passes a text value to Jivs, and the parser cannot convert it to a native value. Jivs assigns it to undefined.
-        ```ts
-        vhm.vh.field('name').setTextValue(text value);
-        ```
+- [`DataTypeCheckCondition`](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck) - Checks whether the native value is compatible with the field's data type. For example, a Currency field accepts a number but rejects a string. It also reports an error when the native value is undefined. It always treats null as valid.
 
-    - Your own parser determines its invalid, then provides the text and undefined value to the `FieldValueHost` 
-        ```ts
-        vhm.vh.field('name').setValues(undefined, text value, { 
-            injectedError: { errorMessage: 'invalid value'}})
-        ```
+    > This is especially important on the server side. A hacker can inject an unexpected data type into the JSON your server receives. `DataTypeCheckCondition` should catch that.
 - [`RegExpCondition`](../Conditions/Conditions_Included_with_Jivs.md#regexp) - When your value is a string and must follow a strong pattern, you will use a regular expression to validate it.
 - Special requirements applied to the native value
     - An integer is a special form of a number. The `LookupKey.Integer` is supported by the [`IntegerCondition`](../Conditions/Conditions_Included_with_Jivs.md#integer). 
     - A positive number uses [`PositiveCondition`](../Conditions/Conditions_Included_with_Jivs.md#positive). 
     - A decimal number with a limit of decimal characters uses [`MaxDecimalCondition`](../Conditions/Conditions_Included_with_Jivs.md#maxdecimals).
 
+## Parsers play a role in Data Type Checks
+When receiving a text value, it gets run through a parser. Parsers are data type sensitive. If parsing fails, they immediately report a data type check error using an [`InjectedError`](Injecting_errors_on_demand.md). In fact, Jivs creates a distinct validator just for the `InjectedError` and runs it PRIOR to any others, including `DataTypeCheckCondition`.
+
+If you create a Parser outside of Jivs, be sure to call `FieldValueHost.setValues()` to assign both native and text values. Use this pattern for when the parser returns an error.
+```ts
+vhm.vh.field('name').setValues(undefined, textValue, {
+    injectedError: { errorMessage: 'Parser error message goes here' }
+});
+```
+## Configuring the ValueHost rules
 You can declare them as part of configuring your `FieldValueHost`:
 ```ts
 builder.field('Quantity', LookupKey.Integer)
@@ -38,14 +34,14 @@ builder.field('Quantity', LookupKey.Integer)
 builder.field('Email', 'Email')
     .dataTypeCheck().regExp(/^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
 ```
-Jivs will automatically add them if missing and it's configured to do so. We want you to take advantage of this feature, which involves the `DataTypeCheckGeneratorService`, so your configuration looks like this:
+### Automatic Data Type Check Validation
+Jivs can add these automatically through [`DataTypeCheckGeneratorService`](../Data_Type_Support/DataTypeCheckGenerator_Service.md). With
+generators registered for Integer and Email, your configuration can look like this:
 ```ts
 builder.field('Quantity', LookupKey.Integer);
 builder.field('Email', 'Email');
 ```
-## Automatic Data Type Check Validation
-The [`DataTypeCheckGeneratorService`](../Data_Type_Support/DataTypeCheckGenerator_Service.md) already handles most built-in [Lookup Keys](../Data_Type_Support/Home.md#lookup-keys) by applying a `Validator` that uses `DataTypeCheckCondition`. It also maps `LookupKey.Integer` to the `IntegerCondition`. For anything else, you will have to configure `DataTypeCheckGeneratorService`.
-
+> Most of the built-in LookupKeys are already registered with the `DataTypeCheckGeneratorService`.
 ### About error messages
 Automatically generated `Validators` get their error messages from the [`ErrorMessagesService`](../JivsServices/ErrorMessagesService.md).
 
@@ -68,7 +64,7 @@ To provide the best error messages for the situation:
         .regExp(/^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i, 
             { 
                 errorMessage: 'Expecting an email address',
-                category: CondtionCategory.DataTypeCheck    // tells Jivs you handled DataTypeChecks
+                category: ConditionCategory.DataTypeCheck    // tells Jivs you handled DataTypeChecks
             });    
     ```
 
@@ -76,28 +72,29 @@ To provide the best error messages for the situation:
 When you have a new [Lookup Key](../Data_Type_Support/Home.md#lookup-keys), you have several options:
 
 1. Take no action. You will still benefit from a `DataTypeCheckCondition`. Make sure that your native value is always assigned to `undefined` when its invalid.
-2. For a string with a strong pattern, use the `registerLookupKey()` function together with your Lookup Key and regular expression.
+2. For a string with a strong pattern, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckGenerator_Service.md#registerlookupkey) function together with your Lookup Key and regular expression.
     ```ts
     services.dataTypeCheckGeneratorService.registerLookupKey('Email', /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
     ```
     This results in your Lookup Key auto generating two validators based on `DataTypeCheckCondition` and `RegExpCondition`.
-3. With an enumerated type (or list) of string values, use the `registerLookupKey()` function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
+3. With an enumerated type (or list) of string values, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckGenerator_Service.md#registerlookupkey) function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
     ```ts
     services.dataTypeCheckGeneratorService.registerLookupKey('PhoneType', ['Landline', 'Mobile', 'Satellite']);
     ```
     This results in your Lookup Key auto generating two `Validators` based on `DataTypeCheckCondition` and `RegExpCondition` using an expression built from your array.
-4. For one or more Conditions, use the `registerLookupKey()` function together with your Lookup Key 
+4. For one or more Conditions, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckGenerator_Service.md#registerlookupkey) function together with your Lookup Key 
     and array of `ConditionConfig` objects.
 
     This requires you to work with the raw `ConditionConfig` objects. Each `Condition` class has one and it's actually what the Builder creates.
 
     ```ts
     let intConfig = <IntegerConditionConfig>{
-        conditionType: ConditionType.Integer
-        // don't need valueHostName because that is assigned at runtime
+        conditionType: ConditionType.Integer,
+        valueHostName: null
     };
     let posConfig = <PositiveConditionConfig>{
-        conditionType: ConditionType.Positive
+        conditionType: ConditionType.Positive,
+        valueHostName: null
     };
     services.dataTypeCheckGeneratorService.registerLookupKey('PosInteger',
         [intConfig, posConfig]);
@@ -106,20 +103,17 @@ When you have a new [Lookup Key](../Data_Type_Support/Home.md#lookup-keys), you 
 5. Implement a class that extends `DataTypeCheckGeneratorBase` and use the `register()` function.
     ```ts
     export const ShortStringLookupKey = 'ShortString';
-    export class ShortStringDataTypeCheckGenerator extends DataTypeCheckGeneratorBase
-    {
-
-        public addConditions(conditions: Array<ConditionConfig>,
-            valueHost: IFieldValueHost, dataTypeLookupKey: string, conditionFactory: IConditionFactory): Array<ICondition> {
-            let config: StringLengthConditionConfig = {
-                conditionType: ConditionType.StringLength,    // the ConditionFactory depends on this
+    class ShortStringDataTypeCheckGenerator extends DataTypeCheckGeneratorBase {
+        constructor() {
+            super(ShortStringLookupKey);
+        }
+        protected addConditions(conditions: ICondition[], valueHost: IFieldValueHost,dataTypeLookupKey: string,
+            conditionFactory: IConditionFactory): void {
+            conditions.push(conditionFactory.create({
+                conditionType: ConditionType.StringLength,
                 valueHostName: valueHost.getName(),
-                category: ConditionCategory.DataTypeCheck,  // intentionally using DataTypeCheck
                 maximum: 255
-            };
-            return [
-                conditionFactory.create(config)
-            ];
+            } as StringLengthConditionConfig));
         }
     }
     ```

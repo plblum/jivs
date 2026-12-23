@@ -33,30 +33,75 @@ import { TokenLabelAndValue } from '../Interfaces/MessageTokenSource';
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { ConditionType } from './ConditionTypes';
 import { NumberConditionBase, NumberConditionBaseConfig } from './NumberConditionBase';
+import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
 
 
 /**
  * ConditionConfig for {@link DataTypeCheckCondition}
  */
-export interface DataTypeCheckConditionConfig extends TextValueConditionBaseConfig {
+export interface DataTypeCheckConditionConfig extends OneValueConditionBaseConfig {
 
 }
 
 
 /**
- * Determines if the text value can be successfully converted to its native data type.
- * It does so by looking at the existing two values, the text value and the native value. If the native value is undefined
- * but the text value is defined, it will report NoMatch. If the native value is defined, it will report Match.
- * That means all of the parsing and conversion has already happened, and not within this condition. 
+ * Checks whether a FieldValueHost's native value is compatible with its data type.
+ * The value may have been assigned directly or resolved from text. This condition
+ * does not parse or convert the value, and evaluates it regardless of the text value.
+ *
+ * - A null native value returns Match. Use a separate condition, such as
+ *   {@link NotNullCondition}, when null is not permitted.
+ * - An undefined native value returns NoMatch, unless an InjectedError is present.
+ *   In that case, it returns Undetermined because the injected-error validator
+ *   reports the error and its message.
+ * - For any other native value, the DataTypeIdentifierService checks the value
+ *   against the FieldValueHost's data type. It follows lookup-key fallbacks when
+ *   needed, such as Currency falling back to Number. A supported value returns
+ *   Match; an unsupported value returns NoMatch.
+ * - If the FieldValueHost has no data type, or the identifier service cannot
+ *   determine support, the result is Undetermined.
+ *
+ * The condition requires an IFieldValueHost and defaults to the DataTypeCheck
+ * category. A validator using it normally has Severe severity, so an invalid
+ * value stops the remaining validators for that field.
  */
-export class DataTypeCheckCondition extends TextValueConditionBase<DataTypeCheckConditionConfig>
+export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckConditionConfig>
 {
     public static get DefaultConditionType(): ConditionType { return ConditionType.DataTypeCheck; }
     
-    protected evaluateTextValue(value: any, valueHost: IFieldValueHost,
-        valueHostsManager: IValueHostsManager): ConditionEvaluateResult {
-        // value has already been proven to be something other than undefined...
-        return valueHost.getValue() !== undefined ? ConditionEvaluateResult.Match : ConditionEvaluateResult.NoMatch;
+    public override evaluate(valueHost: IValueHost | null, valueHostsManager: IValueHostsManager): ConditionEvaluateResult
+    {
+        valueHost = this.ensurePrimaryValueHost(valueHost, valueHostsManager);
+        const iValueHost = toIFieldValueHost(valueHost);
+        if (iValueHost === null)
+        {
+            const error = new CodingError('Invalid ValueHost used. Must be a FieldValueHost');
+            this.logger(valueHostsManager.services).error(error);
+        }
+        let nativeValue = iValueHost!.getValue();
+        if (nativeValue !== undefined)
+        {
+            if (nativeValue === null)
+                return ConditionEvaluateResult.Match;
+            let dataType = iValueHost!.getDataType();
+            if (dataType == null) // null or undefined
+                return ConditionEvaluateResult.Undetermined;
+            const valueSupported = valueHostsManager.services.dataTypeIdentifierService.supports(nativeValue, dataType);
+            if (valueSupported === true)
+                return ConditionEvaluateResult.Match;
+            if (valueSupported === false)
+                return ConditionEvaluateResult.NoMatch;
+            // dataTypeIdentifierService had no definitive answer for this value and lookup key
+            return ConditionEvaluateResult.Undetermined;
+        }
+
+        // If InjectedError exists, our validation engine already creates a validator reporting NoMatch for it,
+        // along with its own error messages. So that will handle this, and this condition returns Undetermined.
+        if (iValueHost!.getInjectedError() !== null)
+            return ConditionEvaluateResult.Undetermined;
+        // undefined does mean that there is no native value, so we consider it NoMatch.
+        return ConditionEvaluateResult.NoMatch;
+
     }
 
     protected get defaultCategory(): ConditionCategory {

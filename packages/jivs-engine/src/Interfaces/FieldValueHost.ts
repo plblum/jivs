@@ -22,11 +22,11 @@ import { ValueHostName } from '../DataTypes/BasicTypes';
  *
  * Because validation may need to evaluate either representation, an IFieldValueHost tracks:
  * - text value - the value exactly as supplied in text form
- * - typed value - the value in its native application form
+ * - native value - the value in its native application form
  *
- * The text value may fail to resolve to the typed value. Conditions that inspect text,
+ * The text value may fail to resolve to the native value. Conditions that inspect text,
  * such as RequireTextCondition, DataTypeCheckCondition, and RegExpCondition, evaluate
- * the text value. Most other Conditions evaluate the typed value.
+ * the text value. Most other Conditions evaluate the native value.
  *
  * When configuring the ValueHostsManager for a FieldValueHost, use the builder's field() method.
  * ```ts
@@ -60,7 +60,7 @@ import { ValueHostName } from '../DataTypes/BasicTypes';
  * 
  * Only "active" when calculation itself is defined and its sourceValueHostName property is assigned.
  * Once active, FieldValueHost.readOnly becomes true.
- * It uses the same DataTypeFormatter as other FieldValueHosts for converting the typed value to text.
+ * It uses the same DataTypeFormatter as other FieldValueHosts for converting the native value to text.
  */
 export interface IFieldValueHost<TOptions extends FieldValueHostSetValueOptions = FieldValueHostSetValueOptions>
     extends IValidatorsValueHost<TOptions>
@@ -68,7 +68,7 @@ export interface IFieldValueHost<TOptions extends FieldValueHostSetValueOptions 
 
     /**
      * Gets the current text value exactly as last provided.
-     * This is the string representation before parsing into the typed value.
+     * This is the string representation before parsing into the native value.
      * For example, a date field or posted form value is exposed as text, not as a Date.
      * The text is returned unchanged, with no trimming or other normalization applied.
      * The result will be undefined if the value has never been set or was cleared.
@@ -81,7 +81,7 @@ export interface IFieldValueHost<TOptions extends FieldValueHostSetValueOptions 
      * Call when application code updates the text representation of the value.
      * On the client side, this is typically called from an onchange handler.
      * On the server side, this is used when incoming data provides text values
-     * rather than native typed values.
+     * rather than native values.
      *
      * Common server-side examples include:
      * - posted form values
@@ -89,13 +89,13 @@ export interface IFieldValueHost<TOptions extends FieldValueHostSetValueOptions 
      * - route values
      * - API or JSON payloads whose values are represented as strings
      *
-     * When setting the text value, it is usually important to also set the typed value so that
+     * When setting the text value, it is usually important to also set the native value so that
      * DataTypeCheckCondition can evaluate correctly. DataTypeCheckCondition itself reports
-     * an error when the typed value is undefined.
+     * an error when the native value is undefined amongst other checks.
      *
-     * The typed value may be set manually. Alternatively, configure a DataTypeParser through
+     * The native value may be set manually. Alternatively, configure a DataTypeParser through
      * TextValueOptionConfig.parserLookupKey to resolve it automatically. When configured,
-     * setTextValue() will run the parser and set the typed value for you, including when
+     * setTextValue() will run the parser and set the native value for you, including when
      * parsing fails.
      *
      * @param textValue - The text value to store exactly as supplied.
@@ -104,16 +104,16 @@ export interface IFieldValueHost<TOptions extends FieldValueHostSetValueOptions 
     setTextValue(textValue: string | undefined, options?: TOptions): void;
 
     /**
-     * Replaces both the typed value and the text value at the same time,
+     * Replaces both the native value and the text value at the same time,
      * and optionally invokes validation.
      * Use when application code resolves both values together so there is
      * a single state change and validation pass.
      *
      * Note: This function does not use the DataTypeParser feature because
-     * the typed value has already been resolved by the caller.
+     * the native value has already been resolved by the caller.
      *
-     * @param nativeValue - The typed value to store. Use undefined to indicate that the
-     * typed value could not be resolved from the text value, such as when parsing
+     * @param nativeValue - The native value to store. Use undefined to indicate that the
+     * native value could not be resolved from the text value, such as when parsing
      * a date from text fails. All other values, including null and the empty string,
      * are treated as real data.
      * @param textValue - The text value to store exactly as supplied.
@@ -267,7 +267,7 @@ export interface FieldValueHostConfig extends ValidatorsValueHostBaseConfig {
     formatterLookupKey?: string | null;
 
     /**
-     * When true and both formatters and parsers are setup, the text value will be reformatted when the typed value is set
+     * When true and both formatters and parsers are setup, the text value will be reformatted when the native value is set
      * with setTextValue(). If the reformatted value differs from the original text value, the ValueHostsManager.onTextValueChanged callback 
      * will be invoked to notify the application of the change.
      * 

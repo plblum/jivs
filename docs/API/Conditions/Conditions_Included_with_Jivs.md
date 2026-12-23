@@ -463,8 +463,9 @@ interface MaxDecimalsConditionConfig = {
 }
 ```
 ## DataTypeCheck
-Added automatically for most data types that require conversion/parsing from a string
-into another data type or a well formatted string.
+Checks the native value against the field's data type, whether it came from parsing or was assigned directly. 
+
+Many Data Types will automatically add their Data Type Check Validator, ensuring this aspect of your field rules are always covered. See [Data Type Check Validators](../Validators/DataTypeCheck_validators.md).
 ```ts
 dataTypeCheck(errorMessage?, summaryMessage?);
 dataTypeCheck({ // these are the validator parameters
@@ -494,7 +495,7 @@ Condition class: [`DataTypeCheckCondition`](http://jivs.peterblum.com/TypeDoc/cl
 Condition config: [`DataTypeCheckConditionConfig`](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_Conditions_ConcreteConditions.DataTypeCheckConditionConfig.html)
 ```ts
 interface DataTypeCheckConditionConfig = {
-    conditionType: ConditionType.RequireText;
+    conditionType: ConditionType.DataTypeCheck;
     category: ConditionCategory.DataTypeCheck;
     valueHostName: ValueHostName | null;  // use null to inherit the ValueHost.name
 }

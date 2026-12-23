@@ -101,6 +101,8 @@ import
         BooleanParser, CleanUpStringParser, CurrencyParser, EmptyStringIsFalseParser,
         NumberParser, Percentage100Parser, PercentageParser, ShortDatePatternParser
     } from '@plblum/jivs-engine/build/DataTypes/DataTypeParsers';
+import { DateTimeDataTypeIdentifier, TimeOfDayDataTypeIdentifier, LocalDateDataTypeIdentifier }
+    from '@plblum/jivs-engine/build/DataTypes/DataTypeIdentifiers';
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { CultureIdWithFallback, ICultureService } from '@plblum/jivs-engine/build/Interfaces/CultureService';
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
@@ -444,6 +446,12 @@ export function createJivsServices(defaultCultureId: string,
                 'en': 'no',
                 'es': 'no'
             });
+        // when using the token {Value} and it has no associated value, this message will be used.
+            service.register('NoValueForToken', {
+                '*': '[NO VALUE]',
+                'en': '[NO VALUE]',
+                'es': '[SIN VALOR]'
+            });
 
         };
 
@@ -530,13 +538,17 @@ export function createJivsServices(defaultCultureId: string,
         dtis.register(new BooleanDataTypeIdentifier());
         dtis.register(new DateDataTypeIdentifier());
         */
-        // See see \examples\ComparingCustomDataTypeAsNumber and ComparingCustomDataTypeAsDate examples of custom DataTypeIdentifiers    
         // this supports lazyload if you want it
-        /*
-        dtis.lazyLoad = (service)=>{
-            dtis.register();
+
+        dtis.lazyLoad = (service) =>
+        {
+            // by this point, the pre-installed core DataTypeIdentifiers have already been registered
+            // these 3 must be registered after DateDataTypeIdentifier to ensure correct identification of date and time values
+            dtis.register(new DateTimeDataTypeIdentifier());
+            dtis.register(new TimeOfDayDataTypeIdentifier());
+            dtis.register(new LocalDateDataTypeIdentifier());
         }
-        */
+
     }
 
     /**

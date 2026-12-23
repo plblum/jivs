@@ -22,7 +22,7 @@ Jivs has a lot of depth in its error message support.
     `The {Label} must be between {Minimum:AbbrevDate} and {Maximum:AbbrevDate}. You entered {Value:AbbrevDate}.`
 
   - Tokens can show the configuration of the validation rule. Here is gets the field's name in {Label} and being a Range validation rule, its minimum and maximum.
-  - The {Value} token will show the current input value.
+  - The `{Value}` token uses the native value when it is defined. Otherwise, it uses a nonempty text value, or a localized placeholder when text is also missing or empty. The placeholder defaults to `[NO VALUE]` and can be registered with `ErrorMessagesService` using the key `NoValueForToken`.
   - Values may not already be strings. A formatter is used to convert a native value (like a Date object) into a localized string. If written as {Minimum}, it would use a default formatter (short date pattern). But here the user wants the abbreviated date pattern, so the token allows for {tokenName:formatter}.
 
   The message as its displayed to the user:

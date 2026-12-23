@@ -1,6 +1,7 @@
 import {
     StringDataTypeIdentifier, NumberDataTypeIdentifier, BooleanDataTypeIdentifier,
-    DateDataTypeIdentifier
+    DateDataTypeIdentifier, DateTimeDataTypeIdentifier, TimeOfDayDataTypeIdentifier,
+    LocalDateDataTypeIdentifier
 } from '../../src/DataTypes/DataTypeIdentifiers';
 import { LookupKey } from '../../src/DataTypes/LookupKeys';
 
@@ -10,6 +11,45 @@ describe('DataTypeIdentifiers', () => {
 
         it('should return the correct dataTypeLookupKey', () => {
             expect(stringIdentifier.dataTypeLookupKey).toEqual(LookupKey.String);
+        });
+
+        // Each date-related identifier accepts Date objects for its own Lookup Key.
+        describe.each([
+            ['DateTimeDataTypeIdentifier', () => new DateTimeDataTypeIdentifier(), LookupKey.DateTime],
+            ['TimeOfDayDataTypeIdentifier', () => new TimeOfDayDataTypeIdentifier(), LookupKey.TimeOfDay],
+            ['LocalDateDataTypeIdentifier', () => new LocalDateDataTypeIdentifier(), LookupKey.LocalDate]
+        ])('%s', (_name, createIdentifier, lookupKey) => {
+            test('Associates the identifier with its Lookup Key', () => {
+                let testItem = createIdentifier();
+                expect(testItem.dataTypeLookupKey).toBe(lookupKey);
+            });
+
+            test('Supports Date objects at midnight and during the day', () => {
+                let testItem = createIdentifier();
+                expect(testItem.supportsValue(new Date('2000-02-15T00:00:00.000Z'))).toBe(true);
+                expect(testItem.supportsValue(new Date('2000-02-15T12:34:56.000Z'))).toBe(true);
+            });
+
+            test.each([
+                ['undefined', undefined],
+                ['null', null],
+                ['a date string', '2000-02-15T12:34:56.000Z'],
+                ['a timestamp', Date.UTC(2000, 1, 15, 12, 34, 56)],
+                ['a boolean', true],
+                ['an object', {}],
+                ['an array', []]
+            ])('Does not support %s', (_label, value) => {
+                let testItem = createIdentifier();
+                expect(testItem.supportsValue(value)).toBe(false);
+            });
+
+            test('Provides a valid Date sample that the identifier supports', () => {
+                let testItem = createIdentifier();
+                let sample = testItem.sampleValue();
+                expect(sample).toBeInstanceOf(Date);
+                expect(Number.isNaN(sample.getTime())).toBe(false);
+                expect(testItem.supportsValue(sample)).toBe(true);
+            });
         });
 
         it('should support string values', () => {

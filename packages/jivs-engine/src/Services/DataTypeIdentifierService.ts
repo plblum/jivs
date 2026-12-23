@@ -3,12 +3,14 @@
  * @module jivs-engine/Services/ConcreteClasses/DataTypeIdentifierService
  */
 
-import { valueForLog } from '../Utilities/Utilities';
-import { NumberDataTypeIdentifier, StringDataTypeIdentifier, BooleanDataTypeIdentifier, DateDataTypeIdentifier } from '../DataTypes/DataTypeIdentifiers';
+import { BooleanDataTypeIdentifier, DateDataTypeIdentifier, NumberDataTypeIdentifier, StringDataTypeIdentifier } from '../DataTypes/DataTypeIdentifiers';
 import { IDataTypeIdentifier } from '../Interfaces/DataTypeIdentifier';
 import { IDataTypeIdentifierService } from '../Interfaces/DataTypeIdentifierService';
-import { DataTypeServiceBase } from './DataTypeServiceBase';
 import { LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
+import { CodingError, ensureError } from '../Utilities/ErrorHandling';
+import { valueForLog } from '../Utilities/Utilities';
+import { DataTypeServiceBase } from './DataTypeServiceBase';
+import { LookupKeyFallbackService } from './LookupKeyFallbackService';
 
 /**
  * A service for identifing the Data Type Lookup Key associated with a data type
@@ -55,7 +57,45 @@ implements IDataTypeIdentifierService
         return result;
     }
 
+    /**
+     * Ensures the value is supported for the given DataType Lookup Key. 
+     * It uses the LookupKeyFallbackService for when there is no exact match for the given Lookup Key.
+     * @param value 
+     * @param lookupKey 
+     * @returns true if supported, false if not, and undefined if the Lookup Key cannot be resolved.
+     */
+    public supports(value: any, lookupKey: string): boolean | undefined
+    {
+        return this.supportsRecursive(value, lookupKey, new Set<string>());
+    }
 
+    protected supportsRecursive(value: any, lookupKey: string | null, alreadyChecked: Set<string>): boolean | undefined
+    {
+        try {
+
+            if (lookupKey === null)
+                throw new CodingError('Value type requires a LookupKey');
+
+            // recursion defense
+            LookupKeyFallbackService.ensureRecursionSafe(lookupKey, alreadyChecked);    // throws if already checked
+
+            const dti = this.findByLookupKey(lookupKey, true);
+            if (dti)
+                return dti.supportsValue(value);
+            const fallbackLookupKey = this.services.lookupKeyFallbackService.find(lookupKey);
+            if (fallbackLookupKey) {
+                this.logger.message(LoggingLevel.Debug, () => `Trying fallback: ${fallbackLookupKey}`);
+                return this.supportsRecursive(value, fallbackLookupKey, alreadyChecked);
+            }
+            
+            return undefined;
+        }
+        catch (e) {
+            const err = ensureError(e);
+            this.logger.error(err); // will throw if SevereErrorBase
+            return undefined;
+        }
+    }    
     /**
      * Finds the matching DataType LookupKey for the given value or 
      * null if not supported.

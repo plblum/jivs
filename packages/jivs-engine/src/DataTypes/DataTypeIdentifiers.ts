@@ -72,6 +72,9 @@ export class BooleanDataTypeIdentifier implements IDataTypeIdentifier
  * It uses the lookup key "Date" which only has the date part of date and time, 
  * not "DateTime" because the time part is less frequently used.
  * Explicitly specify a lookup key of "DateTime" if time is needed.
+ * When DataTypeIdentifierService uses identify(), this must be registered
+ * before DateTimeDataTypeIdentifier and others that check for Date object
+ * because LookupKey.Date is the default for identify() matching.
  */
 export class DateDataTypeIdentifier implements IDataTypeIdentifier
 {
@@ -87,4 +90,66 @@ export class DateDataTypeIdentifier implements IDataTypeIdentifier
         return new Date(2000, 1, 15, 0, 0, 0, 0); // Feb 15, 2000 isn't particularly meaningful
     }
     
+}
+/**
+ * Identifies a value as a Date object with time (value instanceof Date), and associates it
+ * with the lookup key "DateTime" (const LookupKey.DateTime)
+ * When DataTypeIdentifierService uses identify(), this must be registered
+ * after DateDataTypeIdentifier to ensure that LookupKey.Date is always matched.
+ */
+export class DateTimeDataTypeIdentifier implements IDataTypeIdentifier
+{
+    public get dataTypeLookupKey(): string
+    {
+        return LookupKey.DateTime;
+    }
+    public supportsValue(value: any): boolean {
+        return value instanceof Date;
+    }
+
+    public sampleValue() : Date {
+        return new Date(2000, 1, 15, 12, 0, 0, 0); // Feb 15, 2000 12:00:00
+    }
+}
+
+/**
+ * Identifies a value as a time of day (value instanceof Date), and associates it
+ * with the lookup key "TimeOfDay" (const LookupKey.TimeOfDay)
+ * When DataTypeIdentifierService uses identify(), this must be registered
+ * after DateDataTypeIdentifier to ensure that LookupKey.Date is always matched.
+ */
+export class TimeOfDayDataTypeIdentifier implements IDataTypeIdentifier
+{
+    public get dataTypeLookupKey(): string
+    {
+        return LookupKey.TimeOfDay;
+    }
+    public supportsValue(value: any): boolean {
+        return value instanceof Date;
+    }
+
+    public sampleValue() : Date {
+        return new Date(2000, 1, 15, 12, 0, 0, 0); // 12:00:00
+    }
+}
+
+/**
+ * Identifies a value as a local date (value instanceof Date), and associates it
+ * with the lookup key "LocalDate" (const LookupKey.LocalDate)
+ * When DataTypeIdentifierService uses identify(), this must be registered
+ * after DateDataTypeIdentifier to ensure that LookupKey.Date is always matched.
+ */
+export class LocalDateDataTypeIdentifier implements IDataTypeIdentifier
+{
+    public get dataTypeLookupKey(): string
+    {
+        return LookupKey.LocalDate;
+    }
+    public supportsValue(value: any): boolean {
+        return value instanceof Date;
+    }
+
+    public sampleValue() : Date {
+        return new Date(2000, 1, 15, 0, 0, 0, 0); // Feb 15, 2000
+    }
 }
