@@ -7,6 +7,20 @@ builder.field('name', 'String');
 ```
 You *must* assign `dataType` to the name of a data type when the data is not a string, boolean, number or Date, and *should* assign it for those types when you need to be more precise, such as an "EmailAddress" instead of just "String".
 
+## Nullable Data Types
+When your field supports null in addition to its data type, set it up one of these two ways:
+```ts
+builder.field(valueHostName, dataTypeName, { nullable: true });
+builder.field(valueHostName, nullable(dataTypeName));
+```
+
+## Strict validation of field values
+Jivs will validate that every FieldValueHost's native value is exactly what is expected
+through the [DataTypeCheckCondition](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck).
+It is intentionally strict because hackers may pass a payload with the expected fields but with unexpected values. For example, model.firstName = false.
+
+When you setup your `FieldValueHosts`, be sure to consider both the correct data type and the Nullable setting (above).
+
 ## Data Types are connected to many things
 By knowing the data type, Jivs can lookup a specific object to handle these cases:
 - Parsing from text value to native value, using [DataTypeParser](./DataTypeParsers_Service.md).
@@ -22,6 +36,10 @@ We use the term **Lookup Key** when specifying the name in the `ValueHostConfig.
 We recommend using the `LookupKey` enumerated type instead of strings for lookup key parameters.
 ```ts
 builder.field('name', LookupKey.String);
+// for nullable:
+builder.field('name', nullable(LookupKey.String));
+// or
+builder.field('name', LookupKey.String, { nullable: true});
 ```
 ### Where are Lookup Keys assigned
 You will use it in several places while configuring `ValueHostsManager`:
@@ -41,7 +59,7 @@ You will use it in several places while configuring `ValueHostsManager`:
         secondConversionLookupKey: LookupKey.CaseInsensitive
     })
     ```
-
+> The nullable() function is only valid for the dataType property itself. Never use it on the rest.
 ### Use Cases
 - An actual data type associated with native data structures, like 'DateTime', 'String', and 'Number'.
 - A variant of a data type making it more specialized, like "Date", "Email", and "Integer". The supporting services (parsers, formatters, etc) all configured to the supplied Lookup Key.

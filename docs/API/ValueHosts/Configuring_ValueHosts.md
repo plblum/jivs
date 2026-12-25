@@ -43,6 +43,7 @@ builder.field('fieldname', LookupKey.Integer, {
 {  // *parameters object*
     label?: string;
     labell10n?: null | string;
+    nullable?: boolean;
     initialValue?: any;   
     initialEnabled?: boolean;
     enablerConfig?: ConditionConfig;
@@ -125,6 +126,7 @@ For an example that shows calculating a date relative to today, see:
 Here are the arguments and parameters for all `ValueHosts` described above.
 - `name` – The `ValueHost` name. Required. See [Naming each ValueHost](./Home.md#naming-each-valuehost).
 - `dataType` – The data type. Use either the `LookupKey` enumerated type or a string with your own data type. See [Data Types and Companion Tools](../Data_Type_Support/Home.md).
+- `nullable`– When true, the field also supports null. When omitted, it is the same as false. Alternatively, you can assign the dataType property with its name + '?', such as 'String?' to set this to true.
 - `label` – The text to show in the {Label} and {SecondLabel} tokens of an error message.
 - `labell10n` – Localization key to get the label from the [ErrorMessagesService](../JivsServices/ErrorMessagesService.md).
 - `initialValue` – An initial native value for the `ValueHost`. If not assigned, it is initially undefined.

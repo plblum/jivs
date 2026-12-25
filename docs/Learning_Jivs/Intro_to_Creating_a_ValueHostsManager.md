@@ -101,7 +101,7 @@ export class PersonModelRules extends ValueHostRulesBase {
             .requireText()
             .stringLength(50);
 
-        builder.field('BirthDate', LookupKey.Date)
+        builder.field('BirthDate', nullable(LookupKey.Date))
             .notNull();
 
         builder.field('Prefix', LookupKey.String);

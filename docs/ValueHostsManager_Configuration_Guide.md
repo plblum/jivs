@@ -119,7 +119,7 @@ class PersonModelRules extends ValueHostRulesBase {
             .requireText()
             .stringLength(50);
 
-        builder.field('BirthDate', LookupKey.Date)
+        builder.field('BirthDate', nullable(LookupKey.Date))
             .notNull();
         builder.field('Prefix', LookupKey.String);
         builder.field('Suffix', LookupKey.String);
@@ -127,6 +127,13 @@ class PersonModelRules extends ValueHostRulesBase {
 }
 ```
 The _builder_ parameter is an instance of [ValueHostsManagerConfigBuilder](#the-valuehostsmanagerconfigbuilder-class), which provides the Builder API, our syntax for compact and readable field configurations.
+
+The _BirthDate_ property is nullable (`birthDate?: Date | null;`). So its setup to reflect that.
+Either of these would work for your nullable data types:
+```ts
+builder.field('BirthDate', nullable(LookupKey.Date));
+builder.field('BirthDate', LookupKey.Date, { nullable: true });
+```
 
 ### Using PersonModelRules class to create the ValueHostsManager
 Expect to use model-specific rules classes when writing server-side code for node.js,
