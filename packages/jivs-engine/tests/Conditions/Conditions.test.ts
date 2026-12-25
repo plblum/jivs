@@ -529,8 +529,7 @@ describe('class DataTypeCheckCondition', () => {
     });
     test.each([
         [true, ConditionEvaluateResult.Match],
-        [false, ConditionEvaluateResult.NoMatch],
-        [undefined, ConditionEvaluateResult.Undetermined]
+        [false, ConditionEvaluateResult.NoMatch]
     ])('Maps identifier result %s and passes the native value and expected lookup key', (result, expected) => {
         let setup = setupWithValueHost();
         let identifier = new RecordingIdentifierService();
@@ -631,46 +630,100 @@ describe('class DataTypeCheckCondition', () => {
         expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
 
-    test('Returns Undetermined when the expected data type has no identifier or fallback', () => {
+    test('Uses an identifier registered by lazy loading before falling back', () => {
         let setup = setupServicesAndVM();
+        setup.services.lookupKeyFallbackService.register('LazyCode', LookupKey.String);
+        setup.services.dataTypeIdentifierService.lazyLoad = (service) => {
+            service.register({
+                dataTypeLookupKey: 'LazyCode',
+                supportsValue: (value: unknown) => value === 42,
+                sampleValue: () => 42
+            });
+        };
+        let vh = setup.vhm.addMockFieldValueHost('Code', 'LazyCode', 'Code');
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        vh.setValue(42);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        vh.setValue('valid for fallback only');
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+    });
+
+    test.each([false, true])('Throws and logs when the expected key cannot be resolved (fallback configured: %s)', (withFallback) => {
+        let setup = setupServicesAndVM();
+        if (withFallback)
+            setup.services.lookupKeyFallbackService.register('UnknownType', 'UnknownBase');
         let vh = setup.vhm.addMockFieldValueHost('Custom', 'UnknownType', 'Custom');
         vh.setValue(42);
         let testItem = new DataTypeCheckCondition({
             conditionType: ConditionType.DataTypeCheck,
             valueHostName: null
         });
+        let message = 'No DataTypeIdentifier resolves Lookup Key "UnknownType". Register one or configure a fallback.';
 
-        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(() => testItem.evaluate(vh, setup.vhm)).toThrow(message);
+        let logger = setup.services.loggingService as TestingLoggingService;
+        expect(logger.containsLog(message, LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Condition', type: DataTypeCheckCondition, identity: ConditionType.DataTypeCheck, hasData: false })).toBe(true);
     });
 
-    test.each([null, undefined])('Returns Undetermined for missing data type %s without calling the identifier', (dataType) => {
+    test.each([null, undefined])('Allows an identifiable value and logs a warning for missing data type %s', (dataType) => {
         let setup = setupWithValueHost();
-        let identifier = new RecordingIdentifierService();
-        setup.services.dataTypeIdentifierService = identifier;
         // Undefined exercises the defensive case of a host violating the declared return type.
         setup.vh.getDataType = () => dataType!;
-        setup.vh.setValue('value');
-        let testItem = new DataTypeCheckCondition({
-            conditionType: ConditionType.DataTypeCheck,
-            valueHostName: null
-        });
-
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
-        expect(identifier.calls).toEqual([]);
-    });
-
-    test('Null matches even without a data type and does not consult the identifier', () => {
-        let setup = setupWithValueHost();
-        let identifier = new RecordingIdentifierService();
-        setup.services.dataTypeIdentifierService = identifier;
-        setup.vh.getDataType = () => null;
-        setup.vh.setValues(null, undefined);
+        setup.vh.setValue('sensitive value');
         let testItem = new DataTypeCheckCondition({
             conditionType: ConditionType.DataTypeCheck,
             valueHostName: null
         });
 
         expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        let logger = setup.services.loggingService as TestingLoggingService;
+        let message = 'ValueHost "Property1" has no dataType. DataTypeCheckCondition allowed the value without verifying its expected type. This is a security risk; assign a dataType.';
+        let warning = logger.findMessage(message, LoggingLevel.Warn, null,
+            { feature: 'Condition', type: DataTypeCheckCondition, identity: ConditionType.DataTypeCheck, hasData: false });
+        expect(warning).not.toBeNull();
+        expect(warning?.message).toBe(message);
+        expect(warning?.category).toBeUndefined();
+        expect(warning?.message).not.toContain('sensitive value');
+    });
+
+    test.each([null, undefined])('Throws and logs for an unidentified value and missing data type %s', (dataType) => {
+        let setup = setupWithValueHost();
+        setup.vh.getDataType = () => dataType!;
+        setup.vh.setValue({ unregistered: true });
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+        let message = 'ValueHost "Property1" has no dataType, and its value type is unknown. Assign a dataType or register a DataTypeIdentifier';
+
+        expect(() => testItem.evaluate(setup.vh, setup.vhm)).toThrow(message);
+        let logger = setup.services.loggingService as TestingLoggingService;
+        expect(logger.containsLog(message, LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Condition', type: DataTypeCheckCondition, identity: ConditionType.DataTypeCheck, hasData: false })).toBe(true);
+    });
+
+    test.each([
+        [false, ConditionEvaluateResult.NoMatch],
+        [true, ConditionEvaluateResult.Match]
+    ])('A null value with nullable %s does not read the data type or consult the identifier', (nullable, expected) => {
+        let setup = setupServicesAndVM();
+        let vh = setup.vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        vh.isNullable = nullable;
+        let identifier = new RecordingIdentifierService();
+        setup.services.dataTypeIdentifierService = identifier;
+        vh.getDataType = () => { throw new Error('Data type should not be read'); };
+        vh.setValues(null, undefined);
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(expected);
         expect(identifier.calls).toEqual([]);
     });
 
@@ -718,19 +771,39 @@ describe('class DataTypeCheckCondition', () => {
         expect(identifier.calls).toEqual([{ value: 42, lookupKey: LookupKey.String }]);
     });
 
-    test('A null native value matches even when an injected error exists', () => {
-        let setup = setupWithValueHost();
+    test.each([
+        [false, ConditionEvaluateResult.NoMatch],
+        [true, ConditionEvaluateResult.Match]
+    ])('A null native value uses nullable %s even when an injected error exists', (nullable, expected) => {
+        let setup = setupServicesAndVM();
+        let vh = setup.vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        vh.isNullable = nullable;
         let identifier = new RecordingIdentifierService();
         setup.services.dataTypeIdentifierService = identifier;
-        setup.vh.setValue(null);
-        setup.vh.setInjectedError({ errorMessage: 'Injected error' });
+        vh.setValue(null);
+        vh.setInjectedError({ errorMessage: 'Injected error' });
         let testItem = new DataTypeCheckCondition({
             conditionType: ConditionType.DataTypeCheck,
             valueHostName: null
         });
 
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(expected);
         expect(identifier.calls).toEqual([]);
+    });
+
+    test.each([undefined, false, true])('Reads nullable %s from a real FieldValueHost', (nullable) => {
+        let setup = setupServicesAndVM();
+        let config = createFieldValueHostConfig(1, LookupKey.String);
+        config.nullable = nullable;
+        let vh = new FieldValueHost(setup.vhm, config, createFieldValueHostInstanceState());
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+        vh.setValue(null);
+
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(nullable ?
+            ConditionEvaluateResult.Match : ConditionEvaluateResult.NoMatch);
     });
 
     test('Propagates a severe error from the identifier service', () => {

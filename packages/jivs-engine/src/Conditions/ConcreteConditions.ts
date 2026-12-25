@@ -24,16 +24,16 @@ import { EvaluateChildConditionResultsBase, EvaluateChildConditionResultsBaseCon
 import { OneValueConditionBase, OneValueConditionBaseConfig } from './OneValueConditionBase';
 import { RegExpConditionBase, RegExpConditionBaseConfig } from './RegExpConditionBase';
 import { StringConditionBase, StringConditionBaseConfig } from './StringConditionBase';
-import { TextValueConditionBase, TextValueConditionBaseConfig } from './TextValueConditionBase';
 
 import { ComparersResult } from '../Interfaces/DataTypeComparerService';
 import { IFieldValueHost } from '../Interfaces/FieldValueHost';
 import { IJivsServices } from '../Interfaces/JivsServices';
 import { TokenLabelAndValue } from '../Interfaces/MessageTokenSource';
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
+import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
 import { ConditionType } from './ConditionTypes';
 import { NumberConditionBase, NumberConditionBaseConfig } from './NumberConditionBase';
-import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
+import { LoggingLevel } from '../Interfaces/LoggingService';
 
 
 /**
@@ -46,20 +46,31 @@ export interface DataTypeCheckConditionConfig extends OneValueConditionBaseConfi
 
 /**
  * Checks whether a FieldValueHost's native value is compatible with its data type.
- * The value may have been assigned directly or resolved from text. This condition
- * does not parse or convert the value, and evaluates it regardless of the text value.
+ * Jivs always creates a validator for the DataTypeCheckCondition for each FieldValueHost.
+ * It is your defense against invalid or incompatible values being assigned to the FieldValueHost.
+ * 
+ * Some considerations when using this condition:
+ * - You cannot disable validator using DataTypeCheckCondition; it is always active for each FieldValueHost.
+ * - It gets added automatically for each FieldValueHost if you don't explicitly configure it otherwise.
+ * - When it has a value other than null or undefined, it checks the compatibility 
+ *   of the value with the FieldValueHost's data type using the DataTypeIdentifierService.
  *
- * - A null native value returns Match. Use a separate condition, such as
+ * - A null native value returns Match or NoMatch depending on ValueHostConfig.nullable. Use a separate condition, such as
  *   {@link NotNullCondition}, when null is not permitted.
  * - An undefined native value returns NoMatch, unless an InjectedError is present.
  *   In that case, it returns Undetermined because the injected-error validator
  *   reports the error and its message.
  * - For any other native value, the DataTypeIdentifierService checks the value
  *   against the FieldValueHost's data type. It follows lookup-key fallbacks when
- *   needed, such as Currency falling back to Number. A supported value returns
- *   Match; an unsupported value returns NoMatch.
- * - If the FieldValueHost has no data type, or the identifier service cannot
- *   determine support, the result is Undetermined.
+ *   needed, such as Currency falling back to Number. 
+ *      - A supported value returns Match
+ *      - An unsupported value returns NoMatch.
+ *      - If the configured Lookup Key cannot resolve to an identifier, 
+ *          an exception is thrown. Further configuration is required.
+ * - If the FieldValueHost has no data type, 
+ *      - if the identifier service can identify it, we don't know if the value is actually supported, 
+ *          so the result is Match with a warning.
+ *      - if the identifier service cannot identify it, an exception is thrown. Further configuration is required.
  *
  * The condition requires an IFieldValueHost and defaults to the DataTypeCheck
  * category. A validator using it normally has Severe severity, so an invalid
@@ -76,27 +87,43 @@ export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckC
         if (iValueHost === null)
         {
             const error = new CodingError('Invalid ValueHost used. Must be a FieldValueHost');
-            this.logger(valueHostsManager.services).error(error);
+            this.logger(valueHostsManager.services).error(error);   // throws error
         }
         let nativeValue = iValueHost!.getValue();
         if (nativeValue !== undefined)
         {
             if (nativeValue === null)
-                return ConditionEvaluateResult.Match;
+                return iValueHost!.isNullable ?
+                    ConditionEvaluateResult.Match :
+                    ConditionEvaluateResult.NoMatch;
             let dataType = iValueHost!.getDataType();
             if (dataType == null) // null or undefined
-                return ConditionEvaluateResult.Undetermined;
-            const valueSupported = valueHostsManager.services.dataTypeIdentifierService.supports(nativeValue, dataType);
+            {
+                if (valueHostsManager.services.dataTypeIdentifierService.identify(nativeValue) !== null)
+                {
+                    this.logger(valueHostsManager.services).message(
+                        LoggingLevel.Warn,
+                        () => `ValueHost "${iValueHost!.getName()}" has no dataType. DataTypeCheckCondition allowed the value without verifying its expected type. This is a security risk; assign a dataType.`);
+                    return ConditionEvaluateResult.Match;
+                }
+                let error = new CodingError(`ValueHost "${iValueHost!.getName()}" has no dataType, and its value type is unknown. Assign a dataType or register a DataTypeIdentifier`);
+                this.logger(valueHostsManager.services).error(error);   // throws error
+            }
+            const valueSupported = valueHostsManager.services.dataTypeIdentifierService.supports(nativeValue, dataType!);
             if (valueSupported === true)
                 return ConditionEvaluateResult.Match;
             if (valueSupported === false)
                 return ConditionEvaluateResult.NoMatch;
             // dataTypeIdentifierService had no definitive answer for this value and lookup key
-            return ConditionEvaluateResult.Undetermined;
+            let error = new CodingError(`No DataTypeIdentifier resolves Lookup Key "${dataType}". Register one or configure a fallback.`);
+            this.logger(valueHostsManager.services).error(error);   // throws error
         }
 
         // If InjectedError exists, our validation engine already creates a validator reporting NoMatch for it,
         // along with its own error messages. So that will handle this, and this condition returns Undetermined.
+        // If we couldn't guarantee such a validator would be created or run before this,
+        // it would be safer to return NoMatch or throw an error, but since we rely on the injected error mechanism,
+        // we return Undetermined here.
         if (iValueHost!.getInjectedError() !== null)
             return ConditionEvaluateResult.Undetermined;
         // undefined does mean that there is no native value, so we consider it NoMatch.

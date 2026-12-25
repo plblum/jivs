@@ -15,9 +15,9 @@ builder.field(valueHostName, nullable(dataTypeName));
 ```
 
 ## Strict validation of field values
-Jivs will validate that every FieldValueHost's native value is exactly what is expected
+Jivs will validate that every FieldValueHost's native value is valid for the given data type
 through the [DataTypeCheckCondition](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck).
-It is intentionally strict because hackers may pass a payload with the expected fields but with unexpected values. For example, model.firstName = false.
+It is intentionally strict because hackers may pass a payload with the expected fields but with unexpected values. For example, `model.firstName = false`.
 
 When you setup your `FieldValueHosts`, be sure to consider both the correct data type and the Nullable setting (above).
 

@@ -465,7 +465,7 @@ interface MaxDecimalsConditionConfig = {
 ## DataTypeCheck
 Checks the native value against the field's data type, whether it came from parsing or was assigned directly. 
 
-Many Data Types will automatically add their Data Type Check Validator, ensuring this aspect of your field rules are always covered. See [Data Type Check Validators](../Validators/DataTypeCheck_validators.md).
+Each `FieldValueHost` has a `DataTypeCheckCondition` validator. Configure it explicitly when you need to customize its messages or other supported validator settings. See [Data Type Check Validators](../Validators/DataTypeCheck_validators.md).
 ```ts
 dataTypeCheck(errorMessage?, summaryMessage?);
 dataTypeCheck({ // these are the validator parameters
@@ -476,7 +476,6 @@ dataTypeCheck({ // these are the validator parameters
         
         severity?: ValidationSeverity | ((host) => ValidationSeverity);
         errorCode?: string; 
-        enabled?: boolean | ((host) => boolean);
     });
 ```
 Error message tokens: `{Label} {Value}`

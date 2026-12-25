@@ -284,38 +284,38 @@ changes.
 
 ### 1. Add nullable configuration and syntax
 
-- [ ] Add optional `nullable` to `ValueHostConfig` and define its semantics:
+- [X] Add optional `nullable` to `ValueHostConfig` and define its semantics:
   omitted means `false`; `true` permits `null`.
-- [ ] Add and export a global `nullable(dataType)` helper in the API.
+- [X] Add and export a global `nullable(dataType)` helper in the API.
   It returns the Lookup Key with a trailing `?`, including for custom keys.
-- [ ] Normalize a trailing `?` at the configuration boundary for both builder
+- [X] Normalize a trailing `?` at the configuration boundary for both builder
   and direct-config inputs. Store the canonical Lookup Key in `dataType` and
   set `nullable` before passing the key to any data-type service.
-- [ ] Allow `nullable: true` with the helper/suffix; throw when an explicitly
+- [X] Allow `nullable: true` with the helper/suffix; throw when an explicitly
   supplied `nullable: false` conflicts with it.
-- [ ] Preserve `nullable` through builder parameters, config merging, and form
+- [X] Preserve `nullable` through builder parameters, config merging, and form
   overrides.
-- [ ] Test the helper, suffixed direct configs, built-in and custom keys,
+- [X] Test the helper, suffixed direct configs, built-in and custom keys,
   default/nullability behavior, conflicts, and config merging.
-- [ ] Document in user guides (could occur later)  
+- [X] Document in user guides (could occur later)  
 
 ### 2. Implement native-value check semantics and strict type resolution
 
-- [ ] Make `DataTypeCheckCondition` read nullability from its `FieldValueHost`:
+- [X] Make `DataTypeCheckCondition` read nullability from its `FieldValueHost`:
   `null` is `NoMatch` by default and `Match` when nullable.
-- [ ] Preserve the existing `undefined` behavior: return `Undetermined` when
+- [X] Preserve the existing `undefined` behavior: return `Undetermined` when
   an `InjectedError` is present; otherwise return `NoMatch`.
-- [ ] For defined values, retain `Match`/`NoMatch` from the resolved
+- [X] For defined values, retain `Match`/`NoMatch` from the resolved
   `DataTypeIdentifier`. If a configured Lookup Key has no identifier after
   lazy loading and fallback resolution, log and throw a configuration error.
   Do not change the general `supports()` or `identify()` behavior for unrelated
   callers.
-- [ ] Keep an absent data type distinct from an unresolvable configured key;
+- [X] Keep an absent data type distinct from an unresolvable configured key;
   preserve the intended no-type behavior rather than treating absence as an
   unknown key.
-- [ ] Test nullability, injected errors, supported/unsupported values, direct
+- [X] Test nullability, injected errors, supported/unsupported values, direct
   and fallback identifiers, unresolved keys, and the required error logging.
-- [ ] Document in user guides (could occur later)  
+- [X] Document in user guides (could occur later)  
 
 ### 3. Enforce the required guard's validator constraints
 
