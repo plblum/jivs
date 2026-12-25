@@ -286,7 +286,7 @@ changes.
 
 - [ ] Add optional `nullable` to `ValueHostConfig` and define its semantics:
   omitted means `false`; `true` permits `null`.
-- [ ] Add and export a global `nullable(dataType)` helper in the builder API.
+- [ ] Add and export a global `nullable(dataType)` helper in the API.
   It returns the Lookup Key with a trailing `?`, including for custom keys.
 - [ ] Normalize a trailing `?` at the configuration boundary for both builder
   and direct-config inputs. Store the canonical Lookup Key in `dataType` and

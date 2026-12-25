@@ -514,6 +514,7 @@ describe('toICalcValueHost function', () => {
         getDataTypeLabel(): string {
             throw new Error("Method not implemented.");
         }    
+        isNullable: boolean = false;
         saveIntoInstanceState(key: string, value: ValidTypesForInstanceStateStorage | undefined): void {
             throw new Error("Method not implemented.");
         }

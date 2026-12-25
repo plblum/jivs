@@ -748,6 +748,16 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
 
 });
 describe('modify()', () => {
+    test('nullable from the base config remains when a form override changes another property', () => {
+        let builder = createConfigBuilder(createVMConfig());
+        builder.field('Field1', LookupKey.String, { nullable: true });
+        let formAdapter = new Publicify_FormConfigAdapter(builder.handOffState());
+
+        let modifyBuilder = formAdapter.modify('Field1', { label: 'Form label' });
+
+        expect(modifyBuilder.getConfig()!.nullable).toBe(true);
+    });
+
     // valuehostname already defined, no second parameter, returns ModifyFieldBuilder with the existing config
     test('valuehostname already defined, no second parameter, returns ModifyFieldBuilder with the existing config', () => {
         let builder = createConfigBuilder(createVMConfig());

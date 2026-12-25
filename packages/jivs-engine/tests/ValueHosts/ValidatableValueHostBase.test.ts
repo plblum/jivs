@@ -2186,6 +2186,7 @@ describe('toIValidatableValueHost', () => {
             getDataTypeLabel(): string {
                 throw new Error("Method not implemented.");
             },
+            isNullable : false,
 
             saveIntoInstanceState: function (key: string, value: any): void {
                 throw new Error('Function not implemented.');
@@ -2520,7 +2521,7 @@ describe('toIValidatableValueHost function', () => {
         getDataTypeLabel(): string {
             throw new Error("Method not implemented.");
         }
-    
+        isNullable: boolean = false;
         isChanged: boolean = false;
         changeCounter: number = 0;
         readOnly: boolean = false;

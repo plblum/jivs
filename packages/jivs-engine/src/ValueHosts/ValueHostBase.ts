@@ -10,7 +10,7 @@ import type { IValueHostsManager, StateContainer } from '../Interfaces/ValueHost
 import type { IJivsServices } from '../Interfaces/JivsServices';
 import { type IValueHost, type SetValueOptions, type ValueHostConfig, type ValueHostInstanceState, toIValueHostCallbacks, ValidTypesForInstanceStateStorage } from '../Interfaces/ValueHost';
 import { IValueHostGenerator } from '../Interfaces/ValueHostFactory';
-import { assertNotNull, assertWeakRefExists, ensureError } from '../Utilities/ErrorHandling';
+import { assertNotNull, assertWeakRefExists, CodingError, ensureError } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
 import { deepClone, deepEquals } from '../Utilities/Utilities';
 
@@ -26,6 +26,7 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
         assertNotNull(config, 'config');
         assertNotNull(state, 'state');
         this._valueHostsManager = new WeakRef<IValueHostsManager>(valueHostsManager);
+        this.finalizeConfig(config);
         this._config = config;
         this._instanceState = state;
     }
@@ -37,6 +38,16 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
     private readonly _valueHostsManager: WeakRef<IValueHostsManager>;
 
     //#endregion IValueHostsManagerAccessor
+
+    protected finalizeConfig(config: TConfig): void {
+        if (config.dataType && config.dataType.endsWith('?'))
+        {
+            if (config.nullable === false)
+                throw new CodingError('Nullable type conflict');
+            config.dataType = config.dataType.slice(0, -1);
+            config.nullable = true;
+        }
+    }
     
     protected get services(): IJivsServices {
         return this.valueHostsManager.services;
@@ -245,7 +256,16 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
         }
         return dt ? (this.services.errorMessagesService.getDataTypeLabel(this.valueHostsManager.behaviors.activeCultureId!, dt)!) : '';
     }
-
+    /**
+     * Indicates whether the ValueHost can accept null as a valid value.
+     * If true, the ValueHost allows null values.
+     * If false, null is not considered a valid value.
+     * Value comes from ValueHostConfig.nullable.
+     * The DataTypeCheckCondition uses this flag to determine if null is an acceptable value for the ValueHost.
+     */
+    public get isNullable(): boolean {
+        return this.config.nullable ?? false;
+    }
     /**
      * Determines how the validation system sees the Value in terms of editing.
      * When true, it was changed. When false, it was not.
@@ -506,4 +526,25 @@ export abstract class ValueHostBaseGenerator implements IValueHostGenerator {
         };
     }
 
+}
+
+/**
+ * Supports the configuration process. In order to assign a data type,
+ * you supply its name. If you append a '?' at the end, it marks the data type as nullable,
+ * which means it sets ValueHostConfig.nullable for you.
+ * This function is intended to make readable and clear the intention of marking a data type as nullable.
+ * ```ts
+ * builder.field('exampleField', nullable(LookupKey.String));
+ * // results in ValueHostConfig.dataType = 'String' and ValueHostConfig.nullable = true
+ * ```
+ * The '?' is stripped out from ValueHostConfig.dataType as the ValueHost is created.
+ * @param dataType - the data type string to make nullable
+ * @returns 
+ */
+export function nullable(dataType: string): string
+{
+    assertNotNull(dataType, 'dataType');
+    if (!dataType.endsWith('?'))
+        return dataType + '?';
+    return dataType;
 }

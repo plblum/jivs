@@ -5710,6 +5710,7 @@ describe('toIValidatorsValueHost function', () => {
         getDataTypeLabel(): string {
             return '';
         }
+        isNullable: boolean = false;
         isChanged: boolean = false;
         readOnly: boolean = false;
         isEnabled(): boolean {

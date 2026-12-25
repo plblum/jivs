@@ -3211,6 +3211,7 @@ describe('toIFieldValueHost function', () => {
         getDataTypeLabel(): string {
             throw new Error("Method not implemented.");
         }
+        isNullable: boolean = false;
         getPropertyName(): string {
             return this.getName();
         }        

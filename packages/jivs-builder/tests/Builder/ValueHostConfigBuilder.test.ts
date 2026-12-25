@@ -294,6 +294,16 @@ describe('ValidatableValueHostConfigBuilder', () => {
             expect(testItem).toEqual(expected);
             
         });
+        test('Name, data type, and nullable parameter supplied. Preserves nullable in the FieldValueHostConfig', () => {
+            let testItem = createVMBuilder().field('Field1', LookupKey.String, { nullable: true });
+            expect(testItem).toEqual({
+                valueHostType: ValueHostType.Field,
+                name: 'Field1',
+                dataType: LookupKey.String,
+                nullable: true,
+                validatorConfigs: []
+            });
+        });
         test('Name supplied. Adds ValueHostConfig with all fields plus type to ValueHostsManagerConfig', () => {
             let testItem = createVMBuilder().field('Field1');
             let expected = {

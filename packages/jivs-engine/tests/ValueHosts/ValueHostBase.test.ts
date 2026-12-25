@@ -19,7 +19,7 @@ import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import { AlwaysMatchesConditionType, IsUndeterminedConditionType, NeverMatchesConditionType, ThrowsExceptionConditionType } from "../../src/Support/conditionsForTesting";
 import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
 import { ValueHostsManager } from "../../src/Validation/ValueHostsManager";
-import { ValueHostBase } from "../../src/ValueHosts/ValueHostBase";
+import { nullable, ValueHostBase } from "../../src/ValueHosts/ValueHostBase";
 import { ValueHostFactory } from "../../src/ValueHosts/ValueHostFactory";
 import { MockJivsServices, MockValueHostsManager } from "../TestSupport/mocks";
 import { TestLogCallsLoggingService } from "../TestSupport/TestLogCallsLoggingService";
@@ -259,6 +259,90 @@ describe('constructor and resulting property values', () =>
             null!, state)).toThrow(/config/);
         expect(() => testItem = new PublicifiedValueHostBase(vhm,
             config, null!)).toThrow(/state/);
+    });
+});
+
+// Verify nullable configuration is normalized consistently for every ValueHost.
+describe('ValueHostBase nullable configuration', () =>
+{
+    test('A trailing question mark is removed from a custom data type and enables nullability', () =>
+    {
+        let setup = setupValueHost({
+            dataType: 'CustomLookupKey?'
+        });
+
+        expect(setup.valueHost.exposeConfig.dataType).toBe('CustomLookupKey');
+        expect(setup.valueHost.exposeConfig.nullable).toBe(true);
+        expect(setup.valueHost.isNullable).toBe(true);
+    });
+
+    test('A trailing question mark is removed from a built-in data type and enables nullability', () =>
+    {
+        let setup = setupValueHost({
+            dataType: `${LookupKey.String}?`
+        });
+
+        expect(setup.valueHost.exposeConfig.dataType).toBe(LookupKey.String);
+        expect(setup.valueHost.exposeConfig.nullable).toBe(true);
+        expect(setup.valueHost.isNullable).toBe(true);
+    });
+
+    test('A nullable helper result can be combined with nullable true', () =>
+    {
+        let setup = setupValueHost({
+            dataType: nullable(LookupKey.String),
+            nullable: true
+        });
+
+        expect(setup.valueHost.exposeConfig.dataType).toBe(LookupKey.String);
+        expect(setup.valueHost.exposeConfig.nullable).toBe(true);
+        expect(setup.valueHost.isNullable).toBe(true);
+    });
+
+    test('A trailing question mark conflicts with nullable false without changing the config', () =>
+    {
+        let config: ValueHostConfig = {
+            name: 'Field1',
+            valueHostType: testValueHostType,
+            dataType: 'CustomLookupKey?',
+            nullable: false
+        };
+        let services = new MockJivsServices(false, false);
+        let valueHostsManager = new MockValueHostsManager(services);
+        let state: IPublicifiedValueHostInstanceState = {
+            name: 'Field1',
+            value: undefined,
+            counter: 0
+        };
+
+        expect(() => new PublicifiedValueHostBase(valueHostsManager, config, state))
+            .toThrow(/Nullable type conflict/);
+        expect(config.dataType).toBe('CustomLookupKey?');
+        expect(config.nullable).toBe(false);
+    });
+
+    test('isNullable defaults to false and reflects the configured nullable value', () =>
+    {
+        expect(setupValueHost().valueHost.isNullable).toBe(false);
+        expect(setupValueHost({ nullable: true }).valueHost.isNullable).toBe(true);
+        expect(setupValueHost({ nullable: false }).valueHost.isNullable).toBe(false);
+        expect(setupValueHost({ dataType: undefined, nullable: true }).valueHost.isNullable).toBe(true);
+    });
+});
+
+// Verify nullable() marks built-in and custom data types without adding duplicate suffixes.
+describe('nullable function', () =>
+{
+    test('Adds a trailing question mark to unsuffixed data types and preserves an existing suffix', () =>
+    {
+        expect(nullable(LookupKey.String)).toBe(`${LookupKey.String}?`);
+        expect(nullable('CustomLookupKey')).toBe('CustomLookupKey?');
+        expect(nullable('CustomLookupKey?')).toBe('CustomLookupKey?');
+    });
+
+    test('Throws when dataType is null', () =>
+    {
+        expect(() => nullable(null!)).toThrow(/dataType/);
     });
 });
 

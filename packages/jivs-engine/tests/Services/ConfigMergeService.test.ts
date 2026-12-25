@@ -456,6 +456,38 @@ describe('ValueHostConfigMergeService', () => {
                     initialValue: 'not in source'
                 });
         });                
+        test('nullable from source replaces the destination setting whether true or false', () => {
+            testResolve({
+                valueHostType: ValueHostType.Static,
+                name: 'Field1',
+                nullable: true
+            },
+                {
+                    valueHostType: ValueHostType.Static,
+                    name: 'Field1',
+                    nullable: false
+                },
+                {
+                    valueHostType: ValueHostType.Static,
+                    name: 'Field1',
+                    nullable: true
+                });
+            testResolve({
+                valueHostType: ValueHostType.Static,
+                name: 'Field1',
+                nullable: false
+            },
+                {
+                    valueHostType: ValueHostType.Static,
+                    name: 'Field1',
+                    nullable: true
+                },
+                {
+                    valueHostType: ValueHostType.Static,
+                    name: 'Field1',
+                    nullable: false
+                });
+        });
         //NOTE: Most of the testing of validatorConfigs is deferred to ValidatorConfigMergeService tests
         // This mostly demonstrates the interchange between ValueHostConfigMergeService and ValidatorConfigMergeService
         test('No conflicting validators. Copies everything except valueHostType and valueHostName', () => {

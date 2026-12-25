@@ -104,6 +104,15 @@ export interface IValueHost<TOptions extends SetValueOptions = SetValueOptions>
     getDataType(): string | null;
 
     /**
+     * Indicates whether the ValueHost can accept null as a valid value.
+     * If true, the ValueHost allows null values.
+     * If false, null is not considered a valid value.
+     * Value comes from ValueHostConfig.nullable.
+     * The DataTypeCheckCondition uses this flag to determine if null is an acceptable value for the ValueHost.
+     */
+    readonly isNullable: boolean;
+
+    /**
      * Adds a custom entry into the ValueHost's InstanceState
      * or removes it when value = undefined.
      * @param key 
@@ -414,8 +423,29 @@ export interface ValueHostConfig {
      * A name of a data type used to lookup supporting services specific to the data type.
      * See {@link jivs-engine/DataTypes/Types/LookupKey | LookupKey}. Some examples: "String", "Number", "Date", "DateTime", "MonthYear".
      * If null, the current value's type (ValueHostInstanceState.Value) is used and must be string, number, boolean, or date.
+     * 
+     * During initialization, this string may have a '?' suffix to indicate that the value can be nullable, e.g., 'String?'.
+     * That will be stripped off and the nullable flag will be set accordingly
+     * before initialization is done.
      */
     dataType?: string;
+
+    /**
+     * Indicates whether the value can be null.
+     * If true, the ValueHost can accept null as a valid value.
+     * If false or undefined, null is not considered a valid value.
+     * This flag is by DataTypeCheckCondition, which enforces the datatype.
+     * If nullable is true, the condition will allow null values regardless of the datatype.
+     * 
+     * Setup can be either done here or by assigning the datatype property with 
+     * this format: '[datatype]?': 'String?'. Use the nullable() function to do this.
+     * ```ts
+     * builder.field('fieldName', nullable(LookupKey.String));
+     * // or
+     * builder.field('fieldName', LookupKey.String, { nullable: true });
+     * ```
+     */
+    nullable?: boolean;
 
     /**
      * When defined, it is the initial value for isEnabled(). Its value overridden

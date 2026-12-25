@@ -146,7 +146,7 @@ export class MockValueHost implements IValueHost
     getDataTypeLabel(): string {
         return this.getDataType() ?? ''; 
     }
-
+    isNullable: boolean = false;
     saveIntoInstanceState(key: string, value: any): void
     {
         if (value !== undefined)
