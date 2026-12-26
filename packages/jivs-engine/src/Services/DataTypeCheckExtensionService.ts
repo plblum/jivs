@@ -5,14 +5,14 @@
 import { DataTypeCheckConditionConfig } from '../Conditions/ConcreteConditions';
 import { ConditionType } from '../Conditions/ConditionTypes';
 import { ConditionConfig, ICondition } from '../Interfaces/Conditions';
-import { IDataTypeCheckGenerator } from '../Interfaces/DataTypeCheckGenerator';
-import { IDataTypeCheckGeneratorService } from '../Interfaces/DataTypeCheckGeneratorService';
+import { IDataTypeCheckGenerator } from '../Interfaces/DataTypeCheckExtension';
+import { IDataTypeCheckGeneratorService } from '../Interfaces/DataTypeCheckExtensionService';
 import { assertNotNull, CodingError } from '../Utilities/ErrorHandling';
 import { DataTypeServiceBase } from './DataTypeServiceBase';
 import { IFieldValueHost } from '../Interfaces/FieldValueHost';
 import { LogDetails, LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
 import { valueForLog } from '../Utilities/Utilities';
-import { ListOfConditionsDataTypeCheckGenerator, RegExpDataTypeCheckGenerator } from '../DataTypes/DataTypeCheckGenerators';
+import { ListOfConditionsDataTypeCheckGenerator, RegExpDataTypeCheckGenerator } from '../DataTypes/DataTypeCheckExtensions';
 
 /**
  * A service that supports automatic generation of 

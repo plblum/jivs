@@ -2,7 +2,7 @@ import {
     IntegerDataTypeCheckGenerator,
     ListOfConditionsDataTypeCheckGenerator,
     RegExpDataTypeCheckGenerator
-} from './../../src/DataTypes/DataTypeCheckGenerators';
+} from './../../src/DataTypes/DataTypeCheckExtensions';
 import { LookupKey } from '../../src/DataTypes/LookupKeys';
 import { MockValueHostsManager, MockJivsServices } from '../TestSupport/mocks';
 import { ConditionCategory, ConditionConfig, ConditionEvaluateResult, ICondition } from '../../src/Interfaces/Conditions';

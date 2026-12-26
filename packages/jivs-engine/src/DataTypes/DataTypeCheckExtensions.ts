@@ -4,7 +4,7 @@
  */
 import { IConditionFactory, ICondition, ConditionCategory, ConditionConfig } from '../Interfaces/Conditions';
 import { IFieldValueHost } from '../Interfaces/FieldValueHost';
-import { IDataTypeCheckGenerator } from '../Interfaces/DataTypeCheckGenerator';
+import { IDataTypeCheckGenerator } from '../Interfaces/DataTypeCheckExtension';
 import { LookupKey } from './LookupKeys';
 import { DataTypeCheckConditionConfig } from '../Conditions/ConcreteConditions';
 import { ConditionType } from '../Conditions/ConditionTypes';

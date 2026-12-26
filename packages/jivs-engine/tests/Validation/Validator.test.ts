@@ -3,6 +3,7 @@ import
         type RangeConditionConfig,
         type RequireTextConditionConfig,
         DataTypeCheckCondition,
+        DataTypeCheckConditionConfig,
         RangeCondition,
         RequireTextCondition
     } from "../../src/Conditions/ConcreteConditions";
@@ -375,7 +376,7 @@ describe('Validator.enabled', () => {
 
     test('Config.enabled = false for DataTypeCheckCondition, Enabled=true and instance state is updated', () => {
         let setup = setupWithField1AndField2({
-            conditionConfig: { conditionType: ConditionType.DataTypeCheck, valueHostName: null },
+            conditionConfig: <DataTypeCheckConditionConfig>{ conditionType: ConditionType.DataTypeCheck, valueHostName: null },
             enabled: false
         });
 
@@ -386,7 +387,7 @@ describe('Validator.enabled', () => {
 
     test('setEnabled(false) for DataTypeCheckCondition keeps it enabled in instance state', () => {
         let setup = setupWithField1AndField2({
-            conditionConfig: { conditionType: ConditionType.DataTypeCheck, valueHostName: null }
+            conditionConfig: <DataTypeCheckConditionConfig>{ conditionType: ConditionType.DataTypeCheck, valueHostName: null }
         });
 
         setup.validator.setEnabled(false);

@@ -13,7 +13,7 @@ import { ConditionFactory } from '../Conditions/ConditionFactory';
 import { ConditionType } from '../Conditions/ConditionTypes';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
-import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckGeneratorService';
+import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckExtensionService';
 import { ValueHostConfigMergeService, ValidatorConfigMergeService } from '../Services/ConfigMergeService';
 import { ConsoleLoggingService } from '../Services/ConsoleLoggingService';
 import { DataTypeComparerService } from '../Services/DataTypeComparerService';

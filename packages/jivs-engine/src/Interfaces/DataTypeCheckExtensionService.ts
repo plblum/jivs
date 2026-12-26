@@ -4,7 +4,7 @@
  */
 
 import { ConditionConfig, ICondition } from './Conditions';
-import { IDataTypeCheckGenerator } from './DataTypeCheckGenerator';
+import { IDataTypeCheckGenerator } from './DataTypeCheckExtension';
 import { IDataTypeService } from './DataTypes';
 import { IFieldValueHost } from './FieldValueHost';
 import { IServicesAccessor } from './Services';

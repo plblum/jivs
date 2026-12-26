@@ -1,7 +1,7 @@
 import { JivsServices } from "../../src/Services/JivsServices";
 import { ValidatorFactory } from "../../src/Validation/ValidatorFactory";
 
-import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckGeneratorService";
+import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckExtensionService";
 import { DataTypeFormatterService } from "../../src/Services/DataTypeFormatterService";
 import { TokenResolverService } from "../../src/Services/TokenResolverService";
 import { HtmlEncodedTokenResolverResolver } from "../../src/Services/HtmlEncodedTokenResolverResolver";

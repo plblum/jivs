@@ -6,7 +6,7 @@
  * @module jivs-engine/Services/Types/IJivsServices
  */
 
-import { IDataTypeCheckGeneratorService } from './DataTypeCheckGeneratorService';
+import { IDataTypeCheckGeneratorService } from './DataTypeCheckExtensionService';
 import { IDataTypeFormatterService } from './DataTypeFormatterService';
 import { IValidatorFactory } from './Validator';
 import { ITokenResolverService } from './TokenResolverService';

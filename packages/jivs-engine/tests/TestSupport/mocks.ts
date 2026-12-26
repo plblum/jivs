@@ -2,7 +2,7 @@ import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 
 import { ValueHostName } from "../../src/DataTypes/BasicTypes";
 import { IConditionFactory } from "../../src/Interfaces/Conditions";
-import { IDataTypeCheckGeneratorService } from "../../src/Interfaces/DataTypeCheckGeneratorService";
+import { IDataTypeCheckGeneratorService } from "../../src/Interfaces/DataTypeCheckExtensionService";
 import { IDataTypeComparerService } from "../../src/Interfaces/DataTypeComparerService";
 import { IDataTypeConverterService } from "../../src/Interfaces/DataTypeConverterService";
 import { IDataTypeFormatterService } from "../../src/Interfaces/DataTypeFormatterService";
@@ -40,7 +40,7 @@ import
         ValueHostsManagerConfig,
         ValueHostsManagerInstanceState
     } from "../../src/Interfaces/ValueHostsManager";
-import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckGeneratorService";
+import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckExtensionService";
 import { DataTypeComparerService } from "../../src/Services/DataTypeComparerService";
 import { DataTypeConverterService } from "../../src/Services/DataTypeConverterService";
 import { DataTypeFormatterService } from "../../src/Services/DataTypeFormatterService";

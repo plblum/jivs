@@ -3,16 +3,16 @@ import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import { ConditionConfig, ICondition, IConditionFactory } from "../../src/Interfaces/Conditions";
-import { IDataTypeCheckGenerator } from "../../src/Interfaces/DataTypeCheckGenerator";
+import { IDataTypeCheckGenerator } from "../../src/Interfaces/DataTypeCheckExtension";
 import { IFieldValueHost } from "../../src/Interfaces/FieldValueHost";
 import { LoggingLevel } from "../../src/Interfaces/LoggingService";
-import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckGeneratorService";
+import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckExtensionService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import type { TestingJivsServices } from "../../src/Support/createJivsServicesForTesting";
 import { MockJivsServices, MockValueHostsManager } from "../TestSupport/mocks";
 import { createJivsServicesForTesting } from "../../src/Support/createJivsServicesForTesting";
 import { finishPartialFieldValueHostConfig } from '../TestSupport/FieldValueHostTestFunctions';
-import { ListOfConditionsDataTypeCheckGenerator, RegExpDataTypeCheckGenerator } from '../../src/DataTypes/DataTypeCheckGenerators';
+import { ListOfConditionsDataTypeCheckGenerator, RegExpDataTypeCheckGenerator } from '../../src/DataTypes/DataTypeCheckExtensions';
 
 class TestCheckGenerator implements IDataTypeCheckGenerator {
     constructor(dataTypeLookupKey: string, returns: Array<ICondition>) {

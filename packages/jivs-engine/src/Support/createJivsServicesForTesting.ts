@@ -70,7 +70,7 @@ import { CultureIdWithFallback, ICultureService } from '../Interfaces/CultureSer
 import { IDataTypeParserService } from '../Interfaces/DataTypeParserService';
 import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
 import { LoggingLevel } from '../Interfaces/LoggingService';
-import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckGeneratorService';
+import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckExtensionService';
 import { ValidatorConfigMergeService, ValueHostConfigMergeService } from '../Services/ConfigMergeService';
 import { ConsoleLoggingService } from '../Services/ConsoleLoggingService';
 import { DataTypeComparerService } from '../Services/DataTypeComparerService';

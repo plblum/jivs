@@ -7,7 +7,7 @@ import
         ConditionCategory,
         ICondition, IConditionFactory
     } from "../../src/Interfaces/Conditions";
-import { IDataTypeCheckGenerator } from "../../src/Interfaces/DataTypeCheckGenerator";
+import { IDataTypeCheckGenerator } from "../../src/Interfaces/DataTypeCheckExtension";
 import { IDataTypeFormatter } from '../../src/Interfaces/DataTypeFormatters';
 import { IDataTypeParser } from "../../src/Interfaces/DataTypeParsers";
 import { DataTypeResolution } from "../../src/Interfaces/DataTypes";
@@ -39,7 +39,7 @@ import
 import { ValueHostType } from "../../src/Interfaces/ValueHostFactory";
 import { IValueHostResolver } from "../../src/Interfaces/ValueHostResolver";
 import { IValueHostsManager, StateContainer, ValueHostsManagerConfig } from "../../src/Interfaces/ValueHostsManager";
-import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckGeneratorService";
+import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckExtensionService";
 import { ConsoleLoggingService } from "../../src/Services/ConsoleLoggingService";
 import { DataTypeFormatterService } from '../../src/Services/DataTypeFormatterService';
 import { ErrorMessagesService } from "../../src/Services/ErrorMessagesService";
@@ -54,7 +54,7 @@ import { StaticValueHost } from '../../src/ValueHosts/StaticValueHost';
 import { createFieldValueHostInstanceState, finishPartialFieldValueHostConfig, finishPartialFieldValueHostInstanceState, finishPartialValidatorConfigs, supportTestValueHostInServices, TestFieldValueHost, TestFieldValueHostType } from '../TestSupport/FieldValueHostTestFunctions';
 import { MockJivsServices, MockValueHostsManager } from "../TestSupport/mocks";
 import { restoreCapturedState } from '../TestSupport/utilities';
-import { IntegerDataTypeCheckGenerator, RegExpDataTypeCheckGenerator } from '../../src/DataTypes/DataTypeCheckGenerators';
+import { IntegerDataTypeCheckGenerator, RegExpDataTypeCheckGenerator } from '../../src/DataTypes/DataTypeCheckExtensions';
 import { CleanUpStringParser } from '../../src/DataTypes/DataTypeParsers';
 import { ValueHostName } from '../../src/DataTypes/BasicTypes';
 

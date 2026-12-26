@@ -20,7 +20,7 @@ import { CodingError } from '../Utilities/ErrorHandling';
 import type { IValidatorFactory } from '../Interfaces/Validator';
 import { JivsGlobalSettings, ServiceName, type IJivsServices } from '../Interfaces/JivsServices';
 import { ValidatorFactory } from '../Validation/ValidatorFactory';
-import { IDataTypeCheckGeneratorService } from '../Interfaces/DataTypeCheckGeneratorService';
+import { IDataTypeCheckGeneratorService } from '../Interfaces/DataTypeCheckExtensionService';
 import { IDataTypeFormatterService } from '../Interfaces/DataTypeFormatterService';
 import { ITokenResolverService } from '../Interfaces/TokenResolverService';
 import { IDataTypeParserService } from '../Interfaces/DataTypeParserService';
