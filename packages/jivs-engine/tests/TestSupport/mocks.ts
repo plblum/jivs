@@ -2,7 +2,7 @@ import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 
 import { ValueHostName } from "../../src/DataTypes/BasicTypes";
 import { IConditionFactory } from "../../src/Interfaces/Conditions";
-import { IDataTypeCheckGeneratorService } from "../../src/Interfaces/DataTypeCheckExtensionService";
+import { IDataTypeCheckExtensionService } from "../../src/Interfaces/DataTypeCheckExtensionService";
 import { IDataTypeComparerService } from "../../src/Interfaces/DataTypeComparerService";
 import { IDataTypeConverterService } from "../../src/Interfaces/DataTypeConverterService";
 import { IDataTypeFormatterService } from "../../src/Interfaces/DataTypeFormatterService";
@@ -40,7 +40,7 @@ import
         ValueHostsManagerConfig,
         ValueHostsManagerInstanceState
     } from "../../src/Interfaces/ValueHostsManager";
-import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckExtensionService";
+import { DataTypeCheckExtensionService } from "../../src/Services/DataTypeCheckExtensionService";
 import { DataTypeComparerService } from "../../src/Services/DataTypeComparerService";
 import { DataTypeConverterService } from "../../src/Services/DataTypeConverterService";
 import { DataTypeFormatterService } from "../../src/Services/DataTypeFormatterService";
@@ -372,11 +372,11 @@ export class MockJivsServices implements IJivsServices
         this.dataTypeComparerService = new DataTypeComparerService();
         this.dataTypeConverterService = new DataTypeConverterService();
         this.dataTypeIdentifierService = new DataTypeIdentifierService();
-        this.dataTypeCheckGeneratorService = new DataTypeCheckGeneratorService();
+        this.dataTypeCheckExtensionService = new DataTypeCheckExtensionService();
         this.lookupKeyFallbackService = new LookupKeyFallbackService();
         // don't let a condition slip in unwelcome
         // If the test needs it, it can set it explicitly
-        this.dataTypeCheckGeneratorService.enabled = false;
+        this.dataTypeCheckExtensionService.enabled = false;
 
         this.errorMessagesService = new ErrorMessagesService();
         this.tokenResolverService = new TokenResolverService();
@@ -410,7 +410,7 @@ export class MockJivsServices implements IJivsServices
             registerDataTypeFormatters(this.dataTypeFormatterService as DataTypeFormatterService);
             registerDataTypeConverters(this.dataTypeConverterService as DataTypeConverterService);
 //            registerDataTypeComparers(this.dataTypeComparerService as DataTypeComparerService);
-//            registerDataTypeCheckGenerators(this.dataTypeCheckGeneratorService as DataTypeCheckGeneratorService);
+//            registerDataTypeCheckExtensions(this.dataTypeCheckExtensionService as DataTypeCheckExtensionService);
         }
     }
 
@@ -512,15 +512,15 @@ export class MockJivsServices implements IJivsServices
     }
     private _dataTypeComparerService!: IDataTypeComparerService;
     
-    public get dataTypeCheckGeneratorService(): IDataTypeCheckGeneratorService {
-        return this._dataTypeCheckGeneratorService;
+    public get dataTypeCheckExtensionService(): IDataTypeCheckExtensionService {
+        return this._dataTypeCheckExtensionService;
     }
-    public set dataTypeCheckGeneratorService(service: IDataTypeCheckGeneratorService)
+    public set dataTypeCheckExtensionService(service: IDataTypeCheckExtensionService)
     {
-        this._dataTypeCheckGeneratorService = service;
+        this._dataTypeCheckExtensionService = service;
         service.services = this;
     }
-    private _dataTypeCheckGeneratorService!: IDataTypeCheckGeneratorService;
+    private _dataTypeCheckExtensionService!: IDataTypeCheckExtensionService;
 
     public get lookupKeyFallbackService(): ILookupKeyFallbackService {
         return this._lookupKeyFallbackservice;

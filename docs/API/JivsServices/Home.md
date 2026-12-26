@@ -35,7 +35,7 @@ interface IJivsServices {
     loggingService: ILoggingService;
     lookupKeyFallbackService: ILookupKeyFallbackService;
     valueAdapterService: IValueAdapterService;
-    dataTypeCheckGeneratorService: IDataTypeCheckGeneratorService;
+    dataTypeCheckExtensionService: IDataTypeCheckExtensionService;
 
 // these are all factories where you may register objects  
     conditionFactory: IConditionFactory;    
@@ -68,7 +68,7 @@ interface IJivsServices {
 - `loggingService` - Our default logger is often replaced within unit tests to use our [`TestingLoggingService`](https://github.com/plblum/jivs/tree/main/packages/jivs-engine/src/Support/TestingLoggingService.ts). Its minLevel is often adjusted to one of these values: Debug, Info, Warn, Error, both in unit tests and `createJivsServices()` function. See [Logging](./Logging.md)
 - `lookupKeyFallbackService` - When you create a new [Lookup Key](../Data_Type_Support/Home.md#lookup-keys), update this to give it a fallback Lookup Key that will deliver existing parsers and formatters to your Lookup Key. See [LookupKeyFallbackService](LookupKeyFallbackService.md).
 - `valueAdapterService` - Supports `ModelReader`, `DictionaryReader`, `FormReader`, and `ModelWriter` to adapt the value between the external system and the ValueHost. See [ValueAdapterService](../Readers_and_Writers//Home.md#value-adapter-rules).
-- `dataTypeCheckGeneratorService`: Give your own [Lookup Keys](../Data_Type_Support/Home.md#lookup-keys) the ability to auto generate Data Type Check Validators. See [Data Type Check Validators](../Validators/DataTypeCheck_validators.md).
+- `dataTypeCheckExtensionService`: Give your own [Lookup Keys](../Data_Type_Support/Home.md#lookup-keys) the ability to auto generate Data Type Check Validators. See [Data Type Check Validators](../Validators/DataTypeCheck_validators.md).
 
 ### Factories where its common to register objects
 - `conditionFactory` - Register your `Condition` classes. See [Conditions](../Conditions/Creating_Your_Own.md).
@@ -96,7 +96,7 @@ Use the source code and TypeDoc output to better understand these services and f
 - [DataTypeParserService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeParserService.DataTypeParserService.html)
 - [DataTypeFormatterService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeFormatterService.DataTypeFormatterService.html)
 - [DataTypeConverterService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeConverterService.DataTypeConverterService.html)
-- [DataTypeCheckGeneratorService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckGeneratorService.DataTypeCheckGeneratorService.html)
+- [DataTypeCheckExtensionService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckExtensionService.DataTypeCheckExtensionService.html)
 - [DataTypeIdentifierService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeIdentifierService.DataTypeIdentifierService.html)
 - [DataTypeComparerService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeComparerService.DataTypeComparerService.html)
 

@@ -6,7 +6,7 @@ import { DataTypeIdentifierService } from '@plblum/jivs-engine/build/Services/Da
 import { DataTypeFormatterService } from '@plblum/jivs-engine/build/Services/DataTypeFormatterService';
 import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTypeParserService';
 import { ValueHostConfigMergeService, ValidatorConfigMergeService } from '@plblum/jivs-engine/build/Services/ConfigMergeService';
-import { DataTypeCheckGeneratorService } from '@plblum/jivs-engine/build/Services/DataTypeCheckGeneratorService';
+import { DataTypeCheckExtensionService } from '@plblum/jivs-engine/build/Services/DataTypeCheckExtensionService';
 import { ConditionFactory } from '@plblum/jivs-engine/build/Conditions/ConditionFactory';
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
 import { ConsoleLoggingService } from '@plblum/jivs-engine/build/Services/ConsoleLoggingService';
@@ -23,7 +23,7 @@ export function createMinimalJivsServices(defaultCultureId: string): JivsService
     // --- CultureServices ----------------------------
     vs.conditionFactory = new ConditionFactory();
     // no Conditions pre-installed except DataTypecheck because
-    // we are leaving on autogenerate (dataTypeCheckGeneratorService.enabled = true)
+    // we are leaving on autogenerate (dataTypeCheckExtensionService.enabled = true)
     (vs.conditionFactory as ConditionFactory).register<DataTypeCheckConditionConfig>(
         ConditionType.DataTypeCheck, (config) => new DataTypeCheckCondition(config));
 
@@ -47,9 +47,9 @@ export function createMinimalJivsServices(defaultCultureId: string): JivsService
     vs.dataTypeParserService = dtps;  
     // no Parsers pre-installed    
 
-    let ag = new DataTypeCheckGeneratorService();
-    vs.dataTypeCheckGeneratorService = ag; 
-    // no DataTypeCheckGenerators pre-installed
+    let ag = new DataTypeCheckExtensionService();
+    vs.dataTypeCheckExtensionService = ag; 
+    // no DataTypeCheckExtensions pre-installed
 
     vs.errorMessagesService = new ErrorMessagesService();
 

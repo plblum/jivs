@@ -40,7 +40,7 @@ function setupManager(configs: ValueHostConfig[]) {
     let services = createJivsServicesForTesting();
     let logger = new TestingLoggingService(LoggingLevel.Debug);
     services.loggingService = logger;
-    services.dataTypeCheckGeneratorService.enabled = false;
+    services.dataTypeCheckExtensionService.enabled = false;
     let manager = new ValueHostsManager({ services, valueHostConfigs: configs });
     logger.clearAll();
     return { manager, logger };

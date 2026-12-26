@@ -237,7 +237,7 @@ export class CreditCardNumberParser extends CleanUpStringParserBase<CleanUpStrin
 export function registerCreditCardNumberCondition(services: IJivsServices): void
 {
     let cf = services.conditionFactory as ConditionFactory;
-    // or move just this line into registerDataTypeCheckGenerators() function     
+    // or move just this line into registerDataTypeCheckExtensions() function     
     cf.register<CreditCardNumberConditionConfig>(CreditCardNumberConditionType, (config) => new CreditCardNumberCondition(config));
 
     // Adding custom conditions to ValidatorBuilder and ConditionBuilder
@@ -253,7 +253,7 @@ export function registerCreditCardNumberCondition(services: IJivsServices): void
 
     services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardLookupKey));
 
-    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardLookupKey, [
+    services.dataTypeCheckExtensionService.registerLookupKey(CreditCardLookupKey, [
         <CreditCardNumberConditionConfig> {
             conditionType: CreditCardNumberConditionType
         }

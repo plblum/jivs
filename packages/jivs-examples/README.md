@@ -25,7 +25,7 @@ _Add to your app and use as a learning tool._
 
 Once added to your app, use `builder.field('name', 'EmailAddress')` and you will automatically get a DataTypeCheck validator for email address.
 - `EmailAddressCondition` - Plus wiring for the builder to use: `builder.field('name').emailAddress()`
-- Automatic DataTypeCheck + validator added to `DataTypeCheckGeneratorService`.
+- Automatic DataTypeCheck + validator added to `DataTypeCheckExtensionService`.
 
 ### EnumByNumberDataTypes.ts, for enumerated data types
 _Add to your app and use as a learning tool._
@@ -41,7 +41,7 @@ _Add to your app and use as a learning tool._
 Once added to your app, use `builder.field('name', 'CreditCardNumber')` and you will automatically get a DataTypeCheck validator for email address.
 - `CreditCardNumberCondition` - Plus wiring for the builder to use: `builder.field('name').creditCardNumber()`
 - `CreditCardNumberParser` - Convert a string into a valid credit card number pattern, with only digits remaining. Considers digits, hyphens, and spaces valid. Reports errors for any other character.
-- Automatic DataTypeCheck + validator added to `DataTypeCheckGeneratorService`.
+- Automatic DataTypeCheck + validator added to `DataTypeCheckExtensionService`.
 - LookupKey="CreditCardNumber"
 
 ### ExpiryDataType.ts, LookupKey="Expiry"
@@ -53,7 +53,7 @@ Provides classes to support date entered with just month and year, such as for a
 - `ExpiryParser` - Convert from month year string into a Date object
 - `StringPatternedExpiryParser` - Convert from month year string into a string with a specific pattern.
 - `ExpiryConverter` - For comparing two month-year values.
-- Automatic DataTypeCheck + validator added to `DataTypeCheckGeneratorService`.
+- Automatic DataTypeCheck + validator added to `DataTypeCheckExtensionService`.
 - LookupKey="Expiry"
 
 ### AnniversaryDataType.ts, LookupKey="Anniversary"
@@ -64,7 +64,7 @@ Once added to your app, use `builder.field('name', 'Anniversary')`
 Provides classes to support date entered with just month and day, such as for an anniversary.
 - `AnniversaryParser` - Convert from month/day string into a Date object
 - `AnniversaryConverter` - For comparing two month-day values.
-- Automatic DataTypeCheck + validator added to `DataTypeCheckGeneratorService`.
+- Automatic DataTypeCheck + validator added to `DataTypeCheckExtensionService`.
 - LookupKey="Anniversary"
 
 ## More Examples

@@ -294,7 +294,7 @@ export class ValueHostsManagerConfigAnalysis extends ConfigAnalysisBase<ValueHos
         helper.registerLookupKeyAnalyzer(ServiceName.formatter, new DataTypeFormatterLookupKeyAnalyzer(args));
         helper.registerLookupKeyAnalyzer(ServiceName.identifier, new DataTypeIdentifierLookupKeyAnalyzer(args));
 
-        //!!! PENDING: How to handle dataTypeCheckGeneratorService?
+        //!!! PENDING: How to handle dataTypeCheckExtensionService?
         return helper;
     }
     protected override resolveConfigAnalyzers(analysisArgs: AnalysisArgs<IJivsServices>, helper: AnalysisResultsHelper<IJivsServices>): void {

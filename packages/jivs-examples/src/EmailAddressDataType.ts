@@ -34,13 +34,13 @@ import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices
 // 2. Implement a Condition class that uses a regular expression.
 //    We'll just subclass RegExpCondition itself and have it configure
 //    the regular expression. Set its category property to DataTypeCheck.
-// 3. Implement IDataTypeCheckGenerator to auto generate our new Condition class
+// 3. Implement IDataTypeCheckExtension to auto generate our new Condition class
 //    when Jivs needs a Data Type Check Condition for the Lookup Key we've created.
 // 4. Extend the fluent syntax by subclassing our standard ValidatorBuilder
 //    and ConditionBuilder.
 // 5. Register new classes with the JivsServices object in createJivsServices.
 //    - Condition class in the JivsServices.conditionFactory
-//    - IDataTypeCheckGenerator subclass in JivsServices.dataTypeCheckGeneratorService
+//    - IDataTypeCheckExtension subclass in JivsServices.dataTypeCheckExtensionService
 //    - ValidatorBuilder and ConditionBuilder subclasses in 
 //      JivsServices.fluentFactory.
 // 6. Write unit tests. See the companion file in the Tests folder.
@@ -133,10 +133,10 @@ declare module '@plblum/jivs-builder/build/Interfaces/ChildBuilders'
 export function registerEmailAddress(services: IJivsServices): void
 {
     let cf = services.conditionFactory as ConditionFactory;
-    // or move just this line into registerDataTypeCheckGenerators() function     
+    // or move just this line into registerDataTypeCheckExtensions() function     
     cf.register<RegExpConditionConfig>(EmailAddressConditionType, (config) => new EmailAddressCondition(config)); 
 
-    let ag = services.dataTypeCheckGeneratorService; 
+    let ag = services.dataTypeCheckExtensionService; 
     ag.registerLookupKey(EmailAddressLookupKey, [
         <EmailAddressConditionConfig> {
             conditionType: EmailAddressConditionType

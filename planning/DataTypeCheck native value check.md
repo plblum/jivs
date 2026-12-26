@@ -143,8 +143,8 @@ requires separate consideration.
    by default and by the supplied starter code. Register generators for your
    own Lookup Keys when they need additional checks."
 4. **Custom generator condition categories (P56).**
-   ListOfConditionsDataTypeCheckGenerator assigns the DataTypeCheck category,
-   but DataTypeCheckGeneratorBase does not assign it to conditions added by a
+   ListOfConditionsDataTypeCheckExtension assigns the DataTypeCheck category,
+   but DataTypeCheckExtensionBase does not assign it to conditions added by a
    subclass. The ShortString example therefore produces a StringLength
    condition in the Comparison category. Decide whether the base class should
    assign the category automatically or the example should assign it.

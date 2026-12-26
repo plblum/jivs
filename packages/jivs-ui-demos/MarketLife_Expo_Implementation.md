@@ -397,7 +397,7 @@ function registerCountry(services: IJivsServices): void {
         expression: canonicalPattern(countryMapping.map((group) => group[0])),
         supportsDuringEdit: false
     };
-    services.dataTypeCheckGeneratorService.registerLookupKey('Country', [check]);
+    services.dataTypeCheckExtensionService.registerLookupKey('Country', [check]);
     services.errorMessagesService.registerErrorMessage(
         ConditionType.RegExp, 'Country', { '*': 'Enter a supported country.' }
     );
@@ -414,7 +414,7 @@ function registerUSState(services: IJivsServices): void {
         expression: canonicalPattern(stateCodes),
         supportsDuringEdit: false
     };
-    services.dataTypeCheckGeneratorService.registerLookupKey('USState', [check]);
+    services.dataTypeCheckExtensionService.registerLookupKey('USState', [check]);
     services.errorMessagesService.registerErrorMessage(
         ConditionType.RegExp, 'USState', { '*': 'Enter a valid US state code.' }
     );
@@ -425,7 +425,7 @@ function registerExpoEmailAddress(services: IJivsServices): void {
     services.conditionFactory.register<EmailAddressConditionConfig>(
         EmailAddressConditionType, (config) => new EmailAddressCondition(config)
     );
-    services.dataTypeCheckGeneratorService.registerLookupKey(EmailAddressLookupKey, [
+    services.dataTypeCheckExtensionService.registerLookupKey(EmailAddressLookupKey, [
         { conditionType: EmailAddressConditionType }
     ]);
     services.errorMessagesService.registerErrorMessage(
@@ -451,7 +451,7 @@ function registerExpoCreditCardNumber(services: IJivsServices): void {
         CreditCardNumberConditionType, (config) => new CreditCardNumberCondition(config)
     );
     services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardLookupKey));
-    services.dataTypeCheckGeneratorService.registerLookupKey(CreditCardLookupKey, [
+    services.dataTypeCheckExtensionService.registerLookupKey(CreditCardLookupKey, [
         { conditionType: CreditCardNumberConditionType }
     ]);
     services.errorMessagesService.registerErrorMessage(

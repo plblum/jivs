@@ -960,7 +960,7 @@ describe('SubmitterBase business validation integration', () => {
         let services = createJivsServicesForTesting();
         let logger = new TestingLoggingService(LoggingLevel.Debug);
         services.loggingService = logger;
-        services.dataTypeCheckGeneratorService.enabled = false;
+        services.dataTypeCheckExtensionService.enabled = false;
         let manager = new ValueHostsManager({
             services,
             valueHostConfigs: [finishPartialFieldValueHostConfig({ name: 'Name', initialValue: 'Ada' })]
@@ -1007,7 +1007,7 @@ describe('SubmitterBase multi-field submission integration', () => {
         let services = createJivsServicesForTesting({ registerConditions: 'all' });
         let logger = new TestingLoggingService(LoggingLevel.Debug);
         services.loggingService = logger;
-        services.dataTypeCheckGeneratorService.enabled = false;
+        services.dataTypeCheckExtensionService.enabled = false;
         let ageRange: RangeConditionConfig = {
             valueHostName: null,
             conditionType: ConditionType.Range, minimum: 0, maximum: 120

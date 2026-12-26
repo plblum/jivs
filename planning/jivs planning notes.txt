@@ -177,7 +177,7 @@ New data type to support within examples and our Learning Jivs stuff: MultiSelec
 - Condition to evaluate the native value. It requires an array of valid strings. 100% of the strings found in the array must be found in the list of valid strings. 
 - Parser -> array of strings
 - Formatter -> <select> string pattern
-- DataTypeCheckGenerator - Desirable, but need to inject the array of valid strings in somehow. Perhaps MultiSelect is a base Lookup Key and the user creates a specific lookup key that is tied to multiselect tools and falls back to MultiSelect. If that's done, then we can support this. 
+- DataTypeCheckExtension - Desirable, but need to inject the array of valid strings in somehow. Perhaps MultiSelect is a base Lookup Key and the user creates a specific lookup key that is tied to multiselect tools and falls back to MultiSelect. If that's done, then we can support this. 
 
 
 Localization plural/singular:

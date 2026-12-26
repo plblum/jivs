@@ -1,6 +1,6 @@
 /**
- * {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeCheckGenerator!IDataTypeCheckGenerator:interface }
- * @module jivs-engine/DataTypes/Types/IDataTypeCheckGenerator
+ * {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeCheckExtension!IDataTypeCheckExtension:interface }
+ * @module jivs-engine/DataTypes/Types/IDataTypeCheckExtension
  */
 
 import { IConditionFactory, ICondition } from './Conditions';
@@ -22,13 +22,13 @@ import { IFieldValueHost } from './FieldValueHost';
  * a regular expression or some other rule that confirms the string matches requirements.
  * 
  * Thats when you create one of these and register it with
- * dataTypeCheckGeneratorService.
+ * dataTypeCheckExtensionService.
  * 
  * You can also prevent autogeneration for a given dataTypeLookupKey by
  * returning null instead of a condition in createCondition().
- * Register your implementation with JivsServices.dataTypeCheckGeneratorService.
+ * Register your implementation with JivsServices.dataTypeCheckExtensionService.
  */
-export interface IDataTypeCheckGenerator
+export interface IDataTypeCheckExtension
 {
 
 /**

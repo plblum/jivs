@@ -41,13 +41,13 @@ builder.field('Email', 'Email')
     .dataTypeCheck().regExp(/^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
 ```
 ### Automatic Data Type Check Validation
-Jivs can add these automatically through [`DataTypeCheckGeneratorService`](../Data_Type_Support/DataTypeCheckGenerator_Service.md). With
+Jivs can add these automatically through [`DataTypeCheckExtensionService`](../Data_Type_Support/DataTypeCheckExtension_Service.md). With
 generators registered for Integer and Email, your configuration can look like this:
 ```ts
 builder.field('Quantity', LookupKey.Integer);
 builder.field('Email', 'Email');
 ```
-> Most of the built-in LookupKeys are already registered with the `DataTypeCheckGeneratorService`.
+> Most of the built-in LookupKeys are already registered with the `DataTypeCheckExtensionService`.
 ### About error messages
 Automatically generated `Validators` get their error messages from the [`ErrorMessagesService`](../JivsServices/ErrorMessagesService.md).
 
@@ -61,7 +61,7 @@ To provide the best error messages for the situation:
         '*': 'Invalid value. Enter a date.'
     });
     ```
-2. Add the `Validator` directly during configuration with its desired messages. When present, the `DataTypeCheckGeneratorService` is not used. Just make sure the `category` property is set to `ConditionCategory.DataTypeCheck`.
+2. Add the `Validator` directly during configuration with its desired messages. When present, the `DataTypeCheckExtensionService` is not used. Just make sure the `category` property is set to `ConditionCategory.DataTypeCheck`.
     ```ts
     builder.field('Quantity', LookupKey.Integer)
         .dataTypeCheck('Invalid value') // replaces the auto generated DataTypeCheckCondition
@@ -95,17 +95,17 @@ A fallback or identifier handles the native type check. It does not, by itself, 
 
 Additional conditions can enforce rules shared by fields using the Lookup Key: an email pattern, an allowed list of phone types, or a positive integer requirement. These supplement the native type check; they do not replace it.
 
-- For a string with a strong pattern, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckGenerator_Service.md#registerlookupkey) function together with your Lookup Key and regular expression.
+- For a string with a strong pattern, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and regular expression.
     ```ts
-    services.dataTypeCheckGeneratorService.registerLookupKey('Email', /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
+    services.dataTypeCheckExtensionService.registerLookupKey('Email', /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
     ```
     This results in your Lookup Key auto generating two validators based on `DataTypeCheckCondition` and `RegExpCondition`.
--  With an enumerated type (or list) of string values, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckGenerator_Service.md#registerlookupkey) function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
+-  With an enumerated type (or list) of string values, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
     ```ts
-    services.dataTypeCheckGeneratorService.registerLookupKey('PhoneType', ['Landline', 'Mobile', 'Satellite']);
+    services.dataTypeCheckExtensionService.registerLookupKey('PhoneType', ['Landline', 'Mobile', 'Satellite']);
     ```
     This results in your Lookup Key auto generating two `Validators` based on `DataTypeCheckCondition` and `RegExpCondition` using an expression built from your array.
-- For one or more Conditions, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckGenerator_Service.md#registerlookupkey) function together with your Lookup Key 
+- For one or more Conditions, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key 
     and array of `ConditionConfig` objects.
 
     This requires you to work with the raw `ConditionConfig` objects. Each `Condition` class has one and it's actually what the Builder creates.
@@ -119,14 +119,14 @@ Additional conditions can enforce rules shared by fields using the Lookup Key: a
         conditionType: ConditionType.Positive,
         valueHostName: null
     };
-    services.dataTypeCheckGeneratorService.registerLookupKey('PosInteger',
+    services.dataTypeCheckExtensionService.registerLookupKey('PosInteger',
         [intConfig, posConfig]);
     ```
 
-- Implement a class that extends `DataTypeCheckGeneratorBase` and use the `register()` function.
+- Implement a class that extends `DataTypeCheckExtensionBase` and use the `register()` function.
     ```ts
     export const ShortStringLookupKey = 'ShortString';
-    class ShortStringDataTypeCheckGenerator extends DataTypeCheckGeneratorBase {
+    class ShortStringDataTypeCheckExtension extends DataTypeCheckExtensionBase {
         constructor() {
             super(ShortStringLookupKey);
         }
@@ -141,13 +141,13 @@ Additional conditions can enforce rules shared by fields using the Lookup Key: a
     }
     ```
     ```ts
-    services.dataTypeCheckGeneratorService.register(new ShortStringDataTypeCheckGenerator());
+    services.dataTypeCheckExtensionService.register(new ShortStringDataTypeCheckExtension());
     ```    
 
 ## API References
-- [DataTypeCheckGeneratorService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckGeneratorService.DataTypeCheckGeneratorService.html)
+- [DataTypeCheckExtensionService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckExtensionService.DataTypeCheckExtensionService.html)
 - [ConditionConfig interface](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_Conditions_Types.ConditionConfig.html)
-- [IDataTypeCheckGenerator interface](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_DataTypes_Types_IDataTypeCheckGenerator.IDataTypeCheckGenerator.html)
+- [IDataTypeCheckExtension interface](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_DataTypes_Types_IDataTypeCheckExtension.IDataTypeCheckExtension.html)
 - [FieldValueHost class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_ValueHosts_ConcreteClasses_FieldValueHost.FieldValueHost.html)
 
 ---

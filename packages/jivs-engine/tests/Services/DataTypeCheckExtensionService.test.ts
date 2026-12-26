@@ -3,18 +3,18 @@ import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import { ConditionConfig, ICondition, IConditionFactory } from "../../src/Interfaces/Conditions";
-import { IDataTypeCheckGenerator } from "../../src/Interfaces/DataTypeCheckExtension";
+import { IDataTypeCheckExtension } from "../../src/Interfaces/DataTypeCheckExtension";
 import { IFieldValueHost } from "../../src/Interfaces/FieldValueHost";
 import { LoggingLevel } from "../../src/Interfaces/LoggingService";
-import { DataTypeCheckGeneratorService } from "../../src/Services/DataTypeCheckExtensionService";
+import { DataTypeCheckExtensionService } from "../../src/Services/DataTypeCheckExtensionService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import type { TestingJivsServices } from "../../src/Support/createJivsServicesForTesting";
 import { MockJivsServices, MockValueHostsManager } from "../TestSupport/mocks";
 import { createJivsServicesForTesting } from "../../src/Support/createJivsServicesForTesting";
 import { finishPartialFieldValueHostConfig } from '../TestSupport/FieldValueHostTestFunctions';
-import { ListOfConditionsDataTypeCheckGenerator, RegExpDataTypeCheckGenerator } from '../../src/DataTypes/DataTypeCheckExtensions';
+import { ListOfConditionsDataTypeCheckExtension, RegExpDataTypeCheckExtension } from '../../src/DataTypes/DataTypeCheckExtensions';
 
-class TestCheckGenerator implements IDataTypeCheckGenerator {
+class TestCheckGenerator implements IDataTypeCheckExtension {
     constructor(dataTypeLookupKey: string, returns: Array<ICondition>) {
         this.dataTypeLookupKey = dataTypeLookupKey;
         this.returns = returns;
@@ -34,7 +34,7 @@ function setupTestItem(dataTypeLookupKey: string):
     {
         vhm: MockValueHostsManager,
         vh: IFieldValueHost,
-        testItem: DataTypeCheckGeneratorService,
+        testItem: DataTypeCheckExtensionService,
         logger: TestingLoggingService,
         services: TestingJivsServices,
     }
@@ -44,8 +44,8 @@ function setupTestItem(dataTypeLookupKey: string):
         loggerLevel: LoggingLevel.Debug
     });
 
-    let testItem = new DataTypeCheckGeneratorService();
-    services.dataTypeCheckGeneratorService = testItem;
+    let testItem = new DataTypeCheckExtensionService();
+    services.dataTypeCheckExtensionService = testItem;
 
     let vhm = new MockValueHostsManager(services);
     let vh = vhm.addValueHost(
@@ -65,12 +65,12 @@ function setupTestItem(dataTypeLookupKey: string):
 
 describe('register', () => {
     test('Invalid parameters', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         expect(() => testItem.register(null!)).toThrow(/item/);
     });
     test('Register successful', () => {
         const knownLookupKey = 'ABC';
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         expect(() => testItem.register(new TestCheckGenerator(knownLookupKey, []))).not.toThrow();
         expect(testItem.find(knownLookupKey)).not.toBeNull();
         expect(testItem.find('unknown')).toBeNull();
@@ -79,12 +79,12 @@ describe('register', () => {
 describe('registerLookupKey', () =>
 {
     test('Invalid lookup key', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         expect(() => testItem.registerLookupKey(null!, /^ABC$/)).toThrow(/lookupKey/);
     });
     // data parameter is invalid
     test('Invalid data parameter', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         const knownLookupKey = 'TEST';
         expect(() => testItem.registerLookupKey(knownLookupKey, 123 as any)).toThrow(/Unsupported data type/);
         // several cases
@@ -92,25 +92,25 @@ describe('registerLookupKey', () =>
         expect(() => testItem.registerLookupKey(knownLookupKey, undefined as any)).toThrow(/data/);
     });
     test('Using a regexp', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         const knownLookupKey = 'TEST';
         testItem.registerLookupKey(knownLookupKey, /^ABC$/);
         let result = testItem.find(knownLookupKey);
         expect(result).not.toBeNull();
-        expect(result).toBeInstanceOf(RegExpDataTypeCheckGenerator);
+        expect(result).toBeInstanceOf(RegExpDataTypeCheckExtension);
         expect(result?.supportsValue('TEST')).toBe(true);
     });
     test('Using a string pattern', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         const knownLookupKey = 'TEST';
         testItem.registerLookupKey(knownLookupKey, ['ABC', 'DEF']);
         let result = testItem.find(knownLookupKey);
         expect(result).not.toBeNull();
-        expect(result).toBeInstanceOf(RegExpDataTypeCheckGenerator);
+        expect(result).toBeInstanceOf(RegExpDataTypeCheckExtension);
         expect(result?.supportsValue('TEST')).toBe(true);
     });
     test('Using 1 ConditionConfig', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         const knownLookupKey = 'TEST';
         const conditionConfig: ConditionConfig = {
             conditionType: ConditionType.RegExp,
@@ -120,7 +120,7 @@ describe('registerLookupKey', () =>
         testItem.registerLookupKey(knownLookupKey, [conditionConfig]);
         let result = testItem.find(knownLookupKey);
         expect(result).not.toBeNull();
-        expect(result).toBeInstanceOf(ListOfConditionsDataTypeCheckGenerator);
+        expect(result).toBeInstanceOf(ListOfConditionsDataTypeCheckExtension);
     });
 });
 describe('autoGenerateDataTypeCondition', ()=> {
@@ -196,7 +196,7 @@ describe('autoGenerateDataTypeCondition', ()=> {
     });        
 });
 describe('lazyLoad', () => {
-    class NormalCheckGenerator implements IDataTypeCheckGenerator
+    class NormalCheckGenerator implements IDataTypeCheckExtension
     {
         supportsValue(dataTypeLookupKey: string): boolean {
             return dataTypeLookupKey === 'Normal'
@@ -205,7 +205,7 @@ describe('lazyLoad', () => {
             throw new Error("Method not implemented.");
         }
     }
-    class LazyLoadCheckGenerator implements IDataTypeCheckGenerator
+    class LazyLoadCheckGenerator implements IDataTypeCheckExtension
     {
         supportsValue(dataTypeLookupKey: string): boolean {
             return dataTypeLookupKey === 'LazyLoad'
@@ -215,7 +215,7 @@ describe('lazyLoad', () => {
         }
     }
     test('Call to register does not lazy load', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         let loaded = false;
         testItem.lazyLoad = (service) => {
             service.register(new LazyLoadCheckGenerator());
@@ -225,7 +225,7 @@ describe('lazyLoad', () => {
         expect(loaded).toBe(false);
     });
     test('Call to find for already registered does not lazy load', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         let loaded = false;
         testItem.lazyLoad = (service) => {
             service.register(new LazyLoadCheckGenerator());
@@ -238,7 +238,7 @@ describe('lazyLoad', () => {
  
     });
     test('Call to find for unregistered does load but later find does not load for unregistered', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         let loaded = false;
         testItem.lazyLoad = (service) => {
             service.register(new LazyLoadCheckGenerator());
@@ -254,7 +254,7 @@ describe('lazyLoad', () => {
         expect(loaded).toBe(false);
     });
     test('Call to find for unregistered does load but fails to load what it needs but has loaded one we use later', () => {
-        let testItem = new DataTypeCheckGeneratorService();
+        let testItem = new DataTypeCheckExtensionService();
         let loaded = false;
         testItem.lazyLoad = (service) => {
             service.register(new LazyLoadCheckGenerator());

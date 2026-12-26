@@ -1,22 +1,22 @@
 /**
- * {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeCheckGenerator!IDataTypeCheckGenerator:interface }
- * @module jivs-engine/DataTypes/ConcreteClasses/DataTypeCheckGenerators
+ * {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeCheckExtension!IDataTypeCheckExtension:interface }
+ * @module jivs-engine/DataTypes/ConcreteClasses/DataTypeCheckExtensions
  */
 import { IConditionFactory, ICondition, ConditionCategory, ConditionConfig } from '../Interfaces/Conditions';
 import { IFieldValueHost } from '../Interfaces/FieldValueHost';
-import { IDataTypeCheckGenerator } from '../Interfaces/DataTypeCheckExtension';
+import { IDataTypeCheckExtension } from '../Interfaces/DataTypeCheckExtension';
 import { LookupKey } from './LookupKeys';
 import { DataTypeCheckConditionConfig } from '../Conditions/ConcreteConditions';
 import { ConditionType } from '../Conditions/ConditionTypes';
 import { assertNotNull, CodingError } from '../Utilities/ErrorHandling';
 
 /**
- * Base class implementation of IDataTypeCheckGenerator that is designed to handle
+ * Base class implementation of IDataTypeCheckExtension that is designed to handle
  * a specific data type identified by a lookup key.
  * It optionally adds a DataTypeCheckCondition in addition to those you add in 
  * additionalConditions()
  */
-export abstract class DataTypeCheckGeneratorBase implements IDataTypeCheckGenerator
+export abstract class DataTypeCheckExtensionBase implements IDataTypeCheckExtension
 {
     constructor(dataTypeLookupKey: string, addDataTypeCheckCondition: boolean = true)
     {
@@ -71,7 +71,7 @@ export abstract class DataTypeCheckGeneratorBase implements IDataTypeCheckGenera
  * Provides an easy way to build a mapping between a Lookup Key and a list of Conditions
  * that will form the auto-generated validators.
  */
-export class ListOfConditionsDataTypeCheckGenerator extends DataTypeCheckGeneratorBase
+export class ListOfConditionsDataTypeCheckExtension extends DataTypeCheckExtensionBase
 {
     constructor(dataTypeLookupKey: string, conditionConfigs: Array<ConditionConfig>, addDataTypeCheck: boolean = true)
     {
@@ -109,7 +109,7 @@ export class ListOfConditionsDataTypeCheckGenerator extends DataTypeCheckGenerat
  * For dataTypeLookupKey=LookupKey.Integer
  * It adds DataTypeCheckCondition and IntegerCondition.
  */
-export class IntegerDataTypeCheckGenerator extends DataTypeCheckGeneratorBase
+export class IntegerDataTypeCheckExtension extends DataTypeCheckExtensionBase
 {
     constructor(dataTypeLookupKey: string = LookupKey.Integer, addDataTypeCheck: boolean = true) {
         super(dataTypeLookupKey, addDataTypeCheck);
@@ -127,14 +127,14 @@ export class IntegerDataTypeCheckGenerator extends DataTypeCheckGeneratorBase
 
 /**
  * Creates a DataTypeCheck condition for strings supported by a regular expression.
- * Automatically created by DataTypeCheckGeneratorService.registerLookupKey(lookupKey, data).
+ * Automatically created by DataTypeCheckExtensionService.registerLookupKey(lookupKey, data).
  * Data can be:
  * - A RegExp instance, which will be used to create a RegExpCondition.
  * - An array of strings, which will be converted to a RegExp internally.
  *  Each will match the entire string case sensitively.
  * Results in a RegExpCondition with Category=DataTypeCheck and expression = regexp.
  */
-export class RegExpDataTypeCheckGenerator extends DataTypeCheckGeneratorBase
+export class RegExpDataTypeCheckExtension extends DataTypeCheckExtensionBase
 {
     constructor(dataTypeLookupKey: string, data: RegExp | Array<string>, addDataTypeCheck: boolean = true)
     {

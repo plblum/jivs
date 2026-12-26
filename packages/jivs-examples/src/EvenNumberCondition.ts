@@ -12,7 +12,7 @@
 //    and ConditionBuilder
 // 6. Register new classes with the JivsServices object in createJivsServices.
 //    - Condition class in the JivsServices.conditionFactory
-//    - IDataTypeCheckGenerator subclass in JivsServices.dataTypeCheckGeneratorService
+//    - IDataTypeCheckExtension subclass in JivsServices.dataTypeCheckExtensionService
 //    - ValidatorBuilder and ConditionBuilder subclasses in
 //      JivsServices.fluentFactory.
 // 7. Write unit tests. See the companion file in the Tests folder.
@@ -128,7 +128,7 @@ declare module '@plblum/jivs-builder/build/Interfaces/ChildBuilders'
 export function registerEvenNumberCondition(services: IJivsServices): void
 {
     let cf = services.conditionFactory as ConditionFactory;
-    // or move just this line into registerDataTypeCheckGenerators() function     
+    // or move just this line into registerDataTypeCheckExtensions() function     
     cf.register<EvenNumberConditionConfig>(EvenNumberConditionType, (config) => new EvenNumberCondition(config));
     
     // Adding custom conditions to ValidatorBuilder and ConditionBuilder

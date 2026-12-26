@@ -18,7 +18,7 @@ export function setupValueHostsManager(configs?: Array<FieldValueHostConfig> | n
         valueHostsManager: Publicify_ValueHostsManager
     } {
     let services = createJivsServicesForTesting();
-    services.dataTypeCheckGeneratorService.enabled = false;
+    services.dataTypeCheckExtensionService.enabled = false;
     services.dataTypeParserService.enabled = false;
     let savedState: string | undefined = undefined;
     if (savedVHMState)

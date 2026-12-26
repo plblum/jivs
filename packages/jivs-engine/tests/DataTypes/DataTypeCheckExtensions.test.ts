@@ -1,8 +1,8 @@
 import {
-    IntegerDataTypeCheckGenerator,
-    ListOfConditionsDataTypeCheckGenerator,
-    RegExpDataTypeCheckGenerator
-} from './../../src/DataTypes/DataTypeCheckExtensions';
+    IntegerDataTypeCheckExtension,
+    ListOfConditionsDataTypeCheckExtension,
+    RegExpDataTypeCheckExtension
+} from '../../src/DataTypes/DataTypeCheckExtensions';
 import { LookupKey } from '../../src/DataTypes/LookupKeys';
 import { MockValueHostsManager, MockJivsServices } from '../TestSupport/mocks';
 import { ConditionCategory, ConditionConfig, ConditionEvaluateResult, ICondition } from '../../src/Interfaces/Conditions';
@@ -10,15 +10,15 @@ import { DataTypeCheckCondition, DataTypeCheckConditionConfig, IntegerCondition,
 import { ConditionType } from '../../src/Conditions/ConditionTypes';
 
 
-describe('DataTypeCheckGenerator concrete classes', () => {
-    describe('IntegerDataTypeCheckGenerator', () => {
+describe('DataTypeCheckExtension concrete classes', () => {
+    describe('IntegerDataTypeCheckExtension', () => {
         test('supportsValue is true for LookupKey.Integer only', () => {
-            let testItem = new IntegerDataTypeCheckGenerator();
+            let testItem = new IntegerDataTypeCheckExtension();
             expect(testItem.supportsValue(LookupKey.Integer)).toBe(true);
             expect(testItem.supportsValue(LookupKey.Number)).toBe(false);
         });
         test('created with alternative lookupkey, supportsValue is true for supplied lookup key only', () => {
-            let testItem = new IntegerDataTypeCheckGenerator('TEST');
+            let testItem = new IntegerDataTypeCheckExtension('TEST');
             expect(testItem.supportsValue('TEST')).toBe(true);
             expect(testItem.supportsValue(LookupKey.Integer)).toBe(false);
             expect(testItem.supportsValue(LookupKey.Number)).toBe(false);
@@ -27,7 +27,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
             let vh = vhm.addMockFieldValueHost('Field1', LookupKey.Integer, 'Field 1');
-            let testItem = new IntegerDataTypeCheckGenerator();
+            let testItem = new IntegerDataTypeCheckExtension();
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, LookupKey.Integer, services.conditionFactory)).not.toThrow();
@@ -45,7 +45,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
         });
         // alternative lookup key and addDataTypeCheckCondition = false
         test('alternative lookup key', () => {
-            let testItem = new IntegerDataTypeCheckGenerator('TEST');
+            let testItem = new IntegerDataTypeCheckExtension('TEST');
             expect(testItem.supportsValue('TEST')).toBe(true);
             expect(testItem.supportsValue(LookupKey.Integer)).toBe(false);
             expect(testItem.supportsValue(LookupKey.Number)).toBe(false);
@@ -55,7 +55,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
             let vh = vhm.addMockFieldValueHost('Field1', LookupKey.Integer, 'Field 1');
-            let testItem = new IntegerDataTypeCheckGenerator('TEST', false);
+            let testItem = new IntegerDataTypeCheckExtension('TEST', false);
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
@@ -64,10 +64,10 @@ describe('DataTypeCheckGenerator concrete classes', () => {
         });
     });
     // Verify that generated conditions honor regular expressions and match listed strings completely.
-    describe('RegExpDataTypeCheckGenerator', () =>
+    describe('RegExpDataTypeCheckExtension', () =>
     {
         
-        class Publicify_RegExpDataTypeCheckGenerator extends RegExpDataTypeCheckGenerator {
+        class Publicify_RegExpDataTypeCheckExtension extends RegExpDataTypeCheckExtension {
             public getPublicDataTypeLookupKey(): string {
                 return this.dataTypeLookupKey;
             }
@@ -75,33 +75,33 @@ describe('DataTypeCheckGenerator concrete classes', () => {
                 return this.RegExp;
             }
         }
-        // constructor tests for Publicify_RegExpDataTypeCheckGenerator
+        // constructor tests for Publicify_RegExpDataTypeCheckExtension
         test('public getters return correct values', () => {
-            let testItem = new Publicify_RegExpDataTypeCheckGenerator('TEST', /abc/);
+            let testItem = new Publicify_RegExpDataTypeCheckExtension('TEST', /abc/);
             expect(testItem.getPublicDataTypeLookupKey()).toBe('TEST');
             expect(testItem.getPublicRegExp().source).toBe('abc');
         });
         // array of strings converts correctly
         test('array of strings converts correctly', () => {
-            let testItem = new Publicify_RegExpDataTypeCheckGenerator('TEST', ['abc', 'def']);
+            let testItem = new Publicify_RegExpDataTypeCheckExtension('TEST', ['abc', 'def']);
             expect(testItem.getPublicDataTypeLookupKey()).toBe('TEST');
             expect(testItem.getPublicRegExp().source).toBe('^(?:abc|def)$');
             expect(testItem.getPublicRegExp().flags).toBe('');
         });
         test('constructor throws when data is null', () =>
         {
-            expect(() => new RegExpDataTypeCheckGenerator('TEST', null as any)).toThrow();
+            expect(() => new RegExpDataTypeCheckExtension('TEST', null as any)).toThrow();
         });        
-        // Tests for RegExpDataTypeCheckGenerator would go here
+        // Tests for RegExpDataTypeCheckExtension would go here
         test('supportsValue is true for the supplied lookup key only', () => {
-            let testItem = new RegExpDataTypeCheckGenerator('TEST', /abc/);
+            let testItem = new RegExpDataTypeCheckExtension('TEST', /abc/);
             expect(testItem.supportsValue('TEST')).toBe(true);
             expect(testItem.supportsValue(LookupKey.Integer)).toBe(false);
             expect(testItem.supportsValue(LookupKey.Number)).toBe(false);
         });
         // array of strings
         test('supportsValue is true for the supplied lookup key only with array of strings', () => {
-            let testItem = new RegExpDataTypeCheckGenerator('TEST', ['abc', 'def']);
+            let testItem = new RegExpDataTypeCheckExtension('TEST', ['abc', 'def']);
             expect(testItem.supportsValue('TEST')).toBe(true);
             expect(testItem.supportsValue(LookupKey.Integer)).toBe(false);
             expect(testItem.supportsValue(LookupKey.Number)).toBe(false);
@@ -112,7 +112,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
             let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
-            let testItem = new RegExpDataTypeCheckGenerator('TEST', /abc/);
+            let testItem = new RegExpDataTypeCheckExtension('TEST', /abc/);
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
@@ -134,7 +134,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
             let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
-            let testItem = new RegExpDataTypeCheckGenerator('TEST', ['abc', 'def']);
+            let testItem = new RegExpDataTypeCheckExtension('TEST', ['abc', 'def']);
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
@@ -160,7 +160,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
             let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
-            let testItem = new RegExpDataTypeCheckGenerator('TEST', ['abc', 'def', 'ghi']);
+            let testItem = new RegExpDataTypeCheckExtension('TEST', ['abc', 'def', 'ghi']);
             let conditions = testItem.createConditions(vh, 'TEST', services.conditionFactory);
             let condition = conditions[1];
 
@@ -179,7 +179,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
             let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
-            let testItem = new RegExpDataTypeCheckGenerator('TEST', ['a+b', 'x.y', '[z]']);
+            let testItem = new RegExpDataTypeCheckExtension('TEST', ['a+b', 'x.y', '[z]']);
             let conditions = testItem.createConditions(vh, 'TEST', services.conditionFactory);
             let condition = conditions[1];
 
@@ -198,7 +198,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
             let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
-            let testItem = new RegExpDataTypeCheckGenerator('TEST', /abc/, false);
+            let testItem = new RegExpDataTypeCheckExtension('TEST', /abc/, false);
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
@@ -206,9 +206,9 @@ describe('DataTypeCheckGenerator concrete classes', () => {
             expect(results[0].constructor.name).toBe('RegExpCondition');
         });
     });
-    describe('ListOfConditionsDataTypeCheckGenerator', () =>
+    describe('ListOfConditionsDataTypeCheckExtension', () =>
     {
-        class Publicify_ListOfConditionsDataTypeCheckGenerator extends ListOfConditionsDataTypeCheckGenerator
+        class Publicify_ListOfConditionsDataTypeCheckExtension extends ListOfConditionsDataTypeCheckExtension
         {
             
             public get publicify_conditionConfigs(): Array<ConditionConfig>
@@ -227,21 +227,21 @@ describe('DataTypeCheckGenerator concrete classes', () => {
                     valueHostName: vh.getName()
                 } as DataTypeCheckConditionConfig
             ];
-            let testItem = new Publicify_ListOfConditionsDataTypeCheckGenerator('TEST', conditionConfigs);
+            let testItem = new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', conditionConfigs);
             expect(testItem.publicify_conditionConfigs).toBe(conditionConfigs);
             expect(testItem.publicify_conditionConfigs[0].category).toBe(ConditionCategory.DataTypeCheck);
         });
         test('constructor with null for array', () =>
         {
-            expect(() => new Publicify_ListOfConditionsDataTypeCheckGenerator('TEST', null!)).toThrow();
+            expect(() => new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', null!)).toThrow();
         });
         test('constructor with empty array', () =>
         {
-            expect(() => new Publicify_ListOfConditionsDataTypeCheckGenerator('TEST', [])).toThrow();
+            expect(() => new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', [])).toThrow();
         });
         test('supportsValue is true for the supplied lookup key only', () =>
         {
-            let testItem = new Publicify_ListOfConditionsDataTypeCheckGenerator('TEST', [
+            let testItem = new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', [
                 {
                     conditionType: ConditionType.RegExp,
                     valueHostName: 'Field1'
@@ -263,7 +263,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
                     maximum: 100
                 }
             ];
-            let testItem = new Publicify_ListOfConditionsDataTypeCheckGenerator('TEST', conditionConfigs);
+            let testItem = new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', conditionConfigs);
             let results: Array<ICondition> = [];
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
             expect(results.length).toBe(2);
@@ -285,7 +285,7 @@ describe('DataTypeCheckGenerator concrete classes', () => {
                     maximum: 100
                 }
             ];
-            let testItem = new Publicify_ListOfConditionsDataTypeCheckGenerator('TEST', conditionConfigs, false);
+            let testItem = new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', conditionConfigs, false);
             let results: Array<ICondition> = [];
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
             expect(results.length).toBe(1);

@@ -70,7 +70,7 @@ import { CultureIdWithFallback, ICultureService } from '../Interfaces/CultureSer
 import { IDataTypeParserService } from '../Interfaces/DataTypeParserService';
 import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
 import { LoggingLevel } from '../Interfaces/LoggingService';
-import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckExtensionService';
+import { DataTypeCheckExtensionService } from '../Services/DataTypeCheckExtensionService';
 import { ValidatorConfigMergeService, ValueHostConfigMergeService } from '../Services/ConfigMergeService';
 import { ConsoleLoggingService } from '../Services/ConsoleLoggingService';
 import { DataTypeComparerService } from '../Services/DataTypeComparerService';
@@ -157,8 +157,8 @@ export function createJivsServicesForTesting(options?: TestingJivsServicesOption
     if (options.registerDataTypeParsers)
         registerDataTypeParsers(dtps);
     
-    const ag = new DataTypeCheckGeneratorService();
-    vs.dataTypeCheckGeneratorService = ag;
+    const ag = new DataTypeCheckExtensionService();
+    vs.dataTypeCheckExtensionService = ag;
 
     vs.errorMessagesService = new ErrorMessagesService();
     vs.tokenResolverService = new TokenResolverService();

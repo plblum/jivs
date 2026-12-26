@@ -26,7 +26,7 @@ before validation runs.
 conditions only when no configured validator has a condition in the
 DataTypeCheck category. It uses category as evidence that the configured
 validators handle the data type. It also takes no action when
-`dataTypeCheckGeneratorService` is disabled.
+`dataTypeCheckExtensionService` is disabled.
 
 `RegExpCondition` evaluates string native values. A non-string value resolves
 to `Undetermined`. An explicitly configured RegExp validator in the
@@ -46,7 +46,7 @@ not make them native-value checks. Their own `NoMatch` results, such as a
 numeric `1.5` failing `IntegerCondition`, are business-rule failures, not
 native-type failures.
 
-`RegExpDataTypeCheckGenerator` already adds a `DataTypeCheckCondition` by
+`RegExpDataTypeCheckExtension` already adds a `DataTypeCheckCondition` by
 default, in addition to its RegExp condition. The gap is primarily the explicit
 validator case, where that generator is bypassed, and any path where automatic
 generation is disabled or its companion condition is explicitly omitted.
@@ -69,7 +69,7 @@ validator and rejects nesting `DataTypeCheckCondition` inside `WhenCondition`.
 Relevant implementation:
 
 - [`FieldValueHost.generateValidators()`](../packages/jivs-engine/src/ValueHosts/FieldValueHost.ts)
-- [`RegExpDataTypeCheckGenerator`](../packages/jivs-engine/src/DataTypes/DataTypeCheckGenerators.ts)
+- [`RegExpDataTypeCheckExtension`](../packages/jivs-engine/src/DataTypes/DataTypeCheckExtensions.ts)
 - [`StringConditionBase`](../packages/jivs-engine/src/Conditions/StringConditionBase.ts)
 - [`Validator.validate()`](../packages/jivs-engine/src/Validation/Validator.ts)
 
@@ -89,7 +89,7 @@ a gap in behavior or a design decision that is still open.
 | An explicit `DataTypeCheckCondition` checks the native value even when text is undefined or differs from it. | Covered in [`Conditions.test.ts`](../packages/jivs-engine/tests/Conditions/Conditions.test.ts), including direct assignments and falsy native values. |
 | A `DataTypeIdentifier` registered for the field's data type Lookup Key, or one found through a Lookup Key fallback, checks the native value. | Currency-to-Number and custom identifier/fallback behavior are tested in [`Conditions.test.ts`](../packages/jivs-engine/tests/Conditions/Conditions.test.ts) and [`DataTypeIdentifierService.test.ts`](../packages/jivs-engine/tests/Services/DataTypeIdentifierService.test.ts). |
 | An undefined native value with an `InjectedError` does not produce a second DataTypeCheck issue. | The condition returns `Undetermined`, leaving the injected-error validator to report the parser failure; covered in [`Conditions.test.ts`](../packages/jivs-engine/tests/Conditions/Conditions.test.ts). |
-| A generator-created RegExp check includes a separate DataTypeCheck condition by default. | This is the current behavior of `RegExpDataTypeCheckGenerator`; in the target design, the generator supplies only the RegExp condition and `FieldValueHost` independently ensures the native-value guard. See [`DataTypeCheckGenerators.test.ts`](../packages/jivs-engine/tests/DataTypes/DataTypeCheckGenerators.test.ts). |
+| A generator-created RegExp check includes a separate DataTypeCheck condition by default. | This is the current behavior of `RegExpDataTypeCheckExtension`; in the target design, the generator supplies only the RegExp condition and `FieldValueHost` independently ensures the native-value guard. See [`DataTypeCheckExtensions.test.ts`](../packages/jivs-engine/tests/DataTypes/DataTypeCheckExtensions.test.ts). |
 
 ### Partial
 
@@ -102,11 +102,11 @@ a gap in behavior or a design decision that is still open.
 | Use case | Current gap |
 | --- | --- |
 | A configured condition other than `DataTypeCheckCondition` has a companion native-type check. | Category alone currently suppresses guard generation. This affects explicit RegExp validators and numeric conditions such as `IntegerCondition`; their own `Undetermined` result for unsupported native types does not provide the required protection. Only an existing `DataTypeCheckCondition` prevents creating a duplicate guard, regardless of the category of other validators. Supplemental Lookup-Key conditions are generated independently. |
-| With the Lookup Key condition generator service disabled, the field still has a native-type check. | Currently, the field takes no action when `dataTypeCheckGeneratorService` is disabled. In the target design, the guard is always supplied by `FieldValueHost`; disabling the service only omits additional Lookup-Key-associated conditions. An explicit `DataTypeCheckCondition` is not required just because the service is disabled. |
+| With the Lookup Key condition generator service disabled, the field still has a native-type check. | Currently, the field takes no action when `dataTypeCheckExtensionService` is disabled. In the target design, the guard is always supplied by `FieldValueHost`; disabling the service only omits additional Lookup-Key-associated conditions. An explicit `DataTypeCheckCondition` is not required just because the service is disabled. |
 | An explicit RegExp validator rejects a non-string native value before applying its pattern. | `RegExpCondition` returns `Undetermined` for a non-string native value. The existing explicit-RegExp test checks a string that fails the pattern, not a malformed native type. RegExp is the motivating example, not the only affected condition. |
 | A `DataTypeCheckCondition` validator configured with `enabled: false` or an enabler is rejected. | These settings could otherwise skip the required native-value guard. The intended behavior is for `Validator.validate()` to throw for either configuration. |
 | A custom data type Lookup Key without a resolvable `DataTypeIdentifier` is rejected as a configuration problem. | `supports()` currently returns `undefined`, and `DataTypeCheckCondition` consequently returns `Undetermined`. The design decision is to throw after resolution fails; determine the exact point during implementation and test that failure path. |
-| The Lookup Key condition generator service supplies only additional conditions. | Today, `DataTypeCheckGeneratorBase` adds `DataTypeCheckCondition`, and `registerLookupKey` exposes `addDataTypeCheckCondition`. The target design removes that responsibility and option; the service no longer creates a guard or a default condition when no generator matches. |
+| The Lookup Key condition generator service supplies only additional conditions. | Today, `DataTypeCheckExtensionBase` adds `DataTypeCheckCondition`, and `registerLookupKey` exposes `addDataTypeCheckCondition`. The target design removes that responsibility and option; the service no longer creates a guard or a default condition when no generator matches. |
 | Null handling follows an explicit nullable declaration. | The current condition returns `Match` for every null value and has no nullability setting. The proposed behavior is `NoMatch` by default and `Match` when the field is declared nullable. |
 
 ## Design alternatives
@@ -268,8 +268,8 @@ The current design direction is:
 ## Big picture of the work
 - Add `ValueHostConfig.nullable`, apply it in `DataTypeCheckCondition`, accept a trailing `?` on data types, and provide the global `nullable()` helper.
 - Validator.validate() will throw when condition is DataTypeCheckCondition and enabled=false or enabler is assigned.
-- Rename DataTypeCheckGeneratorService to DataTypeCheckExtensionService.
-- Rename `DataTypeCheckGeneratorBase` to `ConditionAttacherBase`; generators attach only supplemental Lookup-Key conditions, never the required `DataTypeCheckCondition`. Remove the `addDataTypeCheckCondition` option.
+- Rename DataTypeCheckExtensionService to DataTypeCheckExtensionService.
+- Rename `DataTypeCheckExtensionBase` to `ConditionAttacherBase`; generators attach only supplemental Lookup-Key conditions, never the required `DataTypeCheckCondition`. Remove the `addDataTypeCheckCondition` option.
 - Finish connecting DataTypeCheckExtensionService based on API changes.
 - Update registration of old generators. We may see several get discarded.
 - Rename FieldValueHost.tryAutoGenerateDataTypeCheckCondition to FieldValueHost.attachSpecializeConditions() or something similar

@@ -346,7 +346,7 @@ To make your own condition feel native to the Builder API, expose it through bot
 
    ```ts
    let cf = vs.conditionFactory as ConditionFactory;
-   // or move just this line into registerDataTypeCheckGenerators() function
+   // or move just this line into registerDataTypeCheckExtensions() function
    cf.register<EmailAddressConditionConfig>(
        emailAddressConditionType,
        (config) => new EmailAddressCondition(config)

@@ -3,7 +3,7 @@ import { DataTypeCheckCondition, DataTypeCheckConditionConfig } from "@plblum/ji
 import { ConditionFactory } from '@plblum/jivs-engine/build/Conditions/ConditionFactory';
 import { ConditionType } from "@plblum/jivs-engine/build/Conditions/ConditionTypes";
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
-import { DataTypeCheckGeneratorService } from '@plblum/jivs-engine/build/Services/DataTypeCheckGeneratorService';
+import { DataTypeCheckExtensionService } from '@plblum/jivs-engine/build/Services/DataTypeCheckExtensionService';
 import { ValidatorConfigMergeService, ValueHostConfigMergeService } from '@plblum/jivs-engine/build/Services/ConfigMergeService';
 import { ConsoleLoggingService } from "@plblum/jivs-engine/build/Services/ConsoleLoggingService";
 import { DataTypeComparerService } from '@plblum/jivs-engine/build/Services/DataTypeComparerService';
@@ -24,7 +24,7 @@ export function createMinimalJivsServices(defaultCultureId: string): JivsService
 
     vs.conditionFactory = new ConditionFactory();
     // no Conditions pre-installed except DataTypecheck because
-    // we are leaving on autogenerate (dataTypeCheckGeneratorService.enabled = true)
+    // we are leaving on autogenerate (dataTypeCheckExtensionService.enabled = true)
     (vs.conditionFactory as ConditionFactory).register<DataTypeCheckConditionConfig>(
         ConditionType.DataTypeCheck, (config) => new DataTypeCheckCondition(config));
 
@@ -48,9 +48,9 @@ export function createMinimalJivsServices(defaultCultureId: string): JivsService
     vs.dataTypeParserService = dtps;  
     // no Parsers pre-installed    
 
-    let ag = new DataTypeCheckGeneratorService();
-    vs.dataTypeCheckGeneratorService = ag; 
-    // no DataTypeCheckGenerators pre-installed
+    let ag = new DataTypeCheckExtensionService();
+    vs.dataTypeCheckExtensionService = ag; 
+    // no DataTypeCheckExtensions pre-installed
 
     vs.errorMessagesService = new ErrorMessagesService();
 

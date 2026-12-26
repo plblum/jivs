@@ -68,7 +68,7 @@ import { ConditionFactory } from '@plblum/jivs-engine/build/Conditions/Condition
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { NotCondition, NotConditionConfig } from '@plblum/jivs-engine/build/Conditions/NotCondition';
 import { WhenCondition, WhenConditionConfig } from '@plblum/jivs-engine/build/Conditions/WhenCondition';
-import { IntegerDataTypeCheckGenerator } from '@plblum/jivs-engine/build/DataTypes/DataTypeCheckGenerators';
+import { IntegerDataTypeCheckExtension } from '@plblum/jivs-engine/build/DataTypes/DataTypeCheckExtensions';
 import
     {
         CaseInsensitiveStringConverter, DateTimeConverter,
@@ -111,7 +111,7 @@ import { CultureIdWithFallback, ICultureService } from '@plblum/jivs-engine/buil
 import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingService';
 import { ILookupKeyFallbackService } from '@plblum/jivs-engine/build/Interfaces/LookupKeyFallbackService';
 import { IErrorMessagesService } from '@plblum/jivs-engine/build/Interfaces/ErrorMessagesService';
-import { DataTypeCheckGeneratorService } from '@plblum/jivs-engine/build/Services/DataTypeCheckGeneratorService';
+import { DataTypeCheckExtensionService } from '@plblum/jivs-engine/build/Services/DataTypeCheckExtensionService';
 import { ValidatorConfigMergeService, ValueHostConfigMergeService } from '@plblum/jivs-engine/build/Services/ConfigMergeService';
 import { ConsoleLoggingService } from '@plblum/jivs-engine/build/Services/ConsoleLoggingService';
 import { DataTypeComparerService } from '@plblum/jivs-engine/build/Services/DataTypeComparerService';
@@ -145,7 +145,7 @@ new BuildersFactoryInstaller();  // install the buildersFactory service property
  *      that will deliver existing parsers and formatters to your Lookup Key. See [LookupKeyFallbackService](LookupKeyFallbackService.md).
  * - `ValueAdapterService` - Supports `ModelReader`, `DictionaryReader`, `FormReader`, and `ModelWriter` to adapt the value 
  *      between the external system and the ValueHost.
- * - `DataTypeCheckGeneratorService`: Register your own Lookup Keys to have auto generated Data Type Check Validators.
+ * - `DataTypeCheckExtensionService`: Register your own Lookup Keys to have auto generated Data Type Check Validators.
 
  * ## Factories where its common to register objects
  * - `ConditionFactory` - Register your own `Condition` classes.
@@ -215,11 +215,11 @@ export function createJivsServices(defaultCultureId: string,
     services.dataTypeComparerService = dtcmps;
     registerDataTypeComparers(dtcmps);    
 
-    // --- DataTypeCheckGeneratorService -------------------------------------
+    // --- DataTypeCheckExtensionService -------------------------------------
     // Plenty to configure here. See function below.
-    let dtcg = new DataTypeCheckGeneratorService();
-    services.dataTypeCheckGeneratorService = dtcg;
-    registerDataTypeCheckGenerators(dtcg);
+    let dtcg = new DataTypeCheckExtensionService();
+    services.dataTypeCheckExtensionService = dtcg;
+    registerDataTypeCheckExtensions(dtcg);
 
     // --- DataTypeIdentifierService -------------------------------------
     // Plenty to configure here. See function below.
@@ -849,7 +849,7 @@ export function createJivsServices(defaultCultureId: string,
      * reports an error when the native value is undefined.
      * 
      * As you create Lookup Keys, consider registering them with the 
-     * DataTypeCheckGeneratorService when the DataTypeCheckCondition 
+     * DataTypeCheckExtensionService when the DataTypeCheckCondition 
      * alone will not cover your requirements.
      * 
      * Typical use cases:
@@ -859,29 +859,29 @@ export function createJivsServices(defaultCultureId: string,
      *   such as a string length limit.
      * @param ag 
      */
-    function registerDataTypeCheckGenerators(ag: DataTypeCheckGeneratorService): void
+    function registerDataTypeCheckExtensions(ag: DataTypeCheckExtensionService): void
     {
         ag.lazyLoad = (service) =>
         {
 
-            ag.register(new IntegerDataTypeCheckGenerator());
+            ag.register(new IntegerDataTypeCheckExtension());
 /* Example: Email using a regular expression
             ag.registerLookupKey('Email', 
                 /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
 */
 /* Example: Enumerated Type with string values
-            ag.dataTypeCheckGeneratorService.registerLookupKey('PhoneType', 
+            ag.dataTypeCheckExtensionService.registerLookupKey('PhoneType', 
                 ['Landline', 'Mobile', 'Satellite']);
 */
 /* Example: Positive Number:
-            ag.dataTypeCheckGeneratorService.registerLookupKey('PosNum', 
+            ag.dataTypeCheckExtensionService.registerLookupKey('PosNum', 
                 <PositiveConditionConfig>{
                     conditionType: ConditionType.Positive
                 }     
             ); 
 */
 /* Example: Positive Integer:
-            ag.dataTypeCheckGeneratorService.registerLookupKey('PosNum', 
+            ag.dataTypeCheckExtensionService.registerLookupKey('PosNum', 
                 <IntegerConditionConfig> {
                     conditionType: ConditionType.Integer
                 },

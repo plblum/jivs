@@ -20,7 +20,7 @@ import { CodingError } from '../Utilities/ErrorHandling';
 import type { IValidatorFactory } from '../Interfaces/Validator';
 import { JivsGlobalSettings, ServiceName, type IJivsServices } from '../Interfaces/JivsServices';
 import { ValidatorFactory } from '../Validation/ValidatorFactory';
-import { IDataTypeCheckGeneratorService } from '../Interfaces/DataTypeCheckExtensionService';
+import { IDataTypeCheckExtensionService } from '../Interfaces/DataTypeCheckExtensionService';
 import { IDataTypeFormatterService } from '../Interfaces/DataTypeFormatterService';
 import { ITokenResolverService } from '../Interfaces/TokenResolverService';
 import { IDataTypeParserService } from '../Interfaces/DataTypeParserService';
@@ -285,16 +285,16 @@ export class JivsServices extends Services implements IJivsServices
 
     /**
      * Service that supports automatic generation of Conditions for the Data Type Check
-     * using {@link jivs-engine/DataTypes/Types/IDataTypeCheckGenerator!IDataTypeCheckGenerator | IDataTypeCheckGenerator} instances.
+     * using {@link jivs-engine/DataTypes/Types/IDataTypeCheckExtension!IDataTypeCheckExtension | IDataTypeCheckExtension} instances.
      */
-    public get dataTypeCheckGeneratorService(): IDataTypeCheckGeneratorService {
-        const service = this.getService<IDataTypeCheckGeneratorService>(ServiceName.autoGenerator);
+    public get dataTypeCheckExtensionService(): IDataTypeCheckExtensionService {
+        const service = this.getService<IDataTypeCheckExtensionService>(ServiceName.autoGenerator);
         if (!service)
-            throw new CodingError('Must assign JivsServices.dataTypeCheckGeneratorService.');
+            throw new CodingError('Must assign JivsServices.dataTypeCheckExtensionService.');
 
         return service;
     }
-    public set dataTypeCheckGeneratorService(service: IDataTypeCheckGeneratorService) {
+    public set dataTypeCheckExtensionService(service: IDataTypeCheckExtensionService) {
         this.setService(ServiceName.autoGenerator, service);
     }
 

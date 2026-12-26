@@ -13,7 +13,7 @@ import { ConditionFactory } from '../Conditions/ConditionFactory';
 import { ConditionType } from '../Conditions/ConditionTypes';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IJivsServices, JivsEnvironment } from '../Interfaces/JivsServices';
-import { DataTypeCheckGeneratorService } from '../Services/DataTypeCheckExtensionService';
+import { DataTypeCheckExtensionService } from '../Services/DataTypeCheckExtensionService';
 import { ValueHostConfigMergeService, ValidatorConfigMergeService } from '../Services/ConfigMergeService';
 import { ConsoleLoggingService } from '../Services/ConsoleLoggingService';
 import { DataTypeComparerService } from '../Services/DataTypeComparerService';
@@ -45,7 +45,7 @@ export function createMinimalJivsServices(defaultCultureId: string, environment:
     // --- CultureServices ----------------------------
     services.conditionFactory = new ConditionFactory();
     // no Conditions pre-installed except DataTypecheck because
-    // we are leaving on autogenerate (dataTypeCheckGeneratorService.enabled = true)
+    // we are leaving on autogenerate (dataTypeCheckExtensionService.enabled = true)
     (services.conditionFactory as ConditionFactory).register<DataTypeCheckConditionConfig>(
         ConditionType.DataTypeCheck, (config) => new DataTypeCheckCondition(config));
 
@@ -69,9 +69,9 @@ export function createMinimalJivsServices(defaultCultureId: string, environment:
     services.dataTypeParserService = dtps;  
     // no Parsers pre-installed    
 
-    const ag = new DataTypeCheckGeneratorService();
-    services.dataTypeCheckGeneratorService = ag; 
-    // no DataTypeCheckGenerators pre-installed
+    const ag = new DataTypeCheckExtensionService();
+    services.dataTypeCheckExtensionService = ag; 
+    // no DataTypeCheckExtensions pre-installed
 
     services.errorMessagesService = new ErrorMessagesService();
 

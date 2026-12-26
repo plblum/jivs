@@ -6,7 +6,7 @@
  * @module jivs-engine/Services/Types/IJivsServices
  */
 
-import { IDataTypeCheckGeneratorService } from './DataTypeCheckExtensionService';
+import { IDataTypeCheckExtensionService } from './DataTypeCheckExtensionService';
 import { IDataTypeFormatterService } from './DataTypeFormatterService';
 import { IValidatorFactory } from './Validator';
 import { ITokenResolverService } from './TokenResolverService';
@@ -127,9 +127,9 @@ export interface IJivsServices extends IServices {
 
     /**
      * Service that supports automatic generation of Conditions for the Data Type Check
-     * using {@link jivs-engine/DataTypes/Types/IDataTypeCheckGenerator!IDataTypeCheckGenerator | IDataTypeCheckGenerator} instances.
+     * using {@link jivs-engine/DataTypes/Types/IDataTypeCheckExtension!IDataTypeCheckExtension | IDataTypeCheckExtension} instances.
      */
-    dataTypeCheckGeneratorService: IDataTypeCheckGeneratorService;
+    dataTypeCheckExtensionService: IDataTypeCheckExtensionService;
 
     /**
      * Service that resolves message tokens while retaining literal and formatted
@@ -192,7 +192,7 @@ export enum ServiceName {
      */    
     identifier = 'Identifier',
     /**
-     * IDataTypeCheckGeneratorService
+     * IDataTypeCheckExtensionService
      */    
     autoGenerator = 'AutoGenerator',
     /**

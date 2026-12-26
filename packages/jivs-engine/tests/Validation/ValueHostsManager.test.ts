@@ -87,7 +87,7 @@ function setupValueHostsManagerForAddExternalIssueFoundTests(
     valueHostsManager: Publicify_ValueHostsManagerWithTestValidatableValueHost
 } {
     let services = createJivsServicesForTesting({ loggerLevel: LoggingLevel.Debug });
-    services.dataTypeCheckGeneratorService.enabled = false;
+    services.dataTypeCheckExtensionService.enabled = false;
     services.dataTypeParserService.enabled = false;
     addTestValidatableValueHostGeneratorToServices(services);
 
@@ -2368,7 +2368,7 @@ describe('clearValidation', () => {
             onValueHostValidationStateChanged: useVHCallback ? callbackValueHostValidated : undefined,
             notifyValidationStateChangedDelay: delayConfig
         });
-        setup.services.dataTypeCheckGeneratorService.enabled = false;
+        setup.services.dataTypeCheckExtensionService.enabled = false;
 
         void setup.valueHostsManager.validate();
 
@@ -3237,7 +3237,7 @@ describe('dispose', () => {
             },
             notifyValidationStateChangedDelay: 100
         });
-        setup.services.dataTypeCheckGeneratorService.enabled = false;
+        setup.services.dataTypeCheckExtensionService.enabled = false;
         setup.valueHostsManager.notifyValidationStateChanged(null);   // starts a debounce delay
         jest.advanceTimersByTime(100);  // force onValidationStateChanged to run
         expect(countCalls).toBe(1);

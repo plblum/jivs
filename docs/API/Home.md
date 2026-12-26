@@ -83,7 +83,7 @@ flowchart LR
     SERVICES --> CULTURE["CultureService"]
     SERVICES --> ERRORMESSAGES["ErrorMessagesService"]
     SERVICES --> LOOKUP["LookupKeyFallBackService"]
-    SERVICES --> CHECK["DataTypeCheckGenerator Factory"]
+    SERVICES --> CHECK["DataTypeCheckExtension Factory"]
     SERVICES --> MORE["Many more services and factories"]
 ```
 
@@ -97,6 +97,6 @@ flowchart LR
 - [`CultureService`](./JivsServices/CultureServices.md) - Identifies the Cultures used by your app through ISO language/region codes.
 - [`ErrorMessagesService`](./JivsServices/ErrorMessagesService.md) - Supports validation error messages through a library of defaults and language localization.
 - [`LookupKeyFallbacksService`](./JivsServices/LookupKeyFallbackService.md) - Provides fallbacks for Lookup Keys so that if they cannot be matched to a parser, formatter, converter, etc, another Lookup Key will be used.
-- [`DataTypeCheckGenerator`](./Data_Type_Support/DataTypeCheckGenerator_Service.md) - Ensures the automatic generation of a "Data Type Check" validator on each `FieldValueHost` based on its data type.
+- [`DataTypeCheckExtension`](./Data_Type_Support/DataTypeCheckExtension_Service.md) - Ensures the automatic generation of a "Data Type Check" validator on each `FieldValueHost` based on its data type.
 
 There are numerous other extensibility points on [`JivsServices`](./JivsServices/Home.md).
