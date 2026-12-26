@@ -12,6 +12,7 @@
   * @module jivs-engine/Validation/ConcreteClasses
  */
 
+import { DataTypeCheckCondition } from '../Conditions/ConcreteConditions';
 import { ConditionType } from '../Conditions/ConditionTypes';
 import { WhenCondition } from '../Conditions/WhenCondition';
 import { ValueHostName } from '../DataTypes/BasicTypes';
@@ -147,6 +148,10 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
             try {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 const temp = this.condition;  // this will assign both _condition and _enabler if using WhenCondition 
+                if (this._enabler !== null && temp instanceof DataTypeCheckCondition)
+                {
+                   throw new CodingError('DataTypeCheckCondition cannot be used as an enabler');
+                }
             }
             // istanbul ignore next // this.condition is usually called before enabler, leaving its errors handled elsewhere
             catch (e) {
@@ -250,8 +255,7 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
 
             // enabled
             if (!this.enabled)
-                return bailout('Config.enabled is false');
-
+                return bailout('Config.enabled is false');            
             // enabler
             const enabler = this.enabler;
             if (enabler) { // Many enablers don't use the current value host.
@@ -347,6 +351,32 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
             resultState.skipped = true;
             return resultState;
         }
+    }
+
+    /**
+     * Quietly (no logging) ensures that DataTypeCheckCondition is always enabled.
+     * DataTypeCheckCondition is so important that it must always execute.
+     */
+    public override get enabled(): boolean {
+        let result = super.enabled;
+        if (!result && this.condition instanceof DataTypeCheckCondition)
+        {
+            result = true;
+            super.setEnabled(true);  // Force the instanceState to reflect that this condition is enabled.
+        }
+        return result;
+    }
+
+    /**
+     * Quietly (no logging) ensures that DataTypeCheckCondition is always enabled.
+     * DataTypeCheckCondition is so important that it must always execute.
+     * @param enabled - The new enabled state to set.
+     */
+    public override setEnabled(enabled: boolean): void
+    {
+        if (!enabled && this.condition instanceof DataTypeCheckCondition)
+            enabled = true;
+        super.setEnabled(enabled);
     }
 
     /**

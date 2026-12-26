@@ -466,6 +466,8 @@ interface MaxDecimalsConditionConfig = {
 Checks the native value against the field's data type, whether it came from parsing or was assigned directly. 
 
 Each `FieldValueHost` has a `DataTypeCheckCondition` validator. Configure it explicitly when you need to customize its messages or other supported validator settings. See [Data Type Check Validators](../Validators/DataTypeCheck_validators.md).
+> ALERT: You cannot disable a `DataTypeCheckCondition`. Its role is too important to shut off.
+
 ```ts
 dataTypeCheck(errorMessage?, summaryMessage?);
 dataTypeCheck({ // these are the validator parameters

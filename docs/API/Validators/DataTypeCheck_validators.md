@@ -13,7 +13,7 @@ There are several `Conditions` already built to detect invalid values:
     > Jivs ensures there is a validator for this condition on every `FieldValueHost`. This is especially important on the server side. A hacker can inject an unexpected data type into the JSON your server receives. `DataTypeCheckCondition` should catch that.
 
     Some considerations when using this condition:
-    - You cannot disable validator using `DataTypeCheckCondition`; it is always active for each FieldValueHost.
+    - You cannot disable validator using `DataTypeCheckCondition`; it is always active for each `FieldValueHost`.
     - It gets added automatically for each `FieldValueHost` if you don't explicitly configure it otherwise.
     - When it has a value other than null or undefined, it checks the compatibility of the value with the `FieldValueHost's` data type using the [`DataTypeIdentifierService`](../Data_Type_Support/DataTypeIdentifiers_Service.md).
 

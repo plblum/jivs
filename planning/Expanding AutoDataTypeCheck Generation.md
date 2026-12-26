@@ -319,13 +319,18 @@ changes.
 
 ### 3. Enforce the required guard's validator constraints
 
-- [ ] In `Validator.validate()`, reject a `DataTypeCheckCondition` validator
+- [X] In `Validator.validate()`, reject a `DataTypeCheckCondition` validator
   with `enabled: false` or an assigned enabler. Apply this rule to the actual
   condition type, not to other conditions with the `DataTypeCheck` category.
-- [ ] Reject `DataTypeCheckCondition` when nested under `WhenCondition` or
+  PETER'S REVISION: get enabled will always return true and setEnabled will always ensure it sets to true
+  for DataTypeCheckCondition, no logging involved.
+- [WILL NOT IMPLEMENT] Reject `DataTypeCheckCondition` when nested under `WhenCondition` or
   another composite condition, including nested composite configurations.
-- [ ] Keep the guard out of during-edit evaluation; verify that ordinary
+  PETER'S REVISION: No need because we are enforcing that one is created at the top level. 
+  Any left under are going to operate, but the top level one has already done the check.
+- [X] Keep the guard out of during-edit evaluation; verify that ordinary
   validation evaluates it and `duringEdit` skips it.
+  PETER'S NOTE: DataTypeCheckCondition does not implement IEvaluateConditionDuringEdits
 - [ ] Test the validator restrictions and composite-condition rejection at
   their owning classes.
 - [ ] Document in user guides (could occur later)  

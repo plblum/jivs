@@ -2,6 +2,7 @@ import
     {
         type RangeConditionConfig,
         type RequireTextConditionConfig,
+        DataTypeCheckCondition,
         RangeCondition,
         RequireTextCondition
     } from "../../src/Conditions/ConcreteConditions";
@@ -337,6 +338,7 @@ describe('Validator.enabler', () => {
         expect(enabler).toBeNull();
     });
 });
+// Verify ordinary validators follow their configuration while the required native-type guard stays enabled.
 describe('Validator.enabled', () => {
     test('Config.enabled = true, Enabled=true', () => {
         let setup = setupWithField1AndField2({
@@ -369,6 +371,28 @@ describe('Validator.enabled', () => {
         expect(setup.validator.enabled).toBe(true);
         enabledForFn = false;
         expect(setup.validator.enabled).toBe(false);
+    });
+
+    test('Config.enabled = false for DataTypeCheckCondition, Enabled=true and instance state is updated', () => {
+        let setup = setupWithField1AndField2({
+            conditionConfig: { conditionType: ConditionType.DataTypeCheck, valueHostName: null },
+            enabled: false
+        });
+
+        expect(setup.validator.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(setup.validator.enabled).toBe(true);
+        expect(setup.valueHost1.getFromInstanceState('_IV[DataTypeCheck].enabled')).toBe(true);
+    });
+
+    test('setEnabled(false) for DataTypeCheckCondition keeps it enabled in instance state', () => {
+        let setup = setupWithField1AndField2({
+            conditionConfig: { conditionType: ConditionType.DataTypeCheck, valueHostName: null }
+        });
+
+        setup.validator.setEnabled(false);
+
+        expect(setup.validator.enabled).toBe(true);
+        expect(setup.valueHost1.getFromInstanceState('_IV[DataTypeCheck].enabled')).toBe(true);
     });
 
     test('Config.enabled = true but setEnabled sets it to false, Enabled=false', () => {
