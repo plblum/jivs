@@ -1,5 +1,6 @@
 **Alert**: Due to this software being actively developed to finalize the architecture, please expect breaking changes along the way.
 The intent is to deliver a production release that will limit breaking changes, and communicate them within the versioning
+by bumping the major version number. [here].0.0.
 
 ## 0.25.0
 - **Breaking API change** - Error message token resolution redesigned. Expect to use ITokenResolverService on IJivsServices.tokenResolverService
@@ -7,8 +8,8 @@ instead of IMessageTokenResolverService on IJivsServices.messageTokenResolverSer
 - **New Feature** - Submission workflows. Provide a well-tested pattern to ensuring form submission interacts with Jivs at all steps.
 See [Submission](./docs/api/Workflows/Home.md).
 - **New Feature** - Expanded tooling around CalcValueHost. By making FieldValueHost get its value from a CalcValueHost, we can validate the CalcValueHost and display its value in the UI. See [Using CalcValueHost](./docs/API/ValueHosts/Using_CalcValueHost.md).
+- **Breaking API change** - Strengthened the DataTypeCheckCondition to ensure it always runs on every FieldValueHost and verifies the value type retained in the native value field is the correct type. Revised how DataTypeCheckGenerator and its service work. First, renamed them to DataTypeCheckExtension and DataTypeCheckExtensionService. Then made it only needed for extending validation constraints beyond the DataTypeCheckCondition.
 
-by bumping the major version number. [here].0.0.
 ## 0.24.0
 - **Breaking API change** - Relocated callbacks around ValueHostsManager from ValueHostsManagerConfig and the Builder
 to ValueHostsManager itself. Now wiring up callbacks occurs after creating ValueHostsManager, not before.

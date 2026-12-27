@@ -2,11 +2,9 @@
 
 ## Status and scope
 
-This plan records the current design, implementation status, and remaining work.
-Steps 1–3 are implemented. The service and field-host changes in steps 4–5
-are implemented and have focused tests, with the top-level guard distinction
-noted in step 5 still to be verified. The server-side scenario in step 6 and
-the user-facing documentation overhaul remain open.
+This plan records the design and completed implementation. Steps 1–6 and
+the user-facing documentation updates are complete. The separate illegal-input
+signal remains an open item.
 
 The goal is to make native-value type validation effective when values are
 assigned directly or read from a model. `DataTypeCheckCondition` is the native-
@@ -243,7 +241,7 @@ changes.
   retaining compatibility aliases.
 - [X] Test extension outputs, registration, lazy loading, disabled/no-match
   behavior, and the absence of generated native guards.
-- [ ] Complete the user-facing documentation overhaul.
+- [X] Complete the user-facing documentation overhaul.
 
 ### 5. Make `FieldValueHost` own guard creation and ordering
 
@@ -270,15 +268,18 @@ changes.
 
 ### 6. Verify the server-side protection path
 
-- [ ] Add the missing end-to-end case: `ModelReader` supplies an incompatible
+- [X] Add the missing end-to-end case: `ModelReader` supplies an incompatible
   native value, manager validation reports the guard issue, and the manager's
   save gate blocks progression.
-- [ ] Confirm the parser `InjectedError` path does not produce a duplicate
+- [X] Confirm the parser `InjectedError` path does not produce a duplicate
   native-type issue.
-- [ ] Run the focused engine and builder tests, compile both packages, and
+- [X] Run the focused engine and builder tests, compile both packages, and
   search for stale generator/service names and the removed option.
 
-- [ ] Finish user-facing documentation.
+- [X] Finish user-facing documentation.
+
+The removed names remain in the historical changelog, this plan's rename
+checklist, and the explicitly obsolete `docs/Jivs_API.md`.
 
 ## Open items
 

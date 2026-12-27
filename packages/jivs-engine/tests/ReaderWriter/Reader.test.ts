@@ -2,7 +2,7 @@ import { LookupKey } from '../../src/DataTypes/LookupKeys';
 import { CalcValueHostConfig } from '../../src/Interfaces/CalcValueHost';
 import { ValueAdapterResolution, ValueAdapterRule } from '../../src/Interfaces/ValueAdapterService';
 import { FieldValueHostConfig, FieldValueHostSetValueOptions, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
-import { IJivsServices } from '../../src/Interfaces/JivsServices';
+import { IJivsServices, JivsEnvironment } from '../../src/Interfaces/JivsServices';
 import { LoggingLevel } from '../../src/Interfaces/LoggingService';
 import { StaticValueHostConfig } from '../../src/Interfaces/StaticValueHost';
 import { ValueHostType } from '../../src/Interfaces/ValueHostFactory';
@@ -14,9 +14,14 @@ import { MockJivsServices, MockValueHostsManager } from '../TestSupport/mocks';
 import { ReaderOptions } from '../../src/Interfaces/ReaderAndWriter';
 import { ValueHostsManager } from '../../src/Validation/ValueHostsManager';
 import { NumberParser } from '../../src/DataTypes/DataTypeParsers';
-import { NumberCultureInfo } from '../../src/DataTypes/DataTypeParserBase';
+import { DataTypeParserBase, NumberCultureInfo, NumberParserBase } from '../../src/DataTypes/DataTypeParserBase';
 import { ModelReader, FormReaderOptions, FormReader } from '../../src/ReaderWriter/Reader_classes';
 import { NeverMatchesConditionType } from '../../src/Support/conditionsForTesting';
+import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
+import { ConditionType } from '../../src/Conditions/ConditionTypes';
+import { ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
+import { ValidationSeverity } from '../../src/Interfaces/Validation';
+import { ErrorMessagesService } from '../../src/Services/ErrorMessagesService';
 
 /**
  * This class is used to expose the protected members of ModelReader for testing purposes.
@@ -1093,4 +1098,92 @@ describe('FormReader', () =>
         execute({ prop1: '42.00' }, { reformatTextValue: true, disableFormatter: true }, '42', 42, 2, 1);
     });
 
+});
+
+describe('Reader integration with native-type validation', () =>
+{
+    function setupManager()
+    {
+        let services = createJivsServicesForTesting({
+            loggerLevel: LoggingLevel.Debug,
+            environment: JivsEnvironment.Server,
+            registerDataTypeParsers: true
+        });
+        let messages = new ErrorMessagesService();
+        messages.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Number, { en: 'Expected a number' });
+        services.errorMessagesService = messages;
+        let manager = new ValueHostsManager({
+            services,
+            valueHostConfigs: [{ valueHostType: ValueHostType.Field, name: 'amount', dataType: LookupKey.Number }]
+        });
+        return { manager, field: manager.getFieldValueHost('amount')!, logger: services.loggingService };
+    }
+
+    test('ModelReader retains an incompatible native value and validation blocks saving', async () =>
+    {
+        let { manager, field, logger } = setupManager();
+        // A server model can contain a value that does not match the configured field type.
+        new ModelReader(manager, { amount: 'not a number' }, { initializingValues: false }).read();
+        expect(field.getValue()).toBe('not a number');
+
+        let invalid = await manager.validate();
+        expect(invalid.isValid).toBe(false);
+        expect(invalid.doNotSave).toBe(true);
+        expect(manager.doNotSave).toBe(true);
+        expect(invalid.issuesFound).toHaveLength(1);
+        expect(invalid.issuesFound![0]).toEqual(expect.objectContaining({
+            valueHostName: 'amount',
+            errorCode: ConditionType.DataTypeCheck,
+            severity: ValidationSeverity.Severe,
+            doNotSave: true,
+            errorMessage: 'Expected a number'
+        }));
+
+        new ModelReader(manager, { amount: 42 }, { initializingValues: false }).read();
+        expect(field.getValue()).toBe(42);
+        let valid = await manager.validate();
+        expect(valid.isValid).toBe(true);
+        expect(valid.doNotSave).toBe(false);
+        expect(valid.issuesFound).toBeNull();
+        expect(logger.containsLog(null, LoggingLevel.Error)).toBe(false);
+    });
+
+    test('FormReader parser error produces one issue and no duplicate native-type issue', async () =>
+    {
+        let { manager, field, logger } = setupManager();
+        new FormReader(manager, { amount: 'not a number' }, { initializingValues: false }).read();
+        expect(field.getTextValue()).toBe('not a number');
+        expect(field.getValue()).toBeUndefined();
+        expect(field.getInjectedError()).toEqual(expect.objectContaining({
+            errorCode: DataTypeParserBase.ParserErrorCode,
+            errorMessage: NumberParserBase.badNumberMessage
+        }));
+
+        let invalid = await manager.validate();
+        expect(invalid.isValid).toBe(false);
+        expect(invalid.doNotSave).toBe(true);
+        expect(manager.doNotSave).toBe(true);
+        expect(invalid.issuesFound).toHaveLength(1);
+        expect(invalid.issuesFound![0]).toEqual(expect.objectContaining({
+            valueHostName: 'amount',
+            errorCode: DataTypeParserBase.ParserErrorCode,
+            severity: ValidationSeverity.Severe,
+            doNotSave: true,
+            errorMessage: NumberParserBase.badNumberMessage
+        }));
+        // The injected error is Severe and can stop validation before the native guard runs.
+        let guard = field.getValidator(ConditionType.DataTypeCheck);
+        expect(guard).not.toBeNull();
+        expect(guard!.condition.evaluate(field, manager)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(logger.containsLog('Parser reported error and assigned the native value to undefined', LoggingLevel.Debug)).toBe(true);
+
+        new FormReader(manager, { amount: '42' }, { initializingValues: false }).read();
+        expect(field.getValue()).toBe(42);
+        expect(field.getInjectedError()).toBeNull();
+        let valid = await manager.validate();
+        expect(valid.isValid).toBe(true);
+        expect(valid.doNotSave).toBe(false);
+        expect(valid.issuesFound).toBeNull();
+        expect(logger.containsLog(null, LoggingLevel.Error)).toBe(false);
+    });
 });
