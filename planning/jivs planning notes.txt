@@ -78,6 +78,7 @@
   - Only on the server (check jivsSettings environment)
   - Only on the client (field and model level)
   - Only on submission. So client model level and server always. No field level.
+  2026-12-27: We won't do this. Server side uses subclassing to separate server only fields. Client can use the enabled property on validator configuration.
 
 Product name: Fivase (OBSOLETE)
 Field Validation Service - FiVaSe Fivase "Fee-Vah-Seh" "Fih-Vah-See"

@@ -134,6 +134,7 @@ Either of these would work for your nullable data types:
 builder.field('BirthDate', nullable(LookupKey.Date));
 builder.field('BirthDate', LookupKey.Date, { nullable: true });
 ```
+> Sometimes the server needs validation rules that should not run on the client. Keep the shared rules in one `ValueHostRulesBase` subclass, then create a server subclass that adds the server-only rules. The client can use the shared rules without inheriting the server-only rules.
 
 ### Using PersonModelRules class to create the ValueHostsManager
 Expect to use model-specific rules classes when writing server-side code for node.js,
@@ -189,7 +190,7 @@ but the UI wants to use tools around "Email". `modify(valueHostName).refineDataT
     adapter.modify('Field1').validator(ConditionType.RegExp).and(
         (childBuilder=> childBuilder.fieldValue('AnotherField').equalTo(true)));
     ```
-- Disable an existing validator. While frowned upon, this provides high visibility to the action.
+- Disable an inherited validator when it should not run in this form. The server remains responsible for enforcing its business rules.
     + `modify(valueHostName).validator(validator name).disable()`
 - Add another validator to an existing ValueHost
     + `modify(valueHostName).addValidator().[specify the validator]`.
