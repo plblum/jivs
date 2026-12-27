@@ -13,6 +13,7 @@ import { DataTypeParserBase, DataTypeParserOptions } from '@plblum/jivs-engine/b
 import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTypeParserService';
 import { DataTypeResolution } from '@plblum/jivs-engine/build/Interfaces/DataTypes';
 import { assertNotNull, CodingError } from '@plblum/jivs-engine/build/Utilities/ErrorHandling';
+import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 
 /**
  * IDataTypeFormatter implementation starting from our base implementation, DataTypeFormatterBase.
@@ -278,6 +279,8 @@ export const PhoneTypeEnumValues: Array<EnumValueInfo> = [
 // Register after you have JivsServices instance
 export function registerPhoneType(services: IJivsServices): void
 {
+    services.lookupKeyFallbackService.register(PhoneTypeLookupKey, LookupKey.Integer);
+
     let dtfs = services.dataTypeFormatterService as DataTypeFormatterService;
     // or move just this line into registerDataTypeFormatter() function         
     dtfs.register(new EnumByNumberFormatter(PhoneTypeLookupKey, PhoneTypeEnumValues)); 

@@ -181,6 +181,9 @@ export class AnniversaryParser extends AnniversaryParserBase<Date>
 export function registerAnniversary(services: IJivsServices,
     supportedCultures: string[]): void
 {
+    // this depends on how you want to store the anniversary values in the lookup key fallback service.
+    services.lookupKeyFallbackService.register(AnniversaryLookupKey, LookupKey.Date);
+
     let dtcs = services.dataTypeConverterService as DataTypeConverterService;
     // or move just this line into registerDataTypeConverters() function         
     dtcs.register(new AnniversaryConverter());

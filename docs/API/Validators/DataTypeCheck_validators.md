@@ -1,30 +1,23 @@
 # Data Type Check Validators
-Simply by specifying a data type [Lookup Key](../Data_Type_Support/Home.md#lookup-keys) on your `FieldValueHost`, you may need a `Validator` installed.
+Every field in your model must be validated with a Data Type Check. That means:
+
+1. The value's type is legal. For example, the field expects a JavaScript number, but a hacker has delivered a string. That's an invalid type.
+    > The [`DataTypeCheckCondition`](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck) handles this.
+2. Some data types have specific constraints on the content. For example, an email address not only must be a string, but its content must match a specific format.
+    > For strings, we use regular expressions with the [`RegExpCondition`](../Conditions/Conditions_Included_with_Jivs.md#regexp). For an Integer, JavaScript's type is number and needs another constraint, which Jivs sets up.
+
+Jivs ensures that all of the built-in [Lookup Keys](../Data_Type_Support/Home.md#lookup-keys) have the native-type check.
+
+More importantly, it ensures that every `FieldValueHost` always runs one or more Data Type Check `Validators`, _without requiring anything from you_. Take this field:
 ```ts
-builder.field('Quantity', LookupKey.Integer);
+builder.field('FirstName', LookupKey.String);
 ```
-The data type describes a specification of a value. If that specification is not met, it is an invalid value.
-
-Jivs provides a category of `Validators` called **Data Type Check Validators** that focuses on this problem.
-
-There are several `Conditions` already built to detect invalid values:
-- [`DataTypeCheckCondition`](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck) - Checks whether the native value is compatible with the field's data type. For example, a Currency field accepts a number but rejects a string. It reports an error when the native value is undefined. It also uses the `ValueHost` configuration property `nullable` to handle null values.
-
-    > Jivs ensures there is a validator for this condition on every `FieldValueHost`. This is especially important on the server side. A hacker can inject an unexpected data type into the JSON your server receives. `DataTypeCheckCondition` should catch that.
-
-    Some considerations when using this condition:
-    - You cannot disable validator using `DataTypeCheckCondition`; it is always active for each `FieldValueHost`.
-    - It gets added automatically for each `FieldValueHost` if you don't explicitly configure it otherwise.
-    - When it has a value other than null or undefined, it checks the compatibility of the value with the `FieldValueHost's` data type using the [`DataTypeIdentifierService`](../Data_Type_Support/DataTypeIdentifiers_Service.md).
-
-- [`RegExpCondition`](../Conditions/Conditions_Included_with_Jivs.md#regexp) - When your value is a string and must follow a strong pattern, you will use a regular expression to validate it.
-- Special requirements applied to the native value
-    - An integer is a special form of a number. The `LookupKey.Integer` is supported by the [`IntegerCondition`](../Conditions/Conditions_Included_with_Jivs.md#integer). 
-    - A positive number uses [`PositiveCondition`](../Conditions/Conditions_Included_with_Jivs.md#positive). 
-    - A decimal number with a limit of decimal characters uses [`MaxDecimalCondition`](../Conditions/Conditions_Included_with_Jivs.md#maxdecimals).
-
+It already has a `DataTypeCheckCondition`. But you are welcome to add that validator explicitly, especially if you want to override the default error messages.
+```ts
+builder.field('FirstName', LookupKey.String).dataTypeCheck('The first name of a person please.');
+```
 ## Parsers play a role in Data Type Checks
-When receiving a text value, it gets run through a parser. Parsers are data type sensitive. If parsing fails, they immediately report a data type check error using an [`InjectedError`](Injecting_errors_on_demand.md). In fact, Jivs creates a distinct validator just for the `InjectedError` and runs it PRIOR to any others, including `DataTypeCheckCondition`.
+When receiving a text value, it gets run through a parser. Parsers are data type sensitive. If parsing fails, it records an [`InjectedError`](Injecting_errors_on_demand.md). During validation, a validator reports that error before the other validators.
 
 If you create a Parser outside of Jivs, be sure to call `FieldValueHost.setValues()` to assign both native and text values. Use this pattern for when the parser returns an error.
 ```ts
@@ -32,80 +25,57 @@ vhm.vh.field('name').setValues(undefined, textValue, {
     injectedError: { errorMessage: 'Parser error message goes here' }
 });
 ```
-## Configuring the ValueHost rules
-You can declare them as part of configuring your `FieldValueHost`:
-```ts
-builder.field('Quantity', LookupKey.Integer)
-    .dataTypeCheck().integer();
-builder.field('Email', 'Email')
-    .dataTypeCheck().regExp(/^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
-```
-### Automatic Data Type Check Validation
-Jivs can add these automatically through [`DataTypeCheckExtensionService`](../Data_Type_Support/DataTypeCheckExtension_Service.md). With
-generators registered for Integer and Email, your configuration can look like this:
-```ts
-builder.field('Quantity', LookupKey.Integer);
-builder.field('Email', 'Email');
-```
-> Most of the built-in LookupKeys are already registered with the `DataTypeCheckExtensionService`.
-### About error messages
+## Set up error messages for automatically generated Validators
 Automatically generated `Validators` get their error messages from the [`ErrorMessagesService`](../JivsServices/ErrorMessagesService.md).
 
-To provide the best error messages for the situation:
-1. Usually you can review and customize the error messages used by the `ErrorMessagesService`. See [ErrorMessagesService](../JivsServices/ErrorMessagesService.md).
-    ```ts
-    service.registerErrorMessage(ConditionType.DataTypeCheck, null, {
-        '*': 'Invalid value. Enter {DataType}.'
-    });    
-    service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Date, {
-        '*': 'Invalid value. Enter a date.'
-    });
-    ```
-2. Add the `Validator` directly during configuration with its desired messages. When present, the `DataTypeCheckExtensionService` is not used. Just make sure the `category` property is set to `ConditionCategory.DataTypeCheck`.
-    ```ts
-    builder.field('Quantity', LookupKey.Integer)
-        .dataTypeCheck('Invalid value') // replaces the auto generated DataTypeCheckCondition
-        .integer('Must be an integer'); // replaces the auto generated IntegerCondition
-    builder.field('Email', 'Email')
-        .regExp(/^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i, 
-            { 
-                errorMessage: 'Expecting an email address',
-                category: ConditionCategory.DataTypeCheck    // tells Jivs you handled DataTypeChecks
-            });    
-    ```
-
-### Adding your own Lookup Keys
+Here's a sample setup for the `DataTypeCheckCondition`. This setup is typically found in the `createErrorMessagesService()` function of your `create_JivsServices.ts` file.
+```ts
+services.errorMessagesService.registerErrorMessage(ConditionType.DataTypeCheck, null, {
+    '*': 'Invalid value. Enter {DataType}.'
+});    
+services.errorMessagesService.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Date, {
+    '*': 'Invalid value. Enter a date.'
+});
+```
+## Adding your own Lookup Keys
 A custom [Lookup Key](../Data_Type_Support/Home.md#lookup-keys) may need two kinds of setup: identifying the native value's type and, optionally, adding rules specific to that Lookup Key.
 
-#### Identify the native value
+### Identify the native value
 
-`DataTypeCheckCondition` needs a `DataTypeIdentifier` for the Lookup Key. Choose the approach that fits your data:
+`DataTypeCheckCondition` always uses a [`DataTypeIdentifier`](../Data_Type_Support/DataTypeIdentifiers_Service.md) to verify the native type. Most likely your Lookup Key has one of these native types:
+string, number, boolean, or JavaScript Date object.
 
-- **A variation of an existing type:** register a fallback. For example, an Email value is a string:
+In the `createLookupKeyFallbackService()` function of your `create_JivsServices.ts` file, give your lookup key a fallback to the existing Lookup Key.
+```ts
+services.lookupKeyFallbackService.register('UnitMeasurement', LookupKey.Number);
+services.lookupKeyFallbackService.register('EventDate', LookupKey.Date);
+services.lookupKeyFallbackService.register('Email', LookupKey.String);
+```
+See these examples: 
+- [EmailAddressDataType](../../../packages/jivs-examples/src/EmailAddressDataType.ts)
+- [CreditCardNumberDataType](../../../packages/jivs-examples/src/CreditCardNumberDataType.ts)
 
-    ```ts
-    services.lookupKeyFallbackService.register('Email', LookupKey.String);
-    ```
+In the rare case you have defined an object for your data, create and register a [`DataTypeIdentifier`](../Data_Type_Support/DataTypeIdentifiers_Service.md).
 
-- **A type needing its own identification:** implement and register a [DataTypeIdentifier](../Data_Type_Support/DataTypeIdentifiers_Service.md).
+See this example: [TimeSpan class](../../../packages/jivs-examples/src/TimeSpan_class.ts)
 
-A fallback or identifier handles the native type check. It does not, by itself, check whether a string is a valid email address.
-
-#### Add Lookup Key-specific rules
+### Add Constraint Conditions
 
 Additional conditions can enforce rules shared by fields using the Lookup Key: an email pattern, an allowed list of phone types, or a positive integer requirement. These supplement the native type check; they do not replace it.
 
-- For a string with a strong pattern, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and regular expression.
+- For a string with a strong pattern, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerdatatype) function together with your Lookup Key and regular expression.
     ```ts
-    services.dataTypeCheckExtensionService.registerDataType('Email', /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
+    services.dataTypeCheckExtensionService.registerDataType('Email', /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)$/i);
+    // also use services.lookupKeyFallbackService.register('Email', LookupKey.String)
     ```
-    This results in your Lookup Key auto generating two validators based on `DataTypeCheckCondition` and `RegExpCondition`.
--  With an enumerated type (or list) of string values, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
+    This results in your Lookup Key auto generating a `RegExpCondition`. Be sure to add default errors messages. See [Set up error messages](#set-up-error-messages-for-automatically-generated-validators).
+-  With an enumerated type (or list) of string values, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerdatatype) function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
     ```ts
     services.dataTypeCheckExtensionService.registerDataType('PhoneType', ['Landline', 'Mobile', 'Satellite']);
+    // also use services.lookupKeyFallbackService.register('PhoneType', LookupKey.String)
     ```
-    This results in your Lookup Key auto generating two `Validators` based on `DataTypeCheckCondition` and `RegExpCondition` using an expression built from your array.
-- For one or more Conditions, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key 
+    This results in your Lookup Key auto generating a `RegExpCondition` with an expression based on your input. Be sure to add default errors messages. See [Set up error messages](#set-up-error-messages-for-automatically-generated-validators).
+- For one or more Conditions, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerdatatype) function together with your Lookup Key 
     and array of `ConditionConfig` objects.
 
     This requires you to work with the raw `ConditionConfig` objects. Each `Condition` class has one and it's actually what the Builder creates.
@@ -119,30 +89,21 @@ Additional conditions can enforce rules shared by fields using the Lookup Key: a
         conditionType: ConditionType.Positive,
         valueHostName: null
     };
-    services.dataTypeCheckExtensionService.registerDataType('PosInteger',
-        [intConfig, posConfig]);
-    ```
-
-- Implement a class that extends `DataTypeCheckExtensionBase` and use the `register()` function.
+    services.dataTypeCheckExtensionService.registerDataType('PosInteger', [intConfig, posConfig]);
+    // also use services.lookupKeyFallbackService.register('PosInteger', LookupKey.Integer)
+    ``` 
+## Deeper look at the DataTypeCheckCondition
+[`DataTypeCheckCondition`](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck) is extremely important in defenses against hacking. As a result:
+- It gets added automatically for each `FieldValueHost` if you don't explicitly configure it otherwise.
+- You cannot disable validator using `DataTypeCheckCondition`; it is always active for each `FieldValueHost`.
+- When it gets a value other than null or undefined, it checks the compatibility of the value with the `FieldValueHost's` data type using the [`DataTypeIdentifierService`](../Data_Type_Support/DataTypeIdentifiers_Service.md).
+- When it gets a value of null, its behavior depends on whether the `FieldValueHost` has been configured as nullable:
     ```ts
-    export const ShortStringLookupKey = 'ShortString';
-    class ShortStringDataTypeCheckExtension extends DataTypeCheckExtensionBase {
-        constructor() {
-            super(ShortStringLookupKey);
-        }
-        protected addConditions(conditions: ICondition[], valueHost: IFieldValueHost,dataTypeLookupKey: string,
-            conditionFactory: IConditionFactory): void {
-            conditions.push(conditionFactory.create({
-                conditionType: ConditionType.StringLength,
-                valueHostName: valueHost.getName(),
-                maximum: 255
-            } as StringLengthConditionConfig));
-        }
-    }
+    builder.field('FirstName', nullable(LookupKey.String));
+    // or
+    builder.field('FirstName', LookupKey.String, { nullable: true });
     ```
-    ```ts
-    services.dataTypeCheckExtensionService.register(new ShortStringDataTypeCheckExtension());
-    ```    
+- When a parser supplies an `InjectedError`, it handles the Data Type Check fully. The field's `DataTypeCheckCondition` will not be used.
 
 ## API References
 - [DataTypeCheckExtensionService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckExtensionService.DataTypeCheckExtensionService.html)

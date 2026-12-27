@@ -266,7 +266,7 @@ changes.
 - [X] Test explicit/category-only validators, enabled/disabled/unmatched
   service paths, supplemental conditions, ordering, messages, severity, and
   generated-condition logging in `FieldValueHost` and validator-order tests.
-- [ ] Complete the user-facing documentation overhaul.
+- [X] Complete the user-facing documentation overhaul.
 
 ### 6. Verify the server-side protection path
 

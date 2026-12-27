@@ -1,30 +1,20 @@
 # DataTypeCheckExtensionService
-**Data Type Check Validator** is a `Validator` that can determine if the value supplied is fully compatible with the expected data type [Lookup Key](../Data_Type_Support/Home.md#lookup-keys). For details, see [DataTypeCheck Validators](../Validators/DataTypeCheck_validators.md).
+When you create a [Lookup Key](../Data_Type_Support/Home.md#lookup-keys), consider extending the [Data Type Check Validator](../Validators/DataTypeCheck_validators.md) rules to further constrain legal values.
 
-Jivs uses the `DataTypeCheckExtensionService` to automatically supply Data Type Check Validators so you don't have to include them while configuring.
+Some examples:
+- Email address requires an email address pattern.
+- An enumerated string type only permits a specific list of strings.
+- An enumerated integer type only permits a specific list of numbers.
+- An Integer type ensures that the number is actually an integer. (This case is already configured in Jivs.)
 
-Consider this `FieldValueHost` configuration:
-```ts
-builder.field('Quantity', LookupKey.Integer);
-```
-Without the service, your configuration requires `dataTypeCheck()` and `integer()`:
-```ts
-builder.field('Quantity', LookupKey.Integer)
-    .dataTypeCheck().integer();
-```
-With the service, those are generated for you.
-
-Since [DataTypeCheck Validators](../Validators/DataTypeCheck_validators.md) describes how to configure and declare your Data Type Check Validators, this section will focus on the `DataTypeCheckExtensionService` itself.
-
+Use the `DataTypeCheckExtensionService` to register your additional constraints.
 
 ## DataTypeCheckExtensionService class
-The `DataTypeCheckExtensionService` already handles the built-in [Lookup Keys](./Home.md#lookup-keys) by applying a `Validator` that uses `DataTypeCheckCondition`. It also maps `LookupKey.Integer` to the `IntegerCondition`. 
-
-For your own Lookup Keys, there is some setup. 
+The `DataTypeCheckExtensionService` already handles `LookupKey.Integer`. For your own Lookup Keys, there is some setup. 
 
 - [Lookup Key preparation](#lookup-key-preparation)
-- [Register with registerDataType](#registerlookupkey)
-- [Register your own DataTypeCheckExtension](#add-your-own-datatypecheckgenerator)
+- [Register with registerDataType](#registerdatatype)
+- [Register your own DataTypeCheckExtension](#add-your-own-datatypecheckextension)
 ### Lookup Key Preparation
 Many Lookup Keys are variations of existing data types, such as Email is actually a String.
 - Ensure that you have mapped your Lookup Key to fallback to the existing data type.
@@ -37,45 +27,55 @@ In rare cases, you may add an entirely new structure for a data type, like a cla
 
 ### registerDataType
 ```ts
-registerDataType(dataType: string, data: RegExp | Array<string>): void;
+registerDataType(dataType: string, rule: RegExp | Array<string> | Array<ConditionConfig>): void;
 ```
 Use `registerDataType()` for these _use cases_:
-- The native value is a string with a strong pattern. Supply a regular expression for that pattern in the _data_ parameter.
-    ```ts
-    services.dataTypeCheckExtensionService.registerDataType('Email', 
-        /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
-    ```
-- The native value is a string that has a fixed list of possible values, such as an Enumerated Type. Supply an array of those strings to the _data_ parameter. This will use a case sensitive match.
-    ```ts
-    services.dataTypeCheckExtensionService.registerDataType('PhoneType', 
-        ['Landline', 'Mobile', 'Satellite']);
-    ```
-- The native value needs additional validators to validate its the Lookup Key. We supply each of those Conditions using their ConditionConfig objects as an array to the _data_ p    
-    ```ts
-    let intConfig = <IntegerConditionConfig>{
-        conditionType: ConditionType.Integer,
-        valueHostName: null
-    };
-    let posConfig = <PositiveConditionConfig>{
-        conditionType: ConditionType.Positive,
-        valueHostName: null
-    };
-    services.dataTypeCheckExtensionService.registerDataType('PosInteger',
-        [intConfig, posConfig]);
-    ```
-### Add your own DataTypeCheckExtension
-For cases not covered by `registerDataType()`, you will implement a class that extends `IDataTypeCheckExtension` or extend `DataTypeCheckExtensionBase`. Then call `register()`.
+- [String with a strong pattern](#string-with-a-strong-pattern)
+- [Enumerated type using strings](#enumerated-type-using-strings)
+- [One or more Conditions handle the constraint](#one-or-more-conditions-handle-the-constraint)
 
+#### String with a strong pattern
+The native value is a string with a strong pattern. Supply a regular expression for that pattern in the _rule_ parameter.
+```ts
+services.dataTypeCheckExtensionService.registerDataType('Email', 
+    /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)$/i);
+// also use services.lookupKeyFallbackService.register('Email', LookupKey.String);
+```
+#### Enumerated type using strings
+The native value is a string that has a fixed list of possible values. Supply an array of those strings to the _rule_ parameter. This will use a case sensitive match.
+```ts
+services.dataTypeCheckExtensionService.registerDataType('PhoneType', 
+    ['Landline', 'Mobile', 'Satellite']);
+// services.lookupKeyFallbackService.register('PhoneType', LookupKey.String);
+```
+#### One or more Conditions handle the constraint
+The native value needs additional Validators to validate its the Lookup Key. We supply each of those `Conditions` using their `ConditionConfig` objects as an array to the _rule_ parameter.
+```ts
+let intConfig = <IntegerConditionConfig>{
+    conditionType: ConditionType.Integer,
+    valueHostName: null
+};
+let posConfig = <PositiveConditionConfig>{
+    conditionType: ConditionType.Positive,
+    valueHostName: null
+};
+services.dataTypeCheckExtensionService.registerDataType('PosInteger',
+    [intConfig, posConfig]);
+// also use services.lookupKeyFallbackService.register('PosInteger', LookupKey.Integer);    
+```
+### Add your own DataTypeCheckExtension
+For cases not covered by `registerDataType()`, you will implement a class that implements `IDataTypeCheckExtension` or extends `DataTypeCheckExtensionBase`. Then call `register()`.
 ```ts
 export const ShortStringLookupKey = 'ShortString';
 class ShortStringDataTypeCheckExtension extends DataTypeCheckExtensionBase {
     constructor() {
         super(ShortStringLookupKey);
     }
-    protected addConditions(conditions: ICondition[], valueHost: IFieldValueHost,dataTypeLookupKey: string,
+    protected addConditions(conditions: ICondition[], valueHost: IFieldValueHost, dataTypeLookupKey: string,
         conditionFactory: IConditionFactory): void {
         conditions.push(conditionFactory.create({
             conditionType: ConditionType.StringLength,
+            category: ConditionCategory.DataTypeCheck,  // always add this
             valueHostName: valueHost.getName(),
             maximum: 255
         } as StringLengthConditionConfig));
@@ -84,21 +84,16 @@ class ShortStringDataTypeCheckExtension extends DataTypeCheckExtensionBase {
 ```
 ```ts
 services.dataTypeCheckExtensionService.register(new ShortStringDataTypeCheckExtension());
-```    
+// also use services.lookupKeyFallbackService.register(ShortStringLookupKey, LookupKey.String);
+```
 #### Use multiple Conditions for different failures
 A data type may need different checks and a different message for each kind of failure. Let's take a LookupKey.Integer as an example as it may have as many as 3 checks, and 3 separate error messages.
 1. Text values go through a Parser first. We supply the `NumberParser` for LookupKey.Integer. It converts string to a number (without stripping off decimals) but does not care about it being an integer. If the parser has failed, it provides its own error which fully covers Data Type Check requirement.
     - Parser reports `That is not a number.`
-2. `DataTypeCheckCondition` is used next. This step will catch directly injected native values that do not match the expected data type, such as assigning a string to a number field. For Integer, it will use the DataTypeIdentifier for LookupKey.Number to test like this: `typeof value === 'number'`.
+2. `DataTypeCheckCondition` is used next. This step will catch directly injected native values that do not match the expected data type, such as assigning a string to a number field. For Integer, it will use the `DataTypeIdentifier` for `LookupKey.Number` to test like this: `typeof value === 'number'`.
     - Validator reports `Invalid value`
 3. `IntegerCondition` confirms the native value is actually an integer.
     - Validator reports `Enter a whole number`
-```ts
-builder.field('Quantity', LookupKey.Integer)
-    .dataTypeCheck()    // checks the native value's data type
-    .integer();         // checks the number is an integer
-```
-You can register your own `DataTypeCheckExtension` that creates both of the conditions. We've done that with LookupKey.Integer with the `IntegerDataTypeCheckExtension` class, which ensures that `LookupKey.Integer` results in both `dataTypeCheck()` and `integer()`.
 
 ## API References
 - [IDataTypeCheckExtension interface](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_DataTypes_Types_IDataTypeCheckExtension.IDataTypeCheckExtension.html)

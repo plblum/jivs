@@ -22,8 +22,7 @@ export class DataTypeCheckExtensionService extends DataTypeServiceBase<IDataType
         return -1; // does not support replacing registered items
     }
     /**
-     * When true, data type check conditions are auto generated if not 
-     * supplied in the ValueHost's list of validators.
+     * When true, the service is enabled.
      * Defaults to true.
      */
     public get enabled(): boolean

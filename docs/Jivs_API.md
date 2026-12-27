@@ -1,5 +1,7 @@
 # Jivs Classes: the API
 
+> THIS DOCUMENT IS OBSOLETE AND OUT OF DATE
+
 ## Quick API overview
 
 You will be working with classes and interfaces. Here are the primary pieces to orient you to its API.

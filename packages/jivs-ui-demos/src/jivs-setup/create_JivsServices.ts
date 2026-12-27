@@ -665,8 +665,7 @@ export function createJivsServices(defaultCultureId: string,
      * 
      * When you call FieldValueHost.setTextValue("value"), it uses a parser to
      * convert the string into the native value, available from valueHost.getValue().
-     * If parsing fails, getValue returns undefined and the DataTypeCheckCondition
-     * used in validation will report an error to the user.
+     * If parsing fails, it records an InjectedError with the ValueHost, resulting in validation to report that error.
      * 
      * Parsers are localized, and should support the cultures you identified earlier.
      * 

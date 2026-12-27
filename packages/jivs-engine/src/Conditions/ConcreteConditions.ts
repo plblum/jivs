@@ -55,8 +55,7 @@ export interface DataTypeCheckConditionConfig extends OneValueConditionBaseConfi
  * - When it has a value other than null or undefined, it checks the compatibility 
  *   of the value with the FieldValueHost's data type using the DataTypeIdentifierService.
  *
- * - A null native value returns Match or NoMatch depending on ValueHostConfig.nullable. Use a separate condition, such as
- *   {@link NotNullCondition}, when null is not permitted.
+ * - A null native value returns Match or NoMatch depending on ValueHostConfig.nullable.
  * - An undefined native value returns NoMatch, unless an InjectedError is present.
  *   In that case, it returns Undetermined because the injected-error validator
  *   reports the error and its message.
