@@ -25,6 +25,11 @@ function setupManager(handler: AsyncValidatorEvaluateHandler): {
     builder.field('Field1', LookupKey.String)
         .asyncValidator('RemoteCheck', handler);
     let manager = new ValueHostsManager(builder.complete());
+    let field = manager.getFieldValueHost('Field1');
+    if (field === null)
+        throw new Error('Expected the builder to create Field1');
+    // Let the mandatory native-type guard pass so these tests isolate async-validator outcomes.
+    field.setValue('Sample');
     let logger = services.loggingService as TestingLoggingService;
     logger.clearAll();
     return { manager, logger };
@@ -73,7 +78,8 @@ describe('ValidatorBuilder asyncValidator integration', () => {
             doNotSave: false,
             issuesFound: null,
             asyncProcessing: false,
-            group: undefined
+            group: undefined,
+            runOutcome: 0
         });
         expect(setup.manager.getFieldValueHost('Field1')?.validationStatus).toBe(ValidationStatus.Valid);
         expect(setup.logger.entryCount).toBe(0);
@@ -126,9 +132,10 @@ describe('ValidatorBuilder asyncValidator integration', () => {
             doNotSave: false,
             issuesFound: null,
             asyncProcessing: false,
-            group: undefined
+            group: undefined,
+            runOutcome: 0
         });
-        expect(setup.manager.getFieldValueHost('Field1')?.validationStatus).toBe(ValidationStatus.Undetermined);
+        expect(setup.manager.getFieldValueHost('Field1')?.validationStatus).toBe(ValidationStatus.Valid);
         expect(setup.logger.entryCount).toBe(0);
         setup.manager.dispose();
     });
@@ -155,7 +162,8 @@ describe('ValidatorBuilder asyncValidator integration', () => {
                 doNotSave: true
             })],
             asyncProcessing: false,
-            group: undefined
+            group: undefined,
+            runOutcome: 0
         });
         expect(setup.manager.getFieldValueHost('Field1')?.validationStatus).toBe(ValidationStatus.Failed);
         let logged = setup.logger.findMessage(failure.message, LoggingLevel.Error, LoggingCategory.Exception,

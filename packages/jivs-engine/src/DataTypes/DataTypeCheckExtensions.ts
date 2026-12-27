@@ -12,57 +12,45 @@ import { assertNotNull, CodingError } from '../Utilities/ErrorHandling';
 
 /**
  * Base class implementation of IDataTypeCheckExtension that is designed to handle
- * a specific data type identified by a lookup key.
- * It optionally adds a DataTypeCheckCondition in addition to those you add in 
- * additionalConditions()
+ * a specific data type.
  */
 export abstract class DataTypeCheckExtensionBase implements IDataTypeCheckExtension
 {
-    constructor(dataTypeLookupKey: string, addDataTypeCheckCondition: boolean = true)
+    constructor(dataType: string)
     {
-        assertNotNull(dataTypeLookupKey, 'dataTypeLookupKey');
-        this._dataTypeLookupKey = dataTypeLookupKey;
-        this._addDataTypeCheckCondition = addDataTypeCheckCondition;
+        assertNotNull(dataType, 'dataType');
+        this._dataType = dataType;
     }
-    protected get dataTypeLookupKey(): string
+    protected get dataType(): string
     {
-        return this._dataTypeLookupKey;
+        return this._dataType;
     }
-    private readonly _dataTypeLookupKey: string;
+    private readonly _dataType: string;
 
-    public supportsValue(dataTypeLookupKey: string): boolean
+    public supportsValue(dataType: string): boolean
     {
-        return this._dataTypeLookupKey === dataTypeLookupKey;
+        return this._dataType === dataType;
+    }
+
+    public createConditions(valueHost: IFieldValueHost, dataType: string,
+        conditionFactory: IConditionFactory): Array<ICondition>
+    {
+        const conditions: Array<ICondition> = [];
+        this.addConditions(conditions, valueHost, dataType, conditionFactory);
+        return conditions;
     }
 
     /**
-     * When true, DataTypeCheckCondition is added. Defaults to true.
+     * Deliver new Conditions into the conditions array.
+     * Do not add DataTypeCheckCondition.
+     * @param conditions 
+     * @param valueHost 
+     * @param dataType 
+     * @param conditionFactory 
      */
-    protected get addDataTypeCheckCondition(): boolean
-    {
-        return this._addDataTypeCheckCondition;
-    }
-    private _addDataTypeCheckCondition: boolean;
-
-    public createConditions(valueHost: IFieldValueHost, dataTypeLookupKey: string,
-        conditionfactory: IConditionFactory): Array<ICondition>
-    {
-        const conditions: Array<ICondition> = [];
-        if (this.addDataTypeCheckCondition)
-        {
-            conditions.push(conditionfactory.create(({
-                conditionType: ConditionType.DataTypeCheck,
-                valueHostName: valueHost.getName(),
-                category: ConditionCategory.DataTypeCheck
-            } as DataTypeCheckConditionConfig)));
-        }
-
-        this.addConditions(conditions, valueHost, dataTypeLookupKey, conditionfactory);
-        return conditions;
-    }
     protected abstract addConditions(conditions: Array<ICondition>,
-        valueHost: IFieldValueHost, dataTypeLookupKey: string,
-        conditionfactory: IConditionFactory): void
+        valueHost: IFieldValueHost, dataType: string,
+        conditionFactory: IConditionFactory): void
     
 }
 
@@ -73,9 +61,9 @@ export abstract class DataTypeCheckExtensionBase implements IDataTypeCheckExtens
  */
 export class ListOfConditionsDataTypeCheckExtension extends DataTypeCheckExtensionBase
 {
-    constructor(dataTypeLookupKey: string, conditionConfigs: Array<ConditionConfig>, addDataTypeCheck: boolean = true)
+    constructor(dataType: string, conditionConfigs: Array<ConditionConfig>)
     {
-        super(dataTypeLookupKey, addDataTypeCheck);
+        super(dataType);
         assertNotNull(conditionConfigs, 'conditionConfigs');
         if (conditionConfigs.length === 0)
         {
@@ -87,12 +75,12 @@ export class ListOfConditionsDataTypeCheckExtension extends DataTypeCheckExtensi
     }
 
     protected override addConditions(conditions: Array<ICondition>,
-        valueHost: IFieldValueHost, dataTypeLookupKey: string,
-        conditionfactory: IConditionFactory): void
+        valueHost: IFieldValueHost, dataType: string,
+        conditionFactory: IConditionFactory): void
     {
         for (const conditionConfig of this._conditionConfigs)
         {
-            conditions.push(conditionfactory.create(conditionConfig));
+            conditions.push(conditionFactory.create(conditionConfig));
         }
     }
 
@@ -106,18 +94,18 @@ export class ListOfConditionsDataTypeCheckExtension extends DataTypeCheckExtensi
 
 
 /**
- * For dataTypeLookupKey=LookupKey.Integer
- * It adds DataTypeCheckCondition and IntegerCondition.
+ * For dataType=LookupKey.Integer
+ * It adds IntegerCondition.
  */
 export class IntegerDataTypeCheckExtension extends DataTypeCheckExtensionBase
 {
-    constructor(dataTypeLookupKey: string = LookupKey.Integer, addDataTypeCheck: boolean = true) {
-        super(dataTypeLookupKey, addDataTypeCheck);
+    constructor(dataType: string = LookupKey.Integer) {
+        super(dataType);
     }
     override addConditions(conditions: Array<ICondition>,
-        valueHost: IFieldValueHost, dataTypeLookupKey: string,
-        conditionfactory: IConditionFactory): void {
-        conditions.push(conditionfactory.create(({
+        valueHost: IFieldValueHost, dataType: string,
+        conditionFactory: IConditionFactory): void {
+        conditions.push(conditionFactory.create(({
             conditionType: ConditionType.Integer,
             valueHostName: valueHost.getName(),
             category: ConditionCategory.DataTypeCheck
@@ -126,19 +114,20 @@ export class IntegerDataTypeCheckExtension extends DataTypeCheckExtensionBase
 }
 
 /**
- * Creates a DataTypeCheck condition for strings supported by a regular expression.
- * Automatically created by DataTypeCheckExtensionService.registerLookupKey(lookupKey, data).
+ * Use with Data Types that are strings with a strong pattern.
+ * This class uses a regular expression to reflect the strong pattern.
+ * Automatically created by DataTypeCheckExtensionService.registerDataType(dataType, data).
  * Data can be:
  * - A RegExp instance, which will be used to create a RegExpCondition.
  * - An array of strings, which will be converted to a RegExp internally.
- *  Each will match the entire string case sensitively.
+ * Each will match the entire string case sensitively.
  * Results in a RegExpCondition with Category=DataTypeCheck and expression = regexp.
  */
 export class RegExpDataTypeCheckExtension extends DataTypeCheckExtensionBase
 {
-    constructor(dataTypeLookupKey: string, data: RegExp | Array<string>, addDataTypeCheck: boolean = true)
+    constructor(dataType: string, data: RegExp | Array<string>)
     {
-        super(dataTypeLookupKey, addDataTypeCheck);
+        super(dataType);
         assertNotNull(data, 'data');
         this._regexp = data instanceof RegExp ? data : this.toRegExp(data);
     }
@@ -162,9 +151,9 @@ export class RegExpDataTypeCheckExtension extends DataTypeCheckExtensionBase
         return new RegExp('^(?:' + encodedData.join('|') + ')$');
     }
 
-    public addConditions(conditions: Array<ICondition>, valueHost: IFieldValueHost, dataTypeLookupKey: string,
-        conditionfactory: IConditionFactory): void {
-        conditions.push(conditionfactory.create(({
+    public addConditions(conditions: Array<ICondition>, valueHost: IFieldValueHost, dataType: string,
+        conditionFactory: IConditionFactory): void {
+        conditions.push(conditionFactory.create(({
             conditionType: ConditionType.RegExp,
             valueHostName: valueHost.getName(),
             category: ConditionCategory.DataTypeCheck,

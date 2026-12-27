@@ -9,7 +9,7 @@ import { createStateContainer } from './utilities';
 
 /**
  * Creates a manager with test services, optional field configs, state and callbacks.
- * Data type checking and parsing are disabled for these manager tests.
+ * The extension service and parser are disabled; the mandatory native-type guard remains enabled.
  */
 export function setupValueHostsManager(configs?: Array<FieldValueHostConfig> | null,
     savedVHMState?: ValueHostsManagerInstanceState | null,
@@ -48,7 +48,7 @@ export function setupValueHostsManager(configs?: Array<FieldValueHostConfig> | n
     };
 }
 
-/** Creates a numbered field with validators for the supplied condition types. */
+/** Creates a numbered field with valid native data and validators for the supplied condition types. */
 export function setupFieldValueHostConfig(fieldIndex: number,
     conditionTypes: Array<string> | null): FieldValueHostConfig {
     let labelNumber = fieldIndex + 1;
@@ -56,6 +56,7 @@ export function setupFieldValueHostConfig(fieldIndex: number,
         name: `Field${labelNumber}`,
         valueHostType: ValueHostType.Field,
         label: `Field ${labelNumber}`,
+        initialValue: 'initial',
         validatorConfigs: null,
     };
     if (conditionTypes)

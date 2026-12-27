@@ -1,16 +1,20 @@
-import {
-    IntegerDataTypeCheckExtension,
-    ListOfConditionsDataTypeCheckExtension,
-    RegExpDataTypeCheckExtension
-} from '../../src/DataTypes/DataTypeCheckExtensions';
-import { LookupKey } from '../../src/DataTypes/LookupKeys';
-import { MockValueHostsManager, MockJivsServices } from '../TestSupport/mocks';
-import { ConditionCategory, ConditionConfig, ConditionEvaluateResult, ICondition } from '../../src/Interfaces/Conditions';
 import { DataTypeCheckCondition, DataTypeCheckConditionConfig, IntegerCondition, RangeCondition, RangeConditionConfig, RegExpCondition } from '../../src/Conditions/ConcreteConditions';
+import { ConditionBase } from '../../src/Conditions/ConditionBase';
 import { ConditionType } from '../../src/Conditions/ConditionTypes';
+import
+    {
+        IntegerDataTypeCheckExtension,
+        ListOfConditionsDataTypeCheckExtension,
+        RegExpDataTypeCheckExtension
+    } from '../../src/DataTypes/DataTypeCheckExtensions';
+import { LookupKey } from '../../src/DataTypes/LookupKeys';
+import { ConditionCategory, ConditionConfig, ConditionEvaluateResult, ICondition } from '../../src/Interfaces/Conditions';
+import { MockJivsServices, MockValueHostsManager } from '../TestSupport/mocks';
 
 
+// Verify extensions create only Lookup-Key-specific conditions; FieldValueHost supplies the native-type guard.
 describe('DataTypeCheckExtension concrete classes', () => {
+    // Integer fields need an integer rule in addition to the FieldValueHost-owned native-type guard.
     describe('IntegerDataTypeCheckExtension', () => {
         test('supportsValue is true for LookupKey.Integer only', () => {
             let testItem = new IntegerDataTypeCheckExtension();
@@ -31,45 +35,29 @@ describe('DataTypeCheckExtension concrete classes', () => {
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, LookupKey.Integer, services.conditionFactory)).not.toThrow();
-            expect(results.length).toBe(2);
-            expect(results[0]).toBeInstanceOf(DataTypeCheckCondition);
-            expect(results[1]).toBeInstanceOf(IntegerCondition);
-            let dtc = results[0] as DataTypeCheckCondition;
+            expect(results).toHaveLength(1);
+            expect(results[0]).toBeInstanceOf(IntegerCondition);
+            expect(results.some(condition => condition instanceof DataTypeCheckCondition)).toBe(false);
             let names = new Set<string>();
-            dtc.gatherValueHostNames(names, vhm);
+            (results[0] as ConditionBase<any>).gatherValueHostNames(names, vhm);
             expect(names.has('Field1')).toBe(true);
-            let ic = results[0] as IntegerCondition;
-            let names2 = new Set<string>();
-            ic.gatherValueHostNames(names2, vhm);
-            expect(names2.has('Field1')).toBe(true);            
         });
-        // alternative lookup key and addDataTypeCheckCondition = false
+        // An extension can target a custom Lookup Key without changing which condition it supplies.
         test('alternative lookup key', () => {
             let testItem = new IntegerDataTypeCheckExtension('TEST');
             expect(testItem.supportsValue('TEST')).toBe(true);
             expect(testItem.supportsValue(LookupKey.Integer)).toBe(false);
             expect(testItem.supportsValue(LookupKey.Number)).toBe(false);
         });
-        // create using addDataTypeCheckCondition = false omits the DataTypecheckCondition
-        test('create using addDataTypeCheckCondition = false omits the DataTypecheckCondition', () => {
-            let services = new MockJivsServices(true, true);
-            let vhm = new MockValueHostsManager(services);
-            let vh = vhm.addMockFieldValueHost('Field1', LookupKey.Integer, 'Field 1');
-            let testItem = new IntegerDataTypeCheckExtension('TEST', false);
-            let results: Array<ICondition> = [];
-
-            expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
-            expect(results.length).toBe(1);
-            expect(results[0]).toBeInstanceOf(IntegerCondition);
-        });
     });
     // Verify that generated conditions honor regular expressions and match listed strings completely.
+    // These rules supplement native string validation; they do not generate its guard.
     describe('RegExpDataTypeCheckExtension', () =>
     {
         
         class Publicify_RegExpDataTypeCheckExtension extends RegExpDataTypeCheckExtension {
             public getPublicDataTypeLookupKey(): string {
-                return this.dataTypeLookupKey;
+                return this.dataType;
             }
             public getPublicRegExp(): RegExp {
                 return this.RegExp;
@@ -116,12 +104,12 @@ describe('DataTypeCheckExtension concrete classes', () => {
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
-            expect(results.length).toBe(2);
-            expect(results[0].constructor.name).toBe('DataTypeCheckCondition');
-            expect(results[1].constructor.name).toBe('RegExpCondition');
+            expect(results).toHaveLength(1);
+            expect(results[0]).toBeInstanceOf(RegExpCondition);
+            expect(results.some(condition => condition instanceof DataTypeCheckCondition)).toBe(false);
 
             // test with data in evaluate() function
-            let condition = results[1] as RegExpCondition;
+            let condition = results[0] as RegExpCondition;
             vh.setValue('abc');
             expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
             vh.setValue('def');
@@ -138,12 +126,12 @@ describe('DataTypeCheckExtension concrete classes', () => {
             let results: Array<ICondition> = [];
 
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
-            expect(results.length).toBe(2);
-            expect(results[0].constructor.name).toBe('DataTypeCheckCondition');
-            expect(results[1].constructor.name).toBe('RegExpCondition');
+            expect(results).toHaveLength(1);
+            expect(results[0]).toBeInstanceOf(RegExpCondition);
+            expect(results.some(condition => condition instanceof DataTypeCheckCondition)).toBe(false);
 
             // test with data in evaluate() function
-            let condition = results[1] as RegExpCondition;
+            let condition = results[0] as RegExpCondition;
             vh.setValue('abc');
             expect(condition.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
             vh.setValue('def');
@@ -162,7 +150,7 @@ describe('DataTypeCheckExtension concrete classes', () => {
             let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
             let testItem = new RegExpDataTypeCheckExtension('TEST', ['abc', 'def', 'ghi']);
             let conditions = testItem.createConditions(vh, 'TEST', services.conditionFactory);
-            let condition = conditions[1];
+            let condition = conditions[0];
 
             for (let value of ['abc', 'def', 'ghi']) {
                 vh.setValue(value);
@@ -181,7 +169,7 @@ describe('DataTypeCheckExtension concrete classes', () => {
             let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
             let testItem = new RegExpDataTypeCheckExtension('TEST', ['a+b', 'x.y', '[z]']);
             let conditions = testItem.createConditions(vh, 'TEST', services.conditionFactory);
-            let condition = conditions[1];
+            let condition = conditions[0];
 
             for (let value of ['a+b', 'x.y', '[z]']) {
                 vh.setValue(value);
@@ -193,19 +181,8 @@ describe('DataTypeCheckExtension concrete classes', () => {
             }
         });
 
-        // createConditions with addDataTypeCheckCondition = false and regex
-        test('createConditions with addDataTypeCheckCondition = false and regex', () => {
-            let services = new MockJivsServices(true, true);
-            let vhm = new MockValueHostsManager(services);
-            let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
-            let testItem = new RegExpDataTypeCheckExtension('TEST', /abc/, false);
-            let results: Array<ICondition> = [];
-
-            expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
-            expect(results.length).toBe(1);
-            expect(results[0].constructor.name).toBe('RegExpCondition');
-        });
     });
+    // Each configured rule becomes a separate supplemental condition, in the supplied order.
     describe('ListOfConditionsDataTypeCheckExtension', () =>
     {
         class Publicify_ListOfConditionsDataTypeCheckExtension extends ListOfConditionsDataTypeCheckExtension
@@ -251,7 +228,7 @@ describe('DataTypeCheckExtension concrete classes', () => {
             expect(testItem.supportsValue(LookupKey.Integer)).toBe(false);
             expect(testItem.supportsValue(LookupKey.Number)).toBe(false);
         });
-        test('createConditions with 1 condition creates that and DataTypeCheckCondition', () =>
+        test('createConditions with one rule creates that rule without a DataTypeCheckCondition', () =>
         {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
@@ -266,31 +243,40 @@ describe('DataTypeCheckExtension concrete classes', () => {
             let testItem = new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', conditionConfigs);
             let results: Array<ICondition> = [];
             expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
-            expect(results.length).toBe(2);
-            expect(results[0]).toBeInstanceOf(DataTypeCheckCondition);
-            expect(results[1]).toBeInstanceOf(RangeCondition);
+            expect(results).toHaveLength(1);
+            expect(results[0]).toBeInstanceOf(RangeCondition);
+            expect(results.some(condition => condition instanceof DataTypeCheckCondition)).toBe(false);
             expect(testItem.publicify_conditionConfigs[0].category).toBe(ConditionCategory.DataTypeCheck);
         });
-        // when addDataTypeCheckCondition = false
-        test('createConditions with addDataTypeCheckCondition = false', () =>
+        test('createConditions retains multiple rules in order and marks each as DataTypeCheck', () =>
         {
             let services = new MockJivsServices(true, true);
             let vhm = new MockValueHostsManager(services);
-            let vh = vhm.addMockFieldValueHost('Field1', 'TEST', 'Field 1');
+            let vh = vhm.addMockFieldValueHost('Field1', LookupKey.Number, 'Field 1');
             let conditionConfigs: Array<ConditionConfig> = [
-                <RangeConditionConfig> {
+                { conditionType: ConditionType.Integer, category: ConditionCategory.Contents },
+                <RangeConditionConfig>{
                     conditionType: ConditionType.Range,
-                    valueHostName: vh.getName(),
                     minimum: 0,
                     maximum: 100
                 }
             ];
-            let testItem = new Publicify_ListOfConditionsDataTypeCheckExtension('TEST', conditionConfigs, false);
-            let results: Array<ICondition> = [];
-            expect(() => results = testItem.createConditions(vh, 'TEST', services.conditionFactory)).not.toThrow();
-            expect(results.length).toBe(1);
-            expect(results[0]).toBeInstanceOf(RangeCondition);
-            expect(testItem.publicify_conditionConfigs[0].category).toBe(ConditionCategory.DataTypeCheck);
+            let testItem = new ListOfConditionsDataTypeCheckExtension(LookupKey.Number, conditionConfigs);
+            let results = testItem.createConditions(vh, LookupKey.Number, services.conditionFactory);
+
+            expect(results).toHaveLength(2);
+            expect(results[0]).toBeInstanceOf(IntegerCondition);
+            expect(results[1]).toBeInstanceOf(RangeCondition);
+            expect(results.map(condition => condition.category)).toEqual([
+                ConditionCategory.DataTypeCheck, ConditionCategory.DataTypeCheck
+            ]);
+            expect(results.some(condition => condition instanceof DataTypeCheckCondition)).toBe(false);
+            vh.setValue(1.5);
+            expect(results[0].evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+            expect(results[1].evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+            vh.setValue(101);
+            expect(results[0].evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+            expect(results[1].evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
         });
     });
 });

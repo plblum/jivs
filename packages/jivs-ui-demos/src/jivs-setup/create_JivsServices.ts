@@ -866,22 +866,22 @@ export function createJivsServices(defaultCultureId: string,
 
             ag.register(new IntegerDataTypeCheckExtension());
 /* Example: Email using a regular expression
-            ag.registerLookupKey('Email', 
+            ag.registerDataType('Email', 
                 /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
 */
 /* Example: Enumerated Type with string values
-            ag.dataTypeCheckExtensionService.registerLookupKey('PhoneType', 
+            ag.registerDataType('PhoneType', 
                 ['Landline', 'Mobile', 'Satellite']);
 */
 /* Example: Positive Number:
-            ag.dataTypeCheckExtensionService.registerLookupKey('PosNum', 
+            ag.registerDataType('PosNum', 
                 <PositiveConditionConfig>{
                     conditionType: ConditionType.Positive
                 }     
             ); 
 */
 /* Example: Positive Integer:
-            ag.dataTypeCheckExtensionService.registerLookupKey('PosNum', 
+            ag.registerDataType('PosNum', 
                 <IntegerConditionConfig> {
                     conditionType: ConditionType.Integer
                 },

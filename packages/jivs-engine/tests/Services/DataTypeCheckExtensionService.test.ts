@@ -1,18 +1,18 @@
-import { DataTypeCheckCondition, IntegerCondition, PositiveCondition, RegExpCondition, RegExpConditionConfig } from "../../src/Conditions/ConcreteConditions";
+import { IntegerCondition, PositiveCondition, RegExpCondition, RegExpConditionConfig } from "../../src/Conditions/ConcreteConditions";
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
+import { ListOfConditionsDataTypeCheckExtension, RegExpDataTypeCheckExtension } from '../../src/DataTypes/DataTypeCheckExtensions';
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import { ConditionConfig, ICondition, IConditionFactory } from "../../src/Interfaces/Conditions";
 import { IDataTypeCheckExtension } from "../../src/Interfaces/DataTypeCheckExtension";
 import { IFieldValueHost } from "../../src/Interfaces/FieldValueHost";
-import { LoggingLevel } from "../../src/Interfaces/LoggingService";
+import { LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
 import { DataTypeCheckExtensionService } from "../../src/Services/DataTypeCheckExtensionService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import type { TestingJivsServices } from "../../src/Support/createJivsServicesForTesting";
-import { MockJivsServices, MockValueHostsManager } from "../TestSupport/mocks";
 import { createJivsServicesForTesting } from "../../src/Support/createJivsServicesForTesting";
 import { finishPartialFieldValueHostConfig } from '../TestSupport/FieldValueHostTestFunctions';
-import { ListOfConditionsDataTypeCheckExtension, RegExpDataTypeCheckExtension } from '../../src/DataTypes/DataTypeCheckExtensions';
+import { MockValueHostsManager } from "../TestSupport/mocks";
 
 class TestCheckGenerator implements IDataTypeCheckExtension {
     constructor(dataTypeLookupKey: string, returns: Array<ICondition>) {
@@ -63,6 +63,7 @@ function setupTestItem(dataTypeLookupKey: string):
     };
 }
 
+// Registration validates inputs, retains custom extensions, and creates only supplementary conditions.
 describe('register', () => {
     test('Invalid parameters', () => {
         let testItem = new DataTypeCheckExtensionService();
@@ -76,25 +77,27 @@ describe('register', () => {
         expect(testItem.find('unknown')).toBeNull();
     });
 });
-describe('registerLookupKey', () =>
+// Verify registration supports the documented data type rules and reports invalid inputs.
+describe('registerDataType', () =>
 {
     test('Invalid lookup key', () => {
         let testItem = new DataTypeCheckExtensionService();
-        expect(() => testItem.registerLookupKey(null!, /^ABC$/)).toThrow(/lookupKey/);
+        expect(() => testItem.registerDataType(null!, /^ABC$/)).toThrow(/dataType/);
     });
     // data parameter is invalid
     test('Invalid data parameter', () => {
         let testItem = new DataTypeCheckExtensionService();
         const knownLookupKey = 'TEST';
-        expect(() => testItem.registerLookupKey(knownLookupKey, 123 as any)).toThrow(/Unsupported data type/);
+        expect(() => testItem.registerDataType(knownLookupKey, 123 as any)).toThrow(/Unsupported data type/);
         // several cases
-        expect(() => testItem.registerLookupKey(knownLookupKey, null as any)).toThrow(/data/);
-        expect(() => testItem.registerLookupKey(knownLookupKey, undefined as any)).toThrow(/data/);
+        expect(() => testItem.registerDataType(knownLookupKey, null as any)).toThrow(/rule/);
+        expect(() => testItem.registerDataType(knownLookupKey, undefined as any)).toThrow(/rule/);
+        expect(() => testItem.registerDataType(knownLookupKey, [])).toThrow(/Unsupported data type/);
     });
     test('Using a regexp', () => {
         let testItem = new DataTypeCheckExtensionService();
         const knownLookupKey = 'TEST';
-        testItem.registerLookupKey(knownLookupKey, /^ABC$/);
+        testItem.registerDataType(knownLookupKey, /^ABC$/);
         let result = testItem.find(knownLookupKey);
         expect(result).not.toBeNull();
         expect(result).toBeInstanceOf(RegExpDataTypeCheckExtension);
@@ -103,7 +106,7 @@ describe('registerLookupKey', () =>
     test('Using a string pattern', () => {
         let testItem = new DataTypeCheckExtensionService();
         const knownLookupKey = 'TEST';
-        testItem.registerLookupKey(knownLookupKey, ['ABC', 'DEF']);
+        testItem.registerDataType(knownLookupKey, ['ABC', 'DEF']);
         let result = testItem.find(knownLookupKey);
         expect(result).not.toBeNull();
         expect(result).toBeInstanceOf(RegExpDataTypeCheckExtension);
@@ -117,25 +120,132 @@ describe('registerLookupKey', () =>
             valueHostName: 'Field1',
             expressionAsString: 'ABC'
         } as RegExpConditionConfig;
-        testItem.registerLookupKey(knownLookupKey, [conditionConfig]);
+        testItem.registerDataType(knownLookupKey, [conditionConfig]);
         let result = testItem.find(knownLookupKey);
         expect(result).not.toBeNull();
         expect(result).toBeInstanceOf(ListOfConditionsDataTypeCheckExtension);
     });
 });
-describe('autoGenerateDataTypeCondition', ()=> {
-    test('Not registered lookupKey returns DataTypeCheckCondition', () => {
+// The service returns only extension-provided conditions; FieldValueHost owns the native-type guard.
+describe('createConditions', ()=> {
+    test('The first matching extension receives the exact field, Lookup Key, and condition factory', () => {
+        class RecordingExtension extends TestCheckGenerator {
+            public calls: Array<{ valueHost: IFieldValueHost, dataType: string, factory: IConditionFactory }> = [];
+            public override createConditions(valueHost: IFieldValueHost, dataType: string,
+                factory: IConditionFactory): Array<ICondition> {
+                this.calls.push({ valueHost, dataType, factory });
+                return this.returns;
+            }
+        }
+        let { vh, testItem, logger, services } = setupTestItem(LookupKey.String);
+        let condition = new IntegerCondition({ conditionType: ConditionType.Integer, valueHostName: vh.getName() });
+        let first = new RecordingExtension('ABC', [condition]);
+        let second = new RecordingExtension('ABC', []);
+        let unrelated = new RecordingExtension('OTHER', []);
+        testItem.register(unrelated);
+        testItem.register(first);
+        testItem.register(second);
+        logger.clearAll();
+
+        expect(testItem.find('ABC')).toBe(first);
+        let result = testItem.createConditions(vh, 'ABC');
+
+        expect(result).toHaveLength(1);
+        expect(result[0]).toBe(condition);
+        expect(first.calls).toHaveLength(1);
+        expect(first.calls[0].valueHost).toBe(vh);
+        expect(first.calls[0].dataType).toBe('ABC');
+        expect(first.calls[0].factory).toBe(services.conditionFactory);
+        expect(second.calls).toEqual([]);
+        expect(unrelated.calls).toEqual([]);
+        let debugLog = logger.findMessage('Using RecordingExtension', LoggingLevel.Debug, null,
+            { feature: 'service', type: 'DataTypeCheckExtensionService', hasData: false });
+        expect(debugLog).toMatchObject({
+            message: 'Using RecordingExtension',
+            level: LoggingLevel.Debug,
+            feature: 'service',
+            type: 'DataTypeCheckExtensionService'
+        });
+        expect(debugLog?.category).toBeUndefined();
+        expect(debugLog?.identity).toBeUndefined();
+        expect(debugLog?.data).toBeUndefined();
+        let resultLog = logger.findMessage('Auto generated: Integer', LoggingLevel.Info, LoggingCategory.Result,
+            { feature: 'service', type: 'DataTypeCheckExtensionService', hasData: false });
+        expect(resultLog).toMatchObject({
+            message: 'Auto generated: Integer',
+            level: LoggingLevel.Info,
+            category: LoggingCategory.Result,
+            feature: 'service',
+            type: 'DataTypeCheckExtensionService'
+        });
+        expect(resultLog?.identity).toBeUndefined();
+        expect(resultLog?.data).toBeUndefined();
+    });
+
+    test('Null and undefined required arguments throw and still report that no conditions were generated', () => {
+        let { vh, testItem, logger } = setupTestItem(LookupKey.String);
+        let attempts: Array<{ action: () => void, message: RegExp }> = [
+            { action: () => { testItem.createConditions(null!, 'ABC'); }, message: /valueHost required/ },
+            { action: () => { testItem.createConditions(undefined!, 'ABC'); }, message: /valueHost required/ },
+            { action: () => { testItem.createConditions(vh, null!); }, message: /dataType required/ },
+            { action: () => { testItem.createConditions(vh, undefined!); }, message: /dataType required/ }
+        ];
+        for (let attempt of attempts) {
+            logger.clearAll();
+            expect(attempt.action).toThrow(attempt.message);
+            let resultLog = logger.findMessage('Nothing to auto generate', LoggingLevel.Info, LoggingCategory.Result,
+                { feature: 'service', type: 'DataTypeCheckExtensionService', hasData: false });
+            expect(resultLog).toMatchObject({
+                message: 'Nothing to auto generate',
+                level: LoggingLevel.Info,
+                category: LoggingCategory.Result,
+                feature: 'service',
+                type: 'DataTypeCheckExtensionService'
+            });
+            expect(resultLog?.identity).toBeUndefined();
+            expect(resultLog?.data).toBeUndefined();
+        }
+    });
+
+    test('An extension error propagates and the service logs that no conditions were generated', () => {
+        class ThrowingExtension extends TestCheckGenerator {
+            public override createConditions(): Array<ICondition> {
+                throw new Error('Extension failed');
+            }
+        }
+        let { vh, testItem, logger } = setupTestItem(LookupKey.String);
+        testItem.register(new ThrowingExtension('ABC', []));
+        logger.clearAll();
+
+        expect(() => testItem.createConditions(vh, 'ABC')).toThrow('Extension failed');
+        let resultLog = logger.findMessage('Nothing to auto generate', LoggingLevel.Info, LoggingCategory.Result,
+            { feature: 'service', type: 'DataTypeCheckExtensionService', hasData: false });
+        expect(resultLog).toMatchObject({
+            message: 'Nothing to auto generate',
+            level: LoggingLevel.Info,
+            category: LoggingCategory.Result,
+            feature: 'service',
+            type: 'DataTypeCheckExtensionService'
+        });
+        expect(resultLog?.identity).toBeUndefined();
+        expect(resultLog?.data).toBeUndefined();
+    });
+
+    test('With no services attached, an unmatched Lookup Key returns no conditions without logging', () => {
+        let { vh } = setupTestItem(LookupKey.String);
+        let testItem = new DataTypeCheckExtensionService();
+
+        expect(testItem.createConditions(vh, 'UNREGISTERED')).toEqual([]);
+    });
+
+    test('Unregistered data type returns no extension conditions', () => {
         let { vhm, vh, testItem, logger, services } = setupTestItem(LookupKey.String);
   
         let conditions: Array<ICondition> = [];
 
-        expect(() => conditions = testItem.autoGenerateDataTypeConditions(vh, 'ANYTHING')).not.toThrow();
-        expect(conditions.length).toBe(1);
-        expect(conditions[0]).toBeInstanceOf(DataTypeCheckCondition);
-        // really should test for the Config.valueHostName to be 'Field1'
-        // and Type to be DataTypeCheck, but Config is protected.
-        expect(logger.findMessage('DataTypeCheck', LoggingLevel.Info)).toBeTruthy();
-
+        expect(() => conditions = testItem.createConditions(vh, 'ANYTHING')).not.toThrow();
+        expect(conditions).toEqual([]);
+        expect(logger.findMessage('Nothing to auto generate', LoggingLevel.Info)).toBeTruthy();
     });
     test('Registered with a class that returns a condition. Returns an instance of that condition for the same ValueHostName', () => {
         let { vhm, vh, testItem, logger, services } = setupTestItem(LookupKey.String);
@@ -151,7 +261,7 @@ describe('autoGenerateDataTypeCondition', ()=> {
         testItem.register(new TestCheckGenerator('ABC', [condition]));
         let result: Array<ICondition> = [];
 
-        expect(() => result = testItem.autoGenerateDataTypeConditions(vh, 'ABC')).not.toThrow();
+        expect(() => result = testItem.createConditions(vh, 'ABC')).not.toThrow();
         expect(result.length).toBe(1);
         expect(result[0]).toBeInstanceOf(RegExpCondition);
         expect(logger.findMessage('Using TestCheckGenerator', LoggingLevel.Debug)).toBeTruthy();
@@ -163,38 +273,31 @@ describe('autoGenerateDataTypeCondition', ()=> {
         testItem.register(new TestCheckGenerator('ABC', []));
 
         let result: Array<ICondition> = [];
-        expect(() => result = testItem.autoGenerateDataTypeConditions(vh, 'ABC')).not.toThrow();
+        expect(() => result = testItem.createConditions(vh, 'ABC')).not.toThrow();
         expect(result).toEqual([]);
 
         expect(logger.findMessage('Using TestCheckGenerator', LoggingLevel.Debug)).toBeTruthy();
         expect(logger.findMessage('Nothing to auto generate', LoggingLevel.Info)).toBeTruthy();
     });     
-    test('Registered class is configured to emulate PositiveInteger returning DataTypeCheck, Positive, and Integer conditions.', () => {
+    test('Registered class returns its supplemental Positive and Integer conditions.', () => {
         let { vhm, vh, testItem, logger, services } = setupTestItem(LookupKey.String);
 
-        let condition: ICondition | null = new RegExpCondition({
-            conditionType: ConditionType.RegExp,
-            expressionAsString: 'test',
-            valueHostName: vh.getName()
-        });
         testItem.register(new TestCheckGenerator('ABC', [
-            new DataTypeCheckCondition({ conditionType: ConditionType.DataTypeCheck, valueHostName: vh.getName() }),
             new PositiveCondition({ conditionType: ConditionType.Positive, valueHostName: vh.getName() }),
             new IntegerCondition({ conditionType: ConditionType.Integer, valueHostName: vh.getName()}),        
         ]));
         let result: Array<ICondition> = [];
     
-        expect(() => result = testItem.autoGenerateDataTypeConditions(vh, 'ABC')).not.toThrow();
-        expect(result.length).toBe(3);
-        expect(result[0]).toBeInstanceOf(DataTypeCheckCondition);
-        expect(result[1]).toBeInstanceOf(PositiveCondition);
-        expect(result[2]).toBeInstanceOf(IntegerCondition);    
+        expect(() => result = testItem.createConditions(vh, 'ABC')).not.toThrow();
+        expect(result).toHaveLength(2);
+        expect(result[0]).toBeInstanceOf(PositiveCondition);
+        expect(result[1]).toBeInstanceOf(IntegerCondition);
         expect(logger.findMessage('Using TestCheckGenerator', LoggingLevel.Debug)).toBeTruthy();
-        expect(logger.findMessage('DataTypeCheck', LoggingLevel.Info)).toBeTruthy();
         expect(logger.findMessage('Positive', LoggingLevel.Info)).toBeTruthy();
         expect(logger.findMessage('Integer', LoggingLevel.Info)).toBeTruthy();
     });        
 });
+// Find triggers one-time lazy registration only when no extension is already available.
 describe('lazyLoad', () => {
     class NormalCheckGenerator implements IDataTypeCheckExtension
     {

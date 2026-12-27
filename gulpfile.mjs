@@ -19,7 +19,9 @@ export function cleanRoot()
         'packages/**/temp',
         'packages/**/*.md.backup',
         'packages/**/*.tgz'
-    ]);
+    ], {
+        ignore: ['packages/jivs-ui-demos/src/vite-env.d.ts']
+    });
 }
 
 // Define the 'clean' task

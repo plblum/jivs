@@ -41,7 +41,11 @@ function setupManager(configs: ValueHostConfig[]) {
     let logger = new TestingLoggingService(LoggingLevel.Debug);
     services.loggingService = logger;
     services.dataTypeCheckExtensionService.enabled = false;
-    let manager = new ValueHostsManager({ services, valueHostConfigs: configs });
+    let valueHostConfigs = configs.map(config =>
+        config.valueHostType === ValueHostType.Field && config.initialValue === undefined
+            ? { ...config, initialValue: 'initial' }
+            : config);
+    let manager = new ValueHostsManager({ services, valueHostConfigs });
     logger.clearAll();
     return { manager, logger };
 }

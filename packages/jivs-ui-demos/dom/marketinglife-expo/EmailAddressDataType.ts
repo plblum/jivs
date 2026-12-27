@@ -32,6 +32,7 @@ import { ConditionFactory } from '@plblum/jivs-engine/build/Conditions/Condition
 import { ConditionCategory, ConditionConfig } from '@plblum/jivs-engine/build/Interfaces/Conditions';
 import { FieldValueHostConfig } from '@plblum/jivs-engine/build/Interfaces/FieldValueHost';
 import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 
 // LEARNING GUIDE
 // This data type is based on a string but has a specific pattern.
@@ -145,9 +146,9 @@ export function registerEmailAddress(services: IJivsServices): void
     let cf = services.conditionFactory as ConditionFactory;
     // or move just this line into registerDataTypeCheckExtensions() function     
     cf.register<RegExpConditionConfig>(EmailAddressConditionType, (config) => new EmailAddressCondition(config)); 
-
+    services.lookupKeyFallbackService.register(EmailAddressLookupKey, LookupKey.String);
     let ag = services.dataTypeCheckExtensionService; 
-    ag.registerLookupKey(EmailAddressLookupKey, [
+    ag.registerDataType(EmailAddressLookupKey, [
         <EmailAddressConditionConfig> {
             conditionType: EmailAddressConditionType
         }

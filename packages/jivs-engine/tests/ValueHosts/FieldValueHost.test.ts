@@ -1,10 +1,10 @@
-import { RegExpCondition, RegExpConditionConfig, RequireTextConditionConfig } from "../../src/Conditions/ConcreteConditions";
+import { DataTypeCheckCondition, RangeConditionConfig, RegExpCondition, RegExpConditionConfig, RequireTextConditionConfig } from "../../src/Conditions/ConcreteConditions";
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import
     {
-        ConditionCategory,
+        ConditionCategory, ConditionEvaluateResult,
         ICondition, IConditionFactory
     } from "../../src/Interfaces/Conditions";
 import { IDataTypeCheckExtension } from "../../src/Interfaces/DataTypeCheckExtension";
@@ -506,19 +506,24 @@ describe('setTextValue with getTextValue to check result', () => {
     test('Value of "ABC", options is { validate: false }. Sets value to "ABC" and does not validate', () => {
         testWithoutValidation("ABC", { validate: false });
     });
-    test('Value of "ABC", options is { validate: true }. Sets value to "ABC" and validate (no Validators to cause Invalid, so result is Undetermined)', () => {
+    test('Value of "ABC", options is { validate: true }. Native value guard reports the missing value', () => {
         let setup = setupFieldValueHost();
         setup.services.dataTypeParserService.enabled = false;
 
         expect(() => setup.valueHost.setTextValue("ABC", { validate: true })).not.toThrow();
-        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Undetermined);
+        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.valueHost.getIssueFound(ConditionType.DataTypeCheck)).toMatchObject({
+            errorCode: ConditionType.DataTypeCheck,
+            valueHostName: 'Field1',
+            severity: ValidationSeverity.Severe
+        });
         expect(setup.valueHost.isChanged).toBe(true);
         expect(setup.valueHost.getTextValue()).toBe("ABC");
 
         let capturedState = restoreCapturedState(setup.valueHostsManager);
         let vrChange = <FieldValueHostInstanceState> capturedState.vh[0];
         expect(vrChange.textValue).toBe("ABC");
-        expect(vrChange.status).toBe(ValidationStatus.Undetermined);
+        expect(vrChange.status).toBe(ValidationStatus.Invalid);
         expect(vrChange.changeCounter).toBe(1);
     });
 
@@ -607,13 +612,18 @@ describe('setTextValue with getTextValue to check result', () => {
         expect(() => setup.valueHost.setTextValue("ABC", { validate: true })).not.toThrow();
         expect(valueHostsCaptured.length).toBe(0);
     });
-    test('Before calling, validate for ValidationStatus=Undetermined. Set value to 10 with options { Reset: true }. Expect value to be 20, IsChanged = false, and ValidationStatus to NotAttempted', () => {
+    test('Validation reports a missing native value, and reset returns status to NotAttempted', () => {
         let setup = setupFieldValueHost();
         setup.services.dataTypeParserService.enabled = false;
 
         expect(setup.valueHost.validationStatus).toBe(ValidationStatus.NotAttempted);
         setup.valueHost.validate();
-        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Undetermined);
+        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.valueHost.getIssueFound(ConditionType.DataTypeCheck)).toMatchObject({
+            errorCode: ConditionType.DataTypeCheck,
+            valueHostName: 'Field1',
+            severity: ValidationSeverity.Severe
+        });
         expect(() => setup.valueHost.setTextValue('ABC', { reset: true })).not.toThrow();
         expect(setup.valueHost.validationStatus).toBe(ValidationStatus.NotAttempted);
         expect(setup.valueHost.getIssuesFound()).toBeNull();
@@ -1934,11 +1944,12 @@ describe('FieldValueHost.setValues with getTextValue and getValue to check resul
         expect(valueHostState.textValue).toBe("10");
         expect(valueHostState.changeCounter).toBe(1);
     });
-    test('Text value of "10", Value of 10, options is { validate: true }. Sets both values, IsChanged = true, and validate (no Validators to cause Invalid, so result is Undetermined)', () => {
-        let setup = setupFieldValueHost();
+    test('Text value of "10", Value of 10, options is { validate: true }. Values match the Number data type and validate', () => {
+        let setup = setupFieldValueHost({ dataType: LookupKey.Number });
 
         expect(() => setup.valueHost.setValues(10, "10", { validate: true })).not.toThrow();
-        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Undetermined);
+        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Valid);
+        expect(setup.valueHost.getIssuesFound()).toBeNull();
         expect(setup.valueHost.isChanged).toBe(true);
         expect(setup.valueHost.getValue()).toBe(10);
         expect(setup.valueHost.getTextValue()).toBe("10");
@@ -1947,7 +1958,7 @@ describe('FieldValueHost.setValues with getTextValue and getValue to check resul
         let valueHostState = capturedState.vh[0] as FieldValueHostInstanceState;
         expect(valueHostState.value).toBe(10);
         expect(valueHostState.textValue).toBe("10");
-        expect(valueHostState.status).toBe(ValidationStatus.Undetermined);
+        expect(valueHostState.status).toBe(ValidationStatus.Valid);
         expect(valueHostState.changeCounter).toBe(1);
     });
     // Calls both onValueChanged and onTextValueChanged callbacks when both are set. The callbacks are called when the value changes. The callbacks are not called when the value does not change.
@@ -2310,6 +2321,7 @@ describe('FieldValueHost using FieldValueHostConfig.formatterLookupKey features 
     });
 });
 
+// A field owns the native-type guard and may attach additional rules for its Lookup Key.
 describe('FieldValueHost.validate uses autogenerated DataTypeCheck condition', () => {
     test('No conditions at all. DataTypeCheckCondition gets added', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
@@ -2463,10 +2475,10 @@ describe('FieldValueHost.validate uses autogenerated DataTypeCheck condition', (
             }
         );        
 
-        expect(logger.findMessage('Condition for Data Type Check', LoggingLevel.Info, LoggingCategory.Configuration)).toBeNull(); // proves not auto generated
+        expect(logger.findMessage('Added DataTypeCheck Condition for Data Type Check', LoggingLevel.Info, LoggingCategory.Result)).toBeNull();
     });
 
-    test('1 condition and it has ConditionCategory=DataTypeCheck. No DataTypeCheckCondition gets added.', () => {
+    test('1 condition has ConditionCategory=DataTypeCheck. A separate DataTypeCheckCondition is added.', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
             {
                 conditionConfig: <RegExpConditionConfig>{
@@ -2521,7 +2533,7 @@ describe('FieldValueHost.validate uses autogenerated DataTypeCheck condition', (
             }
         );        
 
-        expect(logger.findMessage('Condition for Data Type Check', LoggingLevel.Info, LoggingCategory.Configuration)).toBeNull(); // proves not auto generated
+        expect(logger.findMessage('Added DataTypeCheck Condition for Data Type Check', LoggingLevel.Info, LoggingCategory.Result)).toBeTruthy();
     });
     test('Register a DataTypeCheckCondition for PhoneNumber and ensure it gets autogenerated and used', () => {
         const phoneNumberLookupKey = 'PhoneNumber';
@@ -2542,6 +2554,7 @@ describe('FieldValueHost.validate uses autogenerated DataTypeCheck condition', (
         let services = new MockJivsServices(true, true);
         let logger = services.loggingService as TestingLoggingService;
         logger.minLevel = LoggingLevel.Info;
+        services.lookupKeyFallbackService.register(phoneNumberLookupKey, LookupKey.String);
         services.dataTypeCheckExtensionService.enabled = true;
         (services.dataTypeCheckExtensionService as DataTypeCheckExtensionService).
             register(new PhoneNumberDataTypeCheckExtension());
@@ -2653,8 +2666,8 @@ describe('FieldValueHost.validate uses autogenerated DataTypeCheck condition', (
 
     });
 
-    // use registerLookupKey('email', regexp for email)
-    test('registerLookupKey for email works correctly', () =>
+    // use registerDataType('email', regexp for email)
+    test('registerDataType for email works correctly', () =>
     {
         const lookupKey = 'Email';
         const regexp = /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i;
@@ -2667,7 +2680,7 @@ describe('FieldValueHost.validate uses autogenerated DataTypeCheck condition', (
         // Email values are strings; the regular expression checks their format separately.
         setup.services.lookupKeyFallbackService.register(lookupKey, LookupKey.String);
         setup.services.dataTypeCheckExtensionService.enabled = true;
-        setup.services.dataTypeCheckExtensionService.registerLookupKey(lookupKey, regexp);
+        setup.services.dataTypeCheckExtensionService.registerDataType(lookupKey, regexp);
         expect(setup.services.dataTypeCheckExtensionService.find(lookupKey)).toBeInstanceOf(RegExpDataTypeCheckExtension);
 
         (setup.services.errorMessagesService as ErrorMessagesService).registerErrorMessage(
@@ -2704,6 +2717,311 @@ describe('FieldValueHost.validate uses autogenerated DataTypeCheck condition', (
 
     });
 
+});
+
+// Verify the field-owned guard, its ordering, and its independence from supplemental Lookup-Key rules.
+describe('FieldValueHost native-type guard and extensions', () => {
+    class Publicify_FieldValueHost extends FieldValueHost {
+        public publicify_validators(): Array<IValidator> {
+            return super.validators();
+        }
+        public publicify_ensureDataTypeCheckConditions(validators: Array<IValidator>): boolean {
+            return super.ensureDataTypeCheckConditions(validators);
+        }
+    }
+
+    test('Ensuring a guard reports whether a validator was added and does not add it twice', () => {
+        let setup = setupFieldValueHost();
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.logger.minLevel = LoggingLevel.Info;
+        let field = new Publicify_FieldValueHost(setup.valueHostsManager, setup.config, setup.state);
+        let validators: Array<IValidator> = [];
+
+        expect(field.publicify_ensureDataTypeCheckConditions(validators)).toBe(true);
+        expect(validators).toHaveLength(1);
+        let guard = validators[0];
+        expect(guard.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(field.publicify_ensureDataTypeCheckConditions(validators)).toBe(false);
+        expect(validators).toEqual([guard]);
+        expect(setup.logger.captured.filter(entry =>
+            entry.message === 'Added DataTypeCheck Condition for Data Type Check' &&
+            entry.level === LoggingLevel.Info && entry.category === LoggingCategory.Result
+        )).toHaveLength(1);
+    });
+
+    test('A DataTypeCheck-category RegExp does not suppress the guard for a non-string value', () => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.String,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: <RegExpConditionConfig>{
+                    conditionType: ConditionType.RegExp,
+                    category: ConditionCategory.DataTypeCheck,
+                    expression: /^A$/
+                }
+            }])
+        });
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.valueHost.setValues(123, '123');
+
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Invalid);
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: ConditionType.DataTypeCheck, severity: ValidationSeverity.Severe })
+        ]);
+        let guard = setup.valueHost.getValidator(ConditionType.DataTypeCheck);
+        expect(guard?.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(setup.valueHost.getValidator(ConditionType.RegExp)).not.toBeNull();
+        let log = setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1', hasData: false });
+        expect(log).toMatchObject({
+            message: 'Added DataTypeCheck Condition for Data Type Check',
+            level: LoggingLevel.Info,
+            category: LoggingCategory.Result,
+            feature: 'ValueHost',
+            identity: 'Field1'
+        });
+        expect(log?.type).toBe('FieldValueHost');
+    });
+
+    test('An explicit Integer rule rejects a non-integer only after the native-type guard passes', () => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.Number,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: ConditionType.Integer }
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.valueHost.setValues('not a number', 'not a number');
+        setup.valueHost.validate();
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: ConditionType.DataTypeCheck, severity: ValidationSeverity.Severe })
+        ]);
+
+        setup.valueHost.setValues(1.5, '1.5');
+        setup.valueHost.validate();
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: ConditionType.Integer, severity: ValidationSeverity.Severe })
+        ]);
+    });
+
+    test('An explicitly supplied DataTypeCheckCondition subclass is reused and its custom evaluation runs', () => {
+        class CustomDataTypeCheckCondition extends DataTypeCheckCondition {
+            public calls = 0;
+            public override evaluate(valueHost: IValueHost | null, manager: IValueHostsManager): ConditionEvaluateResult {
+                this.calls++;
+                let result = super.evaluate(valueHost, manager);
+                return result === ConditionEvaluateResult.Match && valueHost?.getValue() === 'blocked'
+                    ? ConditionEvaluateResult.NoMatch : result;
+            }
+        }
+        let condition = new CustomDataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.String,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionCreator: () => condition,
+                errorCode: 'CustomGuard',
+                errorMessage: 'Custom guard rejected this value'
+            }])
+        });
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.valueHost.setValues('blocked', 'blocked');
+
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.getValidator('CustomGuard')?.condition).toBe(condition);
+        expect(condition.calls).toBe(1);
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorCode: 'CustomGuard',
+                severity: ValidationSeverity.Severe,
+                errorMessage: 'Custom guard rejected this value'
+            })
+        ]);
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result)).toBeNull();
+    });
+
+    test.each([false, true])('An explicit guard is reused with extension service enabled=%s', enabled => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.Integer,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: ConditionType.DataTypeCheck },
+                errorCode: 'CustomGuard',
+                errorMessage: 'Custom type message',
+                severity: ValidationSeverity.Error
+            }])
+        });
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.services.dataTypeCheckExtensionService.register(new IntegerDataTypeCheckExtension());
+        setup.services.dataTypeCheckExtensionService.enabled = enabled;
+        setup.valueHost.setValues('wrong type', 'wrong type');
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.getValidator('CustomGuard')?.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(setup.valueHost.getValidator(ConditionType.DataTypeCheck)).toBeNull();
+        expect(setup.valueHost.getValidator(ConditionType.Integer) !== null).toBe(enabled);
+        expect(setup.valueHost.getIssueFound('CustomGuard')).toMatchObject({
+            errorMessage: 'Custom type message',
+            severity: ValidationSeverity.Error
+        });
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result)).toBeNull();
+        expect(setup.logger.findMessage('Added Integer Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1', hasData: false }) !== null).toBe(enabled);
+        setup.valueHost.setValues(1.5, '1.5');
+        setup.valueHost.validate();
+        expect(setup.valueHost.getIssueFound('CustomGuard')).toBeNull();
+        expect(setup.valueHost.getIssueFound(ConditionType.Integer) !== null).toBe(enabled);
+    });
+
+    test('Disabling a registered extension leaves the generated guard active without its supplemental validator', () => {
+        let setup = setupFieldValueHost({ dataType: LookupKey.Integer });
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.services.dataTypeCheckExtensionService.register(new IntegerDataTypeCheckExtension());
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.valueHost.setValues('wrong type', 'wrong type');
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.getValidator(ConditionType.DataTypeCheck)?.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(setup.valueHost.getValidator(ConditionType.Integer)).toBeNull();
+        expect(setup.valueHost.getIssueFound(ConditionType.DataTypeCheck)).toMatchObject({
+            severity: ValidationSeverity.Severe
+        });
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
+        expect(setup.logger.findMessage('Added Integer Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result)).toBeNull();
+    });
+
+    test('All rules from a multi-condition extension are attached and validate after the native guard', () => {
+        let setup = setupFieldValueHost({ dataType: LookupKey.Number });
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.services.dataTypeCheckExtensionService.enabled = true;
+        setup.services.dataTypeCheckExtensionService.registerDataType(LookupKey.Number, [
+            { conditionType: ConditionType.Integer },
+            <RangeConditionConfig>{ conditionType: ConditionType.Range, minimum: 0, maximum: 100 }
+        ]);
+        setup.valueHost.setValues(1.5, '1.5');
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.getValidator(ConditionType.DataTypeCheck)?.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(setup.valueHost.getValidator(ConditionType.Integer)).not.toBeNull();
+        expect(setup.valueHost.getValidator(ConditionType.Range)).not.toBeNull();
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: ConditionType.Integer })
+        ]);
+        setup.valueHost.setValues(101, '101');
+        setup.valueHost.validate();
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: ConditionType.Range })
+        ]);
+        setup.valueHost.setValues(10, '10');
+        setup.valueHost.validate();
+        expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Valid);
+        expect(setup.valueHost.getIssuesFound()).toBeNull();
+        for (let conditionType of [ConditionType.DataTypeCheck, ConditionType.Integer, ConditionType.Range]) {
+            expect(setup.logger.findMessage(`Added ${conditionType} Condition for Data Type Check`,
+                LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1', hasData: false }))
+                .toMatchObject({ type: 'FieldValueHost' });
+        }
+    });
+
+    test('An unmatched extension still leaves the generated guard to reject an incompatible value', () => {
+        let setup = setupFieldValueHost({ dataType: LookupKey.String });
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.services.dataTypeCheckExtensionService.register(new IntegerDataTypeCheckExtension());
+        setup.services.dataTypeCheckExtensionService.enabled = true;
+        setup.valueHost.setValues(123, '123');
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.getValidator(ConditionType.DataTypeCheck)?.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(setup.valueHost.getValidator(ConditionType.Integer)).toBeNull();
+        expect(setup.valueHost.getIssueFound(ConditionType.DataTypeCheck)).toBeTruthy();
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
+        expect(setup.logger.findMessage('Added Integer Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result)).toBeNull();
+    });
+
+    test('With no Lookup Key, the field still creates a guard without requesting an extension', () => {
+        let setup = setupFieldValueHost({ dataType: undefined });
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.services.dataTypeCheckExtensionService.enabled = true;
+        let extensionService = setup.services.dataTypeCheckExtensionService;
+        let originalCreateConditions = extensionService.createConditions.bind(extensionService);
+        let calls = 0;
+        extensionService.createConditions = (valueHost, dataType) => {
+            calls++;
+            return originalCreateConditions(valueHost, dataType);
+        };
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.getValidator(ConditionType.DataTypeCheck)?.condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(setup.valueHost.getIssueFound(ConditionType.DataTypeCheck)).toBeTruthy();
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
+        expect(calls).toBe(0);
+    });
+
+    test.each([false, true])('Require precedes the %s explicit guard, which precedes other DataTypeCheck validators', explicit => {
+        let configs: Array<Partial<ValidatorConfig>> = [{
+            conditionConfig: <RegExpConditionConfig>{
+                conditionType: ConditionType.RegExp,
+                category: ConditionCategory.DataTypeCheck,
+                expression: /^A$/
+            }
+        }];
+        if (explicit)
+            configs.push({ conditionConfig: { conditionType: ConditionType.DataTypeCheck }, errorCode: 'CustomGuard' });
+        configs.push({ conditionConfig: { conditionType: ConditionType.RequireText } });
+        let setup = setupFieldValueHost({ validatorConfigs: finishPartialValidatorConfigs(configs) });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        let field = new Publicify_FieldValueHost(setup.valueHostsManager, setup.config, setup.state);
+
+        let validators = field.publicify_validators();
+        expect(validators.map(validator => validator.conditionType)).toEqual([
+            ConditionType.RequireText, ConditionType.DataTypeCheck, ConditionType.RegExp
+        ]);
+        expect(validators.filter(validator => validator.condition instanceof DataTypeCheckCondition)).toHaveLength(1);
+        expect(validators[1].errorCode).toBe(explicit ? 'CustomGuard' : ConditionType.DataTypeCheck);
+    });
+
+    test.each([false, true])('A null value with nullable=%s is handled by the guard before another rule', nullable => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.String,
+            nullable,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: NeverMatchesConditionType }
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.valueHost.setValues(null, '');
+        setup.valueHost.validate();
+
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({
+                errorCode: nullable ? NeverMatchesConditionType : ConditionType.DataTypeCheck
+            })
+        ]);
+    });
+
+    test('During-edit validation skips the native guard, but ordinary validation rejects the same value', () => {
+        let setup = setupFieldValueHost({ dataType: LookupKey.String });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.valueHost.setValues(123, '123');
+
+        setup.valueHost.validate({ duringEdit: true });
+        expect(setup.valueHost.getIssueFound(ConditionType.DataTypeCheck)).toBeNull();
+        setup.valueHost.validate();
+        expect(setup.valueHost.getIssueFound(ConditionType.DataTypeCheck)).toMatchObject({
+            severity: ValidationSeverity.Severe
+        });
+    });
 });
 describe('getElementIdentifier and setElementIdentifier', () =>
 {

@@ -38,6 +38,7 @@ import { FieldValueHostConfig } from '@plblum/jivs-engine/build/Interfaces/Field
 import { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { IValueHost } from '@plblum/jivs-engine/build/Interfaces/ValueHost';
 import { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
+import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 
 export const CreditCardLookupKey = 'CreditCard';
 export const CreditCardNumberConditionType = 'CreditCard';    // we'll extend Jivs ConditionType enum with this
@@ -239,6 +240,7 @@ export function registerCreditCardNumberCondition(services: IJivsServices): void
     let cf = services.conditionFactory as ConditionFactory;
     // or move just this line into registerDataTypeCheckExtensions() function     
     cf.register<CreditCardNumberConditionConfig>(CreditCardNumberConditionType, (config) => new CreditCardNumberCondition(config));
+    services.lookupKeyFallbackService.register(CreditCardLookupKey, LookupKey.String);
 
     // Adding custom conditions to ValidatorBuilder and ConditionBuilder
     let ff = services.buildersFactory;
@@ -253,7 +255,7 @@ export function registerCreditCardNumberCondition(services: IJivsServices): void
 
     services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardLookupKey));
 
-    services.dataTypeCheckExtensionService.registerLookupKey(CreditCardLookupKey, [
+    services.dataTypeCheckExtensionService.registerDataType(CreditCardLookupKey, [
         <CreditCardNumberConditionConfig> {
             conditionType: CreditCardNumberConditionType
         }

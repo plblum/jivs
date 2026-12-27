@@ -129,7 +129,7 @@ function registerCountry(services: IJivsServices): void
         expression: canonicalPattern(countryMapping.map((group) => group[0])),
         supportsDuringEdit: false
     };
-    services.dataTypeCheckExtensionService.registerLookupKey('Country', [check]);
+    services.dataTypeCheckExtensionService.registerDataType('Country', [check]);
     //CAPTURE:localization
     const messages = {
         '*': 'Enter a supported country.',
@@ -157,7 +157,7 @@ function registerUSState(services: IJivsServices): void
         expression: canonicalPattern(stateCodes),
         supportsDuringEdit: false
     };
-    services.dataTypeCheckExtensionService.registerLookupKey('USState', [check]);
+    services.dataTypeCheckExtensionService.registerDataType('USState', [check]);
     const messages = {
         '*': 'Enter a valid US state code.',
         'fr-US': 'Saisissez un code d’état américain valide.',
@@ -175,7 +175,7 @@ function registerExpoEmailAddress(services: IJivsServices): void
     services.conditionFactory.register<EmailAddressConditionConfig>(
         EmailAddressConditionType,
         (config) => new EmailAddressCondition(config));
-    services.dataTypeCheckExtensionService.registerLookupKey(EmailAddressLookupKey, [
+    services.dataTypeCheckExtensionService.registerDataType(EmailAddressLookupKey, [
         { conditionType: EmailAddressConditionType }
     ]);
     services.errorMessagesService.registerErrorMessage(
@@ -202,7 +202,7 @@ function registerExpoCreditCardNumber(services: IJivsServices): void
         CreditCardNumberConditionType,
         (config) => new CreditCardNumberCondition(config));
     services.dataTypeParserService.register(new CreditCardNumberParser(CreditCardLookupKey));
-    services.dataTypeCheckExtensionService.registerLookupKey(CreditCardLookupKey, [
+    services.dataTypeCheckExtensionService.registerDataType(CreditCardLookupKey, [
         { conditionType: CreditCardNumberConditionType }
     ]);
     const messages = {

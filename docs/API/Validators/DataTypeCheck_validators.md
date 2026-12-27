@@ -95,17 +95,17 @@ A fallback or identifier handles the native type check. It does not, by itself, 
 
 Additional conditions can enforce rules shared by fields using the Lookup Key: an email pattern, an allowed list of phone types, or a positive integer requirement. These supplement the native type check; they do not replace it.
 
-- For a string with a strong pattern, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and regular expression.
+- For a string with a strong pattern, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and regular expression.
     ```ts
-    services.dataTypeCheckExtensionService.registerLookupKey('Email', /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
+    services.dataTypeCheckExtensionService.registerDataType('Email', /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
     ```
     This results in your Lookup Key auto generating two validators based on `DataTypeCheckCondition` and `RegExpCondition`.
--  With an enumerated type (or list) of string values, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
+-  With an enumerated type (or list) of string values, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key and an array of strings. Those strings will require a case sensitive match.
     ```ts
-    services.dataTypeCheckExtensionService.registerLookupKey('PhoneType', ['Landline', 'Mobile', 'Satellite']);
+    services.dataTypeCheckExtensionService.registerDataType('PhoneType', ['Landline', 'Mobile', 'Satellite']);
     ```
     This results in your Lookup Key auto generating two `Validators` based on `DataTypeCheckCondition` and `RegExpCondition` using an expression built from your array.
-- For one or more Conditions, use the [`registerLookupKey()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key 
+- For one or more Conditions, use the [`registerDataType()`](../Data_Type_Support/DataTypeCheckExtension_Service.md#registerlookupkey) function together with your Lookup Key 
     and array of `ConditionConfig` objects.
 
     This requires you to work with the raw `ConditionConfig` objects. Each `Condition` class has one and it's actually what the Builder creates.
@@ -119,7 +119,7 @@ Additional conditions can enforce rules shared by fields using the Lookup Key: a
         conditionType: ConditionType.Positive,
         valueHostName: null
     };
-    services.dataTypeCheckExtensionService.registerLookupKey('PosInteger',
+    services.dataTypeCheckExtensionService.registerDataType('PosInteger',
         [intConfig, posConfig]);
     ```
 

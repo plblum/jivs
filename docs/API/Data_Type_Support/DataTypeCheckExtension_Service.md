@@ -23,7 +23,7 @@ The `DataTypeCheckExtensionService` already handles the built-in [Lookup Keys](.
 For your own Lookup Keys, there is some setup. 
 
 - [Lookup Key preparation](#lookup-key-preparation)
-- [Register with registerLookupKey](#registerlookupkey)
+- [Register with registerDataType](#registerlookupkey)
 - [Register your own DataTypeCheckExtension](#add-your-own-datatypecheckgenerator)
 ### Lookup Key Preparation
 Many Lookup Keys are variations of existing data types, such as Email is actually a String.
@@ -35,21 +35,19 @@ Many Lookup Keys are variations of existing data types, such as Email is actuall
 In rare cases, you may add an entirely new structure for a data type, like a class.
 - Add a `DataTypeIdentifier` through the [DataTypeIdentifierService](DataTypeIdentifiers_Service.md).
 
-### registerLookupKey
+### registerDataType
 ```ts
-registerLookupKey(lookupKey: string, data: RegExp | Array<string>,
-    addDataTypeCheckCondition: boolean = true
-): void;
+registerDataType(dataType: string, data: RegExp | Array<string>): void;
 ```
-Use `registerLookupKey()` for these _use cases_:
+Use `registerDataType()` for these _use cases_:
 - The native value is a string with a strong pattern. Supply a regular expression for that pattern in the _data_ parameter.
     ```ts
-    services.dataTypeCheckExtensionService.registerLookupKey('Email', 
+    services.dataTypeCheckExtensionService.registerDataType('Email', 
         /^([\w\.!#\$%\-+.'_]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]{2,})+)/i);
     ```
 - The native value is a string that has a fixed list of possible values, such as an Enumerated Type. Supply an array of those strings to the _data_ parameter. This will use a case sensitive match.
     ```ts
-    services.dataTypeCheckExtensionService.registerLookupKey('PhoneType', 
+    services.dataTypeCheckExtensionService.registerDataType('PhoneType', 
         ['Landline', 'Mobile', 'Satellite']);
     ```
 - The native value needs additional validators to validate its the Lookup Key. We supply each of those Conditions using their ConditionConfig objects as an array to the _data_ p    
@@ -62,11 +60,11 @@ Use `registerLookupKey()` for these _use cases_:
         conditionType: ConditionType.Positive,
         valueHostName: null
     };
-    services.dataTypeCheckExtensionService.registerLookupKey('PosInteger',
+    services.dataTypeCheckExtensionService.registerDataType('PosInteger',
         [intConfig, posConfig]);
     ```
 ### Add your own DataTypeCheckExtension
-For cases not covered by `registerLookupKey()`, you will implement a class that extends `IDataTypeCheckExtension` or extend `DataTypeCheckExtensionBase`. Then call `register()`.
+For cases not covered by `registerDataType()`, you will implement a class that extends `IDataTypeCheckExtension` or extend `DataTypeCheckExtensionBase`. Then call `register()`.
 
 ```ts
 export const ShortStringLookupKey = 'ShortString';
@@ -108,7 +106,7 @@ You can register your own `DataTypeCheckExtension` that creates both of the cond
 - [DataTypeCheckExtensionService class](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckExtensionService.DataTypeCheckExtensionService.html)
 - [ConditionConfig interface](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_Conditions_Types.ConditionConfig.html)
 - [DataTypeIdentifierService](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeIdentifierService.DataTypeIdentifierService.html)
-- [registerLookupKey](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckExtensionService.DataTypeCheckExtensionService.html#registerlookupkey)
+- [registerDataType](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Services_ConcreteClasses_DataTypeCheckExtensionService.DataTypeCheckExtensionService.html#registerdatatype)
 
 
 ---

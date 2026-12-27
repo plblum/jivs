@@ -7,49 +7,34 @@ import { IConditionFactory, ICondition } from './Conditions';
 import { IFieldValueHost } from './FieldValueHost';
 
 /**
- * Used to automatically generate a Condition used for Data Type Check
- * based on the DataTypeLookupKey. Only supports IFieldValueHost.
+ * Provides one or more Conditions that are considered Data Type Check conditions
+ * for a specific data type.
+ * The actual DataTypeCheckCondition handles the native value type itself,
+ * such as if its supposed to be a number, it checks that the value's type is a number,
+ * not a string, boolean, etc.
+ * Data Types often impose additional constraints beyond the native value type.
+ * For example, Email address must follow a specific pattern beyond just being a string.
  * 
- * By default, automatic generation uses the DataTypeCheckCondition.
- * 
- * That condition determines an error when ValueHost.value is undefined,
- * which is a result of a conversion from text to the native value fails.
- * 
- * There are other ways to check a data type. Strings with a well 
- * defined pattern will often be the same as they were between
- * text and native value, aside from trimming spaces.
- * So the ValueHost.value is a string that will need to be checked against
- * a regular expression or some other rule that confirms the string matches requirements.
- * 
- * Thats when you create one of these and register it with
- * dataTypeCheckExtensionService.
- * 
- * You can also prevent autogeneration for a given dataTypeLookupKey by
- * returning null instead of a condition in createCondition().
- * Register your implementation with JivsServices.dataTypeCheckExtensionService.
+ * Each class created must be registered with the DataTypeCheckExtensionService.
  */
 export interface IDataTypeCheckExtension
 {
 
 /**
- * Determines if the dataTypeLookupKey is supported.
+ * Determines if the dataType uses this extension for its Data Type Check.
  * Only call CreateCondition when this returns true.
- * @param dataTypeLookupKey
- * @returns when true, datatypeLookupKey is supported and createCondition can be used.
+ * @param dataType
+ * @returns when true, dataType is supported and createCondition can be used.
  */
-    supportsValue(dataTypeLookupKey: string): boolean;
+    supportsValue(dataType: string): boolean;
 /**
- * Creates condition based on the DataTypeLookupKey that will handle the Data Type Check feature.
- * Most of the time, ICondition.ConditionCategory should be DataTypeCheck.
- * Often you supply several conditions to cover different aspects of the data that may 
- * need correcting, so each can have its own error message.
- * If your data type check needs the DataTypeCheckCondition in addition to others,
- * return the DataTypeCheckCondition instance too.
+ * Creates conditions to expand the Data Type Check for the given data type
+ * beyond the native value type check of DataTypeCheckCondition.
  * @param valueHost 
- * @param dataTypeLookupKey 
+ * @param dataType
  * @param conditionFactory
  * @returns An array of Condition instances to use or empty array auto-generation.
  */
-    createConditions(valueHost: IFieldValueHost, dataTypeLookupKey: string,
+    createConditions(valueHost: IFieldValueHost, dataType: string,
         conditionFactory: IConditionFactory): Array<ICondition>;
 }
