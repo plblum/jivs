@@ -3,7 +3,7 @@ import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { CalcValueHostConfig, ICalcValueHost } from "../../src/Interfaces/CalcValueHost";
 import { FieldValueHostConfig, IFieldValueHost } from "../../src/Interfaces/FieldValueHost";
 import { LoggingLevel } from "../../src/Interfaces/LoggingService";
-import { ValidationStatus } from "../../src/Interfaces/Validation";
+import { ValidationRunOutcome, ValidationStatus } from "../../src/Interfaces/Validation";
 import { ValueHostConfig } from "../../src/Interfaces/ValueHost";
 import { ValueHostType } from "../../src/Interfaces/ValueHostFactory";
 import { IValueHostsManager } from "../../src/Interfaces/ValueHostsManager";
@@ -310,7 +310,7 @@ describe('FieldValueHost.otherValueHostChangedNotification with a calculation', 
         // validation must have run once for the revalidate behavior to apply
         setup.display.validate();
         expect(setup.display.getIssuesFound()).toEqual([
-            expect.objectContaining({ errorCode: ConditionType.DataTypeCheck })
+            expect.objectContaining({ errorCode: NeverMatchesConditionType })
         ]);
         setup.source.setValue(5, { validate: true });
         expect(setup.display.getValue()).toBe(10);
@@ -320,7 +320,7 @@ describe('FieldValueHost.otherValueHostChangedNotification with a calculation', 
         ]);
         expect(setup.logger.captured.filter(entry => entry.level === LoggingLevel.Error)).toEqual([]);
     });
-    test('Revalidating a calculated field reports undefined and recovers when its result becomes a number', () =>
+    test('Revalidating a calculated field leaves undefined undetermined and accepts a subsequent number', () =>
     {
         let setup = setupCalculatedField();
         setup.vhm.services.errorMessagesService.registerErrorMessage(
@@ -328,8 +328,9 @@ describe('FieldValueHost.otherValueHostChangedNotification with a calculation', 
 
         setup.display.validate();
         expect(setup.display.getValue()).toBeUndefined();
-        expect(setup.display.validationStatus).toBe(ValidationStatus.Invalid);
-        expect(setup.display.getIssueFound(ConditionType.DataTypeCheck)).toBeTruthy();
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Undetermined);
+        expect(setup.display.getIssuesFound()).toBeNull();
+        expect(setup.display.doNotSave).toBe(false);
 
         setup.source.setValue(4, { validate: true });
         expect(setup.display.getValue()).toBe(8);
@@ -338,14 +339,39 @@ describe('FieldValueHost.otherValueHostChangedNotification with a calculation', 
 
         setup.source.setValue(undefined, { validate: true });
         expect(setup.display.getValue()).toBeUndefined();
-        expect(setup.display.validationStatus).toBe(ValidationStatus.Invalid);
-        expect(setup.display.getIssueFound(ConditionType.DataTypeCheck)).toBeTruthy();
+        expect(setup.display.validationStatus).toBe(ValidationStatus.Undetermined);
+        expect(setup.display.getIssuesFound()).toBeNull();
+        expect(setup.display.doNotSave).toBe(false);
 
         setup.source.setValue(5, { validate: true });
         expect(setup.display.getValue()).toBe(10);
         expect(setup.display.validationStatus).toBe(ValidationStatus.Valid);
         expect(setup.display.getIssuesFound()).toBeNull();
         expect(setup.logger.captured.filter(entry => entry.level === LoggingLevel.Error)).toEqual([]);
+    });
+    test('Manager validation permits an intentional undefined result and accepts a later calculation', async () =>
+    {
+        let setup = setupCalculatedField(['Source'], (calc, vhm) =>
+        {
+            let value = vhm.getValueHost('Source')?.getValue();
+            return value === 0 || value === undefined ? undefined : value * 2;
+        });
+
+        setup.source.setValue(0);
+        expect(setup.display.getValue()).toBeUndefined();
+        let absent = await setup.vhm.validate();
+        expect(absent.runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(absent.isValid).toBe(true);
+        expect(absent.doNotSave).toBe(false);
+        expect(absent.issuesFound).toBeNull();
+
+        setup.source.setValue(4);
+        expect(setup.display.getValue()).toBe(8);
+        let calculated = await setup.vhm.validate();
+        expect(calculated.runOutcome).toBe(ValidationRunOutcome.Completed);
+        expect(calculated.doNotSave).toBe(false);
+        expect(calculated.issuesFound).toBeNull();
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
     });
     test('Revalidating a calculated field rejects a wrong native type and recovers when it returns a number', () =>
     {

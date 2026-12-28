@@ -180,7 +180,7 @@ export class FieldValueHost<TConfig extends FieldValueHostConfig = FieldValueHos
     }
 
     /**
-     * Replaces the text value.
+     * Replaces the text value and if the parser is configured, also updates the typed value accordingly.
      *
      * Call when application code updates the text representation of the value.
      * On the client side, this is typically called from an onchange handler.
@@ -192,10 +192,6 @@ export class FieldValueHost<TConfig extends FieldValueHostConfig = FieldValueHos
      * - query string values
      * - route values
      * - API or JSON payloads whose values are represented as strings
-     *
-     * When setting the text value, it is usually important to also set the typed value so that
-     * DataTypeCheckCondition can evaluate correctly. DataTypeCheckCondition itself reports
-     * an error when the typed value is undefined.
      *
      * The typed value may be set manually. Alternatively, configure a DataTypeParser through
      * TextValueOptionConfig.parserLookupKey to resolve it automatically. When configured,

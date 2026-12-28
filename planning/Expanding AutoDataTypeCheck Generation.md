@@ -3,8 +3,9 @@
 ## Status and scope
 
 This plan records the design and completed implementation. Steps 1–6 and
-the user-facing documentation updates are complete. The separate illegal-input
-signal remains an open item.
+the original user-facing documentation updates are complete. The later
+illegal-input classification and the revised handling of `undefined` are
+reflected below.
 
 The goal is to make native-value type validation effective when values are
 assigned directly or read from a model. `DataTypeCheckCondition` is the native-
@@ -13,8 +14,8 @@ Validation should reject an incompatible native value before other validation
 logic can treat it as valid.
 
 The field host owns this guard: the requirement is to ensure an enabled,
-top-level `DataTypeCheckCondition` validator and place it first within the
-DataTypeCheck category. This does not depend on
+top-level `DataTypeCheckCondition` validator and place it before Require
+validators and other DataTypeCheck validators. This does not depend on
 `DataTypeCheckExtensionService`, which only supplies additional conditions
 associated with Lookup Keys.
 
@@ -47,7 +48,7 @@ A condition merely assigned the DataTypeCheck category does not replace it.
 The required guard must be top-level. A `DataTypeCheckCondition` inside a
 `WhenCondition` or another composite is not authoritative and does not
 replace that guard. Nested conditions are not rejected; they may still
-operate. See step 5 for the remaining verification of this distinction.
+operate. See step 5 for verification of this distinction.
 
 Relevant implementation:
 
@@ -56,7 +57,7 @@ Relevant implementation:
 - [`StringConditionBase`](../packages/jivs-engine/src/Conditions/StringConditionBase.ts)
 - [`Validator.validate()`](../packages/jivs-engine/src/Validation/Validator.ts)
 
-## Current support and remaining verification
+## Current support and verification
 
 Focused tests cover direct native values, nullability, configured and fallback
 identifiers, unresolved keys, an explicit RegExp or numeric validator alongside
@@ -66,14 +67,17 @@ customization. See [`Conditions.test.ts`](../packages/jivs-engine/tests/Conditio
 [`DataTypeCheckExtensions.test.ts`](../packages/jivs-engine/tests/DataTypes/DataTypeCheckExtensions.test.ts),
 and [`DataTypeCheckExtensionService.test.ts`](../packages/jivs-engine/tests/Services/DataTypeCheckExtensionService.test.ts).
 
-The condition-level test confirms that an undefined value with an
-`InjectedError` returns `Undetermined` so the injected-error validator can
-report the parser failure. The manager-level no-duplicate-issue path remains
-to be confirmed.
-The end-to-end `ModelReader` to manager save-gate scenario also remains open.
+Tests also cover `undefined` with and without an `InjectedError`, manager
+validation of required and optional fields, and an undefined calculation
+result followed by a number. The manager-level parser test confirms that an
+injected error produces no duplicate type issue. An end-to-end `ModelReader`
+test confirms that an incompatible native value blocks saving. See
+[`FieldValueHost.Calculation.test.ts`](../packages/jivs-engine/tests/ValueHosts/FieldValueHost.Calculation.test.ts)
+and [`Reader.test.ts`](../packages/jivs-engine/tests/ReaderWriter/Reader.test.ts).
 
-The guard normally has Severe severity and runs first in the DataTypeCheck
-category, after Require validators. An explicitly configured severity retains
+The guard normally has Severe severity and runs after the injected-error
+validator and before Require validators. Other DataTypeCheck-category
+validators remain after Require. An explicitly configured severity retains
 its existing meaning. A `Validator` with a `DataTypeCheckCondition` quietly
 forces `enabled` to true rather than throwing for `enabled: false`.
 
@@ -113,17 +117,52 @@ validated. It is always the native-value check.
 For the native-value check (`DataTypeCheckCondition`):
 
 - A compatible defined, non-null value returns `Match`.
-- An incompatible defined, non-null value returns `NoMatch`.
+- An incompatible defined, non-null value returns `NoMatch` and classifies
+  the issue as `IllegalInput`.
 - `null` returns `NoMatch` by default. It returns `Match` when the field is
-  explicitly declared nullable.
-- An undefined value with an `InjectedError` returns `Undetermined`; the
-  injected-error validator reports the parser error.
-- An undefined value without an `InjectedError` returns `NoMatch`.
+  explicitly declared nullable. A rejected null is `IllegalInput`.
+- `undefined` returns `Undetermined`, regardless of whether an
+  `InjectedError` is present. It does not produce a type issue.
 - A configured but unresolvable Lookup Key throws for a defined, non-null
   value, as described above.
 
-This supersedes the earlier proposal that null should return `Undetermined` in
-[DataTypeCheck native value check](./DataTypeCheck%20native%20value%20check.md).
+These rules supersede the earlier proposals for null and undefined in
+[DataTypeCheck native value check](./DataTypeCheck%20native%20value%20check.md)
+and the undefined behavior in [Illegal Input Reporting](./illegal%20input%20reporting.md).
+
+## Undefined and parser errors
+
+Before `InjectedError` existed, `DataTypeCheckCondition` treated an undefined
+native value as `NoMatch`: a parser could set the text and leave the native
+value undefined to indicate a conversion failure. When native-value type
+validation was expanded, that rule was retained for undefined values without
+an injected error. This also reported legitimate absences, including a
+calculation that intentionally has no result, as type errors.
+
+The condition now checks type compatibility rather than inferring a parsing
+failure from absence. `undefined` means there is no native value to check; it
+is different from `null` and the empty string. A parser that cannot resolve a
+value is responsible for providing an `InjectedError`. Its validator runs
+first and reports that error and its message. Code performing conversion
+outside the parser can likewise supply an injected error when assigning the
+value.
+
+`Undetermined` does not itself produce an issue or establish that a value is
+valid. `RequireTextCondition` and `NotNullCondition` also return `Undetermined`
+for undefined; they continue to evaluate null and, for RequireText, the empty
+string according to their existing rules. If no other issue or blocking state
+exists, an undefined field can therefore leave `doNotSave` false, even when a
+Require validator is configured. To reject absence through validation, use a
+condition specifically designed to check for it.
+
+An unreported parser or calculation failure, or a direct assignment of
+undefined without an error, is not distinguishable from intentional absence
+by the native-value guard. Applications must report such failures separately
+when they need to block saving. Likewise, a server requiring model-property
+presence needs a separate presence check: `ModelReader` can leave an initial
+or existing value unchanged when a property is missing or undefined without
+a reader rule. The type guard still rejects an incompatible defined value,
+such as a string assigned to a Currency field.
 
 ## Nullability
 
@@ -167,8 +206,8 @@ explicitly supplying `nullable: false` alongside it is a conflict and throws.
 - `Validator.enabled` and `setEnabled(false)` quietly keep a
   `DataTypeCheckCondition` enabled. This rule is based on the actual
   condition, not the category of another condition.
-- Within the DataTypeCheck category, the guard precedes other validators;
-  Require remains ahead of the category.
+- The injected-error validator precedes the guard, which precedes Require.
+  Other DataTypeCheck-category validators remain after Require.
 - `DataTypeCheckCondition` does not implement
   `IEvaluateConditionDuringEdits`. During-edit validation skips it; ordinary
   validation evaluates it.
@@ -200,8 +239,9 @@ changes.
 
 - [X] Make `DataTypeCheckCondition` read nullability from its `FieldValueHost`:
   `null` is `NoMatch` by default and `Match` when nullable.
-- [X] Preserve the existing `undefined` behavior: return `Undetermined` when
-  an `InjectedError` is present; otherwise return `NoMatch`.
+- [X] Initially preserve the existing `undefined` behavior; subsequently
+  revise it to return `Undetermined` whether or not an `InjectedError` is
+  present, as described above.
 - [X] For defined values, retain `Match`/`NoMatch` from the resolved
   `DataTypeIdentifier`. If a configured Lookup Key has no identifier after
   lazy loading and fallback resolution, log and throw a configuration error.
@@ -256,9 +296,9 @@ changes.
 - [X] Request and attach supplemental Lookup-Key conditions independently of
   the guard. A disabled service or unmatched key adds no supplemental
   conditions and never removes the guard.
-- [X] Place the explicit or generated guard before other DataTypeCheck
-  validators and keep Require validators ahead of that category. The field
-  moves the guard to the front before the stable category sort.
+- [X] Place the explicit or generated guard before Require and the other
+  DataTypeCheck validators, with the injected-error validator first. This
+  ordering supersedes the original Require-before-guard design.
 - [X] Preserve the guard's existing message resolution, default Severe
   behavior, explicitly configured severity, and customization behavior.
 - [X] Test explicit/category-only validators, enabled/disabled/unmatched
@@ -281,16 +321,12 @@ changes.
 The removed names remain in the historical changelog, this plan's rename
 checklist, and the explicitly obsolete `docs/Jivs_API.md`.
 
-## Open items
+## Illegal-input classification
 
-### Illegal-input signal
-
-Separately consider adding a machine-readable result, such as an
-`illegalInput` indicator in `ValidationState`, when the native-value type check
-rejects a value. A server could use that signal when deciding how to respond
-to untrusted or corrupted input. Keep this separate from ordinary validation
-failures, such as a RegExp mismatch or a numeric value failing
-`IntegerCondition`. A failed `DataTypeCheckCondition` is the issue that
-identifies an illegal native value and can be mapped by the application to
-HTTP 400; any additional `ValidationState.illegalInput` signal remains a
-separate decision. The application, not the engine, chooses the HTTP status.
+The subsequent [Illegal Input Reporting](./illegal%20input%20reporting.md)
+design added `IssueType.IllegalInput` and the manager snapshot's
+`rankedIssueType`. An incompatible defined value, including non-nullable
+null, is classified as `IllegalInput`; undefined produces no type issue.
+Ordinary failures such as a RegExp mismatch or an `IntegerCondition` failure
+are not classified as illegal input by the native-value guard. The
+application, not the engine, decides how to respond to an issue.

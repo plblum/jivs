@@ -578,7 +578,7 @@ describe('class DataTypeCheckCondition', () => {
 
         rejectDefinedValue();
         vh.setValues(undefined, '');
-        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
         expect(testItem.evaluatedIssueType).toBeUndefined();
 
         rejectDefinedValue();
@@ -682,7 +682,7 @@ describe('class DataTypeCheckCondition', () => {
         setup.vh.setValue('valid');
         expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
         setup.vh.setValue(undefined);
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
     });
 
     test('Checks a Currency native value through the Number fallback', () => {
@@ -827,7 +827,7 @@ describe('class DataTypeCheckCondition', () => {
         expect(identifier.calls).toEqual([]);
     });
 
-    test.each([undefined, '', 'invalid'])('Undefined native value with text %s and no injected error is NoMatch', (text) => {
+    test.each([undefined, '', 'invalid'])('Undefined native value with text %s and no injected error is Undetermined', (text) => {
         let setup = setupWithValueHost();
         let identifier = new RecordingIdentifierService();
         setup.services.dataTypeIdentifierService = identifier;
@@ -837,7 +837,7 @@ describe('class DataTypeCheckCondition', () => {
             valueHostName: null
         });
 
-        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
         expect(identifier.calls).toEqual([]);
     });
 
@@ -943,7 +943,7 @@ describe('class DataTypeCheckCondition', () => {
         vh.setValues(undefined, 'bad', { injectedError: { errorMessage: 'Cannot parse' } });
         expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
         vh.setValues(undefined, 'bad');
-        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
         vh.setValues(10.50, '10.50');
         expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
     });
