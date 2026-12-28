@@ -136,10 +136,11 @@ describe('EditorAriaValidationStateUpdater role gating', () => {
     });
 });
 
-// Real engine validation snapshots confirm that only invalid errors, not warning-only issues, mark an editor invalid.
+// Real snapshots use a valid native value so the external issue alone determines the editor's state.
 describe('EditorAriaValidationStateUpdater with real FieldValueHost validation state', () => {
     test('Sets invalid semantics from a real invalid state and clears them after the host becomes valid', () => {
         let { valueHost } = setupFieldValueHostForTesting();
+        valueHost.setValue('Valid name');
         valueHost.addExternalIssueFound({
             errorMessage: 'A real validation error'
         }, true);
@@ -148,6 +149,7 @@ describe('EditorAriaValidationStateUpdater with real FieldValueHost validation s
         element.jivsElementRole = ElementRole.editor;
         let testItem = new EditorAriaValidationStateUpdater();
 
+        expect(valueHost.currentValidationState.issuesFound).toHaveLength(1);
         expect(valueHost.currentValidationState.isValid).toBe(false);
         testItem.applyValidationState(element, valueHost, valueHost.currentValidationState, 'field-error');
 
@@ -164,6 +166,7 @@ describe('EditorAriaValidationStateUpdater with real FieldValueHost validation s
     });
     test('Does not mark a real warning-only state invalid even though it contains an issue', () => {
         let { valueHost } = setupFieldValueHostForTesting();
+        valueHost.setValue('Valid name');
         valueHost.addExternalIssueFound({
             errorMessage: 'A real warning',
             severity: ValidationSeverity.Warning

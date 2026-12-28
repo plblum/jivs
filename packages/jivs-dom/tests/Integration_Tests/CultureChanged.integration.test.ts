@@ -212,6 +212,8 @@ describe('ElementRegistry.cultureChanged end to end', () =>
     test('The notification logs no warnings or errors', async () =>
     {
         let t = installLocalizedForm();
+        // Both fields need native values before revalidation runs.
+        setEmpty(t);
 
         t.vhm.behaviors.activeCultureId = 'fr';
         t.registry.cultureChanged();

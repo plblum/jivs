@@ -462,7 +462,9 @@ describe('validate() baseline', () =>
 
         await t.vhm.validate({ preliminary: true });
 
-        expectElementsMatchValidationState(t, identity, ValidationStatus.Undetermined);
+        // The native-type guard accepts the empty string while RequireText is skipped.
+        expect(t.vhm.getFieldValueHost(identity)!.getValue()).toBe('');
+        expectElementsMatchValidationState(t, identity, ValidationStatus.Valid);
         expectIssueCodes(t, identity, []);
 
         await t.vhm.validate();

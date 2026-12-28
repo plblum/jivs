@@ -203,10 +203,11 @@ describe('HiddenErrorMessagesAriaValidationStateUpdater role gating', () => {
     });
 });
 
-// Real engine and DOM services verify that actual FieldValueHost issues become accessible plain-text content.
+// A valid native value isolates formatting of external issues using the real engine and DOM services.
 describe('HiddenErrorMessagesAriaValidationStateUpdater with real services', () => {
     test('Formats real external issues as plain text and clears the content when they are removed', () => {
         let { valueHost } = setupFieldValueHostForTesting();
+        valueHost.setValue('Valid name');
         valueHost.addExternalIssueFound({ errorMessage: 'Name is required' }, true);
         valueHost.addExternalIssueFound({ errorMessage: 'Name is too short' }, true);
         valueHost.validate();
@@ -229,6 +230,7 @@ describe('HiddenErrorMessagesAriaValidationStateUpdater with real services', () 
     });
     test('Applies a custom separator and limit through the real formatter', () => {
         let { valueHost } = setupFieldValueHostForTesting();
+        valueHost.setValue('Valid name');
         valueHost.addExternalIssueFound({ errorMessage: 'First issue' }, true);
         valueHost.addExternalIssueFound({ errorMessage: 'Second issue' }, true);
         valueHost.addExternalIssueFound({ errorMessage: 'Third issue' }, true);
@@ -237,6 +239,7 @@ describe('HiddenErrorMessagesAriaValidationStateUpdater with real services', () 
         element.jivsElementRole = ElementRole.ariaError;
         let testItem = new HiddenErrorMessagesAriaValidationStateUpdater(' / ', 2);
 
+        expect(valueHost.currentValidationState.issuesFound).toHaveLength(3);
         testItem.applyValidationState(element, valueHost, valueHost.currentValidationState);
 
         expect(element.textContent).toBe('First issue / Second issue');

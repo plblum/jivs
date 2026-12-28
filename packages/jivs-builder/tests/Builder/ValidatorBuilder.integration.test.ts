@@ -163,6 +163,7 @@ describe('ValidatorBuilder asyncValidator integration', () => {
             })],
             asyncProcessing: false,
             group: undefined,
+            rankedIssueType: "Failure",
             runOutcome: 0
         });
         expect(setup.manager.getFieldValueHost('Field1')?.validationStatus).toBe(ValidationStatus.Failed);

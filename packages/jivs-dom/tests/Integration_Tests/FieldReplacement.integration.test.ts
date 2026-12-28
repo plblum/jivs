@@ -179,7 +179,7 @@ describe('FieldReplacement: injecting values into a user-edited form, then valid
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 
-    test('A required field reset to empty is not validated, so its issues clear, while the untouched field stays invalid', async () =>
+    test('A required field reset to empty passes the native-type guard while RequireText is skipped', async () =>
     {
         const t = installWithUserEditedInvalidFields();
         const summary = t.element('summary');
@@ -188,7 +188,9 @@ describe('FieldReplacement: injecting values into a user-edited form, then valid
         t.vhm.getFieldValueHost(injectedField)!.setTextValue('', { reset: true });
         await t.vhm.validate({ preliminary: true });
 
-        expectElementsMatchValidationState(t, injectedField, ValidationStatus.Undetermined);
+        // The native-type guard accepts the empty string while RequireText is skipped.
+        expect(t.vhm.getFieldValueHost(injectedField)!.getValue()).toBe('');
+        expectElementsMatchValidationState(t, injectedField, ValidationStatus.Valid);
         expectIssueCodes(t, injectedField, []);
         expectElementsMatchValidationState(t, existingField, ValidationStatus.Invalid);
         expect(summary.classList.contains('jivs-has-issues')).toBe(true);
@@ -259,7 +261,8 @@ describe('FieldReplacement: injecting values into a user-edited form, then valid
         const summary = t.element('summary');
         t.vhm.getFieldValueHost(injectedField)!.setTextValue('', { reset: true });
         await t.vhm.validate({ preliminary: true });
-        expectElementsMatchValidationState(t, injectedField, ValidationStatus.Undetermined);
+        expect(t.vhm.getFieldValueHost(injectedField)!.getValue()).toBe('');
+        expectElementsMatchValidationState(t, injectedField, ValidationStatus.Valid);
         expect(summary.textContent).not.toContain('INJECTED-REQUIRED');
 
         // The user touches the empty field. The change event runs a normal validation, which includes RequireText.
