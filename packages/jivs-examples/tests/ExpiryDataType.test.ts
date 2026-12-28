@@ -96,6 +96,7 @@ describe('ExpiryConverter', () => {
         let date8 = new Date(Date.UTC(2001, 10, 1));
         
         let vs = createMinimalJivsServices('en');
+        vs.lookupKeyFallbackService.register(ExpiryLookupKey, LookupKey.Date);
         let dtcs = vs.dataTypeConverterService as DataTypeConverterService;    
         dtcs.register(new ExpiryConverter());
         let compareService = vs.dataTypeComparerService as DataTypeComparerService;

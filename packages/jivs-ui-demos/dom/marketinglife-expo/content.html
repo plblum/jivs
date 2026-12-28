@@ -344,6 +344,8 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>Conditional validators require a job title for senior management and a state for a US country.
             Calculated fields keep the amounts available for display and model output. The form rules add
             validation groups so Registration and Order can be validated separately.</p>
+        <p>Fields that start empty allow <code>null</code> as a native value. Required validators still
+            decide whether an empty field is acceptable.</p>
         <pre><code class="language-typescript" data-expo-rules-code></code></pre>
         <h2>Adapt the rules for the form</h2>
         <p><code>ExpoFormRules</code> extends the shared rules through <code>IAdaptModelRulesToForm</code>.

@@ -239,6 +239,8 @@ export class ExpiryParser extends ExpiryParserBase<Date>
 export function registerExpiry(services: IJivsServices,
     supportedCultures: string[]): void
 {
+    services.lookupKeyFallbackService.register(ExpiryLookupKey, LookupKey.Date);
+
     let dtcs = services.dataTypeConverterService as DataTypeConverterService;
     // or move just this line into registerDataTypeConverters() function         
     dtcs.register(new ExpiryConverter());

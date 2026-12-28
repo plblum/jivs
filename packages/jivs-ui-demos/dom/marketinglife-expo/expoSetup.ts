@@ -219,6 +219,7 @@ function registerExpoCreditCardNumber(services: IJivsServices): void
 // Add the month/year converter, parser, formatter, and their messages.
 function registerExpoExpiry(services: IJivsServices): void
 {
+    services.lookupKeyFallbackService.register(ExpiryLookupKey, LookupKey.Date);
     (services.dataTypeConverterService as DataTypeConverterService).register(new ExpiryConverter());
     services.dataTypeParserService.register(new ExpiryParser(
         ExpiryLookupKey,

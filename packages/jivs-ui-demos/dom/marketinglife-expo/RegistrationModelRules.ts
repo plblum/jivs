@@ -39,7 +39,7 @@ export interface RegistrationData
     amount?: number;
     discount?: number;
     totalDue?: number;
-    paid?: number;
+    paid?: number | null;
 }
 
 /**
@@ -55,10 +55,11 @@ export class RegistrationModelRules extends ValueHostRulesBase
 
     protected override configureRules(builder: IValueHostsManagerConfigBuilder): void
     {
-        // Null represents an initially empty field, allowing required conditions to evaluate.
+        // Nullable fields use null for an empty value; required validators still enforce their rules.
         //CAPTURE:field-first-name
         builder.field('FirstName', LookupKey.String, {
             propertyName: 'firstName',
+            nullable: true,
             initialValue: null
         })
             .requireText();
@@ -66,6 +67,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-last-name
         builder.field('LastName', LookupKey.String, {
             propertyName: 'lastName',
+            nullable: true,
             initialValue: null
         })
             .requireText();
@@ -73,6 +75,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-job-title
         builder.field('JobTitle', LookupKey.String, {
             propertyName: 'jobTitle',
+            nullable: true,
             initialValue: null
         })
             .when(
@@ -83,6 +86,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-home-country
         builder.field('HomeCountry', 'Country', {
             propertyName: 'homeCountry',
+            nullable: true,
             initialValue: null
         })
             .requireText();
@@ -90,6 +94,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-home-state
         builder.field('HomeState', 'USState', {
             propertyName: 'homeState',
+            nullable: true,
             initialValue: null
         })
             .when(
@@ -100,6 +105,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-company-name
         builder.field('CompanyName', LookupKey.String, {
             propertyName: 'companyName',
+            nullable: true,
             initialValue: null
         })
             .requireText();
@@ -107,6 +113,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-company-email
         builder.field('CompanyEmail', EmailAddressLookupKey, {
             propertyName: 'companyEmail',
+            nullable: true,
             initialValue: null
         })
             .requireText();
@@ -114,6 +121,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-business-type
         builder.field('BusinessType', LookupKey.String, {
             propertyName: 'businessType',
+            nullable: true,
             initialValue: null
         })
             .requireText();
@@ -121,6 +129,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:field-role
         builder.field('Role', LookupKey.String, {
             propertyName: 'role',
+            nullable: true,
             initialValue: null
         })
             .requireText();
@@ -165,6 +174,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // The application updates this field when the simulated payment completes.
         builder.field('PaymentState', LookupKey.String, {
             propertyName: 'paymentState',
+            nullable: true,
             initialValue: null
         })
             .requireText('Payment approval is required.', 'Payment approval is required.')
@@ -174,6 +184,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // An ID is optional, but a supplied ID must have the expected format.
         builder.field('TransactionId', LookupKey.String, {
             propertyName: 'transactionId',
+            nullable: true,
             initialValue: null
         })
             .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, 'Invalid transaction ID.');
@@ -182,7 +193,9 @@ export class RegistrationModelRules extends ValueHostRulesBase
         // Paid records the amount charged rather than tracking subsequent calculations.
         builder.field('Paid', LookupKey.Currency, {
             propertyName: 'paid',
-            formatterLookupKey: ExpoWholeDollarFormatterKey
+            formatterLookupKey: ExpoWholeDollarFormatterKey,
+            nullable: true,
+            initialValue: null
         });
         //ENDCAPTURE
 

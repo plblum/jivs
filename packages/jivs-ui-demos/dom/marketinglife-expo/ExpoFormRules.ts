@@ -202,6 +202,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
             label: formLabels.DiscountCode['en-US'],
             labell10n: 'Expo.Label.DiscountCode',
             group: 'Payment',
+            nullable: true,
             initialValue: null,
             writerRule: {
                 when: 'always',

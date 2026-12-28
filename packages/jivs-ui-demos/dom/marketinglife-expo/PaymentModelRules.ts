@@ -37,6 +37,7 @@ export class PaymentModelRules extends ValueHostRulesBase
         builder.field('CardNumber', CreditCardLookupKey, {
             propertyName: 'cardNumber',
             label: 'Card number',
+            nullable: true,
             initialValue: null
         }).requireText().stringLength(19, {
             minimum: 12,
@@ -48,6 +49,7 @@ export class PaymentModelRules extends ValueHostRulesBase
         builder.field('Expiry', ExpiryLookupKey, {
             propertyName: 'expiry',
             label: 'Expiry',
+            nullable: true,
             initialValue: null
         }).notNull('Enter an expiry date.')
             .greaterThanOrEqual(valueHost('CurrentMonth'), 'The card has expired.');
@@ -56,6 +58,7 @@ export class PaymentModelRules extends ValueHostRulesBase
         builder.field('SecurityCode', LookupKey.String, {
             propertyName: 'securityCode',
             label: 'Security code',
+            nullable: true,
             initialValue: null
         }).requireText().regExp(/^\d{3,4}$/, 'Enter 3 or 4 digits.');
     }
