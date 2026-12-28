@@ -60,6 +60,8 @@ class TestDataType {
     LastName: string;
 }
 class TestIdentifier implements IDataTypeIdentifier {
+    serialize(): never { throw new Error('Serialization is not used in this test.'); }
+    deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
     dataTypeLookupKey: string = TestLookupKey;
     supportsValue(value: any): boolean {
         return value instanceof TestDataType;
@@ -325,6 +327,8 @@ describe('DataTypeComparerService.compare', () => {
         }
         class SupportTestDataType implements IDataTypeIdentifier
         {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             dataTypeLookupKey: string = "TEST";
             supportsValue(value: any): boolean {
                 return value instanceof TestDataType;
@@ -591,6 +595,8 @@ describe('DataTypeComparerService.compare', () => {
         }
         class SupportTestDataType implements IDataTypeIdentifier
         {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             dataTypeLookupKey: string = testLookupKey;
             supportsValue(value: any): boolean {
                 return value instanceof TestDataType;
@@ -718,6 +724,8 @@ describe('DataTypeComparerService.compare', () => {
         }
         class HoldsDateIdentifier implements IDataTypeIdentifier
         {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             dataTypeLookupKey = holdsDateLookupKey;
             supportsValue(value: any): boolean {
                 return value instanceof HoldsDate;

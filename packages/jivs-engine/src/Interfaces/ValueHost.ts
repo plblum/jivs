@@ -215,9 +215,10 @@ export interface IValueHost<TOptions extends SetValueOptions = SetValueOptions>
     broadcastState(validationState?: boolean, values?: boolean): void;
 
     /**
-     * Returns the internal state of the ValueHost, which includes all the instance-specific data.
-     * This state is used internally by the ValueHost. This internally exposes it to ValueHostsManager
-     * for the ValueHostsManager to manage and persist state.
+     * Adds the ValueHost's state to the container for JSON serialization.
+     * Implementations must not change live state. Object values must be
+     * serialized and identified by ValueHostInstanceState._sdt; undefined
+     * values use UndefinedValueSerializationDataType.
      */
     _captureState(stateContainer: StateContainer): void;
 
@@ -302,7 +303,13 @@ export interface SetValueOptions {
 }
 
 /**
- * Elements of ValueHost that are stateful based on user interaction
+ * Reserved ValueHostInstanceState._sdt value representing an undefined value.
+ * Data type identifiers must not use this lookup key, regardless of case.
+ */
+export const UndefinedValueSerializationDataType = 'undefined';
+
+/**
+ * Elements of ValueHost that are stateful based on user interaction.
  */
 export interface ValueHostInstanceState {
 
@@ -319,8 +326,19 @@ export interface ValueHostInstanceState {
      * For example, a Date object or Number type.
      * Value of undefined is valid. Use undefined if the native value could not be resolved
      * from the input field/element or is otherwise unknown.
+     * In captured state, an object value is replaced by its identifier's
+     * JSON-compatible representation until the ValueHost restores it.
      */
     value: any;
+
+    /**
+     * Internal serialization data type for captured state. It identifies the
+     * DataTypeIdentifier used to serialize value, or uses
+     * UndefinedValueSerializationDataType for an undefined value.
+     * This is not ValueHostConfig.dataType and is removed from restored live state.
+     */
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- Reserved captured-state property.
+    _sdt?: string;
 
     /**
      * The latest value of setEnabled. When undefined, it uses the ValueHostConfig.initialEnabled

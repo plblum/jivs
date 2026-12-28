@@ -20,6 +20,8 @@ describe('DataTypeFormatterLookupKeyAnalyzer', () => {
         }
     }
     class TestToNumberIdentifier implements IDataTypeIdentifier {
+        serialize(): never { throw new Error('Serialization is not used in this test.'); }
+        deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
         dataTypeLookupKey: string = toConvertToNumberLookupKey;
         supportsValue(value: any): boolean {
             return value instanceof ToConvertToNumber;

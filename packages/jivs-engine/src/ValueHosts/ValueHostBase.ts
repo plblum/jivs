@@ -4,11 +4,12 @@
  */
 import { ValueHostName as valueHostName } from '../DataTypes/BasicTypes';
 import { ConditionEvaluateResult, ICondition } from '../Interfaces/Conditions';
+import type { IDataTypeIdentifierService } from '../Interfaces/DataTypeIdentifierService';
 import { toIDisposable } from '../Interfaces/General_Purpose';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import type { IValueHostsManager, StateContainer } from '../Interfaces/ValueHostsManager';
 import type { IJivsServices } from '../Interfaces/JivsServices';
-import { type IValueHost, type SetValueOptions, type ValueHostConfig, type ValueHostInstanceState, toIValueHostCallbacks, ValidTypesForInstanceStateStorage } from '../Interfaces/ValueHost';
+import { type IValueHost, type SetValueOptions, type ValueHostConfig, type ValueHostInstanceState, toIValueHostCallbacks, UndefinedValueSerializationDataType, ValidTypesForInstanceStateStorage } from '../Interfaces/ValueHost';
 import { IValueHostGenerator } from '../Interfaces/ValueHostFactory';
 import { assertNotNull, assertWeakRefExists, CodingError, ensureError } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
@@ -28,7 +29,7 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
         this._valueHostsManager = new WeakRef<IValueHostsManager>(valueHostsManager);
         this.finalizeConfig(config);
         this._config = config;
-        this._instanceState = state;
+        this._instanceState = this.deserializeInstanceState(state, valueHostsManager.services.dataTypeIdentifierService);
     }
     //#region IValueHostsManagerAccessor
     public get valueHostsManager(): IValueHostsManager {
@@ -444,13 +445,78 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
     private _instanceState: TState;
 
     /**
-     * Returns the internal state of the ValueHost, which includes all the instance-specific data.
-     * This state is used internally by the ValueHost. This internally exposes it to ValueHostsManager
-     * for the ValueHostsManager to manage and persist state.
+     * Adds a separately prepared state to the container for JSON serialization.
+     * The live state is not changed.
      */
     public _captureState(stateContainer: StateContainer): void
     {
-        stateContainer.vh?.push(this._instanceState);
+        stateContainer.vh?.push(this.serializeInstanceState());
+    }
+
+    /**
+     * Prepares a copy of the complete instance state for JSON serialization.
+     * Object values use a registered DataTypeIdentifier, while undefined
+     * values use the reserved serialization marker. Overrides may prepare
+     * additional state properties but must not mutate live state or shared
+     * nested objects.
+     * @returns A state object ready to add to the captured state container.
+     * @throws CodingError when the value cannot be captured.
+     */
+    protected serializeInstanceState(): TState {
+        const state = { ...this.instanceState };
+        delete state._sdt;
+        const value: unknown = state.value;
+        if (value === undefined) {
+            state._sdt = UndefinedValueSerializationDataType;
+        }
+        else if (value !== null && typeof value === 'object') {
+            const identifier = this.services.dataTypeIdentifierService.find(value);
+            if (!identifier)
+                throw new CodingError(`ValueHost "${this.getName()}" has no DataTypeIdentifier for its value.`);
+            if (identifier.dataTypeLookupKey.toLowerCase() === UndefinedValueSerializationDataType)
+                throw new CodingError(`ValueHost "${this.getName()}" uses the reserved DataTypeIdentifier key "${identifier.dataTypeLookupKey}".`);
+            const serializedValue = identifier.serialize(value);
+            if (serializedValue === undefined)
+                throw new CodingError(`DataTypeIdentifier "${identifier.dataTypeLookupKey}" returned undefined for ValueHost "${this.getName()}".`);
+            state.value = serializedValue;
+            state._sdt = identifier.dataTypeLookupKey;
+        }
+        else if (typeof value === 'number' && !Number.isFinite(value)) {
+            throw new CodingError(`ValueHost "${this.getName()}" cannot serialize a non-finite number.`);
+        }
+        else if (value !== null && typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+            throw new CodingError(`ValueHost "${this.getName()}" cannot serialize a value of type "${typeof value}".`);
+        }
+        return state;
+    }
+
+    /**
+     * Restores a captured value before the supplied state becomes live.
+     * Overrides may restore additional properties using their own markers,
+     * but must only work with the supplied state and identifier service, not
+     * other ValueHost members. This method runs during the base constructor.
+     * Caller-owned state must not be modified.
+     * @param state - The state supplied to the constructor.
+     * @param identifierService - Resolves the identifier used during capture.
+     * @returns The native state, without the base serialization marker.
+     * @throws CodingError if the captured identifier is not registered.
+     */
+    protected deserializeInstanceState(state: TState, identifierService: IDataTypeIdentifierService): TState {
+        if (state._sdt === undefined)
+            return state;
+
+        const restoredState = { ...state };
+        if (state._sdt.toLowerCase() === UndefinedValueSerializationDataType) {
+            restoredState.value = undefined;
+        }
+        else {
+            const identifier = identifierService.findByLookupKey(state._sdt, true);
+            if (!identifier)
+                throw new CodingError(`No DataTypeIdentifier for captured key "${state._sdt}" on ValueHost "${state.name}".`);
+            restoredState.value = identifier.deserialize(state.value);
+        }
+        delete restoredState._sdt;
+        return restoredState;
     }
 
     /**

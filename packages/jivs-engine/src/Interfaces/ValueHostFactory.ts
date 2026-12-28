@@ -23,6 +23,9 @@ export interface IValueHostFactory {
      * Adjusts the state from a previous time to conform to the Config.
      * For example, if the Config had a rule change, some data in the state may
      * be obsolete and can be discarded.
+     * This runs before ValueHost construction and deserialization. Captured
+     * state may contain a serialized value or an omitted undefined value;
+     * explicitly supplied native state remains native.
      * @param state 
      * @param config 
      */
@@ -63,6 +66,9 @@ export interface IValueHostGenerator {
      * Adjusts the state from a previous time to conform to the Config.
      * For example, if the Config had a rule change, some data in the state may
      * be obsolete and can be discarded.
+     * This runs before ValueHost construction and deserialization. Captured
+     * state may contain a serialized value or an omitted undefined value;
+     * explicitly supplied native state remains native.
      * @param state 
      * @param config 
      */

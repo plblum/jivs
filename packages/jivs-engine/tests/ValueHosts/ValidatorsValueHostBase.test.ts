@@ -4902,7 +4902,7 @@ describe('clearValidation', () => {
             name: 'Field1',
             status: ValidationStatus.NotAttempted,
             issuesFound: null,
-            value: undefined
+            _sdt: 'undefined'
         });
 
     });
@@ -4970,7 +4970,7 @@ describe('clearValidation', () => {
             name: 'Field1',
             status: ValidationStatus.NotAttempted,
             issuesFound: null,
-            value: undefined
+            _sdt: 'undefined'
         });
     });
     test('onValueHostValidationStateChanged called', async () => {

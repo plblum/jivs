@@ -1,6 +1,7 @@
 # Serializing ValueHost values
 
-Status: design for review. This feature has not been implemented.
+Status: code implementation for review. Existing tests and test doubles have
+not yet been updated for the new serialization contract.
 
 ## 1. Problem
 
@@ -91,10 +92,10 @@ including those configured as `DateTime`, `LocalDate`, or `TimeOfDay`. Its
 serialization must retain the full Date timestamp, not just the date portion,
 so deserialization recreates the same point in time.
 
-**Recommendation:** Reject an invalid Date during serialization with a
-`CodingError`. An invalid Date has no valid timestamp to preserve; it should
-not become `null` or an apparently valid Date. This is a capture-time rule,
-not a change to `supportsValue()` or DataTypeCheck validation.
+Reject an invalid Date during serialization with a `CodingError`. An invalid
+Date has no valid timestamp to preserve; it should not become `null` or an
+apparently valid Date. This is a capture-time rule, not a change to
+`supportsValue()` or DataTypeCheck validation.
 
 ### TimeSpan
 
@@ -170,15 +171,14 @@ this marker and their `value` must not be deserialized by the base
 implementation. Restoration does not call `setValue` or trigger change
 callbacks.
 
-### Cleanup ordering to resolve
+### Cleanup ordering
 
 `ValueHostsManager.applyConfig()` currently calls
 `ValueHostFactory.cleanupInstanceState()` before merging defaults and before
-constructing the ValueHost. With constructor-based deserialization, a cleanup
-hook sees the serialized value, or a missing value for `undefined`. Decide
-whether to document that contract or move deserialization earlier so custom
-cleanup hooks receive the native value. Either approach must preserve the
-distinction between captured and caller-supplied native state.
+constructing the ValueHost. Keep this order and deserialize in the ValueHost
+constructor. A cleanup hook sees the serialized captured value, or a missing
+value for `undefined`; caller-supplied native state remains native. Document
+this distinction for custom cleanup hooks.
 
 ## 6. Boundaries and verification
 
@@ -217,8 +217,8 @@ captured extension data from native state supplied on construction or host
 recreation. It must not mutate live state: a shallow state copy still shares
 references to nested objects, so copy any extension property before changing
 it. Deserialization operates on the supplied state and does not depend on
-other ValueHost instance members. Restoration follows the cleanup-ordering
-decision in section 5.
+other ValueHost instance members. Restoration follows cleanup as described in
+section 5.
 
 The design should be verified with Date and TimeSpan round trips; unchanged
 live state after capture; primitive and `null` values; and `undefined` with a
@@ -228,8 +228,8 @@ restoration, and the chosen cleanup ordering.
 
 ## 7. Implementation
 
-The members below describe the intended changes. The cleanup-ordering decision
-in section 5 remains open; it affects where the restoration rules run.
+The members below describe the intended changes. Deserialization follows
+cleanup, as described in section 5.
 
 ### 7.1 `IDataTypeIdentifier`
 
@@ -275,8 +275,8 @@ In [`DataTypeIdentifiers.ts`](../packages/jivs-engine/src/DataTypes/DataTypeIden
 - **`DateDataTypeIdentifier.serialize()` and `deserialize()`**: Convert the
   Date to a JSON-compatible representation that retains its complete
   timestamp, then reconstruct a Date with that timestamp. An ISO timestamp
-  string is one suitable representation. As recommended in section 3, reject
-  an invalid Date during serialization with a `CodingError`.
+  string is one suitable representation. As described in section 3, reject an
+  invalid Date during serialization with a `CodingError`.
 - **`DateTimeDataTypeIdentifier`, `TimeOfDayDataTypeIdentifier`, and
   `LocalDateDataTypeIdentifier`**: Implement both methods with the same
   full-timestamp behavior. Share the Date conversion logic rather than
@@ -374,9 +374,9 @@ Apply these rules in order to the live value:
 
 ### 7.6 `ValueHostBase` restoration
 
-- **Constructor**: Under the constructor-based design, restore the state after
-  the manager reference is available and before assigning the state as the
-  live `_instanceState`. Use a focused helper for the restoration rules.
+- **Constructor**: Restore the state after the manager reference is available
+  and before assigning the state as the live `_instanceState`. Use a focused
+  helper for the restoration rules.
 - **`deserializeInstanceState(state, identifierService)`**: Add a protected
   helper for the restoration rules. Supply the identifier service from the
   manager so the helper can work on the supplied state without depending on
@@ -403,9 +403,7 @@ Apply these rules:
 4. Remove `_sdt` from the state that becomes live. Keep the remaining state
    properties intact.
 
-These are the value rules regardless of the resolution of cleanup ordering.
-If restoration moves before cleanup, relocate the restoration step and ensure
-it runs exactly once; do not also deserialize again in the constructor.
+Run these value rules once, in the ValueHost constructor after cleanup.
 
 ### 7.7 `ValueHostsManager` and factory ordering
 
@@ -422,10 +420,9 @@ In
   `initialState` and a state from captured JSON. Preserve `undefined` across
   the default merge by retaining the marker until it is resolved.
 - **`ValueHostFactory.cleanupInstanceState()` and
-  `IValueHostGenerator.cleanupInstanceState()`**: Resolve the open ordering
-  decision before implementing this part. Document whether cleanup receives
-  serialized or native values and keep the interface, factory, and generator
-  contracts consistent with that decision.
+  `IValueHostGenerator.cleanupInstanceState()`**: Document that cleanup runs
+  before deserialization. Captured state has serialized values; caller-supplied
+  native state has native values.
 - **`ValueHostBaseGenerator.createInstanceState()`**: Continue using
   `config.initialValue` for fresh state. Do not use it to replace a captured
   `undefined`.
@@ -457,12 +454,12 @@ step.
 
 ### 7.9 Implementation and review sequence
 
-1. Resolve the cleanup-ordering question. Implement the interface, built-in
-   identifiers, metadata, capture and restoration behavior, and TimeSpan
-   example as a coherent code change. Include directly affected TypeDoc.
+1. Implement the interface, built-in identifiers, metadata, capture and
+   restoration behavior, and TimeSpan example as a coherent code change.
+   Include directly affected TypeDoc.
 2. Compile the affected packages and submit the documented code for review.
-   The interface change also affects custom identifiers in test code; make
-   only the compatibility adjustments needed at this stage.
+   The interface change also affects custom identifiers in test code; update
+   those test doubles during the test review stage.
 3. After code review, add and review tests one class at a time under
    [`Testing_Approach.md`](../docs/assets/Testing_Approach.md). Cover the
    rules in sections 7.5 and 7.6, the Date and TimeSpan implementations, and

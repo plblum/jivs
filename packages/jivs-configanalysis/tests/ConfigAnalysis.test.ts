@@ -269,6 +269,8 @@ describe('ConfigAnalysisBase class', () => {
         test('DataTypeIdentifiers containing a lookup key means it is added to the results', () => {
             const testLookupKey = 'testKey';
             class TestDataTypeIdentifier implements IDataTypeIdentifier {
+                serialize(): never { throw new Error('Serialization is not used in this test.'); }
+                deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
                 dataTypeLookupKey: string = testLookupKey;
                 supportsValue(value: any): boolean {
                     return true;

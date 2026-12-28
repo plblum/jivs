@@ -703,6 +703,8 @@ describe('class DataTypeCheckCondition', () => {
 
     test('Uses the configured custom identifier rather than another identifier matching the value', () => {
         class CodeIdentifier implements IDataTypeIdentifier {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             public dataTypeLookupKey = 'Code';
             public supportsValue(value: unknown): boolean {
                 return typeof value === 'string' && /^[A-Z]{2}$/.test(value);
@@ -733,6 +735,8 @@ describe('class DataTypeCheckCondition', () => {
             service.register({
                 dataTypeLookupKey: 'LazyCode',
                 supportsValue: (value: unknown) => value === 42,
+                serialize: (value: unknown) => value,
+                deserialize: (value: unknown) => value,
                 sampleValue: () => 42
             });
         };
@@ -3398,6 +3402,8 @@ describe('NumberConditionBase', () => {
         }
         class NumberHolderIdentifier implements IDataTypeIdentifier
         {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             dataTypeLookupKey: string = 'test';
             supportsValue(value: any): boolean {
                 return value instanceof NumberHolder;

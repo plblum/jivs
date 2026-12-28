@@ -1,5 +1,7 @@
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import { ConditionConfig } from "../../src/Interfaces/Conditions";
+import { IDataTypeIdentifier } from "../../src/Interfaces/DataTypeIdentifier";
+import { IDataTypeIdentifierService } from "../../src/Interfaces/DataTypeIdentifierService";
 import { IDisposable } from "../../src/Interfaces/General_Purpose";
 import type { IJivsServices } from "../../src/Interfaces/JivsServices";
 import { logGatheringErrorHandler, logGatheringHandler, LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
@@ -18,6 +20,7 @@ import { ErrorMessagesService } from "../../src/Services/ErrorMessagesService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
 import { AlwaysMatchesConditionType, IsUndeterminedConditionType, NeverMatchesConditionType, ThrowsExceptionConditionType } from "../../src/Support/conditionsForTesting";
 import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
+import { CodingError } from "../../src/Utilities/ErrorHandling";
 import { ValueHostsManager } from "../../src/Validation/ValueHostsManager";
 import { nullable, ValueHostBase } from "../../src/ValueHosts/ValueHostBase";
 import { ValueHostFactory } from "../../src/ValueHosts/ValueHostFactory";
@@ -420,6 +423,311 @@ describe('_captureState', () =>
         expect(stateContainer.vh?.length).toBe(1);
         expect(stateContainer.vh?.[0].name).toBe('Field1');
         expect(stateContainer.vh?.[0].value).toBe(100);
+    });
+
+    // Capture and restoration preserve native state while using identifiers only for object values.
+    describe('ValueHostBase instance state serialization', () => {
+        class TestValue {
+            constructor(public amount: number = 0) {}
+        }
+
+        class TestIdentifier implements IDataTypeIdentifier {
+            public serializeCalls = 0;
+            public deserializeCalls = 0;
+            public returnUndefined = false;
+            public error: Error | null = null;
+            constructor(public dataTypeLookupKey = 'TestValue') {}
+            public supportsValue(value: unknown): boolean { return value instanceof TestValue; }
+            public sampleValue(): TestValue { return new TestValue(); }
+            public serialize(value: unknown): unknown {
+                this.serializeCalls++;
+                if (this.error)
+                    throw this.error;
+                if (this.returnUndefined)
+                    return undefined;
+                return { amount: (value as TestValue).amount };
+            }
+            public deserialize(value: unknown): TestValue {
+                this.deserializeCalls++;
+                if (this.error)
+                    throw this.error;
+                return new TestValue((value as { amount: number }).amount);
+            }
+        }
+
+        class RecordingIdentifierService extends DataTypeIdentifierService {
+            public findCalls = 0;
+            public override find(value: unknown): IDataTypeIdentifier | null {
+                this.findCalls++;
+                return super.find(value);
+            }
+        }
+
+        // Primitive values bypass identifier lookup; undefined needs a marker because JSON omits its value.
+        describe('capture', () => {
+            test.each([
+                ['null', null],
+                ['a string', 'hello'],
+                ['a boolean', false],
+                ['a finite number', -12.5]
+            ])('Copies %s without identifier lookup or a marker', (_label, value) => {
+                let setup = setupValueHost({}, value);
+                let service = new RecordingIdentifierService();
+                setup.services.dataTypeIdentifierService = service;
+                let original = setup.valueHost.exposeState;
+                let state = restoreValueHostState(setup).vh[0];
+                expect(state).not.toBe(original);
+                expect(state).toEqual({ name: 'Field1', value, counter: 0 });
+                expect(service.findCalls).toBe(0);
+                expect(setup.valueHost.exposeState).toBe(original);
+            });
+
+            test('Marks undefined without modifying live state or notifying changes', () => {
+                let setup = setupValueHost({}, undefined);
+                let service = new RecordingIdentifierService();
+                setup.services.dataTypeIdentifierService = service;
+                let original = setup.valueHost.exposeState;
+                let changes = 0;
+                setup.valueHostsManager.onValueChanged = () => { changes++; };
+
+                let state = restoreValueHostState(setup).vh[0];
+                expect(state).toEqual({ name: 'Field1', value: undefined, counter: 0, _sdt: 'undefined' });
+                expect(JSON.parse(JSON.stringify(state))).toEqual({ name: 'Field1', counter: 0, _sdt: 'undefined' });
+                expect(setup.valueHost.exposeState).toBe(original);
+                expect(original).toEqual({ name: 'Field1', value: undefined, counter: 0 });
+                expect(service.findCalls).toBe(0);
+                expect(setup.valueHost.changeCounter).toBe(0);
+                expect(changes).toBe(0);
+            });
+
+            test('Uses the actual object identifier rather than the configured data type', () => {
+                let value = new TestValue(42);
+                let setup = setupValueHost({ dataType: LookupKey.String }, value);
+                let identifier = new TestIdentifier();
+                setup.services.dataTypeIdentifierService.register(identifier);
+                let original = setup.valueHost.exposeState;
+                let changes = 0;
+                setup.valueHostsManager.onValueChanged = () => { changes++; };
+
+                let state = restoreValueHostState(setup).vh[0];
+                expect(state).toEqual({ name: 'Field1', value: { amount: 42 }, counter: 0, _sdt: 'TestValue' });
+                expect(identifier.serializeCalls).toBe(1);
+                expect(setup.valueHost.exposeState).toBe(original);
+                expect(setup.valueHost.getValue()).toBe(value);
+                expect(value.amount).toBe(42);
+                expect(setup.valueHost.changeCounter).toBe(0);
+                expect(changes).toBe(0);
+            });
+
+            test.each([
+                ['null', null],
+                ['false', false],
+                ['zero', 0],
+                ['an empty string', '']
+            ])('Restores an object whose serialized representation is %s', (_label, representation) => {
+                let setup = setupValueHost({}, new TestValue(42));
+                let received: unknown;
+                let identifier: IDataTypeIdentifier = {
+                    dataTypeLookupKey: 'TestValue',
+                    supportsValue: value => value instanceof TestValue,
+                    sampleValue: () => new TestValue(),
+                    serialize: () => representation,
+                    deserialize: value => {
+                        received = value;
+                        return new TestValue(42);
+                    }
+                };
+                setup.services.dataTypeIdentifierService.register(identifier);
+
+                let captured: IPublicifiedValueHostInstanceState = JSON.parse(
+                    JSON.stringify(restoreValueHostState(setup).vh[0]));
+                expect(captured).toHaveProperty('value', representation);
+                expect(captured._sdt).toBe('TestValue');
+
+                let restored = new PublicifiedValueHostBase(setup.valueHostsManager, setup.config, captured);
+                expect(received).toBe(representation);
+                expect(restored.getValue()).toBeInstanceOf(TestValue);
+                expect(restored.getValue().amount).toBe(42);
+            });
+
+            test('Rejects an object with no identifier', () => {
+                let setup = setupValueHost({}, {});
+                expect(() => restoreValueHostState(setup)).toThrow(CodingError);
+                expect(() => restoreValueHostState(setup)).toThrow('ValueHost "Field1" has no DataTypeIdentifier');
+            });
+
+            test('Rejects an identifier using the reserved key, ignoring case', () => {
+                let setup = setupValueHost({}, new TestValue(42));
+                let identifier = new TestIdentifier('UNDEFINED');
+                setup.services.dataTypeIdentifierService.register(identifier);
+                expect(() => restoreValueHostState(setup)).toThrow(/reserved DataTypeIdentifier key "UNDEFINED"/);
+                expect(identifier.serializeCalls).toBe(0);
+            });
+
+            test('Rejects an undefined serialized representation', () => {
+                let setup = setupValueHost({}, new TestValue(42));
+                let identifier = new TestIdentifier();
+                identifier.returnUndefined = true;
+                setup.services.dataTypeIdentifierService.register(identifier);
+                expect(() => restoreValueHostState(setup)).toThrow(/returned undefined.*Field1/);
+            });
+
+            test('Propagates the serializer error without changing the live value', () => {
+                let value = new TestValue(42);
+                let setup = setupValueHost({}, value);
+                let identifier = new TestIdentifier();
+                identifier.error = new Error('Serializer failed');
+                setup.services.dataTypeIdentifierService.register(identifier);
+                expect(() => restoreValueHostState(setup)).toThrow('Serializer failed');
+                expect(setup.valueHost.getValue()).toBe(value);
+            });
+
+            test.each([NaN, Infinity, -Infinity])('Rejects the non-finite number %s', (value) => {
+                let setup = setupValueHost({}, value);
+                expect(() => restoreValueHostState(setup)).toThrow(/Field1.*non-finite number/);
+            });
+
+            test.each([
+                ['bigint', 1n],
+                ['symbol', Symbol('value')],
+                ['function', () => 1]
+            ])('Rejects a value of type %s', (type, value) => {
+                let setup = setupValueHost({}, value);
+                expect(() => restoreValueHostState(setup)).toThrow(`cannot serialize a value of type "${type}"`);
+            });
+        });
+
+        // Restoration works on supplied state without changing the caller's captured representation.
+        describe('restoration in the constructor', () => {
+            test('Leaves native state without a marker intact', () => {
+                let setup = setupValueHost();
+                let value = new TestValue(42);
+                let state = { name: 'Field1', value, counter: 3 };
+                let testItem = new PublicifiedValueHostBase(setup.valueHostsManager, setup.config, state);
+                expect(testItem.getValue()).toBe(value);
+                expect(testItem.exposeState).toBe(state);
+                expect(state).toEqual({ name: 'Field1', value, counter: 3 });
+            });
+
+            test('Restores the undefined marker case-insensitively and removes it from live state', () => {
+                let setup = setupValueHost();
+                let state = { name: 'Field1', value: 'default', counter: 3, _sdt: 'UNDEFINED' };
+                let testItem = new PublicifiedValueHostBase(setup.valueHostsManager, setup.config, state);
+                expect(testItem.getValue()).toBeUndefined();
+                expect(testItem.exposeState).toEqual({ name: 'Field1', value: undefined, counter: 3 });
+                expect(state).toEqual({ name: 'Field1', value: 'default', counter: 3, _sdt: 'UNDEFINED' });
+            });
+
+            test('Restores the captured identifier case-insensitively without mutating supplied state', () => {
+                let setup = setupValueHost();
+                let identifier = new TestIdentifier();
+                setup.services.dataTypeIdentifierService.register(identifier);
+                let state = { name: 'Field1', value: { amount: 42 }, counter: 3, _sdt: 'testvalue' };
+                let testItem = new PublicifiedValueHostBase(setup.valueHostsManager, setup.config, state);
+                expect(testItem.getValue()).toBeInstanceOf(TestValue);
+                expect(testItem.getValue().amount).toBe(42);
+                expect(testItem.exposeState).toEqual({ name: 'Field1', value: new TestValue(42), counter: 3 });
+                expect(state).toEqual({ name: 'Field1', value: { amount: 42 }, counter: 3, _sdt: 'testvalue' });
+                expect(identifier.deserializeCalls).toBe(1);
+            });
+
+            test('Restores a value without notifying the manager or changing its counters', () => {
+                class RecordingManager extends MockValueHostsManager {
+                    public stateNotifications = 0;
+                    public override notifyValueHostInstanceStateChanged(
+                        valueHost: IValueHost, state: ValueHostInstanceState): void {
+                        this.stateNotifications++;
+                        super.notifyValueHostInstanceStateChanged(valueHost, state);
+                    }
+                }
+                let services = new MockJivsServices(false, false);
+                let manager = new RecordingManager(services);
+                let valueNotifications = 0;
+                manager.onValueChanged = () => { valueNotifications++; };
+                let config: ValueHostConfig = { name: 'Field1', valueHostType: testValueHostType };
+                let state = Object.freeze({
+                    name: 'Field1', value: '2024-02-29T12:34:56.789Z',
+                    counter: 3, changeCounter: 5, baseChangeCounter: 2, _sdt: LookupKey.Date
+                });
+
+                let restored = new PublicifiedValueHostBase(manager, config, state);
+                expect(restored.getValue()).toEqual(new Date('2024-02-29T12:34:56.789Z'));
+                expect(restored.getValue()).toBeInstanceOf(Date);
+                expect(restored.changeCounter).toBe(5);
+                expect(restored.exposeBaseChangeCounter).toBe(2);
+                expect(restored.exposeState).not.toHaveProperty('_sdt');
+                expect(state._sdt).toBe(LookupKey.Date);
+                expect(manager.stateNotifications).toBe(0);
+                expect(valueNotifications).toBe(0);
+            });
+
+            test('Rejects a missing identifier instead of retaining the serialized value', () => {
+                let setup = setupValueHost();
+                let state = { name: 'Field1', value: {}, counter: 3, _sdt: 'Missing' };
+                expect(() => new PublicifiedValueHostBase(setup.valueHostsManager, setup.config, state))
+                    .toThrow(/No DataTypeIdentifier.*Missing.*Field1/);
+            });
+
+            test('Propagates deserializer errors without changing the supplied state', () => {
+                let setup = setupValueHost();
+                let identifier = new TestIdentifier();
+                identifier.error = new Error('Deserializer failed');
+                setup.services.dataTypeIdentifierService.register(identifier);
+                let state = { name: 'Field1', value: { amount: 42 }, counter: 3, _sdt: 'TestValue' };
+                expect(() => new PublicifiedValueHostBase(setup.valueHostsManager, setup.config, state))
+                    .toThrow('Deserializer failed');
+                expect(state).toEqual({ name: 'Field1', value: { amount: 42 }, counter: 3, _sdt: 'TestValue' });
+            });
+        });
+
+        // An override can prepare extension properties even when the base value has no marker.
+        describe('extension state hooks', () => {
+            interface ExtendedState extends IPublicifiedValueHostInstanceState {
+                extraValue: Date | string;
+                extraSerialized?: boolean;
+            }
+            class ExtendedValueHost extends ValueHostBase<ValueHostConfig, ExtendedState> {
+                public get exposedState(): ExtendedState { return this.instanceState; }
+                protected override serializeInstanceState(): ExtendedState {
+                    let state = super.serializeInstanceState();
+                    if (state.extraValue instanceof Date) {
+                        state.extraValue = state.extraValue.toISOString();
+                        state.extraSerialized = true;
+                    }
+                    return state;
+                }
+                protected override deserializeInstanceState(state: ExtendedState, service: IDataTypeIdentifierService): ExtendedState {
+                    let restored = super.deserializeInstanceState(state, service);
+                    if (restored.extraSerialized && typeof restored.extraValue === 'string') {
+                        restored = { ...restored, extraValue: new Date(restored.extraValue) };
+                        delete restored.extraSerialized;
+                    }
+                    return restored;
+                }
+            }
+
+            test.each([['without a base marker', 'ordinary'], ['with an undefined base marker', undefined]])(
+                'Restores an extension Date %s', (_label, value) => {
+                    let setup = setupValueHost();
+                    let date = new Date('2024-02-29T12:34:56.789Z');
+                    let state: ExtendedState = { name: 'Field1', value, counter: 3, extraValue: date };
+                    let original = new ExtendedValueHost(setup.valueHostsManager, setup.config, state);
+                    let container: StateContainer = { jivs_state: 'internal', vhm: {}, vh: [] };
+                    original._captureState(container);
+                    let captured: ExtendedState = JSON.parse(JSON.stringify(container.vh[0]));
+                    expect(captured.extraValue).toBe('2024-02-29T12:34:56.789Z');
+                    expect(captured.extraSerialized).toBe(true);
+                    expect(state.extraValue).toBe(date);
+                    expect(state.extraSerialized).toBeUndefined();
+
+                    let restored = new ExtendedValueHost(setup.valueHostsManager, setup.config, captured);
+                    expect(restored.getValue()).toBe(value);
+                    expect(restored.exposedState.extraValue).toEqual(date);
+                    expect(restored.exposedState.extraValue).toBeInstanceOf(Date);
+                    expect(restored.exposedState.extraSerialized).toBeUndefined();
+                    expect(captured.extraSerialized).toBe(true);
+                });
+        });
     });
 });
 describe('updateState', () =>

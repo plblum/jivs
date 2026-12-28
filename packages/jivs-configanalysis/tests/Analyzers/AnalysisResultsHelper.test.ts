@@ -487,6 +487,8 @@ describe('AnalysisResultsHelper', () => {
             class TestClass { }
             class TestClassIdentifier implements IDataTypeIdentifier
             {
+                serialize(): never { throw new Error('Serialization is not used in this test.'); }
+                deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
                 sampleValue(): any {
                     return new TestClass();
                 }

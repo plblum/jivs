@@ -67,6 +67,7 @@ export class ValueHostFactory implements IValueHostFactory {
      * Adjusts the state from a previous time to conform to the Config.
      * For example, if the Config had a rule change, some data in the state may
      * be obsolete and can be discarded.
+     * Captured state is cleaned up before its value is deserialized by the ValueHost.
      * @param state 
      * @param config 
      */

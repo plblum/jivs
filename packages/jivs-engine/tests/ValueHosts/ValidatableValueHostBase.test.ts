@@ -240,11 +240,10 @@ describe('clearValidation', () => {
 
         let state = restoreCapturedState(setup.valueHostsManager);
         expect(state.vh[0]).toEqual({
-            changeCounter: undefined,
             name: 'Field1',
             status: ValidationStatus.NotAttempted,
             issuesFound: null,
-            value: undefined
+            _sdt: 'undefined'
         });
 
 
@@ -277,11 +276,10 @@ describe('clearValidation', () => {
 
         let state = restoreCapturedState(setup.valueHostsManager);
         expect(state.vh[0]).toEqual({
-            changeCounter: undefined,
             name: 'Field1',
             status: ValidationStatus.NotAttempted,
             issuesFound: null,
-            value: undefined,
+            _sdt: 'undefined',
         });
     });
 });

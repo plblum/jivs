@@ -40,6 +40,8 @@ describe('DataTypeComparerLookupKeyAnalyzer', () => {
 
     class NumberHosterIdentifier implements IDataTypeIdentifier
     {
+        serialize(): never { throw new Error('Serialization is not used in this test.'); }
+        deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
         dataTypeLookupKey: string = numberHosterLookupKey;
         supportsValue(value: any): boolean {
             return value instanceof NumberHoster;

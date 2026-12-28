@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { EqualToConditionConfig } from '../../src/Conditions/ComparisonCondition_classes';
 import { RegExpCondition, RegExpConditionConfig } from '../../src/Conditions/ConcreteConditions';
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from '../../src/Conditions/ConditionTypes';
@@ -6,6 +7,7 @@ import { ValueHostName } from '../../src/DataTypes/BasicTypes';
 import { LookupKey } from '../../src/DataTypes/LookupKeys';
 import { CalcValueHostConfig, ICalcValueHost } from "../../src/Interfaces/CalcValueHost";
 import { FieldValueHostConfig, FieldValueHostInstanceState, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
+import { IDataTypeIdentifier } from '../../src/Interfaces/DataTypeIdentifier';
 import { IDisposable } from '../../src/Interfaces/General_Purpose';
 import { IJivsServices } from '../../src/Interfaces/JivsServices';
 import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
@@ -538,43 +540,6 @@ describe('constructor and initial property values', () => {
         vh.validate();
         expect(vh.validationStatus).toBe(ValidationStatus.Invalid);
     });
-    // This test fails because the captured state for Date objects does not preserve the actual Date instance correctly, leading to validation issues when restoring the state.
-    // We need valuehostsmanager.captureState to correctly capture and restore Date objects and actual class objects.
-    //     test('Configure with an actual Date object to ensure that object is still present when needed', () => {
-//         let services = createJivsServicesForTesting();
-//         let cf = services.conditionFactory as ConditionFactory;
-//         cf.register<EqualToConditionConfig>(ConditionType.EqualTo, (config) => new EqualToCondition(config));
-//         let savedState = createCapturedStateAsString([
-//             <FieldValueHostInstanceState>{
-//                 name: 'Property1',
-//                 value: new Date(2000, 0, 1)
-//             }
-//         ]);
-//         let vhm = new ValueHostsManager({
-//             services: services,
-//             valueHostConfigs: [<FieldValueHostConfig>{
-//                 valueHostType: ValueHostType.Field,
-//                 name: 'Property1',
-//                 dataType: LookupKey.Date,
-//                 validatorConfigs: [
-//                     <ValidatorConfig>{
-//                         validatorType: ValidatorType.Validator,
-//                         conditionConfig: <EqualToConditionConfig>{
-//                             conditionType: ConditionType.EqualTo,
-//                             valueHostName: 'Property1',
-//                             secondValue: new Date(2000, 0, 1)
-//                         }
-
-//                     }
-//                 ]
-//             }],
-//             capturedState: savedState
-//         });
-
-//         let vh = vhm.getFieldValueHost('Property1')!;
-//         vh.validate();
-//         expect(vh.validationStatus).toBe(ValidationStatus.Undetermined);
-//     });
  });
 
 function testValueHostInstanceState(testItem: Publicify_ValueHostsManager, valueHostName: ValueHostName,
@@ -3945,6 +3910,236 @@ describe('Round trip caching of Config and State', () => {
         expect(field2State.issuesFound).toBeNull();
     });
 });
+
+// Manager capture and restoration must retain native values through the outer JSON transfer.
+describe('ValueHostsManager serialized value round trips', () => {
+    class TestValue {
+        constructor(public amount: number = 0) {}
+    }
+
+    class TestIdentifier implements IDataTypeIdentifier {
+        public dataTypeLookupKey = 'TestValue';
+        public serializeCalls = 0;
+        public deserializeCalls = 0;
+        public supportsValue(value: unknown): boolean { return value instanceof TestValue; }
+        public sampleValue(): TestValue { return new TestValue(); }
+        public serialize(value: unknown): unknown {
+            this.serializeCalls++;
+            return { amount: (value as TestValue).amount };
+        }
+        public deserialize(value: unknown): TestValue {
+            this.deserializeCalls++;
+            return new TestValue((value as { amount: number }).amount);
+        }
+    }
+
+    test('Restores multiple native data types and undefined instead of the configured initial value', () => {
+        let services = createJivsServicesForTesting();
+        services.dataTypeIdentifierService.register(new TestIdentifier());
+        let configs: ValueHostConfig[] = [
+            { name: 'Date', valueHostType: ValueHostType.Static, dataType: LookupKey.DateTime,
+                initialValue: new Date('2024-02-29T12:34:56.789Z') },
+            { name: 'Text', valueHostType: ValueHostType.Static, initialValue: 'hello' },
+            { name: 'Null', valueHostType: ValueHostType.Static, initialValue: null },
+            { name: 'Missing', valueHostType: ValueHostType.Static, initialValue: 'default' },
+            { name: 'Number', valueHostType: ValueHostType.Static, initialValue: -12.75 },
+            { name: 'Boolean', valueHostType: ValueHostType.Static, initialValue: false },
+            { name: 'Custom', valueHostType: ValueHostType.Static, dataType: 'TestValue',
+                initialValue: new TestValue(42) }
+        ];
+        let source = new ValueHostsManager({ services, valueHostConfigs: configs });
+        source.getValueHost('Missing')!.setValueToUndefined();
+        let originalDate = source.getValueHost('Date')!.getValue();
+        let originalCustom = source.getValueHost('Custom')!.getValue();
+        let oldCounter = source.getValueHost('Missing')!.changeCounter;
+        let changes = 0;
+        source.onValueChanged = () => { changes++; };
+
+        let captured = source.captureState();
+        let parsed: StateContainer = JSON.parse(captured);
+        expect(parsed.vh.find(state => state.name === 'Date')).toEqual(expect.objectContaining({
+            value: '2024-02-29T12:34:56.789Z', _sdt: LookupKey.Date
+        }));
+        expect(parsed.vh.find(state => state.name === 'Text')).toEqual(expect.objectContaining({ value: 'hello' }));
+        expect(parsed.vh.find(state => state.name === 'Null')).toEqual(expect.objectContaining({ value: null }));
+        expect(parsed.vh.find(state => state.name === 'Number')).toEqual(expect.objectContaining({ value: -12.75 }));
+        expect(parsed.vh.find(state => state.name === 'Boolean')).toEqual(expect.objectContaining({ value: false }));
+        expect(parsed.vh.find(state => state.name === 'Custom')).toEqual(expect.objectContaining({
+            value: { amount: 42 }, _sdt: 'TestValue'
+        }));
+        expect(parsed.vh.find(state => state.name === 'Missing')).toEqual(expect.objectContaining({ _sdt: 'undefined' }));
+        expect(parsed.vh.find(state => state.name === 'Missing')).not.toHaveProperty('value');
+        for (let name of ['Text', 'Null', 'Number', 'Boolean'])
+            expect(parsed.vh.find(state => state.name === name)).not.toHaveProperty('_sdt');
+        expect(source.getValueHost('Date')!.getValue()).toBe(originalDate);
+        expect(source.getValueHost('Custom')!.getValue()).toBe(originalCustom);
+        expect(source.getValueHost('Missing')!.changeCounter).toBe(oldCounter);
+        expect(changes).toBe(0);
+
+        let restored = new ValueHostsManager({ services, valueHostConfigs: configs, capturedState: captured });
+        let restoredDate = restored.getValueHost('Date')!.getValue();
+        expect(restoredDate).toBeInstanceOf(Date);
+        expect(restoredDate.getTime()).toBe(originalDate.getTime());
+        expect(restored.getValueHost('Text')!.getValue()).toBe('hello');
+        expect(restored.getValueHost('Null')!.getValue()).toBeNull();
+        expect(restored.getValueHost('Number')!.getValue()).toBe(-12.75);
+        expect(restored.getValueHost('Boolean')!.getValue()).toBe(false);
+        expect(restored.getValueHost('Custom')!.getValue()).toBeInstanceOf(TestValue);
+        expect(restored.getValueHost('Custom')!.getValue().amount).toBe(42);
+        expect(restored.getValueHost('Missing')!.getValue()).toBeUndefined();
+        expect(restored.getValueHost('Missing')!.changeCounter).toBe(oldCounter);
+        expect((JSON.parse(restored.captureState()) as StateContainer).vh).toEqual(parsed.vh);
+
+        let delayed = new ValueHostsManager({ services, valueHostConfigs: [], capturedState: captured });
+        expect(delayed.addValueHost(configs[3], null).getValue()).toBeUndefined();
+    });
+
+    test('A restored Date remains usable by a field validator', () => {
+        let services = createJivsServicesForTesting({ registerConditions: 'all' });
+        let date = new Date('2024-02-29T12:34:56.789Z');
+        let config: FieldValueHostConfig = {
+            name: 'Date',
+            valueHostType: ValueHostType.Field,
+            dataType: LookupKey.Date,
+            validatorConfigs: [<ValidatorConfig>{
+                validatorType: ValidatorType.Validator,
+                conditionConfig: <EqualToConditionConfig>{
+                    conditionType: ConditionType.EqualTo,
+                    secondValue: date
+                },
+                errorMessage: 'Dates differ'
+            }]
+        };
+        let source = new ValueHostsManager({ services, valueHostConfigs: [config] });
+        source.getFieldValueHost('Date')!.setValue(date);
+        let restored = new ValueHostsManager({
+            services, valueHostConfigs: [config], capturedState: source.captureState()
+        });
+        let field = restored.getFieldValueHost('Date')!;
+        expect(field.getValue()).toBeInstanceOf(Date);
+        field.validate();
+        expect(field.validationStatus).toBe(ValidationStatus.Valid);
+        field.setValue(new Date('2024-03-01T12:34:56.789Z'));
+        field.validate();
+        expect(field.validationStatus).toBe(ValidationStatus.Invalid);
+    });
+
+    test('Lazy-loads a custom identifier for capture and for a host added after restoration', () => {
+        let sourceServices = createJivsServicesForTesting();
+        let sourceIdentifier = new TestIdentifier();
+        let sourceLoads = 0;
+        sourceServices.dataTypeIdentifierService.lazyLoad = service => {
+            sourceLoads++;
+            service.register(sourceIdentifier);
+        };
+        let config: ValueHostConfig = {
+            name: 'Custom', valueHostType: ValueHostType.Static,
+            dataType: LookupKey.String, initialValue: new TestValue(42)
+        };
+        let source = new ValueHostsManager({ services: sourceServices, valueHostConfigs: [config] });
+        let captured = source.captureState();
+        expect(sourceLoads).toBe(1);
+        expect(sourceIdentifier.serializeCalls).toBe(1);
+        expect((JSON.parse(captured) as StateContainer).vh[0]).toEqual(expect.objectContaining({
+            value: { amount: 42 }, _sdt: 'TestValue'
+        }));
+
+        let targetServices = createJivsServicesForTesting();
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        targetServices.loggingService = logger;
+        let targetIdentifier = new TestIdentifier();
+        let targetLoads = 0;
+        targetServices.dataTypeIdentifierService.lazyLoad = service => {
+            targetLoads++;
+            service.register(targetIdentifier);
+        };
+        let target = new ValueHostsManager({ services: targetServices, valueHostConfigs: [], capturedState: captured });
+        expect(targetLoads).toBe(0);
+        let host = target.addValueHost(config, null);
+        expect(targetLoads).toBe(1);
+        expect(targetIdentifier.deserializeCalls).toBe(1);
+        expect(host.getValue()).toBeInstanceOf(TestValue);
+        expect(host.getValue().amount).toBe(42);
+
+        host.setValue(new TestValue(61));
+        let replacement = target.addOrUpdateValueHost(config, null);
+        expect(replacement.getValue()).toBeInstanceOf(TestValue);
+        expect(replacement.getValue().amount).toBe(61);
+        expect(targetIdentifier.deserializeCalls).toBe(1);
+        expect(logger.findMessage(/^addValueHost\(Custom\)$/, LoggingLevel.Debug, null,
+            { feature: 'Manager', type: 'ValueHostsManager' })).toBeTruthy();
+        expect(logger.findMessage(/^addOrUpdateValueHost\(Custom\)$/, LoggingLevel.Debug, null,
+            { feature: 'Manager', type: 'ValueHostsManager' })).toBeTruthy();
+        expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('Runs cleanup on serialized state before restoring its Date and retains extension properties', () => {
+        class RecordingFactory extends ValueHostFactory {
+            public cleanedState: ValueHostInstanceState | null = null;
+            public override cleanupInstanceState(state: ValueHostInstanceState, config: ValueHostConfig): void {
+                this.cleanedState = { ...state };
+                super.cleanupInstanceState(state, config);
+            }
+        }
+        let services = new MockJivsServices(false, false);
+        let config: ValueHostConfig = { name: 'Date', valueHostType: ValueHostType.Static };
+        let source = new ValueHostsManager({ services, valueHostConfigs: [] });
+        let suppliedState = {
+            name: 'Date', value: new Date('2024-02-29T12:34:56.789Z'), customNote: 'retained'
+        };
+        source.addValueHost(config, suppliedState);
+        let captured = source.captureState();
+
+        let factory = new RecordingFactory();
+        factory.register(new StaticValueHostGenerator());
+        services.valueHostFactory = factory;
+        let restored = new ValueHostsManager({ services, valueHostConfigs: [config], capturedState: captured });
+        expect(factory.cleanedState).toEqual(expect.objectContaining({
+            value: '2024-02-29T12:34:56.789Z', _sdt: LookupKey.Date, customNote: 'retained'
+        }));
+        expect(restored.getValueHost('Date')!.getValue()).toEqual(suppliedState.value);
+        expect(restored.getValueHost('Date')!.getValue()).toBeInstanceOf(Date);
+        expect((JSON.parse(restored.captureState()) as StateContainer).vh[0])
+            .toEqual(expect.objectContaining({ customNote: 'retained' }));
+        expect(suppliedState.value).toBeInstanceOf(Date);
+    });
+
+    test('An explicitly supplied native initial state is not deserialized', () => {
+        let services = createJivsServicesForTesting();
+        let identifier = new TestIdentifier();
+        services.dataTypeIdentifierService.register(identifier);
+        let manager = new ValueHostsManager({ services, valueHostConfigs: [] });
+        let state = { name: 'Custom', value: new TestValue(7) };
+        let host = manager.addValueHost({ name: 'Custom', valueHostType: ValueHostType.Static }, state);
+        expect(host.getValue()).toBeInstanceOf(TestValue);
+        expect(host.getValue().amount).toBe(7);
+        expect(state.value).toBeInstanceOf(TestValue);
+        expect(identifier.deserializeCalls).toBe(0);
+    });
+
+    test('Propagates a missing identifier error from the host during capture', () => {
+        let services = createJivsServicesForTesting();
+        let manager = new ValueHostsManager({
+            services, valueHostConfigs: [{ name: 'Custom', valueHostType: ValueHostType.Static, initialValue: new TestValue(7) }]
+        });
+        expect(() => manager.captureState()).toThrow(/Custom.*no DataTypeIdentifier/);
+    });
+
+    test('Rejects restored state when its custom identifier is not available', () => {
+        let sourceServices = createJivsServicesForTesting();
+        sourceServices.dataTypeIdentifierService.register(new TestIdentifier());
+        let config: ValueHostConfig = {
+            name: 'Custom', valueHostType: ValueHostType.Static, initialValue: new TestValue(7)
+        };
+        let source = new ValueHostsManager({ services: sourceServices, valueHostConfigs: [config] });
+        let captured = source.captureState();
+        let targetServices = createJivsServicesForTesting();
+        expect(() => new ValueHostsManager({
+            services: targetServices, valueHostConfigs: [config], capturedState: captured
+        })).toThrow(/No DataTypeIdentifier.*TestValue.*Custom/);
+    });
+});
+
 describe('addExternalIssueFound()', () => {
     test('delegates to the named enabled validatable host', () => {
         let config = {

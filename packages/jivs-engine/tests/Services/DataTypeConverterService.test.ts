@@ -41,6 +41,8 @@ class TestDataTypeAsNumberConverter implements IDataTypeConverter {
     }
 }
 class TestDataTypeAsNumberIdentifier implements IDataTypeIdentifier {
+    serialize(): never { throw new Error('Serialization is not used in this test.'); }
+    deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
     dataTypeLookupKey: string = testNumberLookupKey;
     supportsValue(value: any): boolean {
         return value instanceof TestDataTypeAsNumber;
@@ -79,6 +81,8 @@ class TestDataTypeAsStringConverter implements IDataTypeConverter {
 
 }
 class TestDataTypeAsStringIdentifier implements IDataTypeIdentifier {
+    serialize(): never { throw new Error('Serialization is not used in this test.'); }
+    deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
     dataTypeLookupKey: string = testStringLookupKey;
     supportsValue(value: any): boolean {
         return value instanceof TestDataTypeAsString;
@@ -118,6 +122,8 @@ class TestDataTypeAsDateConverter implements IDataTypeConverter {
 
 }
 class TestDataTypeAsDateIdentifier implements IDataTypeIdentifier {
+    serialize(): never { throw new Error('Serialization is not used in this test.'); }
+    deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
     dataTypeLookupKey: string = testDateLookupKey;
     supportsValue(value: any): boolean {
         return value instanceof TestDataTypeAsDate;
@@ -951,6 +957,8 @@ describe('convertUntilResult', () => {
 
             }
             class Level2Identifier implements IDataTypeIdentifier {
+                serialize(): never { throw new Error('Serialization is not used in this test.'); }
+                deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
 
                 dataTypeLookupKey: string = level2LookupKey;
                 supportsValue(value: any): boolean {
@@ -961,6 +969,8 @@ describe('convertUntilResult', () => {
                 }                
             }
             class Level1Identifier implements IDataTypeIdentifier {
+                serialize(): never { throw new Error('Serialization is not used in this test.'); }
+                deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
                 dataTypeLookupKey: string = level1LookupKey;
                 supportsValue(value: any): boolean {
                     return value instanceof Level1;
@@ -1153,6 +1163,8 @@ describe('convertUntilResult', () => {
 
         }
         class StringToSingleCharLookupKeyIdentifier implements IDataTypeIdentifier {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             constructor(lookupKey: string) {
                 this.dataTypeLookupKey = lookupKey;
             }

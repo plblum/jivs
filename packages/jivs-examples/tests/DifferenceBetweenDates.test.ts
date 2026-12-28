@@ -3,6 +3,7 @@ import { ValidationSeverity } from "@plblum/jivs-engine/build/Interfaces/Validat
 import { configureVMForDifferenceBetweenDates } from "../src/DifferenceBetweenDates";
 import { ConditionType } from "@plblum/jivs-engine/build/Conditions/ConditionTypes";
 import { ValidationState, ValidationRunOutcome } from "@plblum/jivs-engine/build/Interfaces/Validation";
+import { IssueType } from "@plblum/jivs-engine/build/Interfaces/Validation";
 
 describe('Difference between dates is less than 10', () => {
     test('StartDate = EndDate. No errors', async () => {
@@ -67,6 +68,7 @@ describe('Difference between dates is less than 10', () => {
                 doNotSave: true
             }],
             asyncProcessing: false,
+            rankedIssueType: IssueType.Validation,
             runOutcome: ValidationRunOutcome.Completed
         };        
         expect(result).toEqual(expected);
@@ -92,6 +94,7 @@ describe('Difference between dates is less than 10', () => {
                 doNotSave: true
                 }],
             asyncProcessing: false,
+            rankedIssueType: IssueType.Validation,
             runOutcome: ValidationRunOutcome.Completed
         };
         expect(result).toEqual(expected);

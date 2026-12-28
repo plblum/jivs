@@ -33,17 +33,23 @@ export interface IDataTypeIdentifierService extends IDataTypeService<IDataTypeId
     supports(value: any, lookupKey: string): boolean | undefined;
 
     /**
-     * Finds the matching DataType LookupKey for the given value or 
-     * null if not supported.
-     * @param value 
-     * @returns 
+     * Finds the first registered identifier that supports the value.
+     * The lazy loader runs only when no currently registered identifier matches.
+     * This selection is also used to serialize object values in captured state.
+     * @param value - The native value to identify.
+     * @returns The matching identifier, or null if none supports the value.
      */
     find(value: any): IDataTypeIdentifier | null;
 
     /**
-     * Determines if the lookup key has an associated DataTypeIdentifier.
-     * @param lookupKey 
-     * @param caseInsensitive When true, uses a case insensitive comparison.
+     * Finds an identifier registered for the exact lookup key, without
+     * following fallbacks. Runs the lazy loader before looking up the key.
+     * When a lazy registration replaces an existing identifier, its
+     * serialization must be compatible with any state already captured under
+     * that key.
+     * @param lookupKey - The key registered by the identifier.
+     * @param caseInsensitive - When true, uses a case-insensitive comparison.
+     * @returns The matching identifier, or null if the key is not registered.
      */
     findByLookupKey(lookupKey: string, caseInsensitive?: boolean): IDataTypeIdentifier | null;
 }

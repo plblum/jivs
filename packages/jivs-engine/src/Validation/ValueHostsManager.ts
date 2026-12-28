@@ -319,6 +319,7 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
      * Get the current state of the ValueHostsManager as a string.
      * It packages state in StateContainer and converts to JSON for transfer.
      * Typically used with the page generated on the server after a round-trip.
+     * ValueHosts serialize object values using registered DataTypeIdentifiers.
      * @returns The JSON string representing the current state of the ValueHostsManager.
      */
     public captureState(): string

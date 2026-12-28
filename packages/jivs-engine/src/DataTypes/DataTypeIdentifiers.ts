@@ -7,7 +7,9 @@
  * @module jivs-engine/DataTypes/ConcreteClasses/DataTypeIdentifiers
  */
 import { IDataTypeIdentifier } from '../Interfaces/DataTypeIdentifier';
+import { CodingError } from '../Utilities/ErrorHandling';
 import { LookupKey } from './LookupKeys';
+
 /**
  * Identifies a value as a strings (typeof value === 'string'), and associates it
  * with the lookup key "String" (const LookupKey.String)
@@ -20,6 +22,16 @@ export class StringDataTypeIdentifier implements IDataTypeIdentifier
     }
     public supportsValue(value: any): boolean {
         return typeof value === 'string';
+    }
+
+    /** {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeIdentifier!IDataTypeIdentifier.serialize} */
+    public serialize(value: unknown): unknown {
+        return value;
+    }
+
+    /** {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeIdentifier!IDataTypeIdentifier.deserialize} */
+    public deserialize(value: unknown): unknown {
+        return value;
     }
 
     public sampleValue() : string {
@@ -40,7 +52,17 @@ export class NumberDataTypeIdentifier implements IDataTypeIdentifier
     public supportsValue(value: any): boolean {
         return typeof value === 'number';
     }
-    
+
+    /** {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeIdentifier!IDataTypeIdentifier.serialize} */
+    public serialize(value: unknown): unknown {
+        return value;
+    }
+
+    /** {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeIdentifier!IDataTypeIdentifier.deserialize} */
+    public deserialize(value: unknown): unknown {
+        return value;
+    }
+
     public sampleValue() : number {
         return 1;
     }
@@ -60,12 +82,56 @@ export class BooleanDataTypeIdentifier implements IDataTypeIdentifier
         return typeof value === 'boolean';
     }
 
+    /** {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeIdentifier!IDataTypeIdentifier.serialize} */
+    public serialize(value: unknown): unknown {
+        return value;
+    }
+
+    /** {@inheritDoc jivs-engine/DataTypes/Types/IDataTypeIdentifier!IDataTypeIdentifier.deserialize} */
+    public deserialize(value: unknown): unknown {
+        return value;
+    }
+
     public sampleValue() : boolean {
         return true;
     }
     
 }
 
+/**
+ * Base class for Data Types associated with JavaScript Date objects.
+ */
+export abstract class DateObjectDataTypeIdentifierBase implements IDataTypeIdentifier
+{
+    public abstract get dataTypeLookupKey(): string
+    public supportsValue(value: any): boolean
+    {
+        return value instanceof Date;
+    }
+
+    /** Serializes the full timestamp as an ISO string. Throws a CodingError for an invalid Date. */
+    public serialize(value: unknown): string
+    {
+        const date = value as Date;
+        if (Number.isNaN(date.getTime()))
+            throw new CodingError('Cannot serialize an invalid Date.');
+        return date.toISOString();        
+    }
+
+    /** Reconstructs a Date from the serialized ISO timestamp. */
+    public deserialize(value: unknown): Date
+    {
+        if (typeof value !== 'string')
+            throw new CodingError('Cannot deserialize non-string value to Date.');
+        return new Date(value as string);
+    }
+
+    public sampleValue(): Date
+    {
+        return new Date(2000, 1, 15, 0, 0, 0, 0); // Feb 15, 2000 isn't particularly meaningful
+    }
+
+}
 /**
  * Identifies a value as a Date object (value instanceof Date), and associates it
  * with the lookup key "Date" (const LookupKey.Date)
@@ -76,20 +142,12 @@ export class BooleanDataTypeIdentifier implements IDataTypeIdentifier
  * before DateTimeDataTypeIdentifier and others that check for Date object
  * because LookupKey.Date is the default for identify() matching.
  */
-export class DateDataTypeIdentifier implements IDataTypeIdentifier
+export class DateDataTypeIdentifier extends DateObjectDataTypeIdentifierBase
 {
     public get dataTypeLookupKey(): string
     {
         return LookupKey.Date;
-    }
-    public supportsValue(value: any): boolean {
-        return value instanceof Date;
-    }
-
-    public sampleValue() : Date {
-        return new Date(2000, 1, 15, 0, 0, 0, 0); // Feb 15, 2000 isn't particularly meaningful
-    }
-    
+    }    
 }
 /**
  * Identifies a value as a Date object with time (value instanceof Date), and associates it
@@ -97,17 +155,14 @@ export class DateDataTypeIdentifier implements IDataTypeIdentifier
  * When DataTypeIdentifierService uses identify(), this must be registered
  * after DateDataTypeIdentifier to ensure that LookupKey.Date is always matched.
  */
-export class DateTimeDataTypeIdentifier implements IDataTypeIdentifier
+export class DateTimeDataTypeIdentifier extends DateObjectDataTypeIdentifierBase
 {
     public get dataTypeLookupKey(): string
     {
         return LookupKey.DateTime;
     }
-    public supportsValue(value: any): boolean {
-        return value instanceof Date;
-    }
 
-    public sampleValue() : Date {
+    public override sampleValue() : Date {
         return new Date(2000, 1, 15, 12, 0, 0, 0); // Feb 15, 2000 12:00:00
     }
 }
@@ -117,18 +172,15 @@ export class DateTimeDataTypeIdentifier implements IDataTypeIdentifier
  * with the lookup key "TimeOfDay" (const LookupKey.TimeOfDay)
  * When DataTypeIdentifierService uses identify(), this must be registered
  * after DateDataTypeIdentifier to ensure that LookupKey.Date is always matched.
- */
-export class TimeOfDayDataTypeIdentifier implements IDataTypeIdentifier
+    */
+    export class TimeOfDayDataTypeIdentifier extends DateObjectDataTypeIdentifierBase
 {
     public get dataTypeLookupKey(): string
     {
         return LookupKey.TimeOfDay;
     }
-    public supportsValue(value: any): boolean {
-        return value instanceof Date;
-    }
 
-    public sampleValue() : Date {
+    public override sampleValue() : Date {
         return new Date(2000, 1, 15, 12, 0, 0, 0); // 12:00:00
     }
 }
@@ -139,17 +191,14 @@ export class TimeOfDayDataTypeIdentifier implements IDataTypeIdentifier
  * When DataTypeIdentifierService uses identify(), this must be registered
  * after DateDataTypeIdentifier to ensure that LookupKey.Date is always matched.
  */
-export class LocalDateDataTypeIdentifier implements IDataTypeIdentifier
+export class LocalDateDataTypeIdentifier extends DateObjectDataTypeIdentifierBase
 {
     public get dataTypeLookupKey(): string
     {
         return LookupKey.LocalDate;
     }
-    public supportsValue(value: any): boolean {
-        return value instanceof Date;
-    }
 
-    public sampleValue() : Date {
+    public override sampleValue() : Date {
         return new Date(2000, 1, 15, 0, 0, 0, 0); // Feb 15, 2000
     }
 }

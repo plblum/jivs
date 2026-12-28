@@ -15,8 +15,8 @@
  * We need to teach this library about your TimeSpan.
  * You will create and register 2 classes with the dataTypeConverterService and dataTypeIdentifierService properties 
  * (found on the JivsServices object).
- * 1. IDataTypeIdentifier - Class to recognize the TimeSpan object and give it a Lookup Key.
- *    See TimeSpanIdentifier class below.
+ * 1. IDataTypeIdentifier - Class to recognize the TimeSpan object, give it a Lookup Key,
+ *    and serialize it in captured ValueHost state. See TimeSpanIdentifier below.
  * 2. IDataTypeConverter - Class that knows how to get the number from the value coming
  *    from the ValueHost (converts TimeSpan to total hours)
  *    See TimeSpanToHoursConverter class below.
@@ -76,6 +76,16 @@ export class TimeSpanIdentifier implements IDataTypeIdentifier
     public get dataTypeLookupKey(): string { return TimeSpanLookupKey;}
     public supportsValue(value: any): boolean {
         return value instanceof TimeSpan;
+    }
+    /** Converts a TimeSpan into a JSON-compatible representation. */
+    public serialize(value: unknown): unknown {
+        const timeSpan = value as TimeSpan;
+        return { hours: timeSpan.hours, minutes: timeSpan.minutes, seconds: timeSpan.seconds };
+    }
+    /** Reconstructs a TimeSpan from its serialized components. */
+    public deserialize(value: unknown): TimeSpan {
+        const parts = value as { hours: number; minutes: number; seconds: number };
+        return new TimeSpan(parts.hours, parts.minutes, parts.seconds);
     }
     public sampleValue() : TimeSpan {
         return new TimeSpan(1, 30);

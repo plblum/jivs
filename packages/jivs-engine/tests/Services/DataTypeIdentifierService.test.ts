@@ -12,6 +12,8 @@ import { MockJivsServices } from "../TestSupport/mocks";
 
 class TestDataType { }
 class TestIdentifier implements IDataTypeIdentifier {
+    serialize(): never { throw new Error('Serialization is not used in this test.'); }
+    deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
     dataTypeLookupKey: string = 'TEST';
     supportsValue(value: any): boolean {
         return value instanceof TestDataType;
@@ -45,6 +47,8 @@ describe('DataTypeIdentifierService register and find', () => {
     test('register replaces existing item', () => {
         class TestDataType { }
         class TestIdentifier implements IDataTypeIdentifier {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             dataTypeLookupKey: string = LookupKey.Date;  // will replace Dates...
             supportsValue(value: any): boolean {
                 return value instanceof TestDataType;
@@ -184,6 +188,8 @@ describe('DataTypeIdentifierService.supports', () => {
 
     test('Uses the expected custom identifier when its values also match the String identifier', () => {
         class CodeIdentifier implements IDataTypeIdentifier {
+            serialize(): never { throw new Error('Serialization is not used in this test.'); }
+            deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
             public dataTypeLookupKey = 'Code';
             public supportsValue(value: any): boolean {
                 return typeof value === 'string' && /^[A-Z]{2}$/.test(value);
@@ -356,6 +362,8 @@ describe('lazyLoad', () => {
     class NormalDataType { }
     class NormalIdentifier implements IDataTypeIdentifier
     {
+        serialize(): never { throw new Error('Serialization is not used in this test.'); }
+        deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
         dataTypeLookupKey: string = 'Normal';
         supportsValue(value: any): boolean {
             return value instanceof NormalDataType;
@@ -367,6 +375,8 @@ describe('lazyLoad', () => {
     class LazyDataType { }
     class LazyLoadIdentifier implements IDataTypeIdentifier
     {
+        serialize(): never { throw new Error('Serialization is not used in this test.'); }
+        deserialize(): never { throw new Error('Deserialization is not used in this test.'); }
         dataTypeLookupKey: string = 'LazyLoad';
         supportsValue(value: any): boolean {
             return value instanceof LazyDataType;
