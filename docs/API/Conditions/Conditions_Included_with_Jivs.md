@@ -71,6 +71,9 @@ interface RequireTextConditionConfig = {
 Evaluates the native value to ensure it is not null. This is another type of "required" condition.
 The [RequireText](#requiretext) condition also handles null, but targets string native values which also may have
 an empty string to report an error.
+
+It is essential to mark the data type itself as nullable when using `NotNullCondition`. Otherwise a null will be rejected by the `DataTypeCheckCondition` as an invalid value.
+
 ```ts
 notNull(errorMessage?, summaryMessage?);
 notNull({ // these are the validator parameters
@@ -88,12 +91,14 @@ Error message tokens: `{Label} {Value}`
 
 **Examples**
 ```ts
-builder.field('fieldname').notNull();
-builder.field('fieldname').notNull('error message', 'summary message')
-builder.field('fieldname').notNull({ 
+builder.field('fieldname', nullable(datatype)).notNull();
+builder.field('fieldname', nullable(datatype)).notNull('error message', 'summary message')
+builder.field('fieldname', nullable(datatype)).notNull({ 
     errorMessage: 'error message',
     summaryMessage: 'summary message' 
 });	
+// another format for indicating null:
+builder.field('fieldname', datatype, { nullable: true }).notNull();
 ```
 Condition class: [`NotNullCondition`](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Conditions_ConcreteConditions.NotNullCondition.html)
 
