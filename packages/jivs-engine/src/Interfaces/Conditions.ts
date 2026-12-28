@@ -25,6 +25,7 @@ import { IValueHost } from './ValueHost';
 import { IJivsServices } from './JivsServices';
 import { IFieldValueHost } from './FieldValueHost';
 import { IValueHostsManager } from './ValueHostsManager';
+import type { IssueType } from './Validation';
 
 /**
  * The basis for any condition that you want to work with these validators.
@@ -68,9 +69,22 @@ export interface ICondition {
     evaluate(valueHost: IValueHost | null, valueHostsManager: IValueHostsManager): ConditionEvaluateResult;
 
     /**
+     * The issue type for the most recent evaluation when it returned NoMatch.
+     * Undefined means an ordinary validation issue. A Validator reads this immediately
+     * after evaluate() or evaluateDuringEdits() returns NoMatch and copies it to IssueFound.type.
+     * It does not use this property when evaluation is skipped or returns another result.
+     *
+     * Implementations that use this property must assign or reset it on every evaluation,
+     * including during-edit evaluation and error paths. This is transient condition-instance
+     * state, not ValueHost instance state. Use a separate condition instance for each usage.
+     */
+    readonly evaluatedIssueType?: IssueType;
+
+    /**
      * Helps identify the purpose of the Condition. Impacts:
      * * Sort order of the list of Conditions evaluated by an Validator,
-     *   placing Require first and DataTypeCheck second.
+     *   placing Require before supplemental DataTypeCheck conditions.
+     *   FieldValueHost places its native-value DataTypeCheckCondition guard before Require.
      * * Sets FieldValueHostConfig.required.
      * * Sets ValidatorConfig.severity when undefined, where Require
      *   and DataTypeCheck will use Severe. Others will use Error.
@@ -154,31 +168,34 @@ export enum ConditionEvaluateResult {
 /**
  * Each Category gets assigned a category. For the most part, these are merely info.
  * However, Require and DataTypeCheck have special meaning.
- * Require - the FieldValueHostConfig.required property is set if this is found.
- *   These conditions are always placed first in the evaluation order.
+ * Require - the FieldValueHost.required property is true if this is found.
+ *   These conditions are placed before other categories except the field's native-value guard.
  *   When Require, ValidatorConfig.severity of Undefined is treated as Severe, not Error
  *   to stop further Condition evaluation.
  * DataTypeCheck - used to ensure we have a valid native object that can be used by other
  *   conditions. Because these should be evaluated before those, these conditions
- *   are placed just after Require.
+ *   are placed just after Require, except that FieldValueHost places its
+ *   DataTypeCheckCondition native-value guard before Require.
  *   When DataTypeCheck, ValidatorConfig.severity of Undefined is treated as Severe, not Error,
  *   to stop further Condition evaluation.
  *   Users may set RegExpCondition's Category to DataTypeCheck if the expression confirms 
  *   a string is the expected data type, like USPhoneNumber or EmailAddress.
  * In fact, these categories determine a sort order for the Conditions on one ValidatorsValueHostBase.
- * Thus, its imperitive we preserve the order of first two.
+ * The enum values determine the category sort order; the field guard is a separate exception.
  */
 export enum ConditionCategory {
     /**
      * Use when the data is required: RequireTextCondition, NotNullCondition.
-     * These will be evaluated first by the ValidatorsValueHostBase, and will stop further evaluation
+     * These are evaluated before other categories except the FieldValueHost native-value guard,
+     * and will stop further evaluation
      * if evaluation is NoMatch (unless user explicitly sets ValidatorConfig.severity to Error or Warning.)
      */
     Require,
     /**
      * Use to check the data is in its expected final form, whether a primitive, object (like Date), or
      * if it remains a string, it contains the expected pattern: DataTypeCheckCondition, RegExpCondition
-     * These will be evaluated before all other conditions except Require, and will stop further evaluation
+     * The FieldValueHost native-value guard is evaluated before Require. Other conditions in this
+     * category are evaluated after Require and before the remaining categories, and will stop further evaluation
      * if evaluation is NoMatch (unless user explicitly sets ValidatorConfig.severity to Error or Warning.)
       */
     DataTypeCheck,

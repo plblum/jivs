@@ -179,8 +179,8 @@ export enum ValidationSeverity {
      * It is the default for validators with Category = Require and DataTypeCheck 
      * (RequireTextCondition and DataTypeCheckCondition).
      * - RequireTextCondition - If you don't have any data to evaluate, none of the remaining validators serve a purpose.
-     * - DataTypeCheckCondition - If you cannot convert a string to the native data type,
-     * none of the remaining validators have native data to evaluate.
+     * - DataTypeCheckCondition - If the native value is incompatible with its data type,
+     * later validators may not be able to evaluate it safely.
      */
     Severe
 }
@@ -196,6 +196,8 @@ export interface IssueFound
      * Set this to IssueType.Failure for operational failures and exceptions.
      * For example, network and server errors.
      * Leave it undefined or assign to IssueType.Validation for validation issues.
+     * Use IssueType.IllegalInput when an issue identifies an incompatible native value
+     * or another form of illegal input determined by the application.
      * 
      * Some use-cases for IssueType.Failure:
      * - To show an operational failure to the user through the UI.
@@ -322,6 +324,16 @@ export interface ValidationStateCommon
  */
 export interface ValidationState extends ValidationStateCommon
 {
+    /**
+     * Highest-ranked type among the issues in this state, or undefined when there
+     * are no issues. The order is IllegalInput, Failure, then Validation; an issue
+     * with no type ranks as Validation. The ranking includes external issues and
+     * follows the same group filtering as issuesFound.
+     *
+     * This describes the issues in the snapshot, not whether validation completed
+     * or all fields were evaluated. Check runOutcome and doNotSave separately.
+     */
+    rankedIssueType?: IssueType;
 
     /**
      * Only supplied by the ValueHostsManager.validate() run as it has to handle
@@ -344,6 +356,7 @@ export interface ValidationState extends ValidationStateCommon
  * Represents the type of an issue found during validation or operational checks.
  * Use IssueType.Validation for validation-related issues.
  * Use IssueType.Failure for operational failures and exceptions.
+ * Use IssueType.IllegalInput for input identified as illegal by a condition or application.
  */
 export enum IssueType
 {
@@ -354,7 +367,13 @@ export enum IssueType
     /**
      * Operational failures and exceptions.
      */
-    Failure = 'Failure'
+    Failure = 'Failure',
+    /**
+     * Input rejected as outside its native-value contract or otherwise identified
+     * as illegal by the application. The application decides how to respond.
+     * Example usage: HTTP response with status code 400 for bad request.
+     */
+    IllegalInput = 'IllegalInput'
 }
 
 /**

@@ -12,6 +12,7 @@ import { IMessageTokenSource, TokenLabelAndValue } from '../Interfaces/MessageTo
 import type { IValueHostsManager } from '../Interfaces/ValueHostsManager';
 import type { IJivsServices } from '../Interfaces/JivsServices';
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
+import type { IssueType } from '../Interfaces/Validation';
 import type { IGatherValueHostNames, IValueHost } from '../Interfaces/ValueHost';
 import { CodingError, assertNotNull, ensureError } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
@@ -88,6 +89,28 @@ export abstract class ConditionBase<TConditionConfig extends ConditionConfig>
     public abstract evaluate(valueHost: IValueHost | null, valueHostsManager: IValueHostsManager): ConditionEvaluateResult;
 
     /**
+     * The issue type reported for the latest NoMatch evaluation. Undefined means
+     * ordinary validation. This is transient and is not stored in ValueHost state.
+     */
+    public get evaluatedIssueType(): IssueType | undefined {
+        return this.evaluatedIssueTypeValue;
+    }
+
+    /**
+     * The classification exposed by evaluatedIssueType. Subclasses that use it
+     * must assign or reset it on each evaluation, including during-edit and error paths.
+     */
+    protected get evaluatedIssueTypeValue(): IssueType | undefined
+    {
+        return this._evaluatedIssueTypeValue;
+    }
+    protected set evaluatedIssueTypeValue(value: IssueType | undefined)
+    {
+        this._evaluatedIssueTypeValue = value;
+    }
+    private _evaluatedIssueTypeValue: IssueType | undefined;
+
+    /**
      * Data that supports the business rule defined in evaluate().
      * Consider this immutable.
      * Expect to create a new Condition instance if its data needs to be changed.
@@ -100,7 +123,8 @@ export abstract class ConditionBase<TConditionConfig extends ConditionConfig>
     /**
      * Helps identify the purpose of the Condition. Impacts:
      * * Sort order of the list of Conditions evaluated by an Validator,
-     *   placing Require first and DataTypeCheck second.
+     *   placing Require before supplemental DataTypeCheck conditions. The FieldValueHost
+     *   native-value guard runs before Require.
      * * Sets FieldValueHostConfig.required.
      * * Sets ValidatorConfig.severity when undefined, where Require
      *   and DataTypeCheck will use Severe. Others will use Error.

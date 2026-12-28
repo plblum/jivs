@@ -292,5 +292,5 @@ to untrusted or corrupted input. Keep this separate from ordinary validation
 failures, such as a RegExp mismatch or a numeric value failing
 `IntegerCondition`. A failed `DataTypeCheckCondition` is the issue that
 identifies an illegal native value and can be mapped by the application to
-HTTP 500; any additional `ValidationState.illegalInput` signal remains a
+HTTP 400; any additional `ValidationState.illegalInput` signal remains a
 separate decision. The application, not the engine, chooses the HTTP status.

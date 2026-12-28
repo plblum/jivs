@@ -96,13 +96,17 @@ Additional conditions can enforce rules shared by fields using the Lookup Key: a
 [`DataTypeCheckCondition`](../Conditions/Conditions_Included_with_Jivs.md#datatypecheck) is extremely important in defenses against hacking. As a result:
 - It gets added automatically for each `FieldValueHost` if you don't explicitly configure it otherwise.
 - You cannot disable validator using `DataTypeCheckCondition`; it is always active for each `FieldValueHost`.
+- It runs before Require validators and normally stops validation of the field when it finds an issue.
 - When it gets a value other than null or undefined, it checks the compatibility of the value with the `FieldValueHost's` data type using the [`DataTypeIdentifierService`](../Data_Type_Support/DataTypeIdentifiers_Service.md).
-- When it gets a value of null, its behavior depends on whether the `FieldValueHost` has been configured as nullable:
+- It accepts null when the `FieldValueHost` is configured as nullable; otherwise, it rejects null:
     ```ts
     builder.field('FirstName', nullable(LookupKey.String));
     // or
     builder.field('FirstName', LookupKey.String, { nullable: true });
     ```
+- A rejected defined value, including a non-nullable null, reports `IssueType.IllegalInput`.
+  An undefined value without an injected error reports an ordinary validation issue. See
+  [Validation State](./Validation_State.md) for issue types.
 - When a parser supplies an `InjectedError`, it handles the Data Type Check fully. The field's `DataTypeCheckCondition` will not be used.
 
 ## API References

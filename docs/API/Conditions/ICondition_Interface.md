@@ -17,7 +17,7 @@ As you can see, all require that you supply a **conditionType** value. That’s 
     - `Undetermined` – Data wasn’t appropriate for evaluation. Example: an empty textbox’s value isn’t ready for a “Compare the input’s date value to Today”. There needs to be text representing a date first.
 - category provides guidance to some of Jivs validation systems. It has these values:
     - `Require` - Use on any condition representing the requires-a-value rule. When used, Jivs knows to set the `FieldValueHost.isRequired` flag, allowing your UI to activate a Required Indicator.
-    - `DataTypeCheck` - Use on any condition that confirms the value is valid for the data type. Jivs runs this validator before all others except Required and will stop further evaluation if the evaluation is `NoMatch`.
+    - `DataTypeCheck` - Use on any condition that confirms the value is valid for the data type. A field's native-value check runs before Require validators; other DataTypeCheck validators run after Require. An issue with Severe severity stops further validation.
         Often a string type requires a strong pattern to match to the data type. For example, an email address. As a result, often RegExpCondition is used as a DataTypeCheck, and we suggest assigning its Category configuration to this when appropriate.
     - `Comparison` - Compares the value to another. Includes:
         - EqualTo, NotEqualTo, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual

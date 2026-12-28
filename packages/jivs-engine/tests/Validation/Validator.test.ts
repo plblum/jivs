@@ -18,9 +18,9 @@ import { type ICondition, ConditionCategory, ConditionEvaluateResult } from '../
 import { FieldValueHostConfig, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
 import { IDisposable } from "../../src/Interfaces/General_Purpose";
 import type { IJivsServices } from "../../src/Interfaces/JivsServices";
-import { LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
+import { LogDetails, LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
 import { type TokenLabelAndValue, IMessageTokenSource, toIMessageTokenSource } from "../../src/Interfaces/MessageTokenSource";
-import { IssueFound, ValidateOptions, ValidationSeverity } from '../../src/Interfaces/Validation';
+import { IssueFound, IssueType, ValidateOptions, ValidationSeverity } from '../../src/Interfaces/Validation';
 import { IValidator, ValidatorConfig, ValidatorType, ValidatorValidateResult } from '../../src/Interfaces/Validator';
 import { IValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBase";
 import { IValueHost } from '../../src/Interfaces/ValueHost';
@@ -1025,6 +1025,95 @@ describe('Validator.validate', () => {
         expect(logger.findMessage('Starting Validation for errorcode', LoggingLevel.Debug)).toBeTruthy();
     });    
 });
+// The issue type belongs to the exact evaluation, even when logging reenters validation.
+describe('Validator evaluated issue classification', () => {
+    class ReentrantLoggingService extends TestingLoggingService {
+        public onConditionResult: (() => void) | null = null;
+        protected override writeLog(level: LoggingLevel, details: LogDetails): void {
+            super.writeLog(level, details);
+            if (details.message === 'Condition Stateful evaluated as NoMatch' && this.onConditionResult) {
+                let callback = this.onConditionResult;
+                this.onConditionResult = null;
+                callback();
+            }
+        }
+    }
+
+    test.each([false, true])('Captures the evaluated type before a reentrant log callback, duringEdit=%s', duringEdit => {
+        let currentType: IssueType | undefined;
+        let calls = 0;
+        let evaluate = () => {
+            calls++;
+            currentType = calls === 1 ? IssueType.IllegalInput : IssueType.Failure;
+            return ConditionEvaluateResult.NoMatch;
+        };
+        let setup = setupWithField1AndField2({
+            conditionConfig: null,
+            errorCode: 'Stateful',
+            conditionCreator: () => ({
+                conditionType: 'Stateful',
+                category: ConditionCategory.Contents,
+                get evaluatedIssueType() { return currentType; },
+                evaluate,
+                evaluateDuringEdits: evaluate
+            })
+        });
+        let logger = new ReentrantLoggingService(LoggingLevel.Debug);
+        setup.services.loggingService = logger;
+        setup.valueHost1.setTextValue('editing');
+        let nested: ValidatorValidateResult | undefined;
+        logger.onConditionResult = () => {
+            let result = setup.validator.validate({ duringEdit });
+            if (result instanceof Promise)
+                throw new Error('Expected synchronous validation');
+            nested = result;
+        };
+
+        let outer = setup.validator.validate({ duringEdit });
+        expect(outer).not.toBeInstanceOf(Promise);
+        if (outer instanceof Promise)
+            throw new Error('Expected synchronous validation');
+        expect(calls).toBe(2);
+        expect(nested?.issueFound?.type).toBe(IssueType.Failure);
+        expect(outer.issueFound?.type).toBe(IssueType.IllegalInput);
+        expect(currentType).toBe(IssueType.Failure);
+        expect(logger.captured.filter(entry =>
+            entry.message === 'Condition Stateful evaluated as NoMatch' &&
+            entry.level === LoggingLevel.Info && entry.category === LoggingCategory.Result &&
+            entry.feature === 'Validator'
+        )).toHaveLength(2);
+        expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test.each([ConditionEvaluateResult.Match, ConditionEvaluateResult.Undetermined])(
+        'Does not consult the issue type when evaluation returns %s', outcome => {
+            let setup = setupWithField1AndField2({
+                conditionConfig: null,
+                errorCode: 'Stateful',
+                conditionCreator: () => ({
+                    conditionType: 'Stateful',
+                    category: ConditionCategory.Contents,
+                    get evaluatedIssueType(): IssueType | undefined {
+                        throw new Error('Issue type must not be read');
+                    },
+                    evaluate: () => outcome
+                })
+            });
+            let logger = new TestingLoggingService(LoggingLevel.Debug);
+            setup.services.loggingService = logger;
+
+            let result = setup.validator.validate({});
+            expect(result).not.toBeInstanceOf(Promise);
+            if (result instanceof Promise)
+                throw new Error('Expected synchronous validation');
+            expect(result.conditionEvaluateResult).toBe(outcome);
+            expect(result.issueFound).toBeNull();
+            expect(logger.findMessage(`Condition Stateful evaluated as ${ConditionEvaluateResult[outcome]}`,
+                LoggingLevel.Info, LoggingCategory.Result, { feature: 'Validator', identity: 'Stateful' })).toBeTruthy();
+            expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+        });
+});
+
 // Both the validation condition and its enabler can depend on other ValueHosts.
 describe('Validator.gatherValueHostNames', () => {
     test('RequireTextCondition supplies its ValueHostName', () => {

@@ -293,7 +293,8 @@ export abstract class ValidatorsValueHostBase<TConfig extends ValidatorsValueHos
 
     /**
      * Generates an array of all Validators from ValueHostConfig.validatorConfigs.
-     * Sorts the by Category so Require is always first, DataTypeCheck is just after Require.
+     * FieldValueHost orders its native-value guard before Require; the base category
+     * order places other DataTypeCheck validators after Require.
      * @returns 
      */
     protected generateValidators(): Array<IValidator> {
@@ -307,7 +308,8 @@ export abstract class ValidatorsValueHostBase<TConfig extends ValidatorsValueHos
     }
 
     /**
-     * Validators are sorted so category=Require comes first and category=DataTypeCheck second.
+     * The base category order places Require first and DataTypeCheck second.
+     * FieldValueHost overrides this order to place its native-value guard before Require.
      * AsyncValidators have category=Async, which is last, ensuring they
      * will always be ordered after standard validators.
      * @param unordered 

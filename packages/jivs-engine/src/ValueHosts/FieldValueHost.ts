@@ -40,8 +40,8 @@ import { ConditionType } from '../Conditions/ConditionTypes';
  * - typed value - the value in its native application form
  *
  * The text value may fail to resolve to the typed value. Conditions that inspect text,
- * such as RequireTextCondition, DataTypeCheckCondition, and RegExpCondition, evaluate
- * the text value. Most other Conditions evaluate the typed value.
+ * such as RequireTextCondition and RegExpCondition, can evaluate text during editing.
+ * DataTypeCheckCondition and most other Conditions evaluate the typed value.
  *
  * When configuring the ValueHostsManager for a FieldValueHost, use the builder's field() method.
  * ```ts
@@ -515,9 +515,8 @@ export class FieldValueHost<TConfig extends FieldValueHostConfig = FieldValueHos
      * A DataTypeCheckCondition is always required. It is added if missing.
      * The Data Type may have additional constraints that need to be enforced through specific conditions
      * that are supplied by the DataTypeCheckExtensionService. They are added here.
-     * Ensures DataTypeCheckCondition is first in the validators list, prior to sorting
-     * so that when validators are sorted, the DataTypeCheckCondition remains before
-     * other validators with category=DataTypeCheck.
+     * Moves an existing guard to the front before sorting, so it remains ahead of
+     * other DataTypeCheckCondition instances when the field orders its validators.
      * @param validators The array of validators to which data type check conditions may be added.
      * @returns True if any data type check conditions were added, false otherwise.
      */
@@ -548,7 +547,7 @@ export class FieldValueHost<TConfig extends FieldValueHostConfig = FieldValueHos
         const self = this;
         // if no DataTypeCheckCondition exists, we may need to create one along with any additional conditions from the extension service
         // if one is found, it belongs first so it sorts before the rest
-        const pos = validators.findIndex(v => v.condition instanceof DataTypeCheckCondition);
+        const pos = validators.findIndex(validator => this.isNativeValueGuard(validator));
         if (pos > 0) {
             const dtcValidator = validators.splice(pos, 1)[0];
             validators.unshift(dtcValidator);
@@ -577,16 +576,40 @@ export class FieldValueHost<TConfig extends FieldValueHostConfig = FieldValueHos
         }
         return created;
     }
+
     /**
-     * Resolves from the generated Validators by checking the first for
-     * Condition.category = Require
+     * Orders the native-value guard before Require validators, then leaves all other
+     * validators in their normal category order. The injected-error validator is
+     * inserted separately after ordering and remains first.
+     * @param unordered - Validators to order.
+     * @returns The ordered validators.
+     */
+    protected override orderValidators(unordered: Array<IValidator>): Array<IValidator> {
+        const ordered = super.orderValidators(unordered);
+        const guardIndex = ordered.findIndex(validator => this.isNativeValueGuard(validator));
+        if (guardIndex > 0) {
+            const guard = ordered.splice(guardIndex, 1)[0];
+            ordered.unshift(guard);
+        }
+        return ordered;
+    }
+
+    /**
+     * Determines whether a validator supplies the field's top-level native-value
+     * guard. A DataTypeCheckCondition unwrapped from a conditional wrapper does not.
+     * @param validator - The validator to inspect.
+     * @returns True when the validator supplies the required guard.
+     */
+    protected isNativeValueGuard(validator: IValidator): boolean {
+        return validator.condition instanceof DataTypeCheckCondition && !validator.conditionWasUnwrapped;
+    }
+
+    /**
+     * Whether any generated validator has a Require-category condition.
+     * This does not depend on the validator's enabled state.
      */
     public get required(): boolean {
-        // by design, Validators are sorted with Require first. So only check the first
-        const validators = this.validators();
-
-        return validators != null && validators.length > 0 &&
-            (validators[0].condition.category === ConditionCategory.Require);
+        return this.validators().some(validator => validator.condition.category === ConditionCategory.Require);
     }
 
 

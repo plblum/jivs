@@ -13,7 +13,7 @@ import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IStaticValueHost } from '../Interfaces/StaticValueHost';
 import { ISubmission, ISubmitter } from '../Interfaces/Submitter';
 import type { IValidatableValueHost, ValueHostValidationStateChangedHandler } from '../Interfaces/ValidatableValueHostBase';
-import { IExternalIssuesConverter, type IssueFound, type ValidateOptions, ValidationState } from '../Interfaces/Validation';
+import { IExternalIssuesConverter, IssueType, type IssueFound, type ValidateOptions, ValidationState } from '../Interfaces/Validation';
 import { IValidatorsValueHost, toIValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { IValueHost, ValueChangedHandler, ValueHostConfig, ValueHostInstanceState } from '../Interfaces/ValueHost';
 import { IValueHostAccessor } from '../Interfaces/ValueHostAccessor';
@@ -806,10 +806,14 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
 
     /** Builds a snapshot without caching it, so blocking results do not replace the current state. */
     private buildValidationState(options?: ValidateOptions): ValidationState {
+        const isValid = this.calculateIsValid(options);
+        const doNotSave = this.calculateDoNotSave(options);
+        const issuesFound = this.getIssuesFound(options ? options.group : undefined);
         return {
-            isValid: this.calculateIsValid(options),
-            doNotSave: this.calculateDoNotSave(options),
-            issuesFound: this.getIssuesFound(options ? options.group : undefined),
+            isValid: isValid,
+            doNotSave: doNotSave,
+            issuesFound: issuesFound,
+            rankedIssueType: this.rankIssueTypes(issuesFound),
             asyncProcessing: this.calculateAsyncProcessing(options),
             group: options ? options.group : undefined
         };
@@ -1094,6 +1098,49 @@ export class ValueHostsManager<TState extends ValueHostsManagerInstanceState = V
                 list = list.concat(vhIssues);
         }
         return list.length ? list : null;
+    }
+
+    /**
+     * Returns the highest-ranked type among the manager's current issues without
+     * running validation. Group filtering matches getIssuesFound(), including
+     * external issues. IllegalInput ranks above Failure, then Validation.
+     * @param group - Optional validation group used to retrieve the issues.
+     * @returns The highest-ranked type, or undefined when there are no issues.
+     */
+    public getRankedIssueType(group?: string): IssueType | undefined {
+        return this.rankIssueTypes(this.getIssuesFound(group));
+    }
+
+    /**
+     * Ranks the supplied snapshot's issues without changing them. Subclasses may
+     * override this to customize ranking and must return undefined for no issues.
+     * Highest to lowest ranking: IllegalInput, Failure, Validation.
+     * @param issues - Issues to rank, or null when none were found.
+     * @returns The highest-ranked issue type, or undefined when there are no issues.
+     */
+    protected rankIssueTypes(issues: ReadonlyArray<IssueFound> | null): IssueType | undefined {
+        let ranked: IssueType | undefined = undefined;
+        for (const issue of issues ?? []) {
+            switch (issue.type) {
+                case undefined:
+                case IssueType.Validation:
+                    ranked ??= IssueType.Validation;
+                    break;
+                case IssueType.Failure:
+                    if (ranked !== IssueType.IllegalInput)
+                        ranked = IssueType.Failure;
+                    break;
+                case IssueType.IllegalInput:
+                    ranked = IssueType.IllegalInput;
+                    break;
+                default: {
+                    const error = new CodingError(`Unsupported IssueType: ${String(issue.type)}`);
+                    this.logger.error(error);
+                    throw error;
+                }
+            }
+        }
+        return ranked;
     }
 
     protected createModelValidatorsValueHost(): IValidatorsValueHost {

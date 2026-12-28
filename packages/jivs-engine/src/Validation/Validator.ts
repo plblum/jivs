@@ -24,7 +24,7 @@ import
     } from '../Interfaces/Conditions';
 import { toIDisposable } from '../Interfaces/General_Purpose';
 import { LogDetails, LogOptions, LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
-import { type IssueFound, type ValidateOptions, ValidationSeverity } from '../Interfaces/Validation';
+import { type IssueFound, IssueType, type ValidateOptions, ValidationSeverity } from '../Interfaces/Validation';
 import { type IValidator, type ValidatorConfig, type ValidatorValidateResult } from '../Interfaces/Validator';
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { type IValueHost, toIGatherValueHostNames } from '../Interfaces/ValueHost';
@@ -119,6 +119,7 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
             }
             if (this._condition instanceof WhenCondition)
             {
+                this._conditionWasUnwrapped = true;
                 // errors creating these conditions are handled internally
                 // and bad conditions get replaced by ErrorResponseCondition
                 // so we can continue to execute the validation.
@@ -130,6 +131,17 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
         return this._condition!;
     }
     private _condition: ICondition | null = null;
+
+    /**
+     * True when the validator's condition was unwrapped from a WhenCondition.
+     * A conditional child is not the FieldValueHost's required native-value guard.
+     */
+    public get conditionWasUnwrapped(): boolean {
+        void this.condition;
+        return this._conditionWasUnwrapped;
+    }
+    private _conditionWasUnwrapped = false;
+
     /**
      * Gets the conditionType associated with the condition
      */
@@ -277,15 +289,19 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
                     if (typeof text === 'string') {
                         this.logger.message(LoggingLevel.Debug, () => 'Using DuringEdit validation');
 
-                        return resolveCER((this.condition as IEvaluateConditionDuringEdits).evaluateDuringEdits(
-                            text, ivh, this.services));
+                        const condition = this.condition as IEvaluateConditionDuringEdits;
+                        const cer = condition.evaluateDuringEdits(text, ivh, this.services);
+                        const issueType = cer === ConditionEvaluateResult.NoMatch ? condition.evaluatedIssueType : undefined;
+                        return resolveCER(cer, issueType);
                     }
                 }
                 return bailout('Value intended for evaluateDuringEdits was not a string.');
             }
 
-            const pendingCER = this.condition.evaluate(this.valueHost, this.valueHostsManager);
-            return resolveCER(pendingCER);
+            const condition = this.condition;
+            const cer = condition.evaluate(this.valueHost, this.valueHostsManager);
+            const issueType = cer === ConditionEvaluateResult.NoMatch ? condition.evaluatedIssueType : undefined;
+            return resolveCER(cer, issueType);
 
         }
         catch (e) {
@@ -317,7 +333,7 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
                 });
 
         }
-        function resolveCER(cer: ConditionEvaluateResult): ValidatorValidateResult {
+        function resolveCER(cer: ConditionEvaluateResult, issueType: IssueType | undefined): ValidatorValidateResult {
             self.logger.log(LoggingLevel.Info, (options? : LogOptions) => {
                 const details: LogDetails = {
                     message: `Condition ${self.conditionType} evaluated as ${ConditionEvaluateResult[cer]}`,
@@ -334,6 +350,8 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
             switch (cer) {
                 case ConditionEvaluateResult.NoMatch:
                     const issueFound = createIssueFound(self.valueHost, self);   // set up for ConditionEvaluateResult.Undetermined
+                    if (issueType !== undefined)
+                        issueFound.type = issueType;
                     issueFound.severity = self.resolveSeverity(self.config.severity);
                     self.updateIssueFoundWhenNoMatch(issueFound, self.valueHost);
                     resultState.issueFound = issueFound;

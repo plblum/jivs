@@ -46,6 +46,7 @@ import { IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
 import { IJivsServices } from "../../src/Interfaces/JivsServices";
 import { IValueHost } from "../../src/Interfaces/ValueHost";
 import { IValueHostsManager } from "../../src/Interfaces/ValueHostsManager";
+import { IssueType } from "../../src/Interfaces/Validation";
 import { ConsoleLoggingService } from '../../src/Services/ConsoleLoggingService';
 import { DataTypeConverterService } from "../../src/Services/DataTypeConverterService";
 import { DataTypeIdentifierService } from '../../src/Services/DataTypeIdentifierService';
@@ -111,6 +112,14 @@ describe('ConditionBase class', () => {
             return super.generateCondition(config, services);
         }
 
+        public publicify_setEvaluatedIssueType(value: IssueType | undefined): void {
+            this.evaluatedIssueTypeValue = value;
+        }
+
+        public get publicify_evaluatedIssueTypeValue(): IssueType | undefined {
+            return this.evaluatedIssueTypeValue;
+        }
+
         public publicify_convertValueAndLookupKey(value: any, valueLookupKey: string | null | undefined,
             conversionLookupKey: string | null | undefined, services: IJivsServices): {
                 value?: any,
@@ -148,6 +157,24 @@ describe('ConditionBase class', () => {
         }
     }
     // create all unit tests
+
+    test('The protected classification is exposed publicly, can be reset, and is isolated to each condition', () => {
+        let setup = setupTest();
+        let other = new Publicify_ConditionBase({ conditionType: baseConditionType });
+        expect(setup.testItem.evaluatedIssueType).toBeUndefined();
+        expect(other.evaluatedIssueType).toBeUndefined();
+
+        for (let type of [IssueType.Validation, IssueType.Failure, IssueType.IllegalInput]) {
+            setup.testItem.publicify_setEvaluatedIssueType(type);
+            expect(setup.testItem.publicify_evaluatedIssueTypeValue).toBe(type);
+            expect(setup.testItem.evaluatedIssueType).toBe(type);
+            expect(other.evaluatedIssueType).toBeUndefined();
+        }
+        setup.testItem.publicify_setEvaluatedIssueType(undefined);
+        expect(setup.testItem.publicify_evaluatedIssueTypeValue).toBeUndefined();
+        expect(setup.testItem.evaluatedIssueType).toBeUndefined();
+        expect((setup.services.loggingService as TestingLoggingService).captured).toEqual([]);
+    });
 
     test('generateCondition with known conditionType returns its instance', () => {
         let setup = setupTest();
@@ -527,6 +554,75 @@ describe('class DataTypeCheckCondition', () => {
     test('DefaultConditionType', () => {
         expect(DataTypeCheckCondition.DefaultConditionType).toBe(ConditionType.DataTypeCheck);
     });
+
+    test('Reevaluation resets illegal-input classification for valid, absent, nullable, and injected-error values', () => {
+        let setup = setupServicesAndVM();
+        let vh = setup.vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+        let logger = setup.services.loggingService as TestingLoggingService;
+        logger.clearAll();
+
+        function rejectDefinedValue(): void {
+            vh.setValues(42, '42');
+            expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+            expect(testItem.evaluatedIssueType).toBe(IssueType.IllegalInput);
+        }
+
+        rejectDefinedValue();
+        vh.setValues('valid', 'valid');
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        expect(testItem.evaluatedIssueType).toBeUndefined();
+
+        rejectDefinedValue();
+        vh.setValues(undefined, '');
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluatedIssueType).toBeUndefined();
+
+        rejectDefinedValue();
+        vh.setValues(undefined, 'bad', { injectedError: { errorMessage: 'Cannot parse' } });
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(testItem.evaluatedIssueType).toBeUndefined();
+
+        rejectDefinedValue();
+        vh.isNullable = true;
+        vh.setValues(null, '');
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.Match);
+        expect(testItem.evaluatedIssueType).toBeUndefined();
+
+        vh.isNullable = false;
+        expect(testItem.evaluate(vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluatedIssueType).toBe(IssueType.IllegalInput);
+        expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('Clears a previous illegal-input classification before an identifier configuration error', () => {
+        let setup = setupWithValueHost();
+        let identifier = new RecordingIdentifierService();
+        identifier.result = false;
+        setup.services.dataTypeIdentifierService = identifier;
+        setup.vh.setValue(42);
+        let testItem = new DataTypeCheckCondition({
+            conditionType: ConditionType.DataTypeCheck,
+            valueHostName: null
+        });
+        let logger = setup.services.loggingService as TestingLoggingService;
+        logger.clearAll();
+
+        expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluatedIssueType).toBe(IssueType.IllegalInput);
+        identifier.result = undefined;
+        let message = 'No DataTypeIdentifier resolves Lookup Key "String". Register one or configure a fallback.';
+        expect(() => testItem.evaluate(setup.vh, setup.vhm)).toThrow(message);
+        expect(testItem.evaluatedIssueType).toBeUndefined();
+        expect(logger.findMessage(message, LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Condition', type: DataTypeCheckCondition, identity: ConditionType.DataTypeCheck, hasData: false }))
+            .toBeTruthy();
+        expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toHaveLength(1);
+    });
+
     test.each([
         [true, ConditionEvaluateResult.Match],
         [false, ConditionEvaluateResult.NoMatch]

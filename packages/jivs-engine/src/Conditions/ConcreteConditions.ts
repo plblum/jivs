@@ -34,6 +34,7 @@ import { toIFieldValueHost } from '../ValueHosts/FieldValueHost';
 import { ConditionType } from './ConditionTypes';
 import { NumberConditionBase, NumberConditionBaseConfig } from './NumberConditionBase';
 import { LoggingLevel } from '../Interfaces/LoggingService';
+import { IssueType } from '../Interfaces/Validation';
 
 
 /**
@@ -50,8 +51,10 @@ export interface DataTypeCheckConditionConfig extends OneValueConditionBaseConfi
  * It is your defense against invalid or incompatible values being assigned to the FieldValueHost.
  * 
  * Some considerations when using this condition:
+ * - One must always exist at the top-level of the validation chain for a FieldValueHost to ensure type compatibility is checked before other conditions.
+ *   If missing there, it gets added automatically by FieldValueHost.
+ * - Any use of it as a child condition is meaningless because one is always running at the top-level.
  * - You cannot disable validator using DataTypeCheckCondition; it is always active for each FieldValueHost.
- * - It gets added automatically for each FieldValueHost if you don't explicitly configure it otherwise.
  * - When it has a value other than null or undefined, it checks the compatibility 
  *   of the value with the FieldValueHost's data type using the DataTypeIdentifierService.
  *
@@ -73,7 +76,9 @@ export interface DataTypeCheckConditionConfig extends OneValueConditionBaseConfi
  *
  * The condition requires an IFieldValueHost and defaults to the DataTypeCheck
  * category. A validator using it normally has Severe severity, so an invalid
- * value stops the remaining validators for that field.
+ * value stops the remaining validators for that field. A NoMatch for a defined
+ * value, including non-nullable null, reports IssueType.IllegalInput. An undefined
+ * value does not report illegal input.
  */
 export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckConditionConfig>
 {
@@ -81,6 +86,7 @@ export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckC
     
     public override evaluate(valueHost: IValueHost | null, valueHostsManager: IValueHostsManager): ConditionEvaluateResult
     {
+        this.evaluatedIssueTypeValue = undefined;
         valueHost = this.ensurePrimaryValueHost(valueHost, valueHostsManager);
         const iValueHost = toIFieldValueHost(valueHost);
         if (iValueHost === null)
@@ -92,9 +98,12 @@ export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckC
         if (nativeValue !== undefined)
         {
             if (nativeValue === null)
-                return iValueHost!.isNullable ?
-                    ConditionEvaluateResult.Match :
-                    ConditionEvaluateResult.NoMatch;
+            {
+                if (iValueHost!.isNullable)
+                    return ConditionEvaluateResult.Match;
+                this.evaluatedIssueTypeValue = IssueType.IllegalInput;
+                return ConditionEvaluateResult.NoMatch;
+            }
             let dataType = iValueHost!.getDataType();
             if (dataType == null) // null or undefined
             {
@@ -112,7 +121,10 @@ export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckC
             if (valueSupported === true)
                 return ConditionEvaluateResult.Match;
             if (valueSupported === false)
+            {
+                this.evaluatedIssueTypeValue = IssueType.IllegalInput;
                 return ConditionEvaluateResult.NoMatch;
+            }
             // dataTypeIdentifierService had no definitive answer for this value and lookup key
             let error = new CodingError(`No DataTypeIdentifier resolves Lookup Key "${dataType}". Register one or configure a fallback.`);
             this.logger(valueHostsManager.services).error(error);   // throws error

@@ -36,6 +36,14 @@ export interface IValidator extends IDisposable, IMessageTokenSource, IGatherVal
     condition: ICondition;
 
     /**
+     * Whether condition is the child of a conditional wrapper rather than the
+     * validator's top-level condition. Undefined means false. Validators that
+     * unwrap a conditional wrapper should expose true so a FieldValueHost does
+     * not mistake a conditional native-value check for its required guard.
+     */
+    readonly conditionWasUnwrapped?: boolean;
+
+    /**
      * Provides the error code associated with this instance.
      * It uses ValidatorConfig.errorCode when assigned
      * and ConditionType when not assigned.

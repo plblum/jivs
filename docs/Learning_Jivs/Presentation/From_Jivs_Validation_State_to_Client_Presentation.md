@@ -24,7 +24,7 @@ Jivs supplies two related validation-state types:
 - `ValueHostValidationState` describes validation for one ValueHost.
 - `ValidationState` describes validation across the complete `ValueHostsManager`.
 
-Their complete definitions are:
+The properties used here are:
 
 ```ts
 interface ValidationState {
@@ -90,7 +90,8 @@ Its properties are:
 - `doNotSave` — indicates whether this issue should prevent saving
 - `type` - Most issues are validation based. However, you can add them due to operational failures and any types of exceptions thrown. The `IssueType` enum has these values:
     - `Validation` - The typical validation error. You can leave it undefined when its a validation error if you like.
-    - `Failure` - for operational failures and exceptions. For example, network and server errors.
+    - `Failure` - For operational failures and exceptions. For example, network and server errors.
+    - `IllegalInput` - For values rejected as outside its native-value contract or otherwise identified as illegal by the application. The application decides how to respond. Example usage: HTTP response with status code 400 for bad request.
 
     Some use-cases for `IssueType.Failure`:
     - To show an operational failure to the user through the UI.

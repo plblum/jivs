@@ -6,7 +6,7 @@ import { CalcValueHostConfig } from '../../src/Interfaces/CalcValueHost';
 import { ConditionCategory, ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
 import { FieldValueHostConfig, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
 import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
-import { IssueFound, ValidateOptions, ValidationRunOutcome, ValidationSeverity, ValidationState, ValidationStatus } from '../../src/Interfaces/Validation';
+import { IssueFound, IssueType, ValidateOptions, ValidationRunOutcome, ValidationSeverity, ValidationState, ValidationStatus } from '../../src/Interfaces/Validation';
 import { IValidatableValueHost, ValueHostValidationState } from '../../src/Interfaces/ValidatableValueHostBase';
 import { ValidatorConfig, ValidatorType, ValidatorValidateResult } from '../../src/Interfaces/Validator';
 import { IValueHost, ValueHostConfig } from '../../src/Interfaces/ValueHost';
@@ -1104,6 +1104,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         };
@@ -1198,6 +1199,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound, expectedIssueFound2],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         };
@@ -1303,6 +1305,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });
@@ -1396,6 +1399,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });
@@ -1420,6 +1424,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });
@@ -1474,6 +1479,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });
@@ -1519,6 +1525,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });
@@ -1777,6 +1784,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
         let expectedValidationStateB = <ValidationState>{
             isValid: false,
             doNotSave: true,
+            rankedIssueType: IssueType.Validation,
             issuesFound: [
                 {
                     'valueHostName': vhB.getName(),
@@ -1815,6 +1823,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
         expect(validationState).toEqual(<ValidationState>{
             isValid: true,
             doNotSave: false,
+            rankedIssueType: IssueType.Validation,
             issuesFound: [
                 {
                     'valueHostName': vhA.getName(),

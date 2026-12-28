@@ -12,7 +12,7 @@ import { ConditionCategory, ConditionConfig, ConditionEvaluateResult, ICondition
 import { InjectedError, InjectedErrorValidatorErrorCode, ValidatorsValueHostBaseInstanceState, toIValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBase";
 import { LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
 import { ValueHostValidationState } from "../../src/Interfaces/ValidatableValueHostBase";
-import { ValueHostValidateResult, ValidationStatus, ValidationSeverity, ValidateOptions, IssueFound, ValidationState, ValidationRunOutcome } from "../../src/Interfaces/Validation";
+import { ValueHostValidateResult, ValidationStatus, ValidationSeverity, ValidateOptions, IssueFound, IssueType, ValidationState, ValidationRunOutcome } from "../../src/Interfaces/Validation";
 import { IValueHostsManager, StateContainer, ValueHostsManagerConfig } from "../../src/Interfaces/ValueHostsManager";
 import { IJivsServices } from "../../src/Interfaces/JivsServices";
 import { IValidator, IValidatorFactory, ValidatorConfig, ValidatorConfigBase, ValidatorType, ValidatorValidateResult } from "../../src/Interfaces/Validator";
@@ -2026,6 +2026,225 @@ describe('ValidatorsValueHostBase async result aggregation', () => {
         expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Invalid);
         expect(setup.valueHost.doNotSave).toBe(true);
         expect(setup.valueHost.asyncProcessing).toBe(false);
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+});
+
+// Classified issues must survive host aggregation without changing severity or ownership rules.
+describe('ValidatorsValueHostBase classified issues', () => {
+    test.each([
+        [ValidationSeverity.Severe, ValidationStatus.Invalid, true, false],
+        [ValidationSeverity.Error, ValidationStatus.Invalid, true, true],
+        [ValidationSeverity.Warning, ValidationStatus.Valid, false, true]
+    ])('An IllegalInput issue with severity %s is stored, notified, and cleared on a successful retry',
+        (severity, expectedStatus, doNotSave, runsLaterValidator) => {
+            let invalid = true;
+            let laterCalls = 0;
+            let setup = setupAsyncIssueHost([], [], [{
+                validatorType: ValidatorType.Validator,
+                errorCode: 'NativeCheck',
+                errorMessage: 'Invalid native value',
+                conditionConfig: null,
+                severity,
+                conditionCreator: () => ({
+                    conditionType: 'NativeCheck',
+                    category: ConditionCategory.DataTypeCheck,
+                    evaluatedIssueType: IssueType.IllegalInput,
+                    evaluate: () => invalid ? ConditionEvaluateResult.NoMatch : ConditionEvaluateResult.Match
+                })
+            }, {
+                validatorType: ValidatorType.Validator,
+                errorCode: 'LaterCheck',
+                conditionConfig: null,
+                conditionCreator: () => ({
+                    conditionType: 'LaterCheck',
+                    category: ConditionCategory.Contents,
+                    evaluate: () => { laterCalls++; return ConditionEvaluateResult.Match; }
+                })
+            }]);
+            let notifications: ValueHostValidationState[] = [];
+            setup.valueHostsManager.onValueHostValidationStateChanged = (_, state) => { notifications.push(state); };
+
+            let result = setup.valueHost.validate()!;
+            let issue = expect.objectContaining({
+                errorCode: 'NativeCheck',
+                errorMessage: 'Invalid native value',
+                type: IssueType.IllegalInput,
+                severity,
+                doNotSave
+            });
+            expect(result.status).toBe(expectedStatus);
+            expect(result.issuesFound).toEqual([issue]);
+            expect(setup.valueHost.getIssuesFound()).toEqual([issue]);
+            expect(setup.valueHost.doNotSave).toBe(doNotSave);
+            expect(notifications).toHaveLength(1);
+            expect(notifications[0].issuesFound).toEqual([issue]);
+            expect(laterCalls).toBe(runsLaterValidator ? 1 : 0);
+            let resultLog = setup.logger.findMessage(`Validation result: ${ValidationStatus[expectedStatus]}`,
+                LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1' });
+            expect(resultLog).toEqual(expect.objectContaining({
+                message: `Validation result: ${ValidationStatus[expectedStatus]} Issues found:${JSON.stringify(result.issuesFound)}`,
+                level: LoggingLevel.Info,
+                category: LoggingCategory.Result,
+                feature: 'ValueHost',
+                identity: 'Field1',
+                type: 'TestValidatorsValueHost'
+            }));
+            expect(resultLog!.data).toBeUndefined();
+
+            invalid = false;
+            let retry = setup.valueHost.validate()!;
+            expect(retry.status).toBe(ValidationStatus.Valid);
+            expect(retry.issuesFound).toBeNull();
+            expect(setup.valueHost.getIssuesFound()).toBeNull();
+            expect(setup.valueHost.doNotSave).toBe(false);
+            expect(laterCalls).toBe(runsLaterValidator ? 2 : 1);
+            expect(notifications).toHaveLength(2);
+            expect(notifications[1].issuesFound).toBeNull();
+            expect(setup.logger.findMessage('Validation result: Valid Issues found:none',
+                LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
+            expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+        });
+
+    test('Preserves different issue types when a warning and an error are reported together', () => {
+        let setup = setupAsyncIssueHost([], [], [{
+            validatorType: ValidatorType.Validator,
+            errorCode: 'WarningCheck',
+            errorMessage: 'Review input',
+            conditionConfig: null,
+            severity: ValidationSeverity.Warning,
+            conditionCreator: () => ({
+                conditionType: 'WarningCheck',
+                category: ConditionCategory.DataTypeCheck,
+                evaluatedIssueType: IssueType.IllegalInput,
+                evaluate: () => ConditionEvaluateResult.NoMatch
+            })
+        }, {
+            validatorType: ValidatorType.Validator,
+            errorCode: 'FailureCheck',
+            errorMessage: 'Validation failed',
+            conditionConfig: null,
+            severity: ValidationSeverity.Error,
+            conditionCreator: () => ({
+                conditionType: 'FailureCheck',
+                category: ConditionCategory.Contents,
+                evaluatedIssueType: IssueType.Failure,
+                evaluate: () => ConditionEvaluateResult.NoMatch
+            })
+        }]);
+        let notifications: ValueHostValidationState[] = [];
+        setup.valueHostsManager.onValueHostValidationStateChanged = (_, state) => { notifications.push(state); };
+
+        let result = setup.valueHost.validate()!;
+        expect(result.status).toBe(ValidationStatus.Invalid);
+        expect(result.issuesFound).toEqual([
+            expect.objectContaining({ errorCode: 'WarningCheck', type: IssueType.IllegalInput, doNotSave: false }),
+            expect.objectContaining({ errorCode: 'FailureCheck', type: IssueType.Failure, doNotSave: true })
+        ]);
+        expect(setup.valueHost.getIssuesFound()).toEqual(result.issuesFound);
+        expect(setup.valueHost.doNotSave).toBe(true);
+        expect(notifications).toHaveLength(1);
+        expect(notifications[0].issuesFound).toEqual(result.issuesFound);
+        expect(setup.logger.findMessage('Validation result: Invalid', LoggingLevel.Info, LoggingCategory.Result,
+            { feature: 'ValueHost', identity: 'Field1' })!.type).toBe('TestValidatorsValueHost');
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('A synchronous external swap replaces a previously classified issue with the validator-owned issue', () => {
+        let setup = setupAsyncIssueHost([], [], [{
+            validatorType: ValidatorType.Validator,
+            errorCode: 'NativeCheck',
+            errorMessage: 'Local message',
+            conditionConfig: null,
+            conditionCreator: () => ({
+                conditionType: 'NativeCheck',
+                category: ConditionCategory.DataTypeCheck,
+                evaluatedIssueType: IssueType.IllegalInput,
+                evaluate: () => ConditionEvaluateResult.NoMatch
+            })
+        }]);
+        let notifications: ValueHostValidationState[] = [];
+        setup.valueHostsManager.onValueHostValidationStateChanged = (_, state) => { notifications.push(state); };
+
+        expect(setup.valueHost.validate()!.issuesFound).toEqual([
+            expect.objectContaining({ errorCode: 'NativeCheck', type: IssueType.IllegalInput })
+        ]);
+        expect(setup.valueHost.addExternalIssueFound({
+            errorCode: 'NativeCheck',
+            errorMessage: 'External message',
+            type: IssueType.Failure
+        }, false)).toBe(true);
+
+        let issue = setup.valueHost.getIssuesFound()![0];
+        expect(issue).toEqual(expect.objectContaining({
+            errorCode: 'NativeCheck',
+            errorMessage: 'Local message',
+            doNotSave: true
+        }));
+        expect(issue.type).toBeUndefined();
+        expect(setup.valueHost.exposeState.externalIssuesFound ?? null).toBeNull();
+        expect(notifications).toHaveLength(2);
+        expect(notifications[1].issuesFound).toEqual([issue]);
+        expect(setup.logger.findMessage('Validation result: Invalid', LoggingLevel.Info, LoggingCategory.Result,
+            { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test.each([IssueType.IllegalInput, IssueType.Failure])(
+        'An async external swap preserves the incoming %s classification and clears it on a successful retry',
+        async (type) => {
+            let setup = setupAsyncIssueHost([{
+                identity: 'AvailabilityCheck',
+                handler: async () => ({ conditionEvaluateResult: ConditionEvaluateResult.Match })
+            }], [asyncIssue('AvailabilityCheck', 'NameTaken', 'Previously unavailable')]);
+            let notifications: ValueHostValidationState[] = [];
+            setup.valueHostsManager.onValueHostValidationStateChanged = (_, state) => { notifications.push(state); };
+
+            expect(setup.valueHost.addExternalIssueFound({
+                ...asyncIssue('AvailabilityCheck', 'NameReserved', 'Server message'),
+                type
+            }, false)).toBe(true);
+            expect(setup.valueHost.exposeState.externalIssuesFound ?? null).toBeNull();
+            expect(setup.valueHost.getIssuesFound()).toEqual([expect.objectContaining({
+                asyncIdentity: 'AvailabilityCheck',
+                errorCode: 'NameReserved',
+                type
+            })]);
+            expect(notifications).toHaveLength(1);
+            expect(notifications[0].issuesFound).toEqual(setup.valueHost.getIssuesFound());
+
+            await finishAsyncIssueValidation(setup.valueHost, setup.logger);
+            expect(setup.valueHost.getIssuesFound()).toBeNull();
+            expect(setup.valueHost.validationStatus).toBe(ValidationStatus.Valid);
+        });
+
+    test('An unaligned IllegalInput stays external through validation and is not retained as a Failure', () => {
+        let setup = setupAsyncIssueHost([], [], [{
+            ...createValidatorConfig({ conditionType: AlwaysMatchesConditionType }),
+            errorCode: 'LocalCheck'
+        }]);
+        expect(setup.valueHost.addExternalIssueFound({
+            errorCode: 'ServerIllegal',
+            errorMessage: 'Illegal value',
+            type: IssueType.IllegalInput
+        }, true)).toBe(true);
+        expect(setup.valueHost.addExternalIssueFound({
+            errorCode: 'ServerFailure',
+            errorMessage: 'Service failed',
+            type: IssueType.Failure
+        }, true)).toBe(true);
+
+        setup.valueHost.validate();
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: 'ServerIllegal', type: IssueType.IllegalInput }),
+            expect.objectContaining({ errorCode: 'ServerFailure', type: IssueType.Failure })
+        ]);
+        expect(setup.valueHost.clearExternalIssuesFound({ retainFailureIssues: true })).toBe(true);
+        expect(setup.valueHost.getIssuesFound()).toEqual([
+            expect.objectContaining({ errorCode: 'ServerFailure', type: IssueType.Failure })
+        ]);
+        expect(setup.logger.findMessage('Validation result: Valid Issues found:none',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
         expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
     });
 });
@@ -4390,6 +4609,7 @@ describe('corrected property', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [neverMatchIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });
@@ -4793,6 +5013,7 @@ describe('clearValidation', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [neverMatchIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });
@@ -4850,6 +5071,7 @@ describe('clearValidation', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [neverMatchIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         });

@@ -1,62 +1,63 @@
 import { jest } from '@jest/globals';
+import { RegExpCondition, RegExpConditionConfig } from '../../src/Conditions/ConcreteConditions';
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
-import { JivsServices } from "../../src/Services/JivsServices";
-import { IValueHost, ValueHostConfig, ValueHostInstanceState } from "../../src/Interfaces/ValueHost";
-import { MockValueHostsManager, MockJivsServices } from "../TestSupport/mocks";
-import { ModelValidatorsValueHost, ModelValidatorsValueHostName } from '../../src/ValueHosts/ModelValidatorsValueHost';
-import { ValueHostName } from '../../src/DataTypes/BasicTypes';
-import { IFieldValueHost, FieldValueHostConfig, FieldValueHostInstanceState } from '../../src/Interfaces/FieldValueHost';
-import { IssueFound, IssueType, ValidationSeverity, ValidationState, ValidateOptions, ValidationStatus, ValidationRunOutcome, IExternalIssuesConverter } from '../../src/Interfaces/Validation';
-import { IJivsServices } from '../../src/Interfaces/JivsServices';
-import {
-    Behaviors,
-    IValueHostsManager,
-    IValueHostsManagerAccessor,
-    IValueHostsManagerCallbacks, StateContainer, ValueHostsManagerConfig, ValueHostsManagerInstanceState, createBehaviors, toIValueHostsManager,
-    toIValueHostsManagerAccessor,
-    toIValueHostsManagerCallbacks
-}
-    from '../../src/Interfaces/ValueHostsManager';
-import { ValueHostType } from "../../src/Interfaces/ValueHostFactory";
-import { ValueHostsManager } from "../../src/Validation/ValueHostsManager";
-import { ExternalIssuesConverterBase } from "../../src/Validation/ExternalIssuesConverterBase";
-import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
-import { IValidatableValueHost, ValueHostValidationState, ValueHostValidationStateChangedHandler } from "../../src/Interfaces/ValidatableValueHostBase";
-import {
-    AlwaysMatchesConditionType, NeverMatchesConditionType, NeverMatchesConditionType2
-} from "../../src/Support/conditionsForTesting";
-import { IValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBase";
-import { IValueHostAccessor } from "../../src/Interfaces/ValueHostAccessor";
-import { CalcValueHostConfig, ICalcValueHost } from "../../src/Interfaces/CalcValueHost";
-import { IStaticValueHost, StaticValueHostConfig, StaticValueHostInstanceState } from "../../src/Interfaces/StaticValueHost";
 import { ConditionType } from '../../src/Conditions/ConditionTypes';
-import { FieldValueHost, FieldValueHostGenerator } from '../../src/ValueHosts/FieldValueHost';
-import { RegExpConditionConfig, RegExpCondition } from '../../src/Conditions/ConcreteConditions';
+import { ValueHostName } from '../../src/DataTypes/BasicTypes';
 import { LookupKey } from '../../src/DataTypes/LookupKeys';
-import { ValueHostFactory } from '../../src/ValueHosts/ValueHostFactory';
-import { deepClone } from '../../src/Utilities/Utilities';
-import { ValidatableValueHostBase } from '../../src/ValueHosts/ValidatableValueHostBase';
-import { StaticValueHost, StaticValueHostGenerator } from '../../src/ValueHosts/StaticValueHost';
-import { CalcValueHost } from '../../src/ValueHosts/CalcValueHost';
-import { HtmlEncodedTokenResolverResolver } from '../../src/Services/HtmlEncodedTokenResolverResolver';
-import { ServerToClientTokenResolverService } from '../../src/Services/ServerToClientTokenResolverService';
-import {
-    TestValidatableValueHost,
-    addTestValidatableValueHostGeneratorToServices,
-    createValidatableValueHostBaseConfig
-} from '../TestSupport/TestValidatableValueHost';
-import { TestingLoggingService } from '../../src/Support/TestingLoggingService';
-import { LoggingLevel } from '../../src/Interfaces/LoggingService';
-import { ValueHostAccessor } from '../../src/ValueHosts/ValueHostAccessor';
-import { IValueHostResolver, toIValueHostResolver } from '../../src/Interfaces/ValueHostResolver';
+import { CalcValueHostConfig, ICalcValueHost } from "../../src/Interfaces/CalcValueHost";
+import { FieldValueHostConfig, FieldValueHostInstanceState, IFieldValueHost } from '../../src/Interfaces/FieldValueHost';
 import { IDisposable } from '../../src/Interfaces/General_Purpose';
-import { createCapturedStateAsString } from '../TestSupport/utilities';
-import { Publicify_ValueHostsManager } from '../TestSupport/Publicify_classes';
-import { createFieldValueHostInstanceState, finishPartialFieldValueHostConfig } from '../TestSupport/FieldValueHostTestFunctions';
-import { EqualToConditionConfig, EqualToCondition } from '../../src/Conditions/ComparisonCondition_classes';
+import { IJivsServices } from '../../src/Interfaces/JivsServices';
+import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingService';
+import { IStaticValueHost, StaticValueHostConfig, StaticValueHostInstanceState } from "../../src/Interfaces/StaticValueHost";
+import { ISubmission, ISubmitter } from '../../src/Interfaces/Submitter';
+import { IValidatableValueHost, ValueHostValidationState } from "../../src/Interfaces/ValidatableValueHostBase";
+import { IExternalIssuesConverter, IssueFound, IssueType, ValidateOptions, ValidationRunOutcome, ValidationSeverity, ValidationState, ValidationStatus } from '../../src/Interfaces/Validation';
 import { ValidatorConfig, ValidatorType } from '../../src/Interfaces/Validator';
+import { IValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBase";
+import { IValueHost, ValueHostConfig, ValueHostInstanceState } from "../../src/Interfaces/ValueHost";
+import { IValueHostAccessor } from "../../src/Interfaces/ValueHostAccessor";
+import { ValueHostType } from "../../src/Interfaces/ValueHostFactory";
+import { IValueHostResolver, toIValueHostResolver } from '../../src/Interfaces/ValueHostResolver';
+import
+    {
+        Behaviors,
+        IValueHostsManager,
+        IValueHostsManagerAccessor,
+        IValueHostsManagerCallbacks, StateContainer, ValueHostsManagerConfig, ValueHostsManagerInstanceState, createBehaviors, toIValueHostsManager,
+        toIValueHostsManagerAccessor,
+        toIValueHostsManagerCallbacks
+    } from '../../src/Interfaces/ValueHostsManager';
+import { HtmlEncodedTokenResolverResolver } from '../../src/Services/HtmlEncodedTokenResolverResolver';
+import { JivsServices } from "../../src/Services/JivsServices";
+import { ServerToClientTokenResolverService } from '../../src/Services/ServerToClientTokenResolverService';
+import
+    {
+        AlwaysMatchesConditionType, NeverMatchesConditionType, NeverMatchesConditionType2
+    } from "../../src/Support/conditionsForTesting";
+import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
+import { TestingLoggingService } from '../../src/Support/TestingLoggingService';
+import { deepClone } from '../../src/Utilities/Utilities';
+import { ExternalIssuesConverterBase } from "../../src/Validation/ExternalIssuesConverterBase";
+import { ValueHostsManager } from "../../src/Validation/ValueHostsManager";
+import { CalcValueHost } from '../../src/ValueHosts/CalcValueHost';
+import { FieldValueHost, FieldValueHostGenerator } from '../../src/ValueHosts/FieldValueHost';
+import { ModelValidatorsValueHost, ModelValidatorsValueHostName } from '../../src/ValueHosts/ModelValidatorsValueHost';
+import { StaticValueHost, StaticValueHostGenerator } from '../../src/ValueHosts/StaticValueHost';
+import { ValidatableValueHostBase } from '../../src/ValueHosts/ValidatableValueHostBase';
+import { ValueHostAccessor } from '../../src/ValueHosts/ValueHostAccessor';
+import { ValueHostFactory } from '../../src/ValueHosts/ValueHostFactory';
+import { finishPartialFieldValueHostConfig } from '../TestSupport/FieldValueHostTestFunctions';
+import { MockJivsServices, MockValueHostsManager } from "../TestSupport/mocks";
+import { Publicify_ValueHostsManager } from '../TestSupport/Publicify_classes';
+import
+    {
+        TestValidatableValueHost,
+        addTestValidatableValueHostGeneratorToServices,
+        createValidatableValueHostBaseConfig
+    } from '../TestSupport/TestValidatableValueHost';
+import { createCapturedStateAsString } from '../TestSupport/utilities';
 import { setupFieldValueHostConfig, setupValueHostsManager } from '../TestSupport/ValueHostsManagerTestFunctions';
-import { ISubmitter, ISubmission } from '../../src/Interfaces/Submitter';
 
 
 class Publicify_ValueHostsManagerWithTestValidatableValueHost extends Publicify_ValueHostsManager {
@@ -79,6 +80,108 @@ class Publicify_ValueHostsManagerWithTestValidatableValueHost extends Publicify_
         ) as IValidatorsValueHost;
     }
 }
+
+// Ranking must depend on issue type rather than issue order, severity, or save behavior.
+describe('ValueHostsManager.rankIssueTypes', () => {
+    class Publicify_RankingManager extends ValueHostsManager {
+        public publicify_rankIssueTypes(issues: ReadonlyArray<IssueFound> | null): IssueType | undefined {
+            return super.rankIssueTypes(issues);
+        }
+    }
+
+    test.each([
+        [null, undefined],
+        [[], undefined],
+        [[undefined], IssueType.Validation],
+        [[IssueType.Validation], IssueType.Validation],
+        [[IssueType.Failure], IssueType.Failure],
+        [[IssueType.IllegalInput], IssueType.IllegalInput],
+        [[undefined, IssueType.Failure, IssueType.Validation], IssueType.Failure],
+        [[IssueType.Failure, IssueType.Validation, undefined], IssueType.Failure],
+        [[IssueType.IllegalInput, IssueType.Failure, undefined], IssueType.IllegalInput],
+        [[IssueType.Validation, IssueType.Failure, IssueType.IllegalInput], IssueType.IllegalInput]
+    ])('Ranks issue types %s as %s without changing the supplied issues', (types, expected) => {
+        let services = new MockJivsServices(true, true);
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        let testItem = new Publicify_RankingManager({ services, valueHostConfigs: [] });
+        let issues: ReadonlyArray<IssueFound> | null = types === null ? null : Object.freeze(types.map((type, index) =>
+            Object.freeze({
+                errorMessage: `Issue ${index}`,
+                type,
+                severity: index % 2 ? ValidationSeverity.Severe : ValidationSeverity.Warning,
+                doNotSave: index % 2 === 0
+            })));
+
+        expect(testItem.publicify_rankIssueTypes(issues)).toBe(expected);
+        expect(issues?.map(issue => issue.type) ?? null).toEqual(types);
+        expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('Rejects and logs an unsupported issue type instead of returning a misleading rank', () => {
+        let services = new MockJivsServices(true, true);
+        let logger = new TestingLoggingService(LoggingLevel.Debug);
+        services.loggingService = logger;
+        let testItem = new Publicify_RankingManager({ services, valueHostConfigs: [] });
+        let issues: IssueFound[] = [{ errorMessage: 'Invalid type', type: 'UnknownType' as IssueType }];
+
+        expect(() => testItem.publicify_rankIssueTypes(issues)).toThrow('Unsupported IssueType: UnknownType');
+        expect(logger.findMessage('Unsupported IssueType: UnknownType', LoggingLevel.Error, LoggingCategory.Exception,
+            { feature: 'Manager', type: 'Publicify_RankingManager' })).toBeTruthy();
+        expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toHaveLength(1);
+    });
+
+    test('A subclass ranking override is used by both the public calculation and state snapshot', () => {
+        class CustomRankingManager extends ValueHostsManager {
+            public received: ReadonlyArray<IssueFound> | null = null;
+            protected override rankIssueTypes(issues: ReadonlyArray<IssueFound> | null): IssueType | undefined {
+                this.received = issues;
+                return issues?.length ? IssueType.Failure : undefined;
+            }
+        }
+        let services = createJivsServicesForTesting();
+        let testItem = new CustomRankingManager({ services, valueHostConfigs: [] });
+        testItem.addExternalIssueFound({
+            errorCode: 'External',
+            errorMessage: 'Illegal input',
+            type: IssueType.IllegalInput
+        }, true);
+
+        expect(testItem.getRankedIssueType()).toBe(IssueType.Failure);
+        expect(testItem.received).toEqual([expect.objectContaining({ type: IssueType.IllegalInput })]);
+        let state = testItem.currentValidationState();
+        expect(state.rankedIssueType).toBe(IssueType.Failure);
+        expect(testItem.received).toBe(state.issuesFound);
+    });
+
+    test('A group snapshot ranks its own issues, including external issues on a different group', () => {
+        let first = setupFieldValueHostConfig(0, [NeverMatchesConditionType]);
+        let second = setupFieldValueHostConfig(1, [NeverMatchesConditionType]);
+        first.group = 'A';
+        second.group = 'B';
+        first.dataType = LookupKey.String;
+        second.dataType = LookupKey.String;
+        let setup = setupValueHostsManager([first, second]);
+        setup.valueHostsManager.getFieldValueHost('Field1')!.validate();
+        setup.valueHostsManager.getFieldValueHost('Field2')!.validate();
+        setup.valueHostsManager.addExternalIssueFound({
+            valueHostName: 'Field2',
+            errorCode: 'ServerIllegal',
+            errorMessage: 'Illegal input',
+            type: IssueType.IllegalInput,
+            severity: ValidationSeverity.Warning,
+            doNotSave: false
+        }, true);
+
+        let state = setup.valueHostsManager.currentValidationState({ group: 'A' });
+        expect(state.issuesFound).toEqual([
+            expect.objectContaining({ valueHostName: 'Field1', errorCode: NeverMatchesConditionType }),
+            expect.objectContaining({ valueHostName: 'Field2', errorCode: 'ServerIllegal', type: IssueType.IllegalInput })
+        ]);
+        expect(state.rankedIssueType).toBe(IssueType.IllegalInput);
+        expect(setup.valueHostsManager.getRankedIssueType('A')).toBe(IssueType.IllegalInput);
+    });
+});
 
 function setupValueHostsManagerForAddExternalIssueFoundTests(
     configs?: Array<ValueHostConfig> | null
@@ -1833,6 +1936,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false,
             runOutcome: ValidationRunOutcome.Completed
         };
@@ -1950,6 +2054,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
             isValid: false,
             doNotSave: true,
             issuesFound: [expectedIssueFound],
+            rankedIssueType: IssueType.Validation,
             asyncProcessing: false
         });
 
@@ -3366,6 +3471,10 @@ describe('toIValueHostsManager function', () => {
             {
                 throw new Error("Function not implemented.");
             },
+            getRankedIssueType: function (group?: string): IssueType | undefined
+            {
+                throw new Error("Function not implemented.");
+            },
 
             notifyValidationStateChanged: function (validationState: ValidationState | null, options?: ValidateOptions | undefined): void
             {
@@ -3599,6 +3708,10 @@ describe('toIValueHostsManagerAccessor function', () => {
                     throw new Error("Function not implemented.");
                 },
                 getIssuesFound: function (group?: string | undefined): IssueFound[] | null
+                {
+                    throw new Error("Function not implemented.");
+                },
+                getRankedIssueType: function (group?: string): IssueType | undefined
                 {
                     throw new Error("Function not implemented.");
                 },

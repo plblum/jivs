@@ -1,6 +1,7 @@
 import { DataTypeCheckCondition, RangeConditionConfig, RegExpCondition, RegExpConditionConfig, RequireTextConditionConfig } from "../../src/Conditions/ConcreteConditions";
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
+import { WhenConditionConfig } from "../../src/Conditions/WhenCondition";
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
 import
     {
@@ -24,13 +25,14 @@ import { IValidatableValueHost, ValueHostValidationState } from "../../src/Inter
 import
     {
         IssueFound,
+        IssueType,
         ValidateOptions,
         ValidationSeverity,
         ValidationStatus,
         ValueHostValidateResult
     } from "../../src/Interfaces/Validation";
 import { IValidator, ValidatorConfig, ValidatorType } from "../../src/Interfaces/Validator";
-import { InjectedError } from '../../src/Interfaces/ValidatorsValueHostBase';
+import { InjectedError, InjectedErrorValidatorErrorCode } from '../../src/Interfaces/ValidatorsValueHostBase';
 import
     {
         IValueHost, SetValueOptions, ValidTypesForInstanceStateStorage,
@@ -2728,7 +2730,217 @@ describe('FieldValueHost native-type guard and extensions', () => {
         public publicify_ensureDataTypeCheckConditions(validators: Array<IValidator>): boolean {
             return super.ensureDataTypeCheckConditions(validators);
         }
+        public publicify_orderValidators(validators: Array<IValidator>): Array<IValidator> {
+            return super.orderValidators(validators);
+        }
+        public publicify_isNativeValueGuard(validator: IValidator): boolean {
+            return super.isNativeValueGuard(validator);
+        }
     }
+
+    test('Ordering promotes only the native guard and preserves the relative order of other categories', () => {
+        let setup = setupFieldValueHost();
+        let field = new Publicify_FieldValueHost(setup.valueHostsManager, setup.config, setup.state);
+        let configs = finishPartialValidatorConfigs([
+            { errorCode: 'Contents', conditionConfig: {
+                conditionType: UserSuppliedResultConditionType, category: ConditionCategory.Contents
+            } },
+            { errorCode: 'Pattern1', conditionConfig: <RegExpConditionConfig>{
+                conditionType: ConditionType.RegExp, category: ConditionCategory.DataTypeCheck, expression: /a/
+            } },
+            { errorCode: 'Required1', conditionConfig: { conditionType: ConditionType.RequireText } },
+            { errorCode: 'Guard', conditionConfig: { conditionType: ConditionType.DataTypeCheck } },
+            { errorCode: 'Pattern2', conditionConfig: <RegExpConditionConfig>{
+                conditionType: ConditionType.RegExp, category: ConditionCategory.DataTypeCheck, expression: /b/
+            } },
+            { errorCode: 'Required2', conditionConfig: { conditionType: ConditionType.RequireText } }
+        ]);
+        let validators = configs.map(config => setup.services.validatorFactory.create(field, config));
+
+        expect(field.publicify_orderValidators(validators).map(validator => validator.errorCode)).toEqual([
+            'Guard', 'Required1', 'Required2', 'Pattern1', 'Pattern2', 'Contents'
+        ]);
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('Ordering without a native guard keeps normal category order, including for an empty list', () => {
+        let setup = setupFieldValueHost();
+        let field = new Publicify_FieldValueHost(setup.valueHostsManager, setup.config, setup.state);
+        let configs = finishPartialValidatorConfigs([
+            { errorCode: 'Pattern', conditionConfig: <RegExpConditionConfig>{
+                conditionType: ConditionType.RegExp, category: ConditionCategory.DataTypeCheck, expression: /a/
+            } },
+            { errorCode: 'Required', conditionConfig: { conditionType: ConditionType.RequireText } }
+        ]);
+        let validators = configs.map(config => setup.services.validatorFactory.create(field, config));
+
+        expect(field.publicify_orderValidators([])).toEqual([]);
+        expect(field.publicify_orderValidators(validators).map(validator => validator.errorCode))
+            .toEqual(['Required', 'Pattern']);
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('A conditional DataTypeCheck child is not the top-level guard and cannot suppress its generation', () => {
+        let setup = setupFieldValueHost({
+            validatorConfigs: finishPartialValidatorConfigs([{
+                errorCode: 'ConditionalCheck',
+                conditionConfig: <WhenConditionConfig>{
+                    conditionType: ConditionType.When,
+                    whenToEnableConfig: { conditionType: AlwaysMatchesConditionType },
+                    thenConfig: { conditionType: ConditionType.DataTypeCheck }
+                }
+            }, {
+                errorCode: 'Required',
+                conditionConfig: { conditionType: ConditionType.RequireText }
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.logger.minLevel = LoggingLevel.Info;
+        let field = new Publicify_FieldValueHost(setup.valueHostsManager, setup.config, setup.state);
+
+        let validators = field.publicify_validators();
+        expect(validators.map(validator => validator.errorCode))
+            .toEqual([ConditionType.DataTypeCheck, 'Required', 'ConditionalCheck']);
+        expect(field.publicify_isNativeValueGuard(validators[0])).toBe(true);
+        expect(validators[2].condition).toBeInstanceOf(DataTypeCheckCondition);
+        expect(field.publicify_isNativeValueGuard(validators[2])).toBe(false);
+        expect(field.publicify_isNativeValueGuard(validators[1])).toBe(false);
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1', hasData: false }))
+            .toMatchObject({ type: 'Publicify_FieldValueHost' });
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test.each([false, true])('Required remains true with a disabled Require validator and injected error present=%s', injected => {
+        let setup = setupFieldValueHost({
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: ConditionType.RequireText },
+                enabled: false
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        if (injected)
+            setup.valueHost.setInjectedError({ errorMessage: 'Parser error' });
+
+        expect(setup.valueHost.required).toBe(true);
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test.each([false, true])('A non-nullable null is illegal before NotNull, including preliminary=%s', preliminary => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.String,
+            nullable: false,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: ConditionType.NotNull },
+                errorMessage: 'A value is required'
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.logger.minLevel = LoggingLevel.Info;
+        (setup.services.errorMessagesService as ErrorMessagesService).registerErrorMessage(
+            ConditionType.DataTypeCheck, LookupKey.String, { en: 'Invalid native value' });
+        setup.valueHost.setValues(null, '');
+
+        setup.valueHost.validate({ preliminary });
+        expect(setup.valueHost.getIssuesFound()).toEqual([expect.objectContaining({
+            errorCode: ConditionType.DataTypeCheck,
+            type: IssueType.IllegalInput,
+            severity: ValidationSeverity.Severe,
+            doNotSave: true
+        })]);
+        expect(setup.valueHost.required).toBe(true);
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1', hasData: false })).toBeTruthy();
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('A nullable null passes the guard and produces an ordinary NotNull issue', () => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.String,
+            nullable: true,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: ConditionType.NotNull },
+                errorMessage: 'A value is required'
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.valueHost.setValues(null, '');
+
+        setup.valueHost.validate();
+        let issues = setup.valueHost.getIssuesFound()!;
+        expect(issues).toEqual([expect.objectContaining({
+            errorCode: ConditionType.NotNull,
+            errorMessage: 'A value is required',
+            doNotSave: true
+        })]);
+        expect(issues[0].type).toBeUndefined();
+        expect(setup.valueHost.required).toBe(true);
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1', hasData: false })).toBeTruthy();
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('A non-Severe guard allows NotNull to report after an illegal-input issue', () => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.String,
+            nullable: false,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: ConditionType.NotNull },
+                errorMessage: 'A value is required'
+            }, {
+                conditionConfig: { conditionType: ConditionType.DataTypeCheck },
+                errorMessage: 'Invalid native value',
+                severity: ValidationSeverity.Error
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.logger.minLevel = LoggingLevel.Info;
+        setup.valueHost.setValues(null, '');
+
+        setup.valueHost.validate();
+        let issues = setup.valueHost.getIssuesFound()!;
+        expect(issues).toEqual([
+            expect.objectContaining({ errorCode: ConditionType.DataTypeCheck, type: IssueType.IllegalInput, severity: ValidationSeverity.Error }),
+            expect.objectContaining({ errorCode: ConditionType.NotNull, errorMessage: 'A value is required' })
+        ]);
+        expect(issues[1].type).toBeUndefined();
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result)).toBeNull();
+        expect(setup.logger.findMessage('Validation result: Invalid', LoggingLevel.Info, LoggingCategory.Result,
+            { feature: 'ValueHost', identity: 'Field1' })).toBeTruthy();
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
+
+    test('An injected parser error stays before the guard and Require without changing required', () => {
+        let setup = setupFieldValueHost({
+            dataType: LookupKey.String,
+            validatorConfigs: finishPartialValidatorConfigs([{
+                conditionConfig: { conditionType: ConditionType.RequireText },
+                errorMessage: 'A value is required'
+            }])
+        });
+        setup.services.dataTypeCheckExtensionService.enabled = false;
+        setup.logger.minLevel = LoggingLevel.Info;
+        let field = new Publicify_FieldValueHost(setup.valueHostsManager, setup.config, setup.state);
+        field.setValues(undefined, 'bad', { injectedError: { errorMessage: 'Cannot parse' } });
+
+        field.validate();
+        expect(field.publicify_validators().map(validator => validator.errorCode)).toEqual([
+            InjectedErrorValidatorErrorCode, ConditionType.DataTypeCheck, ConditionType.RequireText
+        ]);
+        let issues = field.getIssuesFound()!;
+        expect(issues).toEqual([expect.objectContaining({
+            errorCode: InjectedErrorValidatorErrorCode,
+            errorMessage: 'Cannot parse',
+            severity: ValidationSeverity.Severe
+        })]);
+        expect(issues[0].type).toBeUndefined();
+        expect(field.required).toBe(true);
+        expect(setup.logger.findMessage('Added DataTypeCheck Condition for Data Type Check',
+            LoggingLevel.Info, LoggingCategory.Result, { feature: 'ValueHost', identity: 'Field1', hasData: false })).toBeTruthy();
+        expect(setup.logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
+    });
 
     test('Ensuring a guard reports whether a validator was added and does not add it twice', () => {
         let setup = setupFieldValueHost();
@@ -2968,7 +3180,7 @@ describe('FieldValueHost native-type guard and extensions', () => {
         expect(calls).toBe(0);
     });
 
-    test.each([false, true])('Require precedes the %s explicit guard, which precedes other DataTypeCheck validators', explicit => {
+    test.each([false, true])('The %s explicit guard precedes Require and other DataTypeCheck validators', explicit => {
         let configs: Array<Partial<ValidatorConfig>> = [{
             conditionConfig: <RegExpConditionConfig>{
                 conditionType: ConditionType.RegExp,
@@ -2985,10 +3197,10 @@ describe('FieldValueHost native-type guard and extensions', () => {
 
         let validators = field.publicify_validators();
         expect(validators.map(validator => validator.conditionType)).toEqual([
-            ConditionType.RequireText, ConditionType.DataTypeCheck, ConditionType.RegExp
+            ConditionType.DataTypeCheck, ConditionType.RequireText, ConditionType.RegExp
         ]);
         expect(validators.filter(validator => validator.condition instanceof DataTypeCheckCondition)).toHaveLength(1);
-        expect(validators[1].errorCode).toBe(explicit ? 'CustomGuard' : ConditionType.DataTypeCheck);
+        expect(validators[0].errorCode).toBe(explicit ? 'CustomGuard' : ConditionType.DataTypeCheck);
     });
 
     test.each([false, true])('A null value with nullable=%s is handled by the guard before another rule', nullable => {

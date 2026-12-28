@@ -23,7 +23,7 @@
 
 
 import { ValueHostName } from '../DataTypes/BasicTypes';
-import { ValidateOptions, IssueFound, ValidationState, IExternalIssuesConverter } from './Validation';
+import { ValidateOptions, IssueFound, IssueType, ValidationState, IExternalIssuesConverter } from './Validation';
 import { IValueHost, IValueHostCallbacks, ValueHostConfig, ValueHostInstanceState } from './ValueHost';
 
 import {
@@ -301,6 +301,16 @@ export interface IValueHostsManager extends IValueHostResolver, IValueHostsManag
      * - summaryMessage - The message suited for a Validation Summary widget.
      */
     getIssuesFound(group?: string): Array<IssueFound> | null;
+
+    /**
+     * Returns the highest-ranked type among the manager's current issues.
+     * IllegalInput ranks above Failure, which ranks above Validation; an issue
+     * with no type ranks as Validation. This does not run validation.
+     * Group filtering follows getIssuesFound(), including its handling of external issues.
+     * @param group - Optional validation group used to retrieve the issues.
+     * @returns The highest-ranked issue type, or undefined when there are no issues.
+     */
+    getRankedIssueType(group?: string): IssueType | undefined;
 
     /**
      * Server-side: package validation results for transfer to the client as a string.

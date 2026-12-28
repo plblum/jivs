@@ -16,6 +16,8 @@ interface ValidationState {
     issuesFound: null | IssueFound[];
     asyncProcessing: boolean;
     group?: string;
+    rankedIssueType?: IssueType;
+    runOutcome?: ValidationRunOutcome;
 }
 ```
 - `isValid` - When true, there is nothing known to block validation. However, there are other factors
@@ -32,6 +34,12 @@ interface ValidationState {
     - Added through the `ValueHostsManager.addExternalIssuesFound()` function.
 - `asyncProcessing` - When true, an asynchronous validation process is still running.
 - `group` - The validation group name that was passed into the `validate()` call. When undefined, none was used.
+- `rankedIssueType` - The highest-ranked issue type in `issuesFound`: `IllegalInput` ranks above
+    `Failure`, followed by `Validation`. When there are no issues, this property is undefined.
+- `runOutcome` - The outcome of a `ValueHostsManager.validate()` run: `Completed`, `Failed`,
+    `Obsolete`, or `FailedAndObsolete`. Because `validate()` is asynchronous, another call can begin before it finishes. That makes the earlier run obsolete. The user can also make a run obsolete by editing a value involved in that validation.
+
+    `doNotSave` is true if the run failed or became obsolete. Check runOutcome when you need to distinguish those outcomes.
 
 ```ts
 let vhm = new ValueHostsManager(rules.configure()); // assume fully setup with validators
@@ -63,7 +71,7 @@ function formValidated(valueHostsManager: IValueHostsManager, valState: Validati
 ## ValueHostValidationState
 The `ValueHostValidationState object` is generated when each `FieldValueHost.validate()` function runs. It is passed through the `ValueHostsManager.onValueHostValidationStateChanged` callback to your UI.
 ```ts
-interface ValueHostValidationState extends ValidationState
+interface ValueHostValidationState extends ValidationStateCommon
 {
     corrected: boolean;    
     status: ValidationStatus;
@@ -114,7 +122,8 @@ interface IssueFound {
 - `type` - Most issues are validation based. However, you can add them due to operational failures
 and any types of exceptions thrown. The `IssueType` enum has these values:
     - `Validation` - The typical validation error. You can leave it undefined when its a validation error if you like.
-    - `Failure` - for operational failures and exceptions. For example, network and server errors.
+    - `Failure` - For operational failures and exceptions. For example, network and server errors.
+    - `IllegalInput` - For values rejected as outside its native-value contract or otherwise identified as illegal by the application. The application decides how to respond. Example usage: HTTP response with status code 400 for bad request.
 
     Some use-cases for `IssueType.Failure`:
     - To show an operational failure to the user through the UI.
