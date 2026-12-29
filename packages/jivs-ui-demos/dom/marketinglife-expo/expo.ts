@@ -102,32 +102,6 @@ function reportError(target: HTMLElement, error: unknown): void
     target.setAttribute('role', 'alert');
 }
 
-// DEMO: Allow a visitor to try the server-only transaction check and restore the original ID.
-function installTransactionIdDemo(manager: ValueHostsManager, formArea: HTMLElement): void
-{
-    const transactionId = manager.getFieldValueHost('TransactionId')!;
-    const editor = formArea.querySelector<HTMLElement>('[data-jivs-role="editor"][data-field="TransactionId"]')!;
-    const container = editor.closest<HTMLElement>('.expo-payment-status-item')!;
-    let originalId: string | undefined;
-
-    container.addEventListener('click', (event) =>
-    {
-        if (event.target !== editor && event.target !== container.querySelector('[data-jivs-role="label"]'))
-            return;
-        const currentId = transactionId.getValue();
-        if (!originalId && typeof currentId === 'string' && currentId)
-            originalId = currentId;
-        if (!originalId)
-            return;
-        const replacement = window.prompt('Change "DEMO" to "TEST" leaving the rest unchanged:', originalId);
-        if (replacement !== null && replacement !== currentId)
-        {
-            transactionId.clearExternalIssuesFound({ retainFailureIssues: true });
-            transactionId.setValue(replacement, { validate: true });
-        }
-    });
-}
-
 async function start(): Promise<void>
 {
     const root = document.querySelector<HTMLElement>('#demo-root');
@@ -244,7 +218,6 @@ async function start(): Promise<void>
         installHomeStateBehavior(manager, stateRow);
         installRegistrationQuickFill(manager, quickFill);
         installExpoOrderBehavior(manager, formArea);
-        installTransactionIdDemo(manager, formArea);
         //CAPTURE:payment-order-link
         // Install the separate payment dialog and supply the callback it invokes on approval.
         // manager is the main order manager, not the dialog's payment manager.

@@ -243,9 +243,20 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </section>
         <div class="expo-submit-area">
             <div data-demo-split-submit></div>
-            <jivs-demo-hint topic="submission"></jivs-demo-hint>
+            <jivs-demo-hint topic="submit-button"></jivs-demo-hint>
         </div>
         <p class="expo-submit-status" data-expo-submit-status role="status" aria-live="polite"></p>
+        <div class="expo-submit-confirmation" data-expo-submit-confirmation role="status"
+            aria-live="polite" hidden>
+            <strong>Registration submitted</strong>
+            <span data-expo-submit-confirmation-message></span>
+            <span data-expo-submit-confirmation-id hidden></span>
+        </div>
+        <div class="expo-submit-server-error" data-expo-submit-server-error role="status"
+            aria-live="polite" hidden>
+            <strong>Server error message</strong>
+            <span data-expo-submit-server-error-message></span>
+        </div>
     </form>
 
     <dialog id="expo-payment-dialog" aria-labelledby="expo-payment-title">
@@ -986,8 +997,7 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
     <article data-demo-topic="field-order-transaction-id">
         <h1>Transaction ID</h1>
         <p>TransactionId holds the identifier returned by the simulated payment. After approval,
-            code records the returned ID and displays it on the form. This demo also lets you
-            change the displayed ID to try a server-only validation error.</p>
+            code records the returned ID and displays it on the form.</p>
         <h2>Jivs features</h2>
         <ul>
             <li><a href="#transaction-rules">Regular expression:</a> Check the format of an optional ID.</li>
@@ -1000,12 +1010,10 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <h2>Try this</h2>
         <ol>
             <li>Complete an approved simulated payment. Transaction ID shows the returned ID.</li>
-            <li>Click the displayed ID and make the edit it describes. Now submit the form to trigger server validation. 
-                It will report an business logic validation error when the ID does not start with "DEMO".
-                See the
+            <li>Complete the form, then choose <b>Simulate payment server rejection (validation error)</b> in the
+                <b>Submit</b> dropdown. See the
                 <button type="button" data-demo-topic-link="server-validation">Server validation</button> topic.</li>
         </ol>
-        <p>This prompt is a demo tool, not a way to edit a real payment transaction.</p>
         <h2 id="transaction-rules">Model rules</h2>
         <pre><code class="language-typescript" data-expo-order-field-rules="TransactionId"></code></pre>
         <h2 id="transaction-adaptation">Adapting the model rules for the form</h2>
@@ -1147,6 +1155,39 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <p>Expo's USD formatter uses US number formatting regardless of the text culture. Changing
             language will not convert the amount or change its native numeric value.</p>
     </article>
+    <article data-demo-topic="submit-button">
+        <h1>Submit button</h1>
+        <p>This one button submits both the registration and the order. Click <b>Submit</b> for the normal workflow,
+            or use the <b>▾</b> dropdown beside it to try things that are hard to make happen on your own.
+            A dropdown option submits immediately and only once; the main button always stays the normal Submit.</p>
+        <h2>Normal Submit</h2>
+        <p>Jivs validates the form on the client. If there are issues, nothing is sent. Otherwise the model goes to the
+            simulated server, and you'll see one of these:</p>
+        <ul>
+            <li><b>Accepted:</b> A confirmation appears below the button.</li>
+            <li><b>Validation errors:</b> The server's issues appear on the form for you to correct.</li>
+            <li><b>Illegal Input error:</b> Due to an HTTP 400 response, a general failure message appears. A real app wouldn't show
+                the server's internal details, but this demo shows them in a red box below the button.</li>
+                            <li><b>Operational error:</b> Due to an HTTP 500 response, a general failure message appears. Here too, the demo shows
+                                the server's message in a red box.</li>
+        </ul>
+        <h2>Dropdown options</h2>
+        <p><b>Bypass client validation</b> sends the current values as they are, even if the form is incomplete,
+            so the server has to catch the problems.</p>
+        <p>The "Simulate" options need a completed form with no validation errors and an approved payment.
+            They inject specific conditions into the submission to simulate different server responses without altering your form.</p>
+        <ul>
+            <li><b>Simulate payment server rejection (validation error):</b> The simulated payment server rejects the Transaction ID.</li>
+            <li><b>Simulate illegal input (HTTP 400):</b> The server receives a string where it expects a number.</li>
+            <li><b>Simulate database error (HTTP 500):</b> The server fails while saving.</li>
+        </ul>
+        <h2>Learn more</h2>
+        <ul>
+            <li><button type="button" data-demo-topic-link="submission">Submission</button>: the client workflow and its code.</li>
+            <li><button type="button" data-demo-topic-link="server-validation">Server validation</button>: how the server
+                handles the request, and what each option changes.</li>
+        </ul>
+    </article>
     <article data-demo-topic="submission">
         <h1>Submission</h1>
         <p>Final submission is separate from the payment transaction. When the user clicks
@@ -1170,7 +1211,9 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <ul>
             <li>Click <b>Submit</b> to trigger the submission workflow and see how Jivs and the application handle validation and API interaction.</li>
             <li>Leave First name blank, then choose the first option in the <b>Submit</b> dropdown. The server validates the same data using
-            the shared model rules and returns the same required-field error. The second option simulates an operational error.</li>
+            the shared model rules and returns the same required-field error. The other options simulate server responses
+            and are described in the <button type="button" data-demo-topic-link="server-validation">Server validation</button> topic.</li>
+            <li>See also the <button type="button" data-demo-topic-link="submit-button">Submit button</button> topic.</li>
         </ul>
         <h2 id="expo-submission-workflow">Submission object</h2>
         <p>The normal Submit action starts a Submission attempt and calls
@@ -1181,7 +1224,8 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <h2 id="expo-submission-api-call">API call</h2>
         <p>The application owns the API call and its request and response contract. In this demo, a local
             function returns a fetch-style <code>Response</code>; the request contains the registration
-            model. The response body contains the server's validation error list.</p>
+            model. A successful response contains a simulated record ID; a validation rejection
+            contains the server's error list.</p>
         <pre><code class="language-typescript" data-expo-submission-api-call></code></pre>
         <p>The <button type="button" data-demo-topic-link="server-validation">Server validation</button>
             topic shows the <code>serverHandler</code> function, which simulates the server validating the request and returns errors.</p>
@@ -1198,8 +1242,8 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
             In our demo, we implement the following:
             <ul>
                 <li>Provide business validation logic in the <code>validateBusinessModelWorker()</code> method.</li>
-                <li>Handle the API response object. If the response had a status of 200, look for JSON in the body
-                    and lift the content from the errors property.
+                <li>Handle the API response object. For a status of 200, interpret the JSON body as
+                    either a successful result or a list of validation errors.
                 </li>
                 <li>Provide conversion between the server's errors and Jivs own format, <code>IssueFound</code>
                 through the <code>ExpoServerErrorsConverter</code> and the <code>createResponseIssuesConverter()</code> method.</li>
@@ -1244,9 +1288,19 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <h2>Try this</h2>
         <ul>
             <li>Use the <b>Submit button's</b> <b>Bypass client validation</b> option to skip client-side checks and let the server deal with all of the errors you've left for it.</li>
-            <li>Use the <b>Submit button's</b> <b>Simulate server error</b> option to have the server emulate an operational failure.</li>
-            <li>The server has a business rule that ensures the payment's Transaction ID is valid. To make it detect an error,
-                complete a simulated payment. Then click on the Transaction ID value and change the first 4 characters to 'TEST'. Then submit.</li>
+        </ul>
+        <p>The remaining <b>Submit</b> options need a completed form with no validation errors and an approved payment.
+            They inject specific conditions into the submission to simulate different server responses without altering your
+            form.</p>
+        <ul>
+            <li><b>Simulate payment server rejection (validation error):</b> The simulated payment server rejects the
+                Transaction ID. This is a validation error, and will be shown in the Validation Summary with the corresponding error message.</li>
+            <li><b>Simulate illegal input (HTTP 400):</b> The server receives a string where it expects a number. An HTTP 400 error should never
+            show its own error message to the user. Instead, the Validation Summary shows "An unexpected error occurred. Please try again later." 
+            Look below the Submit button for the actual error details.</li>
+            <li><b>Simulate database error (HTTP 500):</b> The server fails while saving. An HTTP 500 error also should not show its own error message to the user. 
+                Instead, the Validation Summary shows "An unexpected error occurred. Please try again later.".
+            Look below the Submit button for the actual error details.</li>
         </ul>
          <pre><code class="language-typescript" data-expo-submission-server></code></pre>
     </article>

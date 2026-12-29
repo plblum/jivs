@@ -18,7 +18,7 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 10. Implement the separate payment dialog, card rules and data types, demo quick-fill select, processing state, filtered processor summary, cancellation, retry, and approval cleanup.
 - [x] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
 - [x] 12. Implement the reusable split Submit control, normal Jivs submission workflow and lookup gates, demo-only bypass and server-error paths, and the local server stand-in.
-- [ ] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
+- [x] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
 - [ ] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
 - [ ] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
 - [ ] 16. Register all Expo text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
@@ -26,6 +26,8 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [ ] 18. Populate contextual documentation topics and source examples with the working Expo form HTML and TypeScript. Verify field, rules, payment, submission, and culture examples remain aligned with the implementation.
 - [ ] 19. Verify the complete Expo experience: normal and demo-only submission paths, both validation groups, popup and summary behavior, culture switching, payment, lookup, keyboard navigation, responsive layout, and stale-state cleanup.
 - [ ] 20. Complete the Vite production build and deployment verification after the IIS destination, workflow trigger, and deployment secrets are confirmed.
+
+Before step 20, revisit automated tests for the Expo demo, including submission.
 
 ## Table of Contents
 
@@ -337,7 +339,7 @@ After local validation of a nonempty `DiscountCode`, a change handler calls a si
 
 For an unsupported code, use `addExternalIssueFound()` with the field name and `errorCode: ConditionType.RegExp`. Jivs swaps the issue into the matching validator's result, so the field and summary use the same message as a locally invalid code. The singular method avoids replacing unrelated external issues.
 
-The handler must manage pending lookups, clear stale discount values and issues, and ignore superseded results. The fixed code discount does not need another lookup when the selected days change. Do not allow normal submission while the current lookup is unresolved or rejected; the demo-only submission alternatives are exempt. A later local validation can clear the swapped issue because the unsupported code may still match the regular expression. Retain the lookup outcome independently, but do not restore the issue.
+The handler must manage pending lookups, clear stale discount values and issues, and ignore superseded results. The fixed code discount does not need another lookup when the selected days change. Do not allow normal submission while the current lookup is unresolved or rejected; the demo-only options that bypass client validation are exempt. A later local validation can clear the swapped issue because the unsupported code may still match the regular expression. Retain the lookup outcome independently, but do not restore the issue.
 
 ### Supporting data types, parsers, and formatters
 
@@ -528,7 +530,7 @@ async function validateRegistration(model: RegistrationData, services: IJivsServ
 }
 ```
 
-`ModelReader` sets native values, which are expected to already be the official values; it does not use the parsers to interpret user input again. The registered country and state checks enforce the allowed canonical string values regardless of how they enter a manager. Formatting does not replace those checks. The reader leaves a missing property unassigned, so a ValueHost's configured initial value remains in place. In the draft rules, that includes the two day selections initially set to `true`; do not mistake those UI defaults for submitted values. Request runtime-shape validation is separate, and the browser-based stand-in is not a security boundary; the response contract remains open.
+`ModelReader` sets native values, which are expected to already be the official values; it does not use the parsers to interpret user input again. The registered country and state checks enforce the allowed canonical string values regardless of how they enter a manager. Formatting does not replace those checks. The reader leaves a missing property unassigned, so a ValueHost's configured initial value remains in place. In the draft rules, that includes the two day selections initially set to `true`; do not mistake those UI defaults for submitted values. Request runtime-shape validation is separate, and the browser-based stand-in is not a security boundary.
 
 For the calculated displays, the Expo USD formatter formats the currency fields with fixed US conventions; `TotalDue` uses localized `n/a` fallback text. Day checkboxes use Boolean values. No additional parser is needed for those read-only calculated displays.
 
@@ -687,7 +689,7 @@ The mock returns `{ success: true, value: 5 }` for a supported code and `{ succe
 
 When the code is edited, immediately clear the previous discount by setting `DiscountFromCode` to `0` and disregard any earlier request's response. Detect text edits rather than waiting only for a parsed native-value change: Jivs does not parse intermediate `duringEdit` changes. Track the edited code's lookup status separately from the amount so normal submission cannot use an unvalidated code. After local validation, look up a nonempty valid code; an empty code needs no lookup. The fixed code discount does not depend on the selected days, so a day change does not require another lookup; the calculated totals still update. The mock does not simulate a separate service failure.
 
-Do not allow normal submission while the current lookup is pending or rejected; the demo-only submission alternatives are exempt. Retain the lookup rejection until the code changes. A later local validation can clear the swapped unsupported-code issue even though the lookup rejected the code; do not restore the issue. Editing the code clears the rejection and starts the normal validation and lookup process. Keep the applied-discount status visible until the code is edited.
+Do not allow normal submission while the current lookup is pending or rejected; the demo-only options that bypass client validation are exempt. Retain the lookup rejection until the code changes. A later local validation can clear the swapped unsupported-code issue even though the lookup rejected the code; do not restore the issue. Editing the code clears the rejection and starts the normal validation and lookup process. Keep the applied-discount status visible until the code is edited.
 
 The shared model contains the discount amount, not the code. Consequently, the server cannot independently verify the code from that model; this is an accepted limitation of the demo.
 
@@ -759,9 +761,9 @@ A denied transaction remains in the dialog; its status and ID are not returned t
 
 The shared model rules check TransactionId against `/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/`: an empty string or four uppercase letters followed by ten lowercase letters or digits. A null or missing ID is also allowed. Replace the existing rules that couple the ID to PaymentState; payment approval is validated separately.
 
-To let visitors try the server-only check, clicking an assigned Transaction ID prompts for a replacement. For example, `TESTabcdefghij` passes the shared format but fails the simulated payment service's check. The visitor can restore the original generated ID and retry; cancelling the prompt leaves the ID unchanged. This interaction is demo-only, not a recommendation to let users edit real payment IDs. Document it in both the Transaction ID and Server validation topics.
+To let visitors try the server-only check, the Submit dropdown offers **Simulate payment server rejection (validation error)**. It changes the start of the Transaction ID in the request model from `DEMO` to `TEST`, which passes the shared format but fails the simulated payment service's check. The form's Transaction ID is not editable. Document the option in both the Transaction ID and Server validation topics.
 
-Verify local validation and expiry boundaries, each simulated response, field-error and filtered-summary placement, pending controls and dismissal, retries, cancellation and approval cleanup, and the parent order's payment state. Also verify the generated ID format, empty IDs, the replacement and restore interaction, and the distinct shared-format and server-only rejections. Ensure card details never enter the main model.
+Verify local validation and expiry boundaries, each simulated response, field-error and filtered-summary placement, pending controls and dismissal, retries, cancellation and approval cleanup, and the parent order's payment state. Also verify the generated ID format, empty IDs, the simulated payment-server rejection, and the distinct shared-format and server-only rejections. Ensure card details never enter the main model.
 
 ## 9. Submission lifecycle
 
@@ -778,7 +780,15 @@ Install a submitter on the main manager and use the Jivs submission workflow for
 5. Send that model to the local server stand-in, then pass the response to `applyResponse()`.
 6. Show confirmation only when response processing leaves `canProceed` true. Pass unexpected request or response-processing errors to `applyError()`, and call `finish()` in a `finally` block for every attempt.
 
-Use the reusable split Submit control from section 3. As in the fixture, its main button always performs the normal workflow. The dropdown immediately invokes **Bypass client validation** or **Simulate server error**, then leaves the main button in normal mode. Both alternatives bypass client submission validation and the normal payment and lookup gates; they remain available while the discount lookup is pending or rejected and send the current model to the stand-in even when unpaid or incomplete. The stand-in still applies its server-side rules, including payment approval. The options do not suppress validation during editing. Build the request model separately rather than calling `tryResolveValidatedModel()`, and use the submission guard and response handling. In the code explorer, show the recommended normal application workflow and explain the demo-only alternatives and simulated server.
+Use the reusable split Submit control from section 3. As in the fixture, its main button always performs the normal workflow. The dropdown immediately invokes **Bypass client validation**, then leaves the main button in normal mode. It bypasses client submission validation and the normal payment and lookup gates; it remains available while the discount lookup is pending or rejected and sends the current model to the stand-in even when unpaid or incomplete. The stand-in still applies its server-side rules, including payment approval. The option does not suppress validation during editing. Build the request model separately rather than calling `tryResolveValidatedModel()`, and use the submission guard and response handling.
+
+Three further demo-only options follow the normal workflow, then alter only the request model; the form is unchanged:
+
+- **Simulate payment server rejection (validation error)** changes the start of the Transaction ID from `DEMO` to `TEST`.
+- **Simulate illegal input (HTTP 400)** sends a string in `discountFromCode`, which expects a number.
+- **Simulate database error (HTTP 500)** replaces the company name with `BAD` so the mock save fails.
+
+In the code explorer, show the recommended normal application workflow and explain the demo-only alternatives and simulated server.
 
 `canProceed` controls progression of the submission attempt; it is distinct from the manager's validation state and `doNotSave`. The normal submission checks the current lookup state during business-model validation, after manager validation may have cleared an external lookup issue. The lookup is application-side async work, not a Jivs AsyncValidator.
 
@@ -788,15 +798,13 @@ Use the reusable split Submit control from section 3. As in the fixture, its mai
 
 The submitted model contains the shared registration and order data, including the calculated USD amounts and payment information. The form-only discount-code input and payment-dialog card details are excluded. The code discount amount is included, but the code itself is not, so the server cannot independently verify the code.
 
-The receiving side validates the model using the applicable shared business rules; client success is not a substitute for server validation. The local stand-in uses the application's shared services, including the country and state data-type checks. Its `ModelReader` runs `valuesInitialized()` by default, recalculating the amount, discount, and total due in the configured dependency order. Use the manager's recalculated values for validation and subsequent processing; reading does not modify the original submitted model. The stand-in accepts `discountFromCode` without independently verifying the form-only code, an intentional demo limitation. No Jivs enhancement is needed for this recalculation.
+The receiving side validates the model using the applicable shared business rules; client success is not a substitute for server validation. The local stand-in uses the application's shared services, including the country and state data-type checks. Its `ModelReader` runs `valuesInitialized()` by default, recalculating the amount, discount, and total due in the configured dependency order. Use the manager's recalculated values for validation; reading does not modify the original submitted model, which is what the mock save receives. The stand-in accepts `discountFromCode` without independently verifying the form-only code, an intentional demo limitation. No Jivs enhancement is needed for this recalculation.
 
 After shared validation succeeds, perform a server-side business check by calling a simulated payment service for a nonempty transaction ID. The service accepts only `/^DEMO[a-z0-9]{10}(?![\s\S])/`; an empty ID skips the check. A format-valid ID with a different prefix demonstrates an issue that only the server reports. This service checks a fictional pattern, not an actual payment; a real service must verify the transaction itself.
 
 On rejection, add a blocking external issue associated with `TransactionId`, do not call the mock save, and return the manager's current issues, including the new issue, rather than only the earlier validation snapshot. The client shows it in the shared Validation Summary; do not add a TransactionId field-error display. A service failure is an operational error, not a validation rejection. Do not treat an unsuccessful or obsolete validation run as permission to save.
 
-The recalculated values are also a useful example of preparing data for saving. The current mock save receives the original request model, which may still contain different amounts. After successful server validation, use a `ModelWriter` filtered to `Amount`, `Discount`, and `TotalDue` to update the model before passing it to the mock save. Handle undefined calculated values explicitly rather than leaving an older submitted value behind. Verify that the mock save receives the recalculated amounts when the request contains different ones. This remains a simulation; it does not make the unverified code discount trustworthy.
-
-Use a local server stand-in, clearly identified as a simulation rather than a network request or actual server-side security. Define the request and response shapes, success criteria, and mapping of server error codes and field names before implementation. Account for the model property names such as `firstName` being different from ValueHost names such as `FirstName`; the external contract need not expose Jivs names. No persistence is required.
+Use a local server stand-in, clearly identified as a simulation rather than a network request or actual server-side security. The JSON request is the `RegistrationData` model, using property names such as `firstName`. A completed request returns HTTP 200 with either `{ success: true, recordId: string }` after the simulated save or `{ success: false, errors: ExpoServerError[] }` for validation issues. The record ID is simulated and is separate from the payment transaction ID. Each error has a nonempty `message` and may have a `code` and a `valueHostName`, both nonempty strings when present. `valueHostName` uses the Jivs name, such as `FirstName`, not the model property name; omit it for a form-level issue. Preserve matching client validator codes. A database failure returns HTTP 500 and illegal input (an issue of type `IllegalInput`) returns HTTP 400; in both cases the client shows its general failure message rather than the server's messages, and the demo's status line includes the code. For demonstration only, the server's message appears in a red box below it. A non-200 status, malformed response, unrecognized property, or unknown field name is an operational failure, not success. No persistence is required.
 
 ### Field errors, form-level errors, and confirmation
 
@@ -804,7 +812,7 @@ Use an `ApiSubmitterBase` subclass, or another submitter suited to the eventual 
 
 Preserve the server's error codes where they correspond to client validators so Jivs can use the matching client validator's message and behavior. Treat operational failures and malformed or unrecognized responses as failures rather than success. Keep the form available for correction and retry.
 
-After a successful response, show a simulated confirmation with the fake transaction ID when one is present. Confirmation must not appear for validation issues, operational failures, or an attempt that did not proceed. Its detailed content and the form's state after confirmation remain open.
+After a successful response, show an inline simulated confirmation below the Submit control. It displays "Registration submitted", explains that the simulated registration and order were accepted, and shows the fake transaction ID when present. Confirmation must not appear for validation issues, operational failures, or an attempt that did not proceed. It is cleared at the start of the next attempt, and a successful submission leaves the form editable.
 
 ### Payment's relationship to submission
 
@@ -812,7 +820,7 @@ The payment dialog's separate manager handles card validation and the simulated 
 
 Opening, processing, denial, retries, and cancellation leave existing parent payment fields unchanged. Revising a prior payment after the order amount changes remains outside this demo's scope.
 
-Verify that invalid client data and unresolved lookup or payment states block normal submission, both groups are validated, duplicate attempts do not produce duplicate requests, and the submitted model excludes UI-only and card fields. Exercise the demo-only alternatives, including during pending and rejected discount lookups, as well as successful responses, field and form errors, operational or malformed responses, retry, and confirmation.
+Verify that invalid client data and unresolved lookup or payment states block normal submission, both groups are validated, duplicate attempts do not produce duplicate requests, and the submitted model excludes UI-only and card fields. Exercise the demo-only alternatives, including during pending and rejected discount lookups, as well as successful responses, field errors, operational or malformed responses, retry, and confirmation. Showing or verifying a form-level error without a `valueHostName` is not required. Malformed responses have no demo path; cover them in the automated tests to be added before Step 20.
 
 ## 10. Contextual documentation and code explorer
 
@@ -919,7 +927,6 @@ Exercise the submission stand-in in the deployed environment, including success 
 
 The principal remaining choices are:
 
-- **Submission:** Define the request and response contract, field and form error mapping, and confirmation content and form state. Step 12 implements the normal client-side payment and lookup gates; its demo-only alternatives bypass those gates and reach the stand-in with the current model, while the stand-in still checks payment approval.
 - **Source presentation:** Choose how field HTML is supplied to the explorer.
 - **Deployment:** Confirm the IIS destination, workflow trigger, and secrets when deployment work begins.
 

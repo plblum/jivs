@@ -324,6 +324,27 @@ body {
     margin: 0.35rem 0 0;
 }
 
+.expo-submit-confirmation,
+.expo-submit-server-error {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid #4f7258;
+    border-radius: 0.375rem;
+    background: #edf5ef;
+}
+
+.expo-submit-server-error {
+    border-color: #9b4a4a;
+    background: #fbeeee;
+}
+
+.expo-submit-confirmation[hidden],
+.expo-submit-server-error[hidden] {
+    display: none;
+}
+
 #expo-payment-dialog {
     width: min(28rem, calc(100vw - 3rem));
     border: 1px solid #aeb8c6;
