@@ -42,7 +42,8 @@ export class PaymentModelRules extends ValueHostRulesBase
         }).requireText().stringLength(19, {
             minimum: 12,
             supportsDuringEdit: false,
-            errorMessage: 'Enter 12 to 19 digits.'
+            errorMessage: 'Enter 12 to 19 digits.',
+            errorMessagel10n: 'Expo.Validation.CardLength'
         });
 
         // Expiry is a UTC Date for the first of the month; the current month is still valid.
@@ -51,8 +52,11 @@ export class PaymentModelRules extends ValueHostRulesBase
             label: 'Expiry',
             nullable: true,
             initialValue: null
-        }).notNull('Enter an expiry date.')
-            .greaterThanOrEqual(valueHost('CurrentMonth'), 'The card has expired.');
+        }).notNull({ errorMessage: 'Enter an expiry date.', errorMessagel10n: 'Expo.Validation.ExpiryRequired' })
+            .greaterThanOrEqual(valueHost('CurrentMonth'), {
+                errorMessage: 'The card has expired.',
+                errorMessagel10n: 'Expo.Validation.ExpiredCard'
+            });
 
         // Keep the security code as text so leading zeroes are preserved.
         builder.field('SecurityCode', LookupKey.String, {
@@ -60,7 +64,10 @@ export class PaymentModelRules extends ValueHostRulesBase
             label: 'Security code',
             nullable: true,
             initialValue: null
-        }).requireText().regExp(/^\d{3,4}$/, 'Enter 3 or 4 digits.');
+        }).requireText().regExp(/^\d{3,4}$/, {
+            errorMessage: 'Enter 3 or 4 digits.',
+            errorMessagel10n: 'Expo.Validation.SecurityCode'
+        });
     }
 }
 //ENDCAPTURE
@@ -71,6 +78,9 @@ export class PaymentFormRules extends PaymentModelRules implements IAdaptModelRu
 {
     public adaptToForm(adapter: IFormConfigAdapter): void
     {
+        adapter.modify('CardNumber', { labell10n: 'Expo.Label.CardNumber' });
+        adapter.modify('Expiry', { labell10n: 'Expo.Label.Expiry' });
+        adapter.modify('SecurityCode', { labell10n: 'Expo.Label.SecurityCode' });
         // The dialog captures the order total here; the writer leaves it out of the card model.
         adapter.field('Amount', LookupKey.Currency, {
             formatterLookupKey: ExpoWholeDollarFormatterKey,

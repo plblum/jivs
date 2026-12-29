@@ -19,9 +19,10 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 11. Connect approved payment to the parent order and verify the transaction ID and paid amount behavior.
 - [x] 12. Implement the reusable split Submit control, normal Jivs submission workflow and lookup gates, demo-only bypass and server-error paths, and the local server stand-in.
 - [x] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
-- [ ] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
+- [x] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
 - [ ] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
 - [ ] 16. Register all Expo text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
+  Validation messages are localized; remaining form and dialog text is deferred. The code explorer remains in English.
 - [ ] 17. Implement fixed US USD formatting for static, calculated, and payment amounts without changing native numeric values or text cultures.
 - [ ] 18. Populate contextual documentation topics and source examples with the working Expo form HTML and TypeScript. Verify field, rules, payment, submission, and culture examples remain aligned with the implementation.
 - [ ] 19. Verify the complete Expo experience: normal and demo-only submission paths, both validation groups, popup and summary behavior, culture switching, payment, lookup, keyboard navigation, responsive layout, and stale-state cleanup.
@@ -554,9 +555,9 @@ The main form is one compact experience with two tabs, one `ValueHostsManager`, 
 
 Use the fictional MarketingLife Expo name and a playful, colorful wordmark. Make the simulated nature of payment clear. The Demo Shell supplies the surrounding form and code-explorer layout; the demo supplies the content inside the form area.
 
-Place the wordmark and an accessible language selector in the page header. Offer English, French, and Spanish. Use `en-US`, `fr-US`, and `es-US` as the manager cultures. When the selection changes, assign the selected culture to both manager instances, then call each installed `ElementRegistry.cultureChanged()`. `SelfNamingLabelPresentation` refreshes labels configured with `labell10n`; `LocalizeTextPresentation` refreshes ordinary text configured with `data-jivs-localizekey`. The culture notification also revalidates the manager and rebuilds localized issues and summaries.
+Place the wordmark and an accessible language selector in the page header. Position the selector at the top right, labeled `Language:`, with `EN`, `FR`, and `SP` buttons for English, French, and Spanish. Use `en-US`, `fr-US`, and `es-US` as the manager cultures. When the selection changes, assign the selected culture to both manager instances, then call each installed `ElementRegistry.cultureChanged()`. `SelfNamingLabelPresentation` refreshes labels configured with `labell10n`; `LocalizeTextPresentation` refreshes ordinary text configured with `data-jivs-localizekey`. The culture notification also revalidates the manager and rebuilds localized issues and summaries.
 
-By design, switching culture revalidates existing fields and external validation issues follow Jivs's current culture behavior: validation issues are rebuilt or cleared as validation runs, while failure issues remain. This may reveal untouched required fields after a switch; that is accepted for the demo. It may also clear a previously external validation issue, so dependent lookup or server issues must be reapplied when needed.
+By design, switching culture revalidates existing fields and external validation issues follow Jivs's current culture behavior: validation issues are rebuilt or cleared as validation runs, while failure issues remain. This may reveal untouched required fields after a switch; that is accepted for the demo. Previously external validation issues may be cleared and are not restored by the culture switch.
 
 All visitor-facing text should have translations for `en-US`, `fr-US`, and `es-US`, using `ErrorMessagesService.register()` or `registerErrorMessage()` through its localization keys. The form model and dropdown native values remain canonical and do not change with culture. USD values remain USD and use US number formatting as described above.
 

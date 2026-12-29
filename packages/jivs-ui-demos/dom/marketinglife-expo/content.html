@@ -7,8 +7,19 @@ Key features: keeps user-facing form and documentation markup separate from the 
 -->
 <section data-demo-form>
     <header class="expo-header">
-        <h1>MarketingLife Expo</h1>
+        <h1 class="expo-wordmark" aria-label="MarketingLife Expo">
+            <span class="expo-wordmark-name">MarketingLife</span>
+            <span class="expo-wordmark-event">Expo</span>
+        </h1>
+        <div class="expo-language-switcher" role="group" aria-label="Demo language">
+            <span class="expo-language-label">Language:</span>
+            <button type="button" data-expo-culture="en-US" aria-label="English" aria-pressed="true">EN</button>
+            <button type="button" data-expo-culture="fr-US" aria-label="French" aria-pressed="false">FR</button>
+            <button type="button" data-expo-culture="es-US" aria-label="Spanish" aria-pressed="false">SP</button>
+            <jivs-demo-hint topic="localization"></jivs-demo-hint>
+        </div>
         <p>A fictional tradeshow registration and order demo.</p>
+        <span class="expo-culture-status" data-expo-culture-status role="status" aria-live="polite"></span>
     </header>
     <p data-expo-status role="status">The Expo form shell is loading.</p>
 
@@ -1148,9 +1159,15 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
             Expo registers English, French, and Spanish label text under those keys. ValueHosts
             use them when providing their labels; fields using <code>SelfNamingLabel</code> also
             display those labels. Other label presentations currently use their HTML text.</p>
-        <p>The Payment form's labels and much of its other dialog text are not yet localized. A
-            language selector and the remaining localization will be added later; culture switching
-            is not available on the current page yet.</p>
+        <p>Use the culture buttons to see validation messages switch languages. Much of the form
+            and dialog text is not yet localized. The code explorer remains in English.</p>
+        <h2>Switch languages</h2>
+        <p>Each language button supplies a culture ID through <code>data-expo-culture</code>.
+            Its click handler assigns that culture to both the main form and payment managers,
+            then calls <code>cultureChanged()</code> on each manager's ElementRegistry.
+            This refreshes localized presentations and revalidates the fields, which can reveal
+            required-field issues and clear external validation issues.</p>
+        <pre><code class="language-typescript" data-expo-culture-switch-code></code></pre>
         <h2>Keep currency formatting separate</h2>
         <p>Expo's USD formatter uses US number formatting regardless of the text culture. Changing
             language will not convert the amount or change its native numeric value.</p>

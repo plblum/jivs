@@ -16,8 +16,99 @@ body {
     --jivs-error-indicator-column1-font-size: 1.35em;
 }
 
+.expo-header {
+    position: relative;
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 0.6rem;
+    margin-bottom: 0.5rem;
+}
+
 .expo-header h1 {
-    margin-bottom: 0.25rem;
+    margin: 0;
+}
+
+.expo-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: #1b4d7e;
+    letter-spacing: -0.02em;
+}
+
+.expo-wordmark-name {
+    font-size: 1.25em;
+    font-weight: 800;
+}
+
+.expo-wordmark-event {
+    padding: 0.18rem 0.42rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f7a941 0%, #ef6a8a 55%, #74499d 100%);
+    color: white;
+    font-size: 0.62em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.expo-header > p {
+    flex-basis: 100%;
+    margin: 0.25rem 0 0;
+    color: #526275;
+}
+
+.expo-language-switcher {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    margin-left: auto;
+    font-size: 0.9em;
+}
+
+@container (max-width: 27rem) {
+    .expo-language-switcher {
+        order: -1;
+        flex-basis: 100%;
+    }
+}
+
+.expo-language-label {
+    color: #526275;
+}
+
+.expo-language-switcher button {
+    padding: 0.12rem 0.3rem;
+    border: 1px solid #8997aa;
+    border-radius: 0.25rem;
+    background: white;
+    color: #17283e;
+    font: inherit;
+    cursor: pointer;
+}
+
+.expo-language-switcher button[aria-pressed="true"] {
+    border-color: #74499d;
+    background: #e9dcf5;
+    color: #42215d;
+    font-weight: 700;
+}
+
+.expo-language-switcher button:focus-visible {
+    outline: 3px solid #276fbd;
+    outline-offset: 2px;
+}
+
+.expo-culture-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .expo-form {

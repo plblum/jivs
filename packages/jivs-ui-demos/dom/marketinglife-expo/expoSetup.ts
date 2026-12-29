@@ -47,6 +47,7 @@ import { ExpoWholeDollarFormatterKey, RegistrationData } from './RegistrationMod
 import { configureJivsDom } from '../../src/jivs-setup/configureJivsDom';
 import { createJivsServices } from './createJivsServices';
 import { registerExpoPaymentPresentations } from './expoPaymentPresentations';
+import { processorDeclined, processorFailure } from './expoPaymentSubmission';
 import { ExpoLookupStateInstance } from './expoOrder';
 import { ExpoSubmitter } from './expoSubmission';
 
@@ -86,6 +87,102 @@ function registerExpoCurrencyFormatter(services: IJivsServices): void
     services.dataTypeFormatterService.register(new ExpoUsdFormatter());
 }
 //ENDCAPTURE
+
+function registerExpoValidationMessages(services: IJivsServices): void
+{
+    const messages = services.errorMessagesService;
+    const dataTypeLabels = {
+        [LookupKey.Currency]: { '*': 'a currency amount', 'fr-US': 'un montant', 'es-US': 'un importe' },
+        [LookupKey.Boolean]: { '*': 'a boolean value', 'fr-US': 'une valeur booléenne', 'es-US': 'un valor booleano' },
+        Country: { '*': 'a country', 'fr-US': 'un pays', 'es-US': 'un país' },
+        USState: { '*': 'a US state', 'fr-US': 'un État américain', 'es-US': 'un estado de EE. UU.' },
+        [EmailAddressLookupKey]: { '*': 'an email address', 'fr-US': 'une adresse e-mail', 'es-US': 'un correo electrónico' },
+        [CreditCardLookupKey]: { '*': 'a card number', 'fr-US': 'un numéro de carte', 'es-US': 'un número de tarjeta' },
+        [ExpiryLookupKey]: { '*': 'an expiry date', 'fr-US': 'une date d’expiration', 'es-US': 'una fecha de vencimiento' }
+    };
+    for (const [key, translations] of Object.entries(dataTypeLabels))
+        messages.registerDataTypeLabel(key, translations);
+    messages.register('Expo.Validation.Days', {
+        '*': 'Select at least one day.',
+        'fr-US': 'Sélectionnez au moins un jour.',
+        'es-US': 'Seleccione al menos un día.'
+    });
+    messages.register('Expo.Validation.PaymentApproval', {
+        '*': 'Payment approval is required.',
+        'fr-US': 'Le paiement doit être approuvé.',
+        'es-US': 'Se requiere la aprobación del pago.'
+    });
+    messages.register('Expo.Validation.TransactionId', {
+        '*': 'Invalid transaction ID.',
+        'fr-US': 'Numéro de transaction invalide.',
+        'es-US': 'Identificador de transacción no válido.'
+    });
+    messages.register('Expo.Validation.DiscountCode', {
+        '*': 'That is not a valid discount code.',
+        'fr-US': 'Ce code de réduction est invalide.',
+        'es-US': 'Ese código de descuento no es válido.'
+    });
+    messages.register('Expo.Validation.CardLength', {
+        '*': 'Enter 12 to 19 digits.',
+        'fr-US': 'Saisissez entre 12 et 19 chiffres.',
+        'es-US': 'Ingrese entre 12 y 19 dígitos.'
+    });
+    messages.register('Expo.Validation.ExpiryRequired', {
+        '*': 'Enter an expiry date.',
+        'fr-US': 'Saisissez une date d’expiration.',
+        'es-US': 'Ingrese una fecha de vencimiento.'
+    });
+    messages.register('Expo.Validation.ExpiredCard', {
+        '*': 'The card has expired.',
+        'fr-US': 'La carte a expiré.',
+        'es-US': 'La tarjeta ha vencido.'
+    });
+    messages.register('Expo.Validation.SecurityCode', {
+        '*': 'Enter 3 or 4 digits.',
+        'fr-US': 'Saisissez 3 ou 4 chiffres.',
+        'es-US': 'Ingrese 3 o 4 dígitos.'
+    });
+    messages.register('Expo.Validation.FixErrors', {
+        '*': 'Please fix the errors',
+        'fr-US': 'Veuillez corriger les erreurs',
+        'es-US': 'Corrija los errores'
+    });
+    messages.registerErrorMessage('ExpoDiscountLookupPending', null, {
+        '*': 'Wait for the discount-code lookup to finish before submitting.',
+        'fr-US': 'Attendez la fin de la vérification du code de réduction avant de soumettre.',
+        'es-US': 'Espere a que termine la verificación del código de descuento antes de enviar.'
+    });
+    messages.registerSummaryMessage('ExpoDiscountLookupPending', null, {
+        '*': 'Discount-code lookup is not complete.',
+        'fr-US': 'La vérification du code de réduction est en cours.',
+        'es-US': 'La verificación del código de descuento no ha terminado.'
+    });
+    messages.registerErrorMessage('ExpoDiscountLookupRejected', null, {
+        '*': 'That is not a valid discount code.',
+        'fr-US': 'Ce code de réduction est invalide.',
+        'es-US': 'Ese código de descuento no es válido.'
+    });
+    messages.registerSummaryMessage('ExpoDiscountLookupRejected', null, {
+        '*': 'Discount code is unsupported.',
+        'fr-US': 'Ce code de réduction n’est pas pris en charge.',
+        'es-US': 'Este código de descuento no es compatible.'
+    });
+    messages.registerErrorMessage('ExpoTransactionNotVerified', null, {
+        '*': 'The payment service could not verify the transaction ID.',
+        'fr-US': 'Le service de paiement n’a pas pu vérifier le numéro de transaction.',
+        'es-US': 'El servicio de pago no pudo verificar el identificador de transacción.'
+    });
+    messages.registerErrorMessage(processorDeclined, null, {
+        '*': 'The simulated payment was declined.',
+        'fr-US': 'Le paiement simulé a été refusé.',
+        'es-US': 'Se rechazó el pago simulado.'
+    });
+    messages.registerErrorMessage(processorFailure, null, {
+        '*': 'The simulated payment could not be completed. Try again.',
+        'fr-US': 'Le paiement simulé n’a pas pu être effectué. Réessayez.',
+        'es-US': 'No se pudo completar el pago simulado. Inténtelo de nuevo.'
+    });
+}
 
 //CAPTURE:field-home-country
 export const countryMapping: string[][] = [
@@ -137,6 +234,8 @@ function registerCountry(services: IJivsServices): void
         'es-US': 'Ingrese un país admitido.'
     };
     services.errorMessagesService.registerErrorMessage(ConditionType.RegExp, 'Country', messages);
+    services.errorMessagesService.registerSummaryMessage(ConditionType.RegExp, 'Country', messages);
+    services.errorMessagesService.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, 'Country', messages);
     // Parser errors use their own localization keys rather than the validator's error code.
     services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_Country_l10n`, messages);
     //ENDCAPTURE
@@ -164,6 +263,8 @@ function registerUSState(services: IJivsServices): void
         'es-US': 'Ingrese un código válido de estado de EE. UU.'
     };
     services.errorMessagesService.registerErrorMessage(ConditionType.RegExp, 'USState', messages);
+    services.errorMessagesService.registerSummaryMessage(ConditionType.RegExp, 'USState', messages);
+    services.errorMessagesService.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, 'USState', messages);
     services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_USState_l10n`, messages);
 }
 //ENDCAPTURE
@@ -212,6 +313,10 @@ function registerExpoCreditCardNumber(services: IJivsServices): void
     };
     services.errorMessagesService.registerErrorMessage(
         CreditCardNumberConditionType, CreditCardLookupKey, messages);
+    services.errorMessagesService.registerSummaryMessage(
+        CreditCardNumberConditionType, CreditCardLookupKey, messages);
+    services.errorMessagesService.registerSummaryMessage(
+        DataTypeParserBase.ParserErrorCode, CreditCardLookupKey, messages);
     services.errorMessagesService.register(
         `${ DataTypeParserBase.ParserErrorCode }_${ CreditCardLookupKey }_l10n`, messages);
 }
@@ -228,6 +333,11 @@ function registerExpoExpiry(services: IJivsServices): void
     ));
     services.dataTypeFormatterService.register(new ExpiryFormatter());
     services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_${ ExpiryLookupKey }_l10n`, {
+        '*': 'Enter a month and year.',
+        'fr-US': 'Saisissez un mois et une année.',
+        'es-US': 'Ingrese un mes y un año.'
+    });
+    services.errorMessagesService.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, ExpiryLookupKey, {
         '*': 'Enter a month and year.',
         'fr-US': 'Saisissez un mois et une année.',
         'es-US': 'Ingrese un mes y un año.'
@@ -283,6 +393,7 @@ export function createExpoJivsServices(): IJivsServices
     const services = createJivsServices('en-US', JivsEnvironment.DOM);
     registerAdditionalExpoDataTypes(services);
     registerExpoFormLabels(services);
+    registerExpoValidationMessages(services);
     configureJivsDom(services);
     registerExpoPaymentServices(services);
     services.domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>

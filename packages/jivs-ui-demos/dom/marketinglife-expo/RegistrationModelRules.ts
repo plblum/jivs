@@ -156,7 +156,10 @@ export class RegistrationModelRules extends ValueHostRulesBase
             .any((children) => {
                 children.fieldValue('Day1').equalTo(true);
                 children.fieldValue('Day2').equalTo(true);
-            }, 'Select at least one day.');
+            }, {
+                errorMessage: 'Select at least one day.',
+                errorMessagel10n: 'Expo.Validation.Days'
+            });
         builder.field('Day2', LookupKey.Boolean, {
             propertyName: 'day2',
             initialValue: true
@@ -177,8 +180,18 @@ export class RegistrationModelRules extends ValueHostRulesBase
             nullable: true,
             initialValue: null
         })
-            .requireText('Payment approval is required.', 'Payment approval is required.')
-            .equalTo('approved', 'Payment approval is required.', 'Payment approval is required.');
+            .requireText({
+                errorMessage: 'Payment approval is required.',
+                errorMessagel10n: 'Expo.Validation.PaymentApproval',
+                summaryMessage: 'Payment approval is required.',
+                summaryMessagel10n: 'Expo.Validation.PaymentApproval'
+            })
+            .equalTo('approved', {
+                errorMessage: 'Payment approval is required.',
+                errorMessagel10n: 'Expo.Validation.PaymentApproval',
+                summaryMessage: 'Payment approval is required.',
+                summaryMessagel10n: 'Expo.Validation.PaymentApproval'
+            });
         //ENDCAPTURE
         //CAPTURE:field-order-transaction-id
         // An ID is optional, but a supplied ID must have the expected format.
@@ -187,7 +200,10 @@ export class RegistrationModelRules extends ValueHostRulesBase
             nullable: true,
             initialValue: null
         })
-            .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, 'Invalid transaction ID.');
+            .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, {
+                errorMessage: 'Invalid transaction ID.',
+                errorMessagel10n: 'Expo.Validation.TransactionId'
+            });
         //ENDCAPTURE
         //CAPTURE:field-order-paid
         // Paid records the amount charged rather than tracking subsequent calculations.

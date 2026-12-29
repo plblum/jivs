@@ -102,6 +102,52 @@ function reportError(target: HTMLElement, error: unknown): void
     target.setAttribute('role', 'alert');
 }
 
+function installExpoCultureSwitch(
+    mainManager: ValueHostsManager,
+    paymentManager: ValueHostsManager,
+    formArea: HTMLElement
+): void
+{
+    const buttons = Array.from(formArea.querySelectorAll<HTMLButtonElement>('[data-expo-culture]'));
+    const status = formArea.querySelector<HTMLElement>('[data-expo-culture-status]');
+    if (!status)
+        throw new Error('The Expo culture status element is missing.');
+
+    for (const button of buttons)
+    {
+        button.addEventListener('click', function ()
+        {
+            const cultureId = button.dataset.expoCulture;
+            if (!cultureId)
+                throw new Error('The Expo culture button is missing its culture identifier.');
+
+            cultureChanged(mainManager, paymentManager, cultureId);
+
+            for (const item of buttons)
+                item.setAttribute('aria-pressed', String(item === button));
+            status.textContent = `Demo culture changed to ${ cultureId }.`;
+        });
+    }
+}
+
+//CAPTURE:localization-switch
+// This demo's language buttons each have a Culture ID in their data-expo-culture attribute.
+// The UI code that intercepts clicks eventually uses this to ensure that both ValueHostsManagers switch to the selected culture.
+function cultureChanged(mainManager: ValueHostsManager, paymentManager: ValueHostsManager, cultureId: string): void
+{
+    const managers = [mainManager, paymentManager];
+    if (managers.every((manager) => manager.behaviors.activeCultureId === cultureId))
+        return;
+    for (const manager of managers)
+    {
+        manager.behaviors.activeCultureId = cultureId;
+        manager.services.domServices
+            .getElementRegistry(manager)
+            .cultureChanged();
+    }
+}
+//ENDCAPTURE
+
 async function start(): Promise<void>
 {
     const root = document.querySelector<HTMLElement>('#demo-root');
@@ -221,7 +267,7 @@ async function start(): Promise<void>
         //CAPTURE:payment-order-link
         // Install the separate payment dialog and supply the callback it invokes on approval.
         // manager is the main order manager, not the dialog's payment manager.
-        installExpoPayment(manager, formArea, function (approval)
+        const paymentManager = installExpoPayment(manager, formArea, function (approval)
         {
             // Card data remains in the dialog; only the approved transaction and amount reach the order.
             const paymentState = manager.getFieldValueHost('PaymentState')!;
@@ -238,6 +284,7 @@ async function start(): Promise<void>
             paymentStatus.textContent = 'Simulated payment approved.';
         });
         //ENDCAPTURE
+        installExpoCultureSwitch(manager, paymentManager, formArea);
         installRegistrationTabs(manager, formArea);
         installExpoSubmission(manager, formArea);
 
@@ -248,6 +295,7 @@ async function start(): Promise<void>
             { selector: '[data-expo-form-labels-code]', source: formRulesCode, topic: 'form-labels' },
             { selector: '[data-expo-cultures-code]', source: servicesCode, topic: 'localization' },
             { selector: '[data-expo-messages-code]', source: setupCode, topic: 'localization' },
+            { selector: '[data-expo-culture-switch-code]', source: pageCode, topic: 'localization-switch' },
             ...fields.map((field) => ({
                 selector: `[data-expo-field-rules="${ field.name }"]`, source: rulesCode, topic: field.topic
             })),

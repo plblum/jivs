@@ -35,7 +35,10 @@ const formLabels = {
     TotalDue: { 'en-US': 'Total due', 'fr-US': 'Total à payer', 'es-US': 'Total a pagar' },
     PaymentState: { 'en-US': 'Payment', 'fr-US': 'Paiement', 'es-US': 'Pago' },
     TransactionId: { 'en-US': 'Transaction ID', 'fr-US': 'Numéro de transaction', 'es-US': 'Identificador de transacción' },
-    Paid: { 'en-US': 'Paid', 'fr-US': 'Montant payé', 'es-US': 'Importe pagado' }
+    Paid: { 'en-US': 'Paid', 'fr-US': 'Montant payé', 'es-US': 'Importe pagado' },
+    CardNumber: { 'en-US': 'Card number', 'fr-US': 'Numéro de carte', 'es-US': 'Número de tarjeta' },
+    Expiry: { 'en-US': 'Expiry', 'fr-US': 'Expiration', 'es-US': 'Vencimiento' },
+    SecurityCode: { 'en-US': 'Security code', 'fr-US': 'Code de sécurité', 'es-US': 'Código de seguridad' }
 };
 
 /** Register the form's labels before creating a manager that uses ExpoFormRules. */
@@ -186,7 +189,12 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         adapter.modify('PaymentState', {
             label: formLabels.PaymentState['en-US'],
             labell10n: 'Expo.Label.PaymentState'
-        }).validator(ConditionType.RequireText, 'Payment approval is required.', 'Payment approval is required.');
+        }).validator(ConditionType.RequireText, {
+            errorMessage: 'Payment approval is required.',
+            errorMessagel10n: 'Expo.Validation.PaymentApproval',
+            summaryMessage: 'Payment approval is required.',
+            summaryMessagel10n: 'Expo.Validation.PaymentApproval'
+        });
         //ENDCAPTURE
 
         //CAPTURE:field-order-transaction-id
@@ -208,7 +216,10 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
                 when: 'always',
                 then: 'skip'
             }
-        }).regExp(/^[A-Z0-9]{0,6}(?![\s\S])/, 'That is not a valid discount code.');
+        }).regExp(/^[A-Z0-9]{0,6}(?![\s\S])/, {
+            errorMessage: 'That is not a valid discount code.',
+            errorMessagel10n: 'Expo.Validation.DiscountCode'
+        });
         //ENDCAPTURE
     }
 }

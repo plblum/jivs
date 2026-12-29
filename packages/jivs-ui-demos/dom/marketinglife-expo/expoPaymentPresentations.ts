@@ -55,7 +55,10 @@ export function registerExpoPaymentPresentations(services: IJivsServices): void
     // Each field's popup supplies its detailed error message.
     factory.register('ExpoPaymentFieldSummary', (element) =>
         new PaymentFieldSummaryPresentation(element,
-            new NotificationMessageFrame({ contentHtml: 'Please fix the errors' }), {}));
+            new NotificationMessageFrame({
+                contentHtml: 'Please fix the errors',
+                contentHtmll10n: 'Expo.Validation.FixErrors'
+            }), {}));
 
     // Show field errors in a popup inside the modal dialog, so it appears above the backdrop.
     // The popup opens on hover or focus as well as by activating the error indicator.

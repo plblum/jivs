@@ -53,7 +53,7 @@ export function installExpoPayment(
     orderManager: IValueHostsManager,
     formArea: HTMLElement,
     onApproved: (approval: PaymentApproval) => void
-): void
+): ValueHostsManager
 {
     const dialog = formArea.querySelector<HTMLDialogElement>('#expo-payment-dialog')!;
     const form = formArea.querySelector<HTMLFormElement>('#expo-payment-form')!;
@@ -200,5 +200,6 @@ export function installExpoPayment(
             setProcessing(false);
         }
     }
+        return manager;
 }
 //ENDCAPTURE
