@@ -306,11 +306,11 @@ export function createJivsServices(defaultCultureId: string,
             // Validator error messages can use these instead of having to be setup on individual ValidatorConfigs.
             // So long as you don't supply a value to the ValidatorConfig.errorMessage property, it will
             // create a lookup key using this pattern, and see if the ErrorMessagesService has a value for it.
-            // EM-ErrorCode-DataTypeLookupKey
+            // EM-ErrorCode-DataTypeLookupKey - using LookupKeyFallbackService to find a match, so LookupKey.Currency will fallback to LookupKey.Number if needed.
             // and a fallback:
             // EM-ErrorCode
             // Similar for summaryMessage, only with SEM- prefix:
-            // SEM-ErrorCode-DataTypeLookupKey
+            // SEM-ErrorCode-DataTypeLookupKey - using LookupKeyFallbackService to find a match, so LookupKey.Currency will fallback to LookupKey.Number if needed.
             // SEM-ErrorCode
             // The term "ErrorCode" is usually the ConditionType on the Condition, but can be overridden 
             // on ValidatorConfig.errorCode. 
@@ -326,6 +326,8 @@ export function createJivsServices(defaultCultureId: string,
             service.registerSummaryMessage(ConditionType.RequireText, null, {
                 '*': '{Label} requires a value.'
             });
+
+            // For all DataTypes that didn't match to those with a specified lookup key
             service.registerErrorMessage(ConditionType.DataTypeCheck, null, {
                 '*': 'Invalid value. Expects {DataType}.'   // this is a fallback for when all datatypelookup keys have failed. Its very unhelpful for dates and other culture specific strong patterns. That's why we need data type specific versions.
             });
@@ -333,18 +335,23 @@ export function createJivsServices(defaultCultureId: string,
                 '*': '{Label} has an invalid value. Expects {DataType}.'
             });
 
+            // LookupKey.Number and all unspecified that fall back using LookupKeyFallbackService (Currency, Percentage, etc)
             service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Number, {
                 '*': 'Invalid value. Enter a number.'
             });
             service.registerSummaryMessage(ConditionType.DataTypeCheck, LookupKey.Number, {
                 '*': '{Label} has an invalid value. Enter a number.'
             });
+
+            // LookupKey.Integer and all unspecified that fall back using LookupKeyFallbackService (PositiveInt, etc)
             service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Integer, {
                 '*': 'Invalid value. Enter an integer.'
             });
             service.registerSummaryMessage(ConditionType.DataTypeCheck, LookupKey.Integer, {
                 '*': '{Label} has an invalid value. Enter an integer.'
             });
+
+            // LookupKey.Date and all unspecified that fall back using LookupKeyFallbackService (ShortDate, etc)
             service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Date, {
                 '*': 'Invalid value. Enter a date.',
                 'en-US': 'Invalid value. Enter a date in this format: MM/DD/YYYY',
@@ -367,21 +374,25 @@ export function createJivsServices(defaultCultureId: string,
             });
 
             // --- for Parser error messages, like "Invalid value. Enter a number."
+            // Parser errors are actually validation errors. So they use the same error message registration mechanism as other validation errors.
             // When FieldValueHosts.validate notices that a parser has registered an error with the injectedErrors feature
-            // built into setValue/setTextValue, it will use the errorCode and LookupKey supplied by the parser to find a localized error message.
-            // Errors reported by built in parsers:
+            // built into setValue/setTextValue, it will use the errorCode and ValueHost.dataType to find a localized error message.
+
+            // For all DataTypes that didn't match to those with a specified lookup key
             service.registerErrorMessage(DataTypeParserBase.ParserErrorCode, null, {
-                '*': 'Invalid value.'
+                '*': 'Invalid value. Expects {DataType}'
             });
             service.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, null, {
-                '*': '{Label} has an invalid value.'
+                '*': '{Label} has an invalid value.  Expects {DataType}'
             });
+            // LookupKey.Date and all unspecified that fall back using LookupKeyFallbackService (ShortDate, etc)
             service.registerErrorMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Date, {
                 '*': 'Invalid value. Enter a date.'
             });
             service.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Date, {
                 '*': '{Label} has an invalid value. Enter a date.'
             });
+            // LookupKey.Number and all unspecified that fall back using LookupKeyFallbackService (Currency, Percentage, etc)
             service.registerErrorMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Number, {
                 '*': 'Invalid value. Enter a number.'
             });
@@ -423,6 +434,11 @@ export function createJivsServices(defaultCultureId: string,
                 'en': 'an integer number',
                 'es': 'un número entero'
             });
+            service.registerDataTypeLabel(LookupKey.Boolean, {
+                '*': 'a boolean value',
+                'en': 'a yes-or-no value',
+                'es': 'un valor booleano'
+            });
 
             // the following is specific to ErrorMessagesService class
             // and simply an example of working with it.
@@ -456,11 +472,13 @@ export function createJivsServices(defaultCultureId: string,
                 'en': '[NO VALUE]',
                 'es': '[SIN VALOR]'
             });
+
         };
 
         return service;
 
     }
+
 
     function createConditionFactory(): ConditionFactory
     {

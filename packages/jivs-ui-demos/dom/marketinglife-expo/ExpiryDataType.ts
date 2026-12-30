@@ -84,7 +84,8 @@ export class ExpiryFormatter extends DateTimeFormatterBase
  */
 export class ExpiryConverter extends DataTypeConverterBase
 {
-    public convert(value: any, sourceLookupKey: string | null, resultLookupKey: string) : number | undefined {
+    public convert(value: any, sourceLookupKey: string | null, resultLookupKey: string): number | undefined
+    {
         if (isNaN(value.getTime()))
             return undefined;
         let dateOnly = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), 1));
@@ -99,7 +100,6 @@ export class ExpiryConverter extends DataTypeConverterBase
     public supportedSourceLookupKeys(): (string | null)[] {
         return [ExpiryLookupKey];
     }
-    
 }
 
 /* PARSERS ------------------------------------------------------
@@ -240,7 +240,6 @@ export function registerExpiry(services: IJivsServices,
     supportedCultures: string[]): void
 {
     services.lookupKeyFallbackService.register(ExpiryLookupKey, LookupKey.Date);
-
     let dtcs = services.dataTypeConverterService as DataTypeConverterService;
     // or move just this line into registerDataTypeConverters() function         
     dtcs.register(new ExpiryConverter());
@@ -257,6 +256,23 @@ export function registerExpiry(services: IJivsServices,
         separator: '-'
     }));
 
+    // register error messages for invalid month and year
+    services.errorMessagesService.registerErrorMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerErrorMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    // {DataType} token for localization
+    services.errorMessagesService.registerDataTypeLabel(ExpiryLookupKey, {
+        '*': 'Expiry Date'
+    });
 }
 
 /**
@@ -337,5 +353,23 @@ export function registerStringPatternedExpiry(services: IJivsServices,
         separator: '-',
         template: 'YYYY-MM' // output format
     }));
+
+    // parser error messages for localization
+    services.errorMessagesService.registerErrorMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerErrorMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    // {DataType} token
+    services.errorMessagesService.registerDataTypeLabel(ExpiryLookupKey, {
+        '*': 'Expiry Date'
+    });
 
 }

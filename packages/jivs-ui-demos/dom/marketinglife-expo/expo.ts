@@ -20,6 +20,7 @@ import { installHomeStateBehavior, installRegistrationQuickFill } from './expoRe
 import { installExpoOrderBehavior, resetExpoLookupState } from './expoOrder';
 import { installExpoPayment } from './expoPayment';
 import { installExpoSubmission } from './expoSubmission';
+import { ExpoText } from './expoText';
 
 // NOTE: the ?raw parameter is associated with Vite
 // and tells Vite to import the file content as a raw string rather than executing it as a module.
@@ -105,7 +106,8 @@ function reportError(target: HTMLElement, error: unknown): void
 function installExpoCultureSwitch(
     mainManager: ValueHostsManager,
     paymentManager: ValueHostsManager,
-    formArea: HTMLElement
+    formArea: HTMLElement,
+    text: ExpoText
 ): void
 {
     const buttons = Array.from(formArea.querySelectorAll<HTMLButtonElement>('[data-expo-culture]'));
@@ -122,10 +124,11 @@ function installExpoCultureSwitch(
                 throw new Error('The Expo culture button is missing its culture identifier.');
 
             cultureChanged(mainManager, paymentManager, cultureId);
+            text.refresh();
 
             for (const item of buttons)
                 item.setAttribute('aria-pressed', String(item === button));
-            status.textContent = `Demo culture changed to ${ cultureId }.`;
+            text.set(status, 'Expo.Text.CultureChanged', 'Demo culture changed to {culture}.', { culture: cultureId });
         });
     }
 }
@@ -164,12 +167,9 @@ async function start(): Promise<void>
         createExpoJivsServices();
 
         const formArea = await loadDemoShell(root, new URL('./content.html', import.meta.url));
-        const status = formArea.querySelector<HTMLElement>('[data-expo-status]');
-        if (!status)
-            throw new Error('The Expo content is missing its status element.');
         const registration = formArea.querySelector<HTMLElement>('[data-expo-panel="registration"]');
         const stateRow = registration?.querySelector<HTMLElement>('[data-jivs-role="container"][data-field="HomeState"]');
-        const quickFill = registration?.querySelector<HTMLSelectElement>('[data-expo-registration-example]');
+        const quickFill = formArea.querySelector<HTMLSelectElement>('[data-expo-registration-example]');
         const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-registration-html]');
         const summary = formArea.querySelector<HTMLElement>(
             '[data-jivs-role="summary"][data-jivs-presentation="ExpoValidationSummary"]');
@@ -187,7 +187,6 @@ async function start(): Promise<void>
         }
         const example = registration.cloneNode(true) as HTMLElement;
         example.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
-        example.querySelector('[data-expo-quick-fill-control]')?.remove();
         attendeeHtml.textContent = html_beautify(example.outerHTML, { indent_size: 2, wrap_line_length: 100 });
         Prism.highlightElement(attendeeHtml);
         const orderExample = order.cloneNode(true) as HTMLElement;
@@ -228,6 +227,12 @@ async function start(): Promise<void>
             target.textContent = html_beautify(container.outerHTML, { indent_size: 2, wrap_line_length: 100 });
             Prism.highlightElement(target);
         }
+        const labelExample = example.querySelector<HTMLElement>('label[data-field="FirstName"]');
+        const labelHtml = root.querySelector<HTMLElement>('[data-expo-localization-label-html]');
+        if (!labelExample || !labelHtml)
+            throw new Error('The Expo localization label HTML example is missing.');
+        labelHtml.textContent = html_beautify(labelExample.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(labelHtml);
         const discountContainer = orderExample.querySelector<HTMLElement>(
             '[data-jivs-role="container"][data-field="DiscountCode"]');
         const discountTarget = root.querySelector<HTMLElement>(
@@ -260,14 +265,36 @@ async function start(): Promise<void>
         resetExpoLookupState();
         
         const manager = setupValueHostsManager(createEmptyRegistrationData());
+        const text = new ExpoText(manager);
+        const localizedAttributes = [
+            { selector: '.expo-language-switcher', key: 'DemoLanguage', fallback: 'Demo language' },
+            { selector: '[data-expo-culture="en-US"]', key: 'English', fallback: 'English' },
+            { selector: '[data-expo-culture="fr-US"]', key: 'French', fallback: 'French' },
+            { selector: '[data-expo-culture="es-US"]', key: 'Spanish', fallback: 'Spanish' },
+            { selector: '.expo-tab-list', key: 'FormSections', fallback: 'Expo form sections' },
+            { selector: '.expo-order-amounts', key: 'OrderTotals', fallback: 'Order totals' },
+            { selector: '.expo-payment-status', key: 'PaymentStatus', fallback: 'Payment status' }
+        ];
+        for (const item of localizedAttributes)
+        {
+            const element = formArea.querySelector<HTMLElement>(item.selector);
+            if (!element)
+                throw new Error(`The Expo element ${ item.selector } is missing.`);
+            text.setAttribute(element, 'aria-label', `Expo.Text.${ item.key }`, item.fallback);
+        }
+        const paymentStateText = formArea.querySelector<HTMLElement>(
+            '[data-jivs-role="editor"][data-field="PaymentState"]');
+        if (!paymentStateText)
+            throw new Error('The Expo payment state display is missing.');
+        text.set(paymentStateText, 'Expo.Text.PaymentPending', 'Pending');
 
         installHomeStateBehavior(manager, stateRow);
         installRegistrationQuickFill(manager, quickFill);
-        installExpoOrderBehavior(manager, formArea);
+        installExpoOrderBehavior(manager, formArea, text);
         //CAPTURE:payment-order-link
         // Install the separate payment dialog and supply the callback it invokes on approval.
         // manager is the main order manager, not the dialog's payment manager.
-        const paymentManager = installExpoPayment(manager, formArea, function (approval)
+        const paymentManager = installExpoPayment(manager, formArea, text, function (approval)
         {
             // Card data remains in the dialog; only the approved transaction and amount reach the order.
             const paymentState = manager.getFieldValueHost('PaymentState')!;
@@ -276,17 +303,18 @@ async function start(): Promise<void>
             const paymentStatus = formArea.querySelector<HTMLElement>('[data-expo-payment-open-status]')!;
             // Store the amount actually sent to the processor, even if the order changes later.
             paymentState.setValue('approved');
+            text.set(paymentStateText, 'Expo.Text.PaymentApproved', 'approved');
             paid.setValue(approval.amount);
             transactionId.setValue(approval.transactionId, { validate: true });
             // Lock the editors, not their ValueHosts, so validation and model output remain available.
             for (const name of ['Day1', 'Day2', 'DiscountCode'])
                 formArea.querySelector<HTMLInputElement>(`[data-jivs-role="editor"][data-field="${ name }"]`)!.disabled = true;
-            paymentStatus.textContent = 'Simulated payment approved.';
+            text.set(paymentStatus, 'Expo.Text.SimulatedPaymentApproved', 'Simulated payment approved.');
         });
         //ENDCAPTURE
-        installExpoCultureSwitch(manager, paymentManager, formArea);
+        installExpoCultureSwitch(manager, paymentManager, formArea, text);
         installRegistrationTabs(manager, formArea);
-        installExpoSubmission(manager, formArea);
+        installExpoSubmission(manager, formArea, text);
 
         const examples = [
             { selector: '[data-expo-loading-code]', source: setupCode, topic: 'loading' },
@@ -296,6 +324,9 @@ async function start(): Promise<void>
             { selector: '[data-expo-cultures-code]', source: servicesCode, topic: 'localization' },
             { selector: '[data-expo-messages-code]', source: setupCode, topic: 'localization' },
             { selector: '[data-expo-culture-switch-code]', source: pageCode, topic: 'localization-switch' },
+            { selector: '[data-expo-localization-label-rules]', source: formRulesCode, topic: 'field-first-name' },
+            { selector: '[data-expo-localization-label-entry]', source: formRulesCode, topic: 'localization-label-entry' },
+            { selector: '[data-expo-localization-label-registration]', source: formRulesCode, topic: 'localization-label-registration' },
             ...fields.map((field) => ({
                 selector: `[data-expo-field-rules="${ field.name }"]`, source: rulesCode, topic: field.topic
             })),
@@ -353,8 +384,6 @@ async function start(): Promise<void>
             Prism.highlightElement(element);
         }
 
-        status.textContent = 'MarketingLife Expo loaded.';
-        status.setAttribute('role', 'status');
     }
     catch (error)
     {

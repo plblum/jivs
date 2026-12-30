@@ -7,6 +7,7 @@
  */
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
+import type { ExpoText } from './expoText';
 
 /**
  * We maintain a global lookup state for the discount code to handle asynchronous responses correctly.
@@ -37,7 +38,7 @@ export function resetExpoLookupState(): void
 // That process is asynchronous and may return after the user has edited the code again.
 // So we have a state object globally defined in ExpoLookupStateInstance to track the current lookup.
 // The DiscountCode editor triggers the lookup when its value changes.
-export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: HTMLElement): void
+export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: HTMLElement, localizer: ExpoText): void
 {
     const code = manager.getFieldValueHost('DiscountCode')!;
     const discount = manager.getFieldValueHost('DiscountFromCode')!;
@@ -52,11 +53,6 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
         manager.clearExternalIssuesFound({ group: 'Payment', skipCallback: true });
     }
 
-    function setStatus(text: string): void
-    {
-        statusText.textContent = text;
-    }
-
     async function lookUpCode(text: string, generation: number): Promise<void>
     {
         if (text)
@@ -64,7 +60,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
         lookupState.status = 'pending';
         lookupState.code = text;
         lookupState.currentText = text;
-        setStatus('Checking code...');
+        localizer.set(statusText, 'Expo.Text.CheckingCode', 'Checking code...');
         // DEMO: This delay and response stand in for an asynchronous API call.
         const response = await new Promise<{ success: true; value: number } |
             { success: false }>(function (resolve)
@@ -88,7 +84,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
             lookupState.code = text;
             lookupState.currentText = text;
             discount.setValue(response.value);
-            setStatus('US$5 discount applied.');
+            localizer.set(statusText, 'Expo.Text.DiscountApplied', 'US$5 discount applied.');
             clearStatusIssue();
         }
         else
@@ -97,7 +93,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
             lookupState.code = text;
             lookupState.currentText = text;
             discount.setValue(0);
-            setStatus('This discount code is not supported.');
+            localizer.set(statusText, 'Expo.Text.DiscountUnsupported', 'This discount code is not supported.');
             manager.addExternalIssueFound({
                 valueHostName: 'DiscountCode',
                 errorCode: ConditionType.RegExp,
@@ -117,7 +113,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
         lookupState.currentText = codeEditor.value.trim();
         discount.setValue(0);
         clearStatusIssue();
-        setStatus('');
+        localizer.clear(statusText);
     }
 
     function handleCodeChange(): void
@@ -133,7 +129,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
             lookupState.currentText = '';
             discount.setValue(0);
             clearStatusIssue();
-            setStatus('');
+            localizer.clear(statusText);
             return;
         }
         if (!code.isValid)

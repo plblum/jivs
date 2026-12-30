@@ -259,6 +259,9 @@ export function registerCreditCardNumberCondition(services: IJivsServices): void
         <CreditCardNumberConditionConfig> {
             conditionType: CreditCardNumberConditionType
         }
-    ])
+    ]);
+    // {DataType} token for localization
+    services.errorMessagesService.registerDataTypeLabel(CreditCardLookupKey, {
+        '*': 'Credit Card Number'
+    }); 
 }
-// Removed extra closing brace

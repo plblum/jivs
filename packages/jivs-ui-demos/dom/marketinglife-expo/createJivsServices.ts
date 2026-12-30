@@ -287,30 +287,12 @@ export function createJivsServices(defaultCultureId: string,
     {
         // DEMO: Expo registers text cultures that keep their US region, with explicit fallbacks.
         let cultures: Array<CultureIdWithFallback> = [
-            {
-                cultureId: 'en',
-                fallbackCultureId: null    // when this is the default culture,
-            },
-            {
-                cultureId: 'en-US',
-                fallbackCultureId: 'en'
-            },
-            {
-                cultureId: 'fr',
-                fallbackCultureId: 'en'
-            },
-            {
-                cultureId: 'fr-US',
-                fallbackCultureId: 'fr'
-            },
-            {
-                cultureId: 'es',
-                fallbackCultureId: 'en'
-            },
-            {
-                cultureId: 'es-US',
-                fallbackCultureId: 'es'
-            }
+            { cultureId: 'en', fallbackCultureId: null },
+            { cultureId: 'en-US', fallbackCultureId: 'en' },
+            { cultureId: 'fr', fallbackCultureId: 'en' },
+            { cultureId: 'fr-US', fallbackCultureId: 'fr' },
+            { cultureId: 'es', fallbackCultureId: 'en' },
+            { cultureId: 'es-US', fallbackCultureId: 'es' }
         ];
         cultures.forEach((culture) => cs.register(culture));
     }
@@ -325,11 +307,11 @@ export function createJivsServices(defaultCultureId: string,
             // Validator error messages can use these instead of having to be setup on individual ValidatorConfigs.
             // So long as you don't supply a value to the ValidatorConfig.errorMessage property, it will
             // create a lookup key using this pattern, and see if the ErrorMessagesService has a value for it.
-            // EM-ErrorCode-DataTypeLookupKey
+            // EM-ErrorCode-DataTypeLookupKey - using LookupKeyFallbackService to find a match, so LookupKey.Currency will fallback to LookupKey.Number if needed.
             // and a fallback:
             // EM-ErrorCode
             // Similar for summaryMessage, only with SEM- prefix:
-            // SEM-ErrorCode-DataTypeLookupKey
+            // SEM-ErrorCode-DataTypeLookupKey - using LookupKeyFallbackService to find a match, so LookupKey.Currency will fallback to LookupKey.Number if needed.
             // SEM-ErrorCode
             // The term "ErrorCode" is usually the ConditionType on the Condition, but can be overridden 
             // on ValidatorConfig.errorCode. 
@@ -340,59 +322,46 @@ export function createJivsServices(defaultCultureId: string,
             // 
             //!!!ALERT: This is a partial list of ConditionTypes and possible DataTypeLookupKeys
             service.registerErrorMessage(ConditionType.RequireText, null, {
-                '*': 'Requires a value.',
-                'fr-US': 'Une valeur est requise.',
-                'es-US': 'Se requiere un valor.'
+                '*': 'Requires a value.'
             });
             service.registerSummaryMessage(ConditionType.RequireText, null, {
-                '*': '{Label} requires a value.',
-                'fr-US': '{Label} est requis.',
-                'es-US': 'Se requiere {Label}.'
-            });
-            service.registerErrorMessage(ConditionType.DataTypeCheck, null, {
-                '*': 'Invalid value. Expects {DataType}.',   // fallback when data-type-specific messages are unavailable
-                'fr-US': 'Valeur invalide. Type attendu : {DataType}.',
-                'es-US': 'Valor no válido. Se esperaba {DataType}.'
-            });
-            service.registerSummaryMessage(ConditionType.DataTypeCheck, null, {
-                '*': '{Label} has an invalid value. Expects {DataType}.',
-                'fr-US': '{Label} contient une valeur invalide. Type attendu : {DataType}.',
-                'es-US': '{Label} tiene un valor no válido. Se esperaba {DataType}.'
+                '*': '{Label} requires a value.'
             });
 
+            // For all DataTypes that didn't match to those with a specified lookup key
+            service.registerErrorMessage(ConditionType.DataTypeCheck, null, {
+                '*': 'Invalid value. Expects {DataType}.'   // this is a fallback for when all datatypelookup keys have failed. Its very unhelpful for dates and other culture specific strong patterns. That's why we need data type specific versions.
+            });
+            service.registerSummaryMessage(ConditionType.DataTypeCheck, null, {
+                '*': '{Label} has an invalid value. Expects {DataType}.'
+            });
+
+            // LookupKey.Number and all unspecified that fall back using LookupKeyFallbackService (Currency, Percentage, etc)
             service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Number, {
-                '*': 'Invalid value. Enter a number.',
-                'fr-US': 'Valeur invalide. Saisissez un nombre.',
-                'es-US': 'Valor no válido. Ingrese un número.'
+                '*': 'Invalid value. Enter a number.'
             });
             service.registerSummaryMessage(ConditionType.DataTypeCheck, LookupKey.Number, {
-                '*': '{Label} has an invalid value. Enter a number.',
-                'fr-US': '{Label} contient une valeur invalide. Saisissez un nombre.',
-                'es-US': '{Label} tiene un valor no válido. Ingrese un número.'
+                '*': '{Label} has an invalid value. Enter a number.'
             });
+
+            // LookupKey.Integer and all unspecified that fall back using LookupKeyFallbackService (PositiveInt, etc)
             service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Integer, {
-                '*': 'Invalid value. Enter an integer.',
-                'fr-US': 'Valeur invalide. Saisissez un nombre entier.',
-                'es-US': 'Valor no válido. Ingrese un número entero.'
+                '*': 'Invalid value. Enter an integer.'
             });
             service.registerSummaryMessage(ConditionType.DataTypeCheck, LookupKey.Integer, {
-                '*': '{Label} has an invalid value. Enter an integer.',
-                'fr-US': '{Label} contient une valeur invalide. Saisissez un nombre entier.',
-                'es-US': '{Label} tiene un valor no válido. Ingrese un número entero.'
+                '*': '{Label} has an invalid value. Enter an integer.'
             });
+
+            // LookupKey.Date and all unspecified that fall back using LookupKeyFallbackService (ShortDate, etc)
             service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.Date, {
                 '*': 'Invalid value. Enter a date.',
                 'en-US': 'Invalid value. Enter a date in this format: MM/DD/YYYY',
-                'en-GB': 'Invalid value. Enter a date in this format: DD/MM/YYYY',
-                'fr-US': 'Valeur invalide. Saisissez une date.',
-                'es-US': 'Valor no válido. Ingrese una fecha.'
+                'en-GB': 'Invalid value. Enter a date in this format: DD/MM/YYYY'
             });
             service.registerSummaryMessage(ConditionType.DataTypeCheck, LookupKey.Date, {
                 '*': '{Label} has an invalid value. Enter a date.',
                 'en-US': '{Label} has an invalid value. Enter a date in this format: MM/DD/YYYY',
-                'en-GB': '{Label} has an invalid value. Enter a date in this format: DD/MM/YYYY',
-                'fr-US': '{Label} contient une valeur invalide. Saisissez une date.',
-                'es-US': '{Label} tiene un valor no válido. Ingrese una fecha.'
+                'en-GB': '{Label} has an invalid value. Enter a date in this format: DD/MM/YYYY'
             });
             service.registerErrorMessage(ConditionType.DataTypeCheck, LookupKey.AbbrevDate, {
                 '*': 'Invalid value. Enter a date.',
@@ -406,49 +375,37 @@ export function createJivsServices(defaultCultureId: string,
             });
 
             // --- for Parser error messages, like "Invalid value. Enter a number."
+            // Parser errors are actually validation errors. So they use the same error message registration mechanism as other validation errors.
             // When FieldValueHosts.validate notices that a parser has registered an error with the injectedErrors feature
-            // built into setValue/setTextValue, it will use the errorCode and LookupKey supplied by the parser to find a localized error message.
-            // Errors reported by built in parsers:
+            // built into setValue/setTextValue, it will use the errorCode and ValueHost.dataType to find a localized error message.
+
+            // For all DataTypes that didn't match to those with a specified lookup key
             service.registerErrorMessage(DataTypeParserBase.ParserErrorCode, null, {
-                '*': 'Invalid value.',
-                'fr-US': 'Valeur invalide.',
-                'es-US': 'Valor no válido.'
+                '*': 'Invalid value. Expects {DataType}'
             });
             service.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, null, {
-                '*': '{Label} has an invalid value.',
-                'fr-US': 'La valeur de {Label} est invalide.',
-                'es-US': 'El valor de {Label} no es válido.'
+                '*': '{Label} has an invalid value.  Expects {DataType}'
             });
+            // LookupKey.Date and all unspecified that fall back using LookupKeyFallbackService (ShortDate, etc)
             service.registerErrorMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Date, {
-                '*': 'Invalid value. Enter a date.',
-                'fr-US': 'Valeur invalide. Saisissez une date.',
-                'es-US': 'Valor no válido. Ingrese una fecha.'
+                '*': 'Invalid value. Enter a date.'
             });
             service.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Date, {
-                '*': '{Label} has an invalid value. Enter a date.',
-                'fr-US': '{Label} contient une valeur invalide. Saisissez une date.',
-                'es-US': '{Label} tiene un valor no válido. Ingrese una fecha.'
+                '*': '{Label} has an invalid value. Enter a date.'
             });
+            // LookupKey.Number and all unspecified that fall back using LookupKeyFallbackService (Currency, Percentage, etc)
             service.registerErrorMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Number, {
-                '*': 'Invalid value. Enter a number.',
-                'fr-US': 'Valeur invalide. Saisissez un nombre.',
-                'es-US': 'Valor no válido. Ingrese un número.'
+                '*': 'Invalid value. Enter a number.'
             });
             service.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Number, {
-                '*': '{Label} has an invalid value. Enter a number.',
-                'fr-US': '{Label} contient une valeur invalide. Saisissez un nombre.',
-                'es-US': '{Label} tiene un valor no válido. Ingrese un número.'
+                '*': '{Label} has an invalid value. Enter a number.'
             });
             // it looked like a date, but not a real date
             service.registerErrorMessage(DatePatternParserBase.invalidDateErrorCode, LookupKey.Date, {
-                '*': 'Invalid date.',
-                'fr-US': 'Date invalide.',
-                'es-US': 'Fecha no válida.'
+                '*': 'Invalid date.'
             });
             service.registerSummaryMessage(DatePatternParserBase.invalidDateErrorCode, LookupKey.Date, {
-                '*': '{Label} has an invalid date.',
-                'fr-US': '{Label} contient une date invalide.',
-                'es-US': '{Label} tiene una fecha no válida.'
+                '*': '{Label} has an invalid date.'
             });
 
             // --- for the {DataType} token in error messages
@@ -456,32 +413,32 @@ export function createJivsServices(defaultCultureId: string,
             service.registerDataTypeLabel(LookupKey.String, {
                 '*': 'text',
                 'en': 'text',
-                'fr': 'texte',
-                'es': 'texto'
+                'es': 'uno texto'
             });
             service.registerDataTypeLabel(LookupKey.Date, {
                 '*': 'a date',
                 'en': 'a date',
-                'fr': 'une date',
                 'es': 'una fecha'
             });
             service.registerDataTypeLabel(LookupKey.DateTime, {
                 '*': 'a date and time',
                 'en': 'a date and time',
-                'fr': 'une date et une heure',
                 'es': 'una fecha y una hora'
             });
             service.registerDataTypeLabel(LookupKey.Number, {
                 '*': 'a number',
                 'en': 'a number',
-                'fr': 'un nombre',
                 'es': 'un número'
             });
             service.registerDataTypeLabel(LookupKey.Integer, {
                 '*': 'an integer number',
                 'en': 'an integer number',
-                'fr': 'un nombre entier',
                 'es': 'un número entero'
+            });
+            service.registerDataTypeLabel(LookupKey.Boolean, {
+                '*': 'a boolean value',
+                'en': 'a yes-or-no value',
+                'es': 'un valor booleano'
             });
 
             // the following is specific to ErrorMessagesService class
@@ -516,6 +473,7 @@ export function createJivsServices(defaultCultureId: string,
                 'en': '[NO VALUE]',
                 'es': '[SIN VALOR]'
             });
+
         };
 
         return service;

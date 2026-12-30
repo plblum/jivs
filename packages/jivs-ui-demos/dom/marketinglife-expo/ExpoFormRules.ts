@@ -17,7 +17,9 @@ import { RegistrationModelRules } from './RegistrationModelRules';
 
 //CAPTURE:form-labels
 const formLabels = {
+    //CAPTURE:localization-label-entry
     FirstName: { 'en-US': 'First name', 'fr-US': 'Prénom', 'es-US': 'Nombre' },
+    //ENDCAPTURE
     LastName: { 'en-US': 'Last name', 'fr-US': 'Nom de famille', 'es-US': 'Apellido' },
     JobTitle: { 'en-US': 'Job title', 'fr-US': 'Fonction', 'es-US': 'Cargo' },
     HomeCountry: { 'en-US': 'Home country', 'fr-US': 'Pays de résidence', 'es-US': 'País de residencia' },
@@ -42,6 +44,7 @@ const formLabels = {
 };
 
 /** Register the form's labels before creating a manager that uses ExpoFormRules. */
+//CAPTURE:localization-label-registration
 export function registerExpoFormLabels(services: IJivsServices): void
 {
     for (const [name, translations] of Object.entries(formLabels))
@@ -50,6 +53,7 @@ export function registerExpoFormLabels(services: IJivsServices): void
             ...translations
         });
 }
+//ENDCAPTURE
 //ENDCAPTURE
 
 //CAPTURE:form-rules

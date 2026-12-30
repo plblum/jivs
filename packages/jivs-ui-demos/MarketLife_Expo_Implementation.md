@@ -20,9 +20,10 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 12. Implement the reusable split Submit control, normal Jivs submission workflow and lookup gates, demo-only bypass and server-error paths, and the local server stand-in.
 - [x] 13. Define and verify the external submission request/response shape, field and form error conversion, confirmation, retry, and successful and failed response behavior.
 - [x] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
-- [ ] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
+- [x] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
+  Application-owned dynamic text and accessible labels use the same message service and refresh when the culture changes.
 - [ ] 16. Register all Expo text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
-  Validation messages are localized; remaining form and dialog text is deferred. The code explorer remains in English.
+  Tabs, section headings, the payment action, and static payment-dialog text have translations. Register the remaining form text and verify validation and external messages in each culture. The code explorer remains in English.
 - [ ] 17. Implement fixed US USD formatting for static, calculated, and payment amounts without changing native numeric values or text cultures.
 - [ ] 18. Populate contextual documentation topics and source examples with the working Expo form HTML and TypeScript. Verify field, rules, payment, submission, and culture examples remain aligned with the implementation.
 - [ ] 19. Verify the complete Expo experience: normal and demo-only submission paths, both validation groups, popup and summary behavior, culture switching, payment, lookup, keyboard navigation, responsive layout, and stale-state cleanup.
@@ -559,7 +560,7 @@ Place the wordmark and an accessible language selector in the page header. Posit
 
 By design, switching culture revalidates existing fields and external validation issues follow Jivs's current culture behavior: validation issues are rebuilt or cleared as validation runs, while failure issues remain. This may reveal untouched required fields after a switch; that is accepted for the demo. Previously external validation issues may be cleared and are not restored by the culture switch.
 
-All visitor-facing text should have translations for `en-US`, `fr-US`, and `es-US`, using `ErrorMessagesService.register()` or `registerErrorMessage()` through its localization keys. The form model and dropdown native values remain canonical and do not change with culture. USD values remain USD and use US number formatting as described above.
+All visitor-facing form text should have translations for `en-US`, `fr-US`, and `es-US`, using `ErrorMessagesService.register()` or `registerErrorMessage()` through its localization keys. Demo tools, including quick-fill controls, remain in English. The form model and dropdown native values remain canonical and do not change with culture. USD values remain USD and use US number formatting as described above.
 
 Keep the demo's control panel compact. Visitors can enter their own values or use the demo-only quick-fill select described below. Keep the shared Validation Summary near the top of the form, followed by the tabs and their active content. Keep the final Submit action visible regardless of the active tab.
 
@@ -573,7 +574,7 @@ Only the active tab's content is displayed, but both tabs remain part of the sam
 
 ### Demo quick fill
 
-Place an accessible, clearly labeled demo quick-fill select below Registration. It is a demo convenience, not part of the registration model or submission. Offer four named examples: two valid attendees (one US and one Canadian), an invalid email, and a senior manager missing a job title. The select returns to its prompt after a choice so the same example can be selected again. Visitors can still edit the populated fields.
+Place an accessible, clearly labeled demo quick-fill select in the header below the language controls. It is a demo convenience, not part of the registration model or submission, and its text remains in English. Offer four named examples: two valid attendees (one US and one Canadian), an invalid email, and a senior manager missing a job title. The select returns to its prompt after a choice so the same example can be selected again. Visitors can still edit the populated fields.
 
 The Registration quick fill uses `ModelReader` to load each example's native model values into the main manager. Its filter reads only Registration ValueHosts, preserving existing Order and payment values and the UI-only discount code and its lookup state. A `ModelWriter` could instead populate a model from the current manager before the example's registration properties are replaced, but it does not include the UI-only code. Keep country and state visibility and enabled behavior consistent with the resulting values.
 

@@ -88,6 +88,27 @@ function registerExpoCurrencyFormatter(services: IJivsServices): void
 }
 //ENDCAPTURE
 
+function registerExpoFormText(services: IJivsServices): void
+{
+    const text = {
+        RegistrationTab: { 'en-US': 'Registration', 'fr-US': 'Inscription', 'es-US': 'Inscripción' },
+        OrderTab: { 'en-US': 'Order', 'fr-US': 'Commande', 'es-US': 'Pedido' },
+        Attendee: { 'en-US': 'Attendee', 'fr-US': 'Participant', 'es-US': 'Participante' },
+        Company: { 'en-US': 'Company', 'fr-US': 'Entreprise', 'es-US': 'Empresa' },
+        MakePayment: { 'en-US': 'Make a simulated payment', 'fr-US': 'Effectuer un paiement simulé', 'es-US': 'Realizar un pago simulado' },
+        PaymentTitle: { 'en-US': 'Pay for your registration', 'fr-US': 'Payer votre inscription', 'es-US': 'Pagar su inscripción' },
+        AmountDue: { 'en-US': 'Amount due:', 'fr-US': 'Montant à payer :', 'es-US': 'Importe a pagar:' },
+        ExpiryFormat: { 'en-US': '(MM/YY or MM/YYYY)', 'fr-US': '(MM/AA ou MM/AAAA)', 'es-US': '(MM/AA o MM/AAAA)' },
+        SubmitPayment: { 'en-US': 'Submit payment', 'fr-US': 'Soumettre le paiement', 'es-US': 'Enviar pago' },
+        Cancel: { 'en-US': 'Cancel', 'fr-US': 'Annuler', 'es-US': 'Cancelar' }
+    };
+    for (const [name, translations] of Object.entries(text))
+        services.errorMessagesService.register(`Expo.Text.${ name }`, {
+            '*': translations['en-US'],
+            ...translations
+        });
+}
+
 function registerExpoValidationMessages(services: IJivsServices): void
 {
     const messages = services.errorMessagesService;
@@ -217,8 +238,7 @@ function registerCountry(services: IJivsServices): void
     // MarketLife aliases are cleaned and canonicalized before business validation.
     services.lookupKeyFallbackService.register('Country', LookupKey.String);
     services.dataTypeParserService.register(new StringMappingParser('Country', {
-        mapping: countryMapping,
-        errorMessage: 'Enter a supported country.'
+        mapping: countryMapping
     }));
     const check: RegExpConditionConfig = {
         conditionType: ConditionType.RegExp,
@@ -229,15 +249,14 @@ function registerCountry(services: IJivsServices): void
     services.dataTypeCheckExtensionService.registerDataType('Country', [check]);
     //CAPTURE:localization
     const messages = {
-        '*': 'Enter a supported country.',
-        'fr-US': 'Saisissez un pays pris en charge.',
-        'es-US': 'Ingrese un país admitido.'
+        '*': 'We only support registrations from these countries: US, CA, MX, and UK.',
+        'fr-US': 'Nous acceptons uniquement les inscriptions en provenance des pays suivants : US, CA, MX et UK.',
+        'es-US': 'Solo aceptamos inscripciones de los siguientes países: US, CA, MX y UK.'
     };
     services.errorMessagesService.registerErrorMessage(ConditionType.RegExp, 'Country', messages);
     services.errorMessagesService.registerSummaryMessage(ConditionType.RegExp, 'Country', messages);
+    services.errorMessagesService.registerErrorMessage(DataTypeParserBase.ParserErrorCode, 'Country', messages);    
     services.errorMessagesService.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, 'Country', messages);
-    // Parser errors use their own localization keys rather than the validator's error code.
-    services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_Country_l10n`, messages);
     //ENDCAPTURE
 }
 //ENDCAPTURE
@@ -248,7 +267,7 @@ function registerUSState(services: IJivsServices): void
     services.lookupKeyFallbackService.register('USState', LookupKey.String);
     services.dataTypeParserService.register(new StringMappingParser('USState', {
         mapping: stateCodes.map((code) => [code]),
-        errorMessage: 'Enter a valid US state code.'
+        errorMessage: '~~Enter a valid US state code.'
     }));
     const check: RegExpConditionConfig = {
         conditionType: ConditionType.RegExp,
@@ -264,8 +283,8 @@ function registerUSState(services: IJivsServices): void
     };
     services.errorMessagesService.registerErrorMessage(ConditionType.RegExp, 'USState', messages);
     services.errorMessagesService.registerSummaryMessage(ConditionType.RegExp, 'USState', messages);
+    services.errorMessagesService.registerErrorMessage(DataTypeParserBase.ParserErrorCode, 'USState', messages);
     services.errorMessagesService.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, 'USState', messages);
-    services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_USState_l10n`, messages);
 }
 //ENDCAPTURE
 
@@ -315,10 +334,11 @@ function registerExpoCreditCardNumber(services: IJivsServices): void
         CreditCardNumberConditionType, CreditCardLookupKey, messages);
     services.errorMessagesService.registerSummaryMessage(
         CreditCardNumberConditionType, CreditCardLookupKey, messages);
+    services.errorMessagesService.registerErrorMessage(
+        DataTypeParserBase.ParserErrorCode, CreditCardLookupKey, messages);
     services.errorMessagesService.registerSummaryMessage(
         DataTypeParserBase.ParserErrorCode, CreditCardLookupKey, messages);
-    services.errorMessagesService.register(
-        `${ DataTypeParserBase.ParserErrorCode }_${ CreditCardLookupKey }_l10n`, messages);
+
 }
 
 // Add the month/year converter, parser, formatter, and their messages.
@@ -332,7 +352,7 @@ function registerExpoExpiry(services: IJivsServices): void
         { order: 'my', separator: '/' }
     ));
     services.dataTypeFormatterService.register(new ExpiryFormatter());
-    services.errorMessagesService.register(`${ DataTypeParserBase.ParserErrorCode }_${ ExpiryLookupKey }_l10n`, {
+    services.errorMessagesService.registerErrorMessage(DataTypeParserBase.ParserErrorCode, ExpiryLookupKey, {
         '*': 'Enter a month and year.',
         'fr-US': 'Saisissez un mois et une année.',
         'es-US': 'Ingrese un mes y un año.'
@@ -342,12 +362,12 @@ function registerExpoExpiry(services: IJivsServices): void
         'fr-US': 'Saisissez un mois et une année.',
         'es-US': 'Ingrese un mes y un año.'
     });
-    services.errorMessagesService.register(`${ invalidMonthErrorCode }_${ ExpiryLookupKey }_l10n`, {
+    services.errorMessagesService.registerErrorMessage(invalidMonthErrorCode, ExpiryLookupKey, {
         '*': 'Enter a valid month.',
         'fr-US': 'Saisissez un mois valide.',
         'es-US': 'Ingrese un mes válido.'
     });
-    services.errorMessagesService.register(`${ invalidYearErrorCode }_${ ExpiryLookupKey }_l10n`, {
+    services.errorMessagesService.registerErrorMessage(invalidYearErrorCode, ExpiryLookupKey, {
         '*': 'Enter a valid year.',
         'fr-US': 'Saisissez une année valide.',
         'es-US': 'Ingrese un año válido.'
@@ -393,6 +413,7 @@ export function createExpoJivsServices(): IJivsServices
     const services = createJivsServices('en-US', JivsEnvironment.DOM);
     registerAdditionalExpoDataTypes(services);
     registerExpoFormLabels(services);
+    registerExpoFormText(services);
     registerExpoValidationMessages(services);
     configureJivsDom(services);
     registerExpoPaymentServices(services);

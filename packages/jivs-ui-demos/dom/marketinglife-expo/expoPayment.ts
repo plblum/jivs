@@ -10,6 +10,7 @@ import { SimpleDomElementCollector } from '@plblum/jivs-dom/build/SimpleDom/Simp
 import { jivsServices } from './expoSetup';
 import { PaymentFormRules, type PaymentData } from './PaymentModelRules';
 import { PaymentSubmitter, processorFailure, submitPayment, type PaymentApproval } from './expoPaymentSubmission';
+import type { ExpoText } from './expoText';
 
 //CAPTURE:payment-dialog
 // Give the dialog its own manager and submitter while sharing the application's services.
@@ -52,6 +53,7 @@ function paymentExample(name: string): PaymentData
 export function installExpoPayment(
     orderManager: IValueHostsManager,
     formArea: HTMLElement,
+    text: ExpoText,
     onApproved: (approval: PaymentApproval) => void
 ): ValueHostsManager
 {
@@ -91,7 +93,10 @@ export function installExpoPayment(
         example.disabled = value;
         for (const input of form.querySelectorAll<HTMLInputElement>('input'))
             input.readOnly = value;
-        status.textContent = value ? 'Processing simulated payment...' : '';
+        if (value)
+            text.set(status, 'Expo.Text.PaymentProcessing', 'Processing simulated payment...');
+        else
+            text.clear(status);
         if (value)
             status.focus();
         else if (dialog.open)
@@ -106,7 +111,7 @@ export function installExpoPayment(
         manager.clearValidation();
         clearProcessorIssues();
         example.value = '';
-        status.textContent = '';
+        text.clear(status);
     }
 
     function closeDialog(): void
@@ -121,16 +126,16 @@ export function installExpoPayment(
         const existingId = transactionId.getValue();
         if (typeof existingId === 'string' && existingId.trim())
         {
-            window.alert('You have already paid for this order.');
+            window.alert(text.localize('Expo.Text.AlreadyPaid', 'You have already paid for this order.'));
             return;
         }
         const total = orderManager.getValueHost('TotalDue')!.getValue();
         if (typeof total !== 'number' || !Number.isFinite(total))
         {
-            orderStatus.textContent = 'Select at least one day before paying.';
+            text.set(orderStatus, 'Expo.Text.SelectDayBeforePaying', 'Select at least one day before paying.');
             return;
         }
-        orderStatus.textContent = '';
+        text.clear(orderStatus);
         // Set the form-only ValueHost; its formatter and placeholder display the captured total.
         amount.setValue(total);
         updateCurrentMonth();

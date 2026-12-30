@@ -98,8 +98,17 @@ export class StringMappingParser extends DataTypeParserBase<string, StringMappin
             }
         }
 
-        if (this.options.reportValidationError) {
-            return this.returnError(this.options.errorMessage);
+        if (this.options.reportValidationError)
+        {
+            // because we don't want returnError's auto-prefix "~~" on a user supplied error message
+            if (this.options.errorMessage)
+                return {
+                    errorDetails: {
+                        errorMessage: this.options.errorMessage,
+                        errorCode: this.defaultErrorCode
+                    }
+                };                 
+            return this.returnError();
         }
 
         return { value: text };
@@ -136,7 +145,6 @@ export interface StringMappingParserOptions extends DataTypeParserOptions<string
     /**
      * A string specifying the error message to use when reporting a validation error. Optional.
      * The error code used will be 'ParserError' unless overridden in the options.
-     * The localized error message key will be 'ParserError_<lookupKey>_l10n'.
      */
     errorMessage?: string;
 }

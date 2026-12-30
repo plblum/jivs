@@ -15,6 +15,7 @@ import { mountSplitSubmitControl } from '../../src/demo-submit';
 import type { RegistrationData } from './RegistrationModelRules';
 import type { ExpoLookupState } from './expoOrder';
 import { submitExpoRegistration, type ExpoServerError } from './expoServer';
+import type { ExpoText } from './expoText';
 
 //CAPTURE:submission-submitter
 // This submitter handles Expo-specific business rules after Jivs validates and resolves the model.
@@ -143,12 +144,13 @@ async function submitExpoAttempt(manager: IValueHostsManager,
     mode: ExpoSubmissionMode,   // this is specific for purposes of the demo
     status: HTMLElement,
     confirmation: HTMLElement,
-    serverError: HTMLElement): Promise<void>
+    serverError: HTMLElement,
+    text: ExpoText): Promise<void>
 {
     serverError.hidden = true;
     confirmation.hidden = true;
-    confirmation.querySelector<HTMLElement>('[data-expo-submit-confirmation-message]')!.textContent = '';
-    confirmation.querySelector<HTMLElement>('[data-expo-submit-confirmation-id]')!.textContent = '';
+    text.clear(confirmation.querySelector<HTMLElement>('[data-expo-submit-confirmation-message]')!);
+    text.clear(confirmation.querySelector<HTMLElement>('[data-expo-submit-confirmation-id]')!);
     confirmation.querySelector<HTMLElement>('[data-expo-submit-confirmation-id]')!.hidden = true;
 
     // ValueHostsManager must be setup like this: manager.setSubmitter(new ExpoSubmitter(ExpoLookupStateInstance));
@@ -160,7 +162,7 @@ async function submitExpoAttempt(manager: IValueHostsManager,
     {
         if (!submission.canProceed)
         {
-            status.textContent = 'Another submission is already in progress.';
+            text.set(status, 'Expo.Text.SubmissionInProgress', 'Another submission is already in progress.');
             return;
         }
 
@@ -170,7 +172,7 @@ async function submitExpoAttempt(manager: IValueHostsManager,
             await submission.tryResolveValidatedModel();
             if (!submission.canProceed)
             {
-                status.textContent = 'Submission stopped before sending to the server.';
+                text.set(status, 'Expo.Text.SubmissionStopped', 'Submission stopped before sending to the server.');
                 return;
             }
         }
@@ -192,38 +194,40 @@ async function submitExpoAttempt(manager: IValueHostsManager,
             submission.model.companyName = 'BAD';
 
         // Make the API call (simulated in this demo)
-        status.textContent = 'Calling the simulated API...';
+        text.set(status, 'Expo.Text.CallingApi', 'Calling the simulated API...');
         response = await submitExpoRegistration(submission.model);
         // Jivs applies server validation issues before this code decides whether the attempt succeeded.
         await submission.applyResponse(response);
         if (submission.canProceed)
         {
-            status.textContent = 'The simulated API accepted the registration.';
-            confirmation.querySelector<HTMLElement>(
-                '[data-expo-submit-confirmation-message]')!.textContent =
-                'The simulated registration and order were accepted.';
+            text.set(status, 'Expo.Text.ApiAccepted', 'The simulated API accepted the registration.');
+            text.set(confirmation.querySelector<HTMLElement>('[data-expo-submit-confirmation-message]')!,
+                'Expo.Text.RegistrationAccepted', 'The simulated registration and order were accepted.');
             const transactionId = submission.model.transactionId;
             if (typeof transactionId === 'string' && transactionId)
             {
                 const idElement = confirmation.querySelector<HTMLElement>(
                     '[data-expo-submit-confirmation-id]')!;
-                idElement.textContent = `Transaction ID: ${ transactionId }`;
+                text.set(idElement, 'Expo.Text.ConfirmationTransaction', 'Transaction ID: {transactionId}', { transactionId });
                 idElement.hidden = false;
             }
             confirmation.hidden = false;
         }
         else
         {
-            status.textContent =
-                'The simulated API rejected the registration and sent validation issues to Jivs.';
+            text.set(status, 'Expo.Text.ApiRejected',
+                'The simulated API rejected the registration and sent validation issues to Jivs.');
         }
     }
     catch (error)
     {
         submission.applyError(error);
         // The status code is shown for the demo, to distinguish the simulated failures.
-        const code = response && !response.ok ? ` (HTTP ${ response.status })` : '';
-        status.textContent = `The simulated API reported an operational error${ code }.`;
+        if (response && !response.ok)
+            text.set(status, 'Expo.Text.ApiErrorHttp', 'The simulated API reported an operational error (HTTP {status}).',
+                { status: String(response.status) });
+        else
+            text.set(status, 'Expo.Text.ApiError', 'The simulated API reported an operational error.');
         // Demo only: reveal the server's message. A real application should not show it to the user.
         if (response && !response.ok)
         {
@@ -244,7 +248,7 @@ async function submitExpoAttempt(manager: IValueHostsManager,
 //CAPTURE:submission-ui
 // Connects the UI's submit button to the Expo submission logic.
 // Effectively it has our Submit button call the `submitExpoAttempt` function with the appropriate mode and status element.
-export function installExpoSubmission(manager: IValueHostsManager, formArea: HTMLElement): void
+export function installExpoSubmission(manager: IValueHostsManager, formArea: HTMLElement, text: ExpoText): void
 {
     const form = formArea.querySelector<HTMLFormElement>('#expo-form')!;
     const submitHost = formArea.querySelector<HTMLElement>('[data-demo-split-submit]')!;
@@ -255,7 +259,7 @@ export function installExpoSubmission(manager: IValueHostsManager, formArea: HTM
         '[data-expo-submit-server-error]')!;
 
     // The shared shell control supplies the normal action and the immediate demo alternatives.
-    mountSplitSubmitControl(submitHost, {
+    const control = mountSplitSubmitControl(submitHost, {
         alternatives: [
             { value: 'bypass', label: 'Bypass client validation' },
             { value: 'payment', label: 'Simulate payment server rejection (validation error)' },
@@ -263,6 +267,24 @@ export function installExpoSubmission(manager: IValueHostsManager, formArea: HTM
             { value: 'database', label: 'Simulate database error (HTTP 500)' }
         ]
     });
+    const labels = [
+        { value: 'normal', key: 'Submit', fallback: 'Submit' },
+        { value: 'bypass', key: 'SubmitBypass', fallback: 'Bypass client validation' },
+        { value: 'payment', key: 'SubmitPaymentRejection', fallback: 'Simulate payment server rejection (validation error)' },
+        { value: 'input', key: 'SubmitIllegalInput', fallback: 'Simulate illegal input (HTTP 400)' },
+        { value: 'database', key: 'SubmitDatabaseError', fallback: 'Simulate database error (HTTP 500)' }
+    ];
+    for (const label of labels)
+    {
+        const button = control.element.querySelector<HTMLButtonElement>(`button[value="${ label.value }"]`);
+        if (!button)
+            throw new Error(`The Expo submit option ${ label.value } is missing.`);
+        text.set(button, `Expo.Text.${ label.key }`, label.fallback);
+    }
+    const summary = control.details.querySelector<HTMLElement>('summary');
+    if (!summary)
+        throw new Error('The Expo submit options summary is missing.');
+    text.setAttribute(summary, 'aria-label', 'Expo.Text.MoreSubmitOptions', 'More submit options');
     form.addEventListener('submit', (event) =>
     {
         event.preventDefault();
@@ -271,10 +293,10 @@ export function installExpoSubmission(manager: IValueHostsManager, formArea: HTM
         if (mode !== 'normal' && mode !== 'bypass' && mode !== 'payment' &&
             mode !== 'input' && mode !== 'database')
         {
-            status.textContent = `Unknown submission mode: ${ mode }.`;
+            text.set(status, 'Expo.Text.UnknownSubmissionMode', 'Unknown submission mode: {mode}.', { mode });
             return;
         }
-        void submitExpoAttempt(manager, mode, status, confirmation, serverError);
+        void submitExpoAttempt(manager, mode, status, confirmation, serverError, text);
     });
 }
 //ENDCAPTURE

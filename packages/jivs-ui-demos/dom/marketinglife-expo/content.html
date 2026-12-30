@@ -6,141 +6,19 @@ and popup and payment markup.
 Key features: keeps user-facing form and documentation markup separate from the TypeScript initializer.
 -->
 <section data-demo-form>
+    <form id="expo-form" class="expo-form" novalidate>
     <header class="expo-header">
         <h1 class="expo-wordmark" aria-label="MarketingLife Expo">
             <span class="expo-wordmark-name">MarketingLife</span>
             <span class="expo-wordmark-event">Expo</span>
         </h1>
-        <div class="expo-language-switcher" role="group" aria-label="Demo language">
-            <span class="expo-language-label">Language:</span>
-            <button type="button" data-expo-culture="en-US" aria-label="English" aria-pressed="true">EN</button>
-            <button type="button" data-expo-culture="fr-US" aria-label="French" aria-pressed="false">FR</button>
-            <button type="button" data-expo-culture="es-US" aria-label="Spanish" aria-pressed="false">SP</button>
-            <jivs-demo-hint topic="localization"></jivs-demo-hint>
-        </div>
-        <p>A fictional tradeshow registration and order demo.</p>
-        <span class="expo-culture-status" data-expo-culture-status role="status" aria-live="polite"></span>
-    </header>
-    <p data-expo-status role="status">The Expo form shell is loading.</p>
-
-    <form id="expo-form" class="expo-form" novalidate>
-        <div data-jivs-role="summary" data-jivs-presentation="ExpoValidationSummary" data-jivs-group="*"></div>
-
-        <div class="expo-tabs">
-            <div class="expo-tab-list" role="tablist" aria-label="Expo form sections">
-                <button type="button" id="expo-registration-tab" role="tab"
-                    aria-selected="true" aria-controls="expo-registration-panel" tabindex="0"
-                    data-expo-tab="registration">Registration</button>
-                <button type="button" id="expo-order-tab" role="tab"
-                    aria-selected="false" aria-controls="expo-order-panel" tabindex="-1"
-                    data-expo-tab="order">Order</button>
-            </div>
-            <jivs-demo-hint class="expo-registration-hint" topic="tab-registration tab-groups"></jivs-demo-hint>
-            <jivs-demo-hint class="expo-order-hint" topic="tab-order tab-groups"></jivs-demo-hint>
-        </div>
-
-        <section id="expo-registration-panel" role="tabpanel"
-            aria-labelledby="expo-registration-tab" data-expo-panel="registration">
-            <h2>Attendee</h2>
-            <div class="expo-field-grid">
-                <div class="expo-field" data-jivs-role="container" data-field="FirstName">
-                    <label data-jivs-role="label" data-field="FirstName" for="expo-first-name">First name</label>
-                    <jivs-demo-hint topic="field-first-name"></jivs-demo-hint>
-                    <input id="expo-first-name" type="text" autocomplete="given-name"
-                        data-jivs-role="editor" data-field="FirstName">
-                    <span data-jivs-role="required" data-field="FirstName">*</span>
-                    <div data-jivs-role="error" data-field="FirstName"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-                <div class="expo-field" data-jivs-role="container" data-field="LastName">
-                    <label data-jivs-role="label" data-field="LastName" for="expo-last-name">Last name</label>
-                    <jivs-demo-hint topic="field-last-name"></jivs-demo-hint>
-                    <input id="expo-last-name" type="text" autocomplete="family-name"
-                        data-jivs-role="editor" data-field="LastName">
-                    <span data-jivs-role="required" data-field="LastName">*</span>
-                    <div data-jivs-role="error" data-field="LastName"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-                <div class="expo-field" data-jivs-role="container" data-field="JobTitle">
-                    <label data-jivs-role="label" data-field="JobTitle" for="expo-job-title">Job title</label>
-                    <jivs-demo-hint topic="field-job-title"></jivs-demo-hint>
-                    <input id="expo-job-title" type="text" autocomplete="organization-title"
-                        data-jivs-role="editor" data-field="JobTitle">
-                    <span data-jivs-role="required" data-field="JobTitle" hidden>*</span>
-                    <div data-jivs-role="error" data-field="JobTitle"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-                <div class="expo-field" data-jivs-role="container" data-field="HomeCountry">
-                    <label data-jivs-role="label" data-field="HomeCountry" for="expo-home-country">Home country</label>
-                    <jivs-demo-hint topic="field-home-country"></jivs-demo-hint>
-                    <input id="expo-home-country" type="text" autocomplete="country-name"
-                        data-jivs-role="editor" data-field="HomeCountry">
-                    <span data-jivs-role="required" data-field="HomeCountry">*</span>
-                    <div data-jivs-role="error" data-field="HomeCountry"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-                <div class="expo-field" data-jivs-role="container" data-field="HomeState" hidden>
-                    <label data-jivs-role="label" data-field="HomeState" for="expo-home-state">Home state</label>
-                    <jivs-demo-hint topic="field-home-state"></jivs-demo-hint>
-                    <input id="expo-home-state" type="text" autocomplete="address-level1"
-                        data-jivs-role="editor" data-field="HomeState">
-                    <span data-jivs-role="required" data-field="HomeState" hidden>*</span>
-                    <div data-jivs-role="error" data-field="HomeState"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-            </div>
-
-            <h2>Company</h2>
-            <div class="expo-field-grid">
-                <div class="expo-field" data-jivs-role="container" data-field="CompanyName">
-                    <label data-jivs-role="label" data-field="CompanyName" for="expo-company-name">Company name</label>
-                    <jivs-demo-hint topic="field-company-name"></jivs-demo-hint>
-                    <input id="expo-company-name" type="text" autocomplete="organization"
-                        data-jivs-role="editor" data-field="CompanyName">
-                    <span data-jivs-role="required" data-field="CompanyName">*</span>
-                    <div data-jivs-role="error" data-field="CompanyName"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-                <div class="expo-field" data-jivs-role="container" data-field="CompanyEmail">
-                    <label data-jivs-role="label" data-field="CompanyEmail" for="expo-company-email">Company email</label>
-                    <jivs-demo-hint topic="field-company-email"></jivs-demo-hint>
-                    <input id="expo-company-email" type="email" autocomplete="email"
-                        data-jivs-role="editor" data-field="CompanyEmail">
-                    <span data-jivs-role="required" data-field="CompanyEmail">*</span>
-                    <div data-jivs-role="error" data-field="CompanyEmail"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-                <div class="expo-field" data-jivs-role="container" data-field="BusinessType">
-                    <label data-jivs-role="label" data-field="BusinessType" for="expo-business-type">Business type</label>
-                    <jivs-demo-hint topic="field-business-type"></jivs-demo-hint>
-                    <select id="expo-business-type" data-jivs-role="editor" data-field="BusinessType">
-                        <option value="">Select a business type</option>
-                        <option>Retail sales</option>
-                        <option>Wholesaler</option>
-                        <option>Distributor</option>
-                        <option>Producer</option>
-                    </select>
-                    <span data-jivs-role="required" data-field="BusinessType">*</span>
-                    <div data-jivs-role="error" data-field="BusinessType"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
-                <div class="expo-field" data-jivs-role="container" data-field="Role">
-                    <label data-jivs-role="label" data-field="Role" for="expo-role">Role</label>
-                    <jivs-demo-hint topic="field-role"></jivs-demo-hint>
-                    <select id="expo-role" data-jivs-role="editor" data-field="Role">
-                        <option value="">Select a role</option>
-                        <option>Senior management</option>
-                        <option>Sales / business development</option>
-                        <option>Marketing</option>
-                        <option>Procurement / buying</option>
-                        <option>Operations</option>
-                        <option>Product / category management</option>
-                        <option>Other</option>
-                    </select>
-                    <span data-jivs-role="required" data-field="Role">*</span>
-                    <div data-jivs-role="error" data-field="Role"
-                        data-jivs-presentation="PopupErrorBeside"></div>
-                </div>
+        <div class="expo-demo-tools">
+            <div class="expo-language-switcher" role="group" aria-label="Demo language">
+                <span class="expo-language-label" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Language">Language:</span>
+                <button type="button" data-expo-culture="en-US" aria-label="English" aria-pressed="true">EN</button>
+                <button type="button" data-expo-culture="fr-US" aria-label="French" aria-pressed="false">FR</button>
+                <button type="button" data-expo-culture="es-US" aria-label="Spanish" aria-pressed="false">SP</button>
+                <jivs-demo-hint topic="localization"></jivs-demo-hint>
             </div>
             <div class="expo-quick-fill" data-expo-quick-fill-control>
                 <label for="expo-registration-example">For this demo:</label>
@@ -155,36 +33,160 @@ Key features: keeps user-facing form and documentation markup separate from the 
                     <jivs-demo-hint topic="registration-quick-fill"></jivs-demo-hint>
                 </div>
             </div>
+        </div>
+        <p data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Description">A fictional tradeshow registration and order demo of Jivs features.</p>
+        <span class="expo-culture-status" data-expo-culture-status role="status" aria-live="polite"></span>
+    </header>
+        <div data-jivs-role="summary" data-jivs-presentation="ExpoValidationSummary" data-jivs-group="*"></div>
+
+        <div class="expo-tabs">
+            <div class="expo-tab-list" role="tablist" aria-label="Expo form sections">
+                <button type="button" id="expo-registration-tab" role="tab"
+                    aria-selected="true" aria-controls="expo-registration-panel" tabindex="0"
+                    data-jivs-role="localize" data-jivs-localizekey="Expo.Text.RegistrationTab"
+                    data-expo-tab="registration">Registration</button>
+                <button type="button" id="expo-order-tab" role="tab"
+                    aria-selected="false" aria-controls="expo-order-panel" tabindex="-1"
+                    data-jivs-role="localize" data-jivs-localizekey="Expo.Text.OrderTab"
+                    data-expo-tab="order">Order</button>
+            </div>
+            <jivs-demo-hint class="expo-registration-hint" topic="tab-registration tab-groups"></jivs-demo-hint>
+            <jivs-demo-hint class="expo-order-hint" topic="tab-order tab-groups"></jivs-demo-hint>
+        </div>
+
+        <section id="expo-registration-panel" role="tabpanel"
+            aria-labelledby="expo-registration-tab" data-expo-panel="registration">
+            <h2 data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Attendee">Attendee</h2>
+            <div class="expo-field-grid">
+                <div class="expo-field" data-jivs-role="container" data-field="FirstName">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="FirstName" for="expo-first-name">First name</label>
+                    <jivs-demo-hint topic="field-first-name"></jivs-demo-hint>
+                    <input id="expo-first-name" type="text" autocomplete="given-name"
+                        data-jivs-role="editor" data-field="FirstName">
+                    <span data-jivs-role="required" data-field="FirstName">*</span>
+                    <div data-jivs-role="error" data-field="FirstName"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="LastName">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="LastName" for="expo-last-name">Last name</label>
+                    <jivs-demo-hint topic="field-last-name"></jivs-demo-hint>
+                    <input id="expo-last-name" type="text" autocomplete="family-name"
+                        data-jivs-role="editor" data-field="LastName">
+                    <span data-jivs-role="required" data-field="LastName">*</span>
+                    <div data-jivs-role="error" data-field="LastName"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="JobTitle">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="JobTitle" for="expo-job-title">Job title</label>
+                    <jivs-demo-hint topic="field-job-title"></jivs-demo-hint>
+                    <input id="expo-job-title" type="text" autocomplete="organization-title"
+                        data-jivs-role="editor" data-field="JobTitle">
+                    <span data-jivs-role="required" data-field="JobTitle" hidden>*</span>
+                    <div data-jivs-role="error" data-field="JobTitle"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="HomeCountry">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="HomeCountry" for="expo-home-country">Home country</label>
+                    <jivs-demo-hint topic="field-home-country"></jivs-demo-hint>
+                    <input id="expo-home-country" type="text" autocomplete="country-name"
+                        data-jivs-role="editor" data-field="HomeCountry">
+                    <span data-jivs-role="required" data-field="HomeCountry">*</span>
+                    <div data-jivs-role="error" data-field="HomeCountry"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="HomeState" hidden>
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="HomeState" for="expo-home-state">Home state</label>
+                    <jivs-demo-hint topic="field-home-state"></jivs-demo-hint>
+                    <input id="expo-home-state" type="text" autocomplete="address-level1"
+                        data-jivs-role="editor" data-field="HomeState">
+                    <span data-jivs-role="required" data-field="HomeState" hidden>*</span>
+                    <div data-jivs-role="error" data-field="HomeState"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+            </div>
+
+            <h2 data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Company">Company</h2>
+            <div class="expo-field-grid">
+                <div class="expo-field" data-jivs-role="container" data-field="CompanyName">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="CompanyName" for="expo-company-name">Company name</label>
+                    <jivs-demo-hint topic="field-company-name"></jivs-demo-hint>
+                    <input id="expo-company-name" type="text" autocomplete="organization"
+                        data-jivs-role="editor" data-field="CompanyName">
+                    <span data-jivs-role="required" data-field="CompanyName">*</span>
+                    <div data-jivs-role="error" data-field="CompanyName"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="CompanyEmail">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="CompanyEmail" for="expo-company-email">Company email</label>
+                    <jivs-demo-hint topic="field-company-email"></jivs-demo-hint>
+                    <input id="expo-company-email" type="email" autocomplete="email"
+                        data-jivs-role="editor" data-field="CompanyEmail">
+                    <span data-jivs-role="required" data-field="CompanyEmail">*</span>
+                    <div data-jivs-role="error" data-field="CompanyEmail"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="BusinessType">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="BusinessType" for="expo-business-type">Business type</label>
+                    <jivs-demo-hint topic="field-business-type"></jivs-demo-hint>
+                    <select id="expo-business-type" data-jivs-role="editor" data-field="BusinessType">
+                        <option value="" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.SelectBusinessType">Select a business type</option>
+                        <option value="Retail sales" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.RetailSales">Retail sales</option>
+                        <option value="Wholesaler" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Wholesaler">Wholesaler</option>
+                        <option value="Distributor" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Distributor">Distributor</option>
+                        <option value="Producer" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Producer">Producer</option>
+                    </select>
+                    <span data-jivs-role="required" data-field="BusinessType">*</span>
+                    <div data-jivs-role="error" data-field="BusinessType"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+                <div class="expo-field" data-jivs-role="container" data-field="Role">
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="Role" for="expo-role">Role</label>
+                    <jivs-demo-hint topic="field-role"></jivs-demo-hint>
+                    <select id="expo-role" data-jivs-role="editor" data-field="Role">
+                        <option value="" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.SelectRole">Select a role</option>
+                        <option value="Senior management" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.SeniorManagement">Senior management</option>
+                        <option value="Sales / business development" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Sales">Sales / business development</option>
+                        <option value="Marketing" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Marketing">Marketing</option>
+                        <option value="Procurement / buying" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Procurement">Procurement / buying</option>
+                        <option value="Operations" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Operations">Operations</option>
+                        <option value="Product / category management" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.ProductManagement">Product / category management</option>
+                        <option value="Other" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Other">Other</option>
+                    </select>
+                    <span data-jivs-role="required" data-field="Role">*</span>
+                    <div data-jivs-role="error" data-field="Role"
+                        data-jivs-presentation="PopupErrorBeside"></div>
+                </div>
+            </div>
         </section>
 
         <section id="expo-order-panel" role="tabpanel" aria-labelledby="expo-order-tab"
             data-expo-panel="order" hidden>
-            <h2>Order</h2>
+            <h2 data-jivs-role="localize" data-jivs-localizekey="Expo.Text.OrderTab">Order</h2>
             <div class="expo-order-grid">
                 <fieldset class="expo-order-days">
-                    <legend>Event days</legend>
+                    <legend data-jivs-role="localize" data-jivs-localizekey="Expo.Text.EventDays">Event days</legend>
                     <div class="expo-order-day">
                         <label>
                             <input type="checkbox" value="true" data-jivs-role="editor" data-field="Day1"
                                 checked>
-                            Day 1
+                            <span data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="Day1">Day 1</span>
                         </label>
                     </div>
                     <div class="expo-order-day">
                         <label>
                             <input type="checkbox" value="true" data-jivs-role="editor" data-field="Day2"
                                 checked>
-                            Day 2
+                            <span data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="Day2">Day 2</span>
                         </label>
                     </div>
                     <div data-jivs-role="error" data-field="Day1"
                         data-jivs-presentation="PopupErrorBeside"></div>
                     <jivs-demo-hint topic="order-days"></jivs-demo-hint>
-                    <p class="expo-days-offer">$2 off when you attend both days!</p>
+                    <p class="expo-days-offer" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.DaysOffer">$2 off when you attend both days!</p>
                 </fieldset>
 
                 <div class="expo-field expo-discount-field" data-jivs-role="container" data-field="DiscountCode">
-                    <label data-jivs-role="label" data-field="DiscountCode" for="expo-discount-code">Discount code</label>
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="DiscountCode" for="expo-discount-code">Discount code</label>
                     <jivs-demo-hint topic="field-discount-code"></jivs-demo-hint>
                     <input id="expo-discount-code" type="text" maxlength="6" autocomplete="off"
                         data-jivs-role="editor" data-field="DiscountCode">
@@ -198,7 +200,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 <div class="expo-order-amounts" aria-label="Order totals">
                     <div class="expo-amount">
                         <div class="expo-amount-header">
-                            <span data-jivs-role="label" data-field="Amount">Amount</span>
+                            <span data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="Amount">Amount</span>
                             <jivs-demo-hint topic="field-order-amount"></jivs-demo-hint>
                         </div>
                         <span data-jivs-role="editor" data-field="Amount"
@@ -206,7 +208,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                     </div>
                     <div class="expo-amount">
                         <div class="expo-amount-header">
-                            <span data-jivs-role="label" data-field="Discount">Discount</span>
+                            <span data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="Discount">Discount</span>
                             <jivs-demo-hint topic="field-order-discount"></jivs-demo-hint>
                         </div>
                         <span data-jivs-role="editor" data-field="Discount"
@@ -214,7 +216,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
                     </div>
                     <div class="expo-amount expo-amount-total">
                         <div class="expo-amount-header">
-                            <span data-jivs-role="label" data-field="TotalDue">Total due</span>
+                            <span data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="TotalDue">Total due</span>
                             <jivs-demo-hint topic="field-order-total"></jivs-demo-hint>
                         </div>
                         <span data-jivs-role="editor" data-field="TotalDue"
@@ -246,7 +248,8 @@ Key features: keeps user-facing form and documentation markup separate from the 
                     </span>
                 </div>
                 <div class="expo-payment-action">
-                    <button type="button" data-expo-payment-open>Make a simulated payment</button>
+                    <button type="button" data-expo-payment-open data-jivs-role="localize"
+                        data-jivs-localizekey="Expo.Text.MakePayment">Make a simulated payment</button>
                     <jivs-demo-hint topic="order-payment"></jivs-demo-hint>
                     <span data-expo-payment-open-status role="status" aria-live="polite"></span>
                 </div>
@@ -259,41 +262,41 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p class="expo-submit-status" data-expo-submit-status role="status" aria-live="polite"></p>
         <div class="expo-submit-confirmation" data-expo-submit-confirmation role="status"
             aria-live="polite" hidden>
-            <strong>Registration submitted</strong>
+            <strong data-jivs-role="localize" data-jivs-localizekey="Expo.Text.RegistrationSubmitted">Registration submitted</strong>
             <span data-expo-submit-confirmation-message></span>
             <span data-expo-submit-confirmation-id hidden></span>
         </div>
         <div class="expo-submit-server-error" data-expo-submit-server-error role="status"
             aria-live="polite" hidden>
-            <strong>Server error message</strong>
+            <strong data-jivs-role="localize" data-jivs-localizekey="Expo.Text.ServerError">Server error message</strong>
             <span data-expo-submit-server-error-message></span>
         </div>
     </form>
 
     <dialog id="expo-payment-dialog" aria-labelledby="expo-payment-title">
         <form id="expo-payment-form" novalidate>
-            <h2 id="expo-payment-title">Pay for your registration</h2>
-            <p><em>Note: This code does not call a real API. No data is submitted to a server.
-                However, we recommend using <b>Fill fields with</b> selector to insert predefined examples.</em></p>
-            <p>Amount due: <strong data-expo-payment-amount data-jivs-role="editor" data-field="Amount"
+            <h2 id="expo-payment-title" data-jivs-role="localize" data-jivs-localizekey="Expo.Text.PaymentTitle">Pay for your registration</h2>
+            <p><span data-jivs-role="localize" data-jivs-localizekey="Expo.Text.AmountDue">Amount due:</span> <strong data-expo-payment-amount data-jivs-role="editor" data-field="Amount"
                 data-jivs-adapterkey="placeholder" data-jivs-presentation="placeholderEditor"></strong></p>
             <div class="expo-payment-fields">
                 <div class="expo-field" data-jivs-role="container" data-field="CardNumber">
-                    <label data-jivs-role="label" data-field="CardNumber" for="expo-card-number">Card number</label>
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="CardNumber" for="expo-card-number">Card number</label>
                     <input id="expo-card-number" type="text" inputmode="numeric" autocomplete="off"
                         data-jivs-role="editor" data-field="CardNumber">
                     <span data-jivs-role="required" data-field="CardNumber">*</span>
                     <div data-jivs-role="error" data-field="CardNumber" data-jivs-presentation="ExpoPaymentPopup"></div>
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="Expiry">
-                    <label data-jivs-role="label" data-field="Expiry" for="expo-card-expiry">Expiry (MM/YY or MM/YYYY)</label>
+                    <label for="expo-card-expiry"><span data-jivs-role="label" data-jivs-presentation="SelfNamingLabel"
+                        data-field="Expiry">Expiry</span> <span data-jivs-role="localize"
+                        data-jivs-localizekey="Expo.Text.ExpiryFormat">(MM/YY or MM/YYYY)</span></label>
                     <input id="expo-card-expiry" type="text" autocomplete="off"
                         data-jivs-role="editor" data-field="Expiry">
                     <span data-jivs-role="required" data-field="Expiry">*</span>
                     <div data-jivs-role="error" data-field="Expiry" data-jivs-presentation="ExpoPaymentPopup"></div>
                 </div>
                 <div class="expo-field" data-jivs-role="container" data-field="SecurityCode">
-                    <label data-jivs-role="label" data-field="SecurityCode" for="expo-security-code">Security code</label>
+                    <label data-jivs-role="label" data-jivs-presentation="SelfNamingLabel" data-field="SecurityCode" for="expo-security-code">Security code</label>
                     <input id="expo-security-code" type="text" inputmode="numeric" autocomplete="off"
                         data-jivs-role="editor" data-field="SecurityCode">
                     <span data-jivs-role="required" data-field="SecurityCode">*</span>
@@ -301,8 +304,9 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 </div>
             </div>
             <fieldset class="expo-payment-buttons" data-expo-payment-buttons>
-                <button type="submit" data-expo-payment-submit data-jivs-role="submit">Submit payment</button>
-                <button type="button" data-expo-payment-cancel>Cancel</button>
+                <button type="submit" data-expo-payment-submit data-jivs-role="submit"><span
+                    data-jivs-role="localize" data-jivs-localizekey="Expo.Text.SubmitPayment">Submit payment</span></button>
+                <button type="button" data-expo-payment-cancel data-jivs-role="localize" data-jivs-localizekey="Expo.Text.Cancel">Cancel</button>
                 <span data-jivs-role="summary" data-jivs-presentation="ExpoPaymentFieldSummary"
                     data-jivs-group="*" role="status" aria-live="polite"></span>
             </fieldset>
@@ -318,6 +322,8 @@ Key features: keeps user-facing form and documentation markup separate from the 
                     <option value="expired">Invalid: expired card</option>
                 </select>
             </div>
+            <p class="expo-payment-note"><em>Note: This code does not call a real API. No data is submitted to a server.
+                We recommend using the <b>Fill fields with</b> selector to insert predefined examples.</em></p>
         </form>
     </dialog>
 </section>
@@ -392,7 +398,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>Its model is <button type="button" data-demo-topic-link="rules"><code>RegistrationData</code></button>.
         RegistrationData actually contains fields found in both Registration and Order forms. The two tabs
         work together to handle the complete registration and order process. Both must be filled out before the Submit button will attempt to save the data.</p>
-        <p>Notice the <b>Fill fields with</b> dropdown near the bottom. It quickly populates the form with example data for demonstration purposes.</p>
+        <p>Notice the <b>Fill fields with</b> dropdown in the header. It quickly populates the form with example data for demonstration purposes.</p>
         <h2>Jivs features</h2>
         <ul>
             <li><a href="#registration-form-rules">Model rules and form adaptation:</a> Connect
@@ -1157,8 +1163,17 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
         <h2>Localize field labels</h2>
         <p>The main form rules assign fields a default label and a <code>labell10n</code> key.
             Expo registers English, French, and Spanish label text under those keys. ValueHosts
-            use them when providing their labels; fields using <code>SelfNamingLabel</code> also
-            display those labels. Other label presentations currently use their HTML text.</p>
+            use them when providing their labels; <code>SelfNamingLabel</code> displays those labels
+            and refreshes them when the culture changes.</p>
+        <p>For First name, the form adapter supplies the label and its key:</p>
+        <pre><code class="language-typescript" data-expo-localization-label-rules></code></pre>
+        <p>The matching HTML connects the label to the field and selects the presentation:</p>
+        <pre><code class="language-markup" data-expo-localization-label-html></code></pre>
+        <p><code>formLabels</code> contains the translations for each field. Here is its
+            First name entry, followed by the registration that adds every entry to
+            <code>ErrorMessagesService</code>:</p>
+        <pre><code class="language-typescript" data-expo-localization-label-entry></code></pre>
+        <pre><code class="language-typescript" data-expo-localization-label-registration></code></pre>
         <p>Use the culture buttons to see validation messages switch languages. Much of the form
             and dialog text is not yet localized. The code explorer remains in English.</p>
         <h2>Switch languages</h2>

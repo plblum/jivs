@@ -154,5 +154,9 @@ export function registerEmailAddress(services: IJivsServices): void
     ff.setConditionBuilderCreator(
         (parentBuilder: IBuilderConfigHost<object>, completed?: CompleteConfigBuilderHandler<any>) => {
         return new EmailAddressConditionBuilder(services, parentBuilder, completed) as unknown as IConditionBuilder;
-    });    
+        });    
+    // {DataType} token for localization
+    services.errorMessagesService.registerDataTypeLabel(EmailAddressLookupKey, {
+        '*': 'Email Address'
+    });
 }
