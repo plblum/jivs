@@ -22,8 +22,8 @@ When asked to start a step, inspect its design and existing code first, and ask 
 - [x] 14. Add Expo-specific Demo Shell header text, the wordmark, and an accessible English/French/Spanish language selector.
 - [x] 15. Apply remaining `labell10n` configuration and `SelfNamingLabelPresentation` to field labels, and `data-jivs-role="localize"` with `data-jivs-localizekey` to ordinary demo text.
   Application-owned dynamic text and accessible labels use the same message service and refresh when the culture changes.
-- [ ] 16. Register all Expo text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
-  Tabs, section headings, the payment action, and static payment-dialog text have translations. Register the remaining form text and verify validation and external messages in each culture. The code explorer remains in English.
+- [x] 16. Register Expo form text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
+  Form text, validation messages, and external issues are localized. Demo tools, the code explorer, and the simulated server's raw diagnostic messages remain in English.
 - [ ] 17. Implement fixed US USD formatting for static, calculated, and payment amounts without changing native numeric values or text cultures.
 - [ ] 18. Populate contextual documentation topics and source examples with the working Expo form HTML and TypeScript. Verify field, rules, payment, submission, and culture examples remain aligned with the implementation.
 - [ ] 19. Verify the complete Expo experience: normal and demo-only submission paths, both validation groups, popup and summary behavior, culture switching, payment, lookup, keyboard navigation, responsive layout, and stale-state cleanup.

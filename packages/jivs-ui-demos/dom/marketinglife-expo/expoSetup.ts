@@ -91,16 +91,60 @@ function registerExpoCurrencyFormatter(services: IJivsServices): void
 function registerExpoFormText(services: IJivsServices): void
 {
     const text = {
+        Description: { 'en-US': 'A fictional tradeshow registration and order demo of Jivs features.', 'fr-US': 'Une démonstration des fonctionnalités de Jivs pour l’inscription et la commande à un salon fictif.', 'es-US': 'Una demostración de las funciones de Jivs para el registro y pedido de una feria ficticia.' },
         RegistrationTab: { 'en-US': 'Registration', 'fr-US': 'Inscription', 'es-US': 'Inscripción' },
         OrderTab: { 'en-US': 'Order', 'fr-US': 'Commande', 'es-US': 'Pedido' },
         Attendee: { 'en-US': 'Attendee', 'fr-US': 'Participant', 'es-US': 'Participante' },
         Company: { 'en-US': 'Company', 'fr-US': 'Entreprise', 'es-US': 'Empresa' },
+        SelectBusinessType: { 'en-US': 'Select a business type', 'fr-US': 'Sélectionnez un type d’entreprise', 'es-US': 'Seleccione un tipo de empresa' },
+        RetailSales: { 'en-US': 'Retail sales', 'fr-US': 'Vente au détail', 'es-US': 'Venta minorista' },
+        Wholesaler: { 'en-US': 'Wholesaler', 'fr-US': 'Grossiste', 'es-US': 'Mayorista' },
+        Distributor: { 'en-US': 'Distributor', 'fr-US': 'Distributeur', 'es-US': 'Distribuidor' },
+        Producer: { 'en-US': 'Producer', 'fr-US': 'Producteur', 'es-US': 'Productor' },
+        SelectRole: { 'en-US': 'Select a role', 'fr-US': 'Sélectionnez une fonction', 'es-US': 'Seleccione una función' },
+        SeniorManagement: { 'en-US': 'Senior management', 'fr-US': 'Haute direction', 'es-US': 'Alta dirección' },
+        Sales: { 'en-US': 'Sales / business development', 'fr-US': 'Ventes / développement commercial', 'es-US': 'Ventas / desarrollo comercial' },
+        Marketing: { 'en-US': 'Marketing', 'fr-US': 'Marketing', 'es-US': 'Mercadotecnia' },
+        Procurement: { 'en-US': 'Procurement / buying', 'fr-US': 'Approvisionnement / achats', 'es-US': 'Abastecimiento / compras' },
+        Operations: { 'en-US': 'Operations', 'fr-US': 'Opérations', 'es-US': 'Operaciones' },
+        ProductManagement: { 'en-US': 'Product / category management', 'fr-US': 'Gestion des produits / catégories', 'es-US': 'Gestión de productos / categorías' },
+        Other: { 'en-US': 'Other', 'fr-US': 'Autre', 'es-US': 'Otro' },
+        EventDays: { 'en-US': 'Event days', 'fr-US': 'Jours de l’événement', 'es-US': 'Días del evento' },
+        DaysOffer: { 'en-US': '$2 off when you attend both days!', 'fr-US': 'Économisez 2 $ en participant aux deux jours !', 'es-US': '¡Ahorre $2 al asistir ambos días!' },
+        RegistrationSubmitted: { 'en-US': 'Registration submitted', 'fr-US': 'Inscription soumise', 'es-US': 'Inscripción enviada' },
+        ServerError: { 'en-US': 'Server error message', 'fr-US': 'Message d’erreur du serveur', 'es-US': 'Mensaje de error del servidor' },
         MakePayment: { 'en-US': 'Make a simulated payment', 'fr-US': 'Effectuer un paiement simulé', 'es-US': 'Realizar un pago simulado' },
         PaymentTitle: { 'en-US': 'Pay for your registration', 'fr-US': 'Payer votre inscription', 'es-US': 'Pagar su inscripción' },
         AmountDue: { 'en-US': 'Amount due:', 'fr-US': 'Montant à payer :', 'es-US': 'Importe a pagar:' },
         ExpiryFormat: { 'en-US': '(MM/YY or MM/YYYY)', 'fr-US': '(MM/AA ou MM/AAAA)', 'es-US': '(MM/AA o MM/AAAA)' },
         SubmitPayment: { 'en-US': 'Submit payment', 'fr-US': 'Soumettre le paiement', 'es-US': 'Enviar pago' },
-        Cancel: { 'en-US': 'Cancel', 'fr-US': 'Annuler', 'es-US': 'Cancelar' }
+        Cancel: { 'en-US': 'Cancel', 'fr-US': 'Annuler', 'es-US': 'Cancelar' },
+        FormSections: { 'en-US': 'Expo form sections', 'fr-US': 'Sections du formulaire Expo', 'es-US': 'Secciones del formulario Expo' },
+        OrderTotals: { 'en-US': 'Order totals', 'fr-US': 'Totaux de la commande', 'es-US': 'Totales del pedido' },
+        PaymentStatus: { 'en-US': 'Payment status', 'fr-US': 'État du paiement', 'es-US': 'Estado del pago' },
+        ShowValidationErrors: { 'en-US': 'Show validation errors', 'fr-US': 'Afficher les erreurs de validation', 'es-US': 'Mostrar errores de validación' },
+        Unavailable: { 'en-US': 'n/a', 'fr-US': 'indisponible', 'es-US': 'no disponible' },
+        PaymentPending: { 'en-US': 'Pending', 'fr-US': 'En attente', 'es-US': 'Pendiente' },
+        PaymentApproved: { 'en-US': 'approved', 'fr-US': 'approuvé', 'es-US': 'aprobado' },
+        CheckingCode: { 'en-US': 'Checking code...', 'fr-US': 'Vérification du code...', 'es-US': 'Verificando el código...' },
+        DiscountApplied: { 'en-US': 'US$5 discount applied.', 'fr-US': 'Réduction de 5 $ US appliquée.', 'es-US': 'Se aplicó un descuento de US$5.' },
+        DiscountUnsupported: { 'en-US': 'This discount code is not supported.', 'fr-US': 'Ce code de réduction n’est pas pris en charge.', 'es-US': 'Este código de descuento no es compatible.' },
+        PaymentProcessing: { 'en-US': 'Processing simulated payment...', 'fr-US': 'Traitement du paiement simulé...', 'es-US': 'Procesando el pago simulado...' },
+        AlreadyPaid: { 'en-US': 'You have already paid for this order.', 'fr-US': 'Vous avez déjà payé cette commande.', 'es-US': 'Ya ha pagado este pedido.' },
+        SelectDayBeforePaying: { 'en-US': 'Select at least one day before paying.', 'fr-US': 'Sélectionnez au moins un jour avant de payer.', 'es-US': 'Seleccione al menos un día antes de pagar.' },
+        SimulatedPaymentApproved: { 'en-US': 'Simulated payment approved.', 'fr-US': 'Paiement simulé approuvé.', 'es-US': 'Pago simulado aprobado.' },
+        Submit: { 'en-US': 'Submit', 'fr-US': 'Soumettre', 'es-US': 'Enviar' },
+        MoreSubmitOptions: { 'en-US': 'More submit options', 'fr-US': 'Autres options de soumission', 'es-US': 'Más opciones de envío' },
+        SubmissionInProgress: { 'en-US': 'Another submission is already in progress.', 'fr-US': 'Une autre soumission est déjà en cours.', 'es-US': 'Ya hay otro envío en curso.' },
+        SubmissionStopped: { 'en-US': 'Submission stopped before sending to the server.', 'fr-US': 'La soumission a été interrompue avant l’envoi au serveur.', 'es-US': 'El envío se detuvo antes de enviarse al servidor.' },
+        CallingApi: { 'en-US': 'Calling the simulated API...', 'fr-US': 'Appel de l’API simulée...', 'es-US': 'Llamando a la API simulada...' },
+        ApiAccepted: { 'en-US': 'The simulated API accepted the registration.', 'fr-US': 'L’API simulée a accepté l’inscription.', 'es-US': 'La API simulada aceptó la inscripción.' },
+        RegistrationAccepted: { 'en-US': 'The simulated registration and order were accepted.', 'fr-US': 'L’inscription et la commande simulées ont été acceptées.', 'es-US': 'Se aceptaron la inscripción y el pedido simulados.' },
+        ConfirmationTransaction: { 'en-US': 'Transaction ID: {transactionId}', 'fr-US': 'Numéro de transaction : {transactionId}', 'es-US': 'Identificador de transacción: {transactionId}' },
+        ApiRejected: { 'en-US': 'The simulated API rejected the registration and sent validation issues to Jivs.', 'fr-US': 'L’API simulée a rejeté l’inscription et transmis les erreurs de validation à Jivs.', 'es-US': 'La API simulada rechazó la inscripción y envió errores de validación a Jivs.' },
+        ApiErrorHttp: { 'en-US': 'The simulated API reported an operational error (HTTP {status}).', 'fr-US': 'L’API simulée a signalé une erreur de fonctionnement (HTTP {status}).', 'es-US': 'La API simulada informó un error de funcionamiento (HTTP {status}).' },
+        ApiError: { 'en-US': 'The simulated API reported an operational error.', 'fr-US': 'L’API simulée a signalé une erreur de fonctionnement.', 'es-US': 'La API simulada informó un error de funcionamiento.' },
+        UnknownSubmissionMode: { 'en-US': 'Unknown submission mode: {mode}.', 'fr-US': 'Mode de soumission inconnu : {mode}.', 'es-US': 'Modo de envío desconocido: {mode}.' }
     };
     for (const [name, translations] of Object.entries(text))
         services.errorMessagesService.register(`Expo.Text.${ name }`, {
@@ -167,6 +211,11 @@ function registerExpoValidationMessages(services: IJivsServices): void
         '*': 'Please fix the errors',
         'fr-US': 'Veuillez corriger les erreurs',
         'es-US': 'Corrija los errores'
+    });
+    messages.registerErrorMessage(services.settings.submissionWorkflow.failureErrorCode, null, {
+        '*': services.settings.submissionWorkflow.failureErrorMessage,
+        'fr-US': 'Une erreur inattendue s’est produite. Veuillez réessayer plus tard.',
+        'es-US': 'Se produjo un error inesperado. Inténtelo de nuevo más tarde.'
     });
     messages.registerErrorMessage('ExpoDiscountLookupPending', null, {
         '*': 'Wait for the discount-code lookup to finish before submitting.',

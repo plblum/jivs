@@ -3,6 +3,7 @@ import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/Field
 import type { IJivsElement } from '../../src/Interfaces/IJivsElement';
 import { PlaceholderTextValueAdapter } from '../../src/Adapters/PlaceholderTextValueAdapter';
 import { createStubFieldValueHost } from '../TestSupport/mocks';
+import { setupFieldValueHostForTesting } from '../TestSupport/FieldValueHostTestFunctions';
 
 function createValueHost(undefinedText: string): IFieldValueHost
 {
@@ -70,6 +71,57 @@ describe('PlaceholderTextValueAdapter readTextValue and writeTextValue', () => {
         element.textContent = 'Externally updated';
 
         expect(adapter.readTextValue()).toBe('Externally updated');
+    });
+
+    test('Requests the current undefined-calculation text on each undefined write, not for defined text', () => {
+        let undefinedText = 'Waiting';
+        let requests = 0;
+        let valueHost: IFieldValueHost = {
+            ...createStubFieldValueHost('CalculatedField'),
+            textForUndefinedCalculationValue: () => {
+                requests++;
+                return undefinedText;
+            }
+        };
+        let element = document.createElement('span');
+        let adapter = new PlaceholderTextValueAdapter(valueHost, element, null);
+
+        expect(requests).toBe(0);
+        adapter.writeTextValue('Result');
+        adapter.writeTextValue('');
+        expect(requests).toBe(0);
+
+        adapter.writeTextValue(undefined);
+        expect(element.textContent).toBe('Waiting');
+        expect(requests).toBe(1);
+
+        undefinedText = 'En attente';
+        adapter.writeTextValue(undefined);
+        expect(element.textContent).toBe('En attente');
+        expect(requests).toBe(2);
+    });
+});
+
+// A real FieldValueHost resolves the placeholder against the manager's current culture.
+describe('PlaceholderTextValueAdapter with a real FieldValueHost', () => {
+    test('Uses the new culture when an undefined value is written again', () => {
+        let { valueHost, valueHostsManager, errorMessagesService } = setupFieldValueHostForTesting({
+            calculation: {
+                sourceValueHostName: 'Calculation',
+                textForUndefined: 'Unavailable',
+                textForUndefinedl10n: 'Field.Unavailable'
+            }
+        }, 'en');
+        errorMessagesService.register('Field.Unavailable', { en: 'Waiting', fr: 'En attente' });
+        let element = document.createElement('span');
+        let adapter = new PlaceholderTextValueAdapter(valueHost, element, null);
+
+        adapter.writeTextValue(undefined);
+        expect(element.textContent).toBe('Waiting');
+
+        valueHostsManager.behaviors.activeCultureId = 'fr';
+        adapter.writeTextValue(undefined);
+        expect(element.textContent).toBe('En attente');
     });
 });
 

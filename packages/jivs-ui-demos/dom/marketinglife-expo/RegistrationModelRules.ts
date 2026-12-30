@@ -268,7 +268,8 @@ export class RegistrationModelRules extends ValueHostRulesBase
             formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'TotalDueCalc',
-                textForUndefined: 'n/a'
+                textForUndefined: 'n/a',
+                textForUndefinedl10n: 'Expo.Text.Unavailable'
             }
         });
         //ENDCAPTURE

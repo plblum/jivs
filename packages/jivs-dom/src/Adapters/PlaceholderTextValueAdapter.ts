@@ -18,20 +18,21 @@ import type { IFieldValueHost } from '@plblum/jivs-engine/build/Interfaces/Field
  * for managing and formatting the text values, plus the ability to
  * report changes through the TextValueDispatcher.
  * 
- * This supports the PlaceholderAdapterDefinition.
+ * When the text value is undefined, the calculated-value placeholder is resolved
+ * from the ValueHost using its current culture. This supports the PlaceholderAdapterDefinition.
  */
 export class PlaceholderTextValueAdapter extends TextValueAdapterBase
 {
     constructor(valueHost: IFieldValueHost, element: HTMLElement, jivsElement: IJivsElement | null)
     {
         super(element, jivsElement);
-        this._textForUndefined = valueHost.textForUndefinedCalculationValue();
+        this._valueHost = valueHost;
     }
-    private _textForUndefined: string;
+    private readonly _valueHost: IFieldValueHost;
     public override writeTextValue(textValue: string | undefined): void
     {
         if (textValue === undefined) {
-            textValue = this._textForUndefined;
+            textValue = this._valueHost.textForUndefinedCalculationValue();
         }
         this.element.textContent = textValue;
     }

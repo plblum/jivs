@@ -47,6 +47,17 @@ export class PlaceholderPresentation extends EditorFieldPresentationBase<EditorF
         super.gatherPersistentClasses(list);
         list.push('jivs-editor-placeholder');
     }
+
+    /**
+     * Refreshes an undefined calculated value's localized placeholder.
+     * Defined text values remain under the control of their normal dispatchers.
+     */
+    public override cultureChanged(): void
+    {
+        super.cultureChanged();
+        if (this.valueHost.isCalculated && this.valueHost.getTextValue() === undefined)
+            this.jivsElement.jivsTextValueAdapter?.writeTextValue(undefined);
+    }
 }
 
 /**

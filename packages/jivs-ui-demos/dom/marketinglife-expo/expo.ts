@@ -312,6 +312,8 @@ async function start(): Promise<void>
             text.set(paymentStatus, 'Expo.Text.SimulatedPaymentApproved', 'Simulated payment approved.');
         });
         //ENDCAPTURE
+        for (const element of formArea.querySelectorAll<HTMLElement>('[data-jivs-role="error"]'))
+            text.setAttribute(element, 'aria-label', 'Expo.Text.ShowValidationErrors', 'Show validation errors');
         installExpoCultureSwitch(manager, paymentManager, formArea, text);
         installRegistrationTabs(manager, formArea);
         installExpoSubmission(manager, formArea, text);
