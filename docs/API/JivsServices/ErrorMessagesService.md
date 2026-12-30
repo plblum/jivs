@@ -2,10 +2,10 @@
 
 `ErrorMessagesService` supports the `errorMessage` and `summaryMessage` properties of `Validators` in two ways:
 
-- It provides a reusable library of default strings, avoiding the need to configure the same messages on every `Validator`.
-- It provides localized versions of those strings and of text used to replace tokens within them.
+- Its **Message Library** provides reusable default messages, avoiding the need to configure the same messages on every `Validator`.
+- It provides localized versions of those strings and of text used to replace tokens within them, including `{DataType}` and `{Label}`.
 
-For example, the message library allows this:
+For example, the Message Library allows this:
 
 ```ts
 builder.field('FirstName', LookupKey.String)
@@ -25,15 +25,36 @@ The service can also localize text supplied by other parts of Jivs:
 - `ValueHostConfig.dataType`, used to select the text for the `{DataType}` token
 - `DataTypeParsers` when they report invalid input
 
-## Working with ValidatorConfig.errorMessage and summaryMessage properties
+## Working with Validator error message and summary message
+A Validator can supply an error or summary message directly, request one using a localization key, or use the `ErrorMessagesService` library. 
 
-When a Validator does not supply `errorMessage` or `summaryMessage`, Jivs can retrieve those strings from `ErrorMessagesService`.
+- [Supply `errorMessage` and `summaryMessage` directly](#using-the-configuration-properties) for Validator-specific messages..
+- Leave them undefined to use the [`ErrorMessagesService` library feature](#using-the-message-library). 
+- [Combine the library and configuration properties](#combining-the-message-library-and-configuration-properties) using a prefix on the message.
+- [Provide localization specifically for the validator](#using-localization-keys-with-error-messages) using the `errorMessagel10n` and `summaryMessagel10n` properties.
 
-This allows the application to:
+See [How Validators resolve error messages](../Validators/Error_Messages.md#how-validators-resolve-error-messages) for the selection rules.
 
-- reuse consistent strings across `Validators`
-- localize those strings for the active culture
-- provide more specific guidance for individual data types
+### Using the configuration properties
+```ts
+builder.field('AccountName', LookupKey.String).requireText('An account name is required.','{Label} requires an account name.');
+// or when you use other optional properties
+builder.field('AccountName', LookupKey.String).requireText({
+    errorMessage: 'An account name is required.',
+    summaryMessage: '{Label} requires an account name.',
+    errorCode: 'AccountRequired'
+});
+```
+
+### Using the Message Library
+`ErrorMessagesService` provides a localized library of messages designed around the needs of a `Validator`. When a `Validator` configuration does not supply an error or summary message, Jivs looks for the corresponding message in the Message Library. If no summary message is found in the Library, Jivs falls back to the resolved error message.
+
+```ts
+// will use the library for both because neither are declared here
+builder.field('AccountName', LookupKey.String).requireText();
+// will use the library for summary, falling back to errormessage if not in the library
+builder.field('AccountName', LookupKey.String).requireText('An account name is required.');
+```
 
 Use the `createErrorMessagesService()` function of your `create_JivsServices.ts` file to review and expand these registrations to support the `Validators`, data types, and cultures used by your application.
 
@@ -44,9 +65,9 @@ service.registerErrorMessage(errorCode, dataTypeLookupKey, cultureToText);
 service.registerSummaryMessage(errorCode, dataTypeLookupKey, cultureToText);
 ```
 
-- `errorCode` matches the Validator’s `errorCode`. When one is not supplied, the Validator uses its `ConditionType`.
+- `errorCode` matches the `Validator's` `errorCode`. When one is not supplied, the Validator uses its `ConditionType`.
 - `dataTypeLookupKey` optionally provides strings tailored to a particular data type.
-- `cultureToText` maps culture codes to localized strings. Its keys can be language-region codes such as en-GB, language codes such as en, or `'*'`. Including `'*'` is strongly recommended because it provides a string when neither the language-region nor language code has been registered.
+- `cultureToText` maps culture codes to localized strings. Its keys can be language-region codes such as `en-GB`, language codes such as `en`, or `'*'`. Including `'*'` is strongly recommended because it provides a string when neither the language-region nor language code has been registered.
 
 For example, `DataTypeCheck` can provide region-specific instructions for entering a date:
 
@@ -63,14 +84,33 @@ service.registerSummaryMessage(ConditionType.DataTypeCheck, LookupKey.Date, {
     'en-GB': '{Label} has an invalid value. Enter a date in this format: DD/MM/YYYY'
 });
 ```
+To select from the Message Library, Jivs searches by error code and the `ValueHost's` data type. If there is no match, it tries the data type’s Lookup Key fallbacks through the [`LookupKeyFallbackService`](LookupKeyFallbackService.md), then the error code without a data type.
 
-Jivs first looks for the complete language-region code, such as `en-GB`. If no string is registered, it falls back to the language code, such as `en`, and then to `'*'`.
+For each Lookup Key, Jivs searches for the complete language-region code, such as `en-GB`, then the language code, such as `en`, and finally `'*'`.
 
-### Using Localization Keys with Error Messages
+The following examples use the `DataTypeCheck` error code. Each row has its own registrations, shown as data type / culture; `null` means no data type was registered. `Currency` falls back to `Number`.
 
-The previous registrations allow Jivs to select strings automatically from a `Validator's` error code and the `ValueHost's` data type. A `Validator` can instead request specific strings through its `errorMessagel10n` and `summaryMessagel10n` properties.
+| Match | ValueHost data type | Active culture | Available registrations | Selected registration |
+|---|---|---|---|---|
+| Exact match | `Date` | `en-GB` | `Date` / `en-GB`, `Date` / `en` | `Date` / `en-GB` |
+| Data type | `Date` | `en-GB` | `Date` / `'*'`, `null` / `en-GB` | `Date` / `'*'` |
+| Data type fallback | `Currency` | `en-US` | `Number` / `en-US`, `null` / `'*'` | `Number` / `en-US` |
+| No data type | `Date` | `en-US` | `null` / `'*'` | `null` / `'*'` |
+| Culture fallback | `Date` | `en-CA` | `Date` / `en`, `Date` / `'*'` | `Date` / `en` |
 
-Register each string with a unique Localization Key:
+### Combining the Message Library and configuration properties
+Suppose that you want to supply an `errorMessage` directly in the Validator, but only use it if the Message Library cannot supply it. Add your messages prefixed by `~~` like this:
+```ts
+builder.field('AccountName', LookupKey.String).requireText({
+    errorMessage: '~~An account name is required.',
+    summaryMessage: '~~{Label} requires an account name.',
+});
+```
+
+### Using localization keys with Error Messages
+A `Validator` can localize without using the Message Library. It requests specific localized messages using its `errorMessagel10n` and `summaryMessagel10n` configuration properties. Register those messages with `ErrorMessagesService.register()`.
+
+Register each string with a unique localization key:
 
 ```ts
 service.register('AccountNameRequired', {
@@ -84,7 +124,7 @@ service.register('AccountNameRequiredSummary', {
 });
 ```
 
-Then assign those Localization Keys to the `Validator`:
+Then assign those localization keys to the `Validator`:
 
 ```ts
 builder.field('AccountName', LookupKey.String).requireText({
@@ -93,40 +133,20 @@ builder.field('AccountName', LookupKey.String).requireText({
 });
 ```
 
-The `errorMessage` and `summaryMessage` properties can still provide fallback strings. Jivs uses them when the requested Localization Key has no string for the active culture or its fallbacks.
-
-Every string registered through `registerErrorMessage()` or `registerSummaryMessage()` can also be requested explicitly through its Localization Key.
-
-The keys use these formats:
-
-- Error message: `EM-{errorCode}-{dataTypeLookupKey}`
-- Error message without a data type: `EM-{errorCode}`
-- Summary message: `SEM-{errorCode}-{dataTypeLookupKey}`
-- Summary message without a data type: `SEM-{errorCode}`
-
-For example, these Localization Keys refer to strings registered for the `RequireText` Condition:
-
-```text
-EM-RequireText
-SEM-RequireText
-```
-
-Assign them to a Validator through `errorMessagel10n` and `summaryMessagel10n`:
-
+The `errorMessage` and `summaryMessage` properties will provide fallback strings, when the localization key has no matching string. 
 ```ts
-builder.field('FirstName', LookupKey.String).requireText({
-    errorMessagel10n: 'EM-RequireText',
-    summaryMessagel10n: 'SEM-RequireText'
+builder.field('AccountName', LookupKey.String).requireText({
+    errorMessage: 'An account name is required.',
+    errorMessagel10n: 'AccountNameRequired',
+    summaryMessage: '{Label} requires an account name.',
+    summaryMessagel10n: 'AccountNameRequiredSummary'
 });
 ```
-
-This is useful when a `Validator` should explicitly use strings that were previously registered for another error code or data type. Jivs normally selects these registered strings automatically when `errorMessagel10n` and `summaryMessagel10n` are not supplied.
-
 ## Working with ValueHostConfig.label
 
 The `label` property supplies the text used by the `{Label}` and `{SecondLabel}` tokens in error messages. Use its companion `labell10n` property when that text needs to be localized.
 
-For example, configure a `ValueHost` with both a fallback label and a Localization Key:
+For example, configure a `ValueHost` with both a fallback label and a localization key:
 
 ```ts
 builder.field('FirstName', LookupKey.String, {
@@ -147,7 +167,7 @@ service.register('FirstName', {
 
 When resolving `{Label}` or `{SecondLabel}`, Jivs uses `labell10n` to request the localized label. If no matching string is found, it uses `label` as the fallback.
 
-Register application-defined Localization Keys with:
+Register application-defined localization keys with:
 
 ```ts
 errorMessagesService.register(localizationKey, cultureToText);
@@ -204,13 +224,14 @@ errorMessagesService.registerDataTypeLabel(dataTypeLookupKey, cultureToText);
 
 Write each label to fit naturally within the complete error message. For example, the supplied labels include articles such as “a” or “an” because the default message uses `Expects {DataType}`.
 
-If no registered text matches the active culture or its fallbacks, Jivs uses the Lookup Key itself as the `{DataType}` text.
+Jivs searches for a label for the `ValueHost's` data type, then its Lookup Key fallbacks using the [`LookupKeyFallbackService`](LookupKeyFallbackService.md). 
+For each key, it tries the active language-region, language, and `'*'` in that order. If no label matches, Jivs uses the original Lookup Key as the `{DataType} `text.
 
 ## Localizing DataTypeParser Error Messages
 
-When a `DataTypeParser` cannot convert a text value, Jivs uses the parser’s error code and the ValueHost’s data type to look up messages registered with `ErrorMessagesService.registerErrorMessage()` and `ErrorMessagesService.registerSummaryMessage()` .
+When a `DataTypeParser` cannot convert a text value, it reports an error for validation. The parser can supply a message directly or defer to messages registered within the Message Library. They can also combine the two approaches as described [here](#combining-the-message-library-and-configuration-properties).
 
-Most supplied parsers report `DataTypeParserBase.ParserErrorCode`. Registering strings for individual data types allows the same parser error code to provide more useful guidance:
+Most supplied parsers use the error code from this constant: `DataTypeParserBase.ParserErrorCode`. Registering strings for individual data types allows the same parser error code to provide more useful guidance:
 
 ```ts
 service.registerErrorMessage(DataTypeParserBase.ParserErrorCode, LookupKey.Date, {

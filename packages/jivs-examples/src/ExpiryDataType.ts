@@ -249,6 +249,23 @@ export function registerExpiry(services: IJivsServices,
         separator: '-'
     }));
 
+    // register error messages for invalid month and year
+    services.errorMessagesService.registerErrorMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerErrorMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    // {DataType} token for localization
+    services.errorMessagesService.registerDataTypeLabel(ExpiryLookupKey, {
+        '*': 'Expiry Date'
+    });
 }
 
 /**
@@ -329,5 +346,23 @@ export function registerStringPatternedExpiry(services: IJivsServices,
         separator: '-',
         template: 'YYYY-MM' // output format
     }));
+
+    // parser error messages for localization
+    services.errorMessagesService.registerErrorMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidMonthErrorCode, ExpiryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerErrorMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidYearErrorCode, ExpiryLookupKey, {
+        '*': invalidYearErrorMessage
+    });
+    // {DataType} token
+    services.errorMessagesService.registerDataTypeLabel(ExpiryLookupKey, {
+        '*': 'Expiry Date'
+    });
 
 }

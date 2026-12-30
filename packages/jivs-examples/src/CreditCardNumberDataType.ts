@@ -201,7 +201,7 @@ declare module '@plblum/jivs-builder/build/Interfaces/ChildBuilders'
  * be reported as an error by the parser:
  * - Base class contains the error message: 'Invalid entry'
  * - Error code = 'ParserError'
- * - Localized will be 'ParserError_<lookupKey>_l10n'
+ * - Localize wtih the Message Library using registerErrorMessage('ParserError', CreditCardLookupKey, ...)
  */
 export class CreditCardNumberParser extends CleanUpStringParserBase<CleanUpStringParserOptions>
 {
@@ -250,6 +250,10 @@ export function registerCreditCardNumberCondition(services: IJivsServices): void
         <CreditCardNumberConditionConfig> {
             conditionType: CreditCardNumberConditionType
         }
-    ])
+    ]);
+    // {DataType} token for localization
+    services.errorMessagesService.registerDataTypeLabel(CreditCardLookupKey, {
+        '*': 'Credit Card Number'
+    }); 
 }
 

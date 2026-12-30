@@ -137,7 +137,7 @@ export interface StringMappingParserOptions extends DataTypeParserOptions<string
     /**
      * A string specifying the error message to use when reporting a validation error. Optional.
      * The error code used will be 'ParserError' unless overridden in the options.
-     * The localized error message key will be 'ParserError_<lookupKey>_l10n'.
+     * Localize wtih the Message Library using registerErrorMessage('ParserError', '<lookupKey>', ...)
      */
     errorMessage?: string;
 }

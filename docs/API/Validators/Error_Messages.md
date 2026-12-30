@@ -76,7 +76,7 @@ A validator's error message can be established in several ways:
         'fr-FR': 'Veuillez renseigner le champ {Label}.'
     });
     ```
-3. Supplied by the `ErrorMessagesService`, determined by the validator's error code and data type. See [Using the ErrorMessagesService](#using-the-errormessagesservice). Don't setup any messages when configuring the field. That will defer to the `ErrorMessagesService`.
+3. Supplied by the [Message Library of the ErrorMessagesService](../JivsServices/ErrorMessagesService.md#using-the-message-library), determined by the validator's error code and data type. See [Using the ErrorMessagesService](#using-the-errormessagesservice). Don't setup any message related properties when configuring the field. That will defer to the `ErrorMessagesService`.
     ```ts
     builder.field('Quantity', LookupKey.Number).greaterThan(0);
     // register with the ErrorMessageService
@@ -104,26 +104,28 @@ A validator's error message can be established in several ways:
 ## How Validators resolve error messages
 Now that we know there are several sources for error messages, let's clarify how it selects amongst them.
 
-> The resolution process can be overridden to fallback to explicitly supplied error messages by prefixing the error message with `~~`, such as `~~{Label} has an invalid value.`.
+> NOTE: Where the data type is involved in the process, the `LookupKeyFallbackService` is used to try fallback data types.
+
+> NOTE: The resolution process can be overridden to fallback to explicitly supplied error messages by prefixing the error message with `~~`, such as `~~{Label} has an invalid value.`.
 
 _For the error message:_
 1. If the validator's `errorMessagel10n` property is assigned, lookup the value supplied by `ErrorMessagesService.register()`. If not found, continue.
 2. If the validator's `errorMessage` property is assigned and _is not_ prefixed with `~~`, it is used.
-3. Retrieve an entry registered with `ErrorMessagesService.registerErrorMessage()`, using both the error code and data type to match. If not found continue.
-4. Retrieve an entry registered with `ErrorMessagesService.registerErrorMessage()`, using the error code alone to match. If not found continue.
+3. Retrieve an entry from the [Message Library of the ErrorMessagesService](../JivsServices/ErrorMessagesService.md#using-the-message-library), using both the error code and data type to match. If not found continue.
+4. Retrieve an entry from the Message Library, using the error code alone to match. If not found continue.
 5. If the validator's `errorMessage` property is prefixed with `~~`, it is used after removing the prefix.
 6. Expect to see `***ERROR MESSAGE MISSING***`.
 
 _For the summary message:_
 1. If the validator's `summaryMessagel10n` property is assigned, lookup the value supplied by `ErrorMessagesService.register()`. If not found, continue.
 2. If the validator's `summaryMessage` property is assigned and _is not_ prefixed with `~~`, it is used.
-3. Retrieve an entry registered with `ErrorMessagesService.registerSummaryMessage()`, using both the error code and data type to match. If not found continue.
-4. Retrieve an entry registered with `ErrorMessagesService.registerSummaryMessage()`, using the error code alone to match. If not found continue.
+3. Retrieve an entry from the [Message Library of the ErrorMessagesService](../JivsServices/ErrorMessagesService.md#using-the-message-library), using both the error code and data type to match. If not found continue.
+4. Retrieve an entry from the Message Library, using the error code alone to match. If not found continue.
 5. If the validator's `summaryMessage` property is prefixed with `~~`, it is used after removing the prefix.
 6. Fallback to using the error message based on the rules above.
 
 ## Using the ErrorMessagesService
-The `ErrorMessagesService` is so useful that you may put all of your error messages in it, until the default you supply fails to meet our guideline: _make the message clear enough for the user to quickly take the correct action_. See [ErrorMessagesService](../JivsServices/ErrorMessagesService.md).
+The `ErrorMessagesService` is so useful that you may put all of your error messages in its [Message Library](../JivsServices/ErrorMessagesService.md#using-the-message-library), until the default you supply fails to meet our guideline: _make the message clear enough for the user to quickly take the correct action_.
 
 It provides:
 - a reusable library of default strings, avoiding the need to configure the same messages on every `Validator`.

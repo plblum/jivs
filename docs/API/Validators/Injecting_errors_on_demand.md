@@ -23,7 +23,7 @@ The `InjectedError` object is designed to support localization:
 ```ts
 interface InjectedError
 {
-    errorMessage: string | null; // the only value that is required. Use null to defer to ErrorMessagesService.registerErrorMessage()
+    errorMessage: string | null; // the only value that is required. Use null to defer to the Message Library
     errorMessagel10n?: string;  // a localization key
     summaryMessage?: string;  
     summaryMessagel10n?: string;
@@ -58,7 +58,7 @@ Setup all localization in the `createJivsService()` function, with code associat
 with `ErrorMessagesService`. See [ErrorMessagesService](../JivsServices/ErrorMessagesService.md) for more.
 
 `InjectedError` objects are used to create a `Validator` object, meaning its properties will be used as described in [ErrorMessages](Error_Messages.md).
-> The `InjectedError.errorMessage` property requires a value. If you want the error message to come from `ErrorMessagesService.registerErrorMessage()`, assign `errorMessage` to null.
+> The `InjectedError.errorMessage` property requires a value. If you want the error message to come from [Message Library](../JivsServices/ErrorMessagesService.md#using-the-message-library), assign `errorMessage` to null.
 
 Here is an example to setup the messages when you don't supply the error code.
 ```ts

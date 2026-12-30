@@ -44,6 +44,32 @@ export interface ILookupKeyFallbackService extends IService {
   find(lookupKey: string): string | null;
 
   /**
+   * Calls the function with the supplied lookup key, then each fallback in order.
+   * Use it to do work with each key until that work succeeds.
+   *
+   * Return true from the function to stop processing, or false to try the next key.
+   * The function can use a closure to retain the result of its work.
+   * ```ts
+   * let value_from_closure = ...; // replace with the actual value you want to check
+   * let string_to_create = '';
+   * const result = fallbackService.process('PositiveInteger', lk => {
+   *     let fmt = services.getFormatter(lk); // mock function to get a formatter for the lookup key
+   *     if (fmt && fmt.supports(value_from_closure))
+   *     {
+   *         string_to_create = fmt.format(value_from_closure);
+   *         return true;
+   *     }
+   *     return false;
+   * });
+   * ```
+   * @param lookupKey - The first key to process.
+   * @param fn - Processes a key and returns true when processing is complete.
+   * @returns True if the function returned true; false if the chain ended first.
+   * @throws CodingError if a loop is encountered in the fallback chain.
+   */
+  process(lookupKey: string, fn: (fallbackLookupKey: string) => boolean): boolean;
+
+  /**
    * Determine if the initialLookupKey can fallback to the targetLookupKey.
    * @param initialLookupKey 
    * @param targetLookupKey 

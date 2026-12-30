@@ -201,4 +201,21 @@ export function registerAnniversary(services: IJivsServices,
         year: 2004  // a leap year
     }));
 
+    // parser error messages for localization
+    services.errorMessagesService.registerErrorMessage(invalidMonthErrorCode, AnniversaryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidMonthErrorCode, AnniversaryLookupKey, {
+        '*': invalidMonthErrorMessage
+    });
+    services.errorMessagesService.registerErrorMessage(invalidDayErrorCode, AnniversaryLookupKey, {
+        '*': invalidDayErrorMessage
+    });
+    services.errorMessagesService.registerSummaryMessage(invalidDayErrorCode, AnniversaryLookupKey, {
+        '*': invalidDayErrorMessage
+    });
+    // {DataType} token for localization
+    services.errorMessagesService.registerDataTypeLabel(AnniversaryLookupKey, {
+        '*': 'Anniversary'
+    });
 }

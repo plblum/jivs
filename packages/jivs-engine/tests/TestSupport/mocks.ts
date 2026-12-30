@@ -538,6 +538,9 @@ export class MockJivsServices implements IJivsServices
     public set errorMessagesService(service: IErrorMessagesService)
     {
         this._errorMessagesService = service;
+        let accessor = toIServicesAccessor(service);
+        if (accessor)
+            accessor.services = this;
     }
     private _errorMessagesService: IErrorMessagesService | null = null;     
 

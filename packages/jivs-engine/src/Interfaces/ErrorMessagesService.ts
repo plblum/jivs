@@ -55,7 +55,8 @@ export interface IErrorMessagesService extends IServiceWithFallback<IErrorMessag
 
     /**
      * Attempts to get the localized error message for the ErrorCode and optional DataTypeLookupKey
-     * If dataTypeLookupKey is supplied and no match is found, it tries with just the ErrorCode.
+     * If dataTypeLookupKey is supplied and no match is found it uses the lookupKeyFallbackService until it finds
+     * a match. If that fails, it creates the localization key from 'EM-' + ErrorCode.
      * @param errorCode - same as ConditionType unless you set the ValidatorConfig.errorCode property
      * @param dataTypeLookupKey 
      * @returns The error message or null if not available.
@@ -64,7 +65,8 @@ export interface IErrorMessagesService extends IServiceWithFallback<IErrorMessag
 
     /**
      * Attempts to get the localized Summary error message for the ErrorCode and optional DataTypeLookupKey
-     * If dataTypeLookupKey is supplied and no match is found, it tries with just the ErrorCode.
+     * If dataTypeLookupKey is supplied and no match is found it uses the lookupKeyFallbackService until it finds
+     * a match. If that fails, it creates the localization key from 'SEM-' + ErrorCode.
      * @param errorCode - same as ConditionType unless you set the ValidatorConfig.errorCode property 
      * @param dataTypeLookupKey 
      * @returns The Summary error message or null if not available.
@@ -73,6 +75,7 @@ export interface IErrorMessagesService extends IServiceWithFallback<IErrorMessag
 
     /**
      * Attempts to get the localized label for a data type lookup key to be used in {DataType} token of error messages.
+     * It uses LookupKeyFallbackService to attempt to find the localized text for the given data type lookup key.
      * @param dataTypeLookupKey 
      * @returns The name or null if not available.
      */

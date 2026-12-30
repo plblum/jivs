@@ -57,6 +57,123 @@ describe('register and find, ', () => {
         expect(() => testItem.register('B', 'B')).toThrow(/same value/);        
     });        
 });
+// Verify that consumers can process the original key and its fallbacks in order, stopping when their work succeeds.
+describe('process', () => {
+    test('The original key succeeds and no fallback is processed', () => {
+        let testItem = new LookupKeyFallbackService();
+        let visited: string[] = [];
+
+        let result = testItem.process(LookupKey.Integer, key => {
+            visited.push(key);
+            return true;
+        });
+
+        expect(result).toBe(true);
+        expect(visited).toEqual([LookupKey.Integer]);
+    });
+
+    test('A custom key falls back through built-in keys and stops at an intermediate match', () => {
+        let testItem = new LookupKeyFallbackService();
+        testItem.register('PositiveInteger', LookupKey.Integer);
+        let visited: string[] = [];
+        let processed = '';
+
+        let result = testItem.process('PositiveInteger', key => {
+            visited.push(key);
+            if (key === LookupKey.Integer) {
+                processed = `Processed ${key}`;
+                return true;
+            }
+            return false;
+        });
+
+        expect(result).toBe(true);
+        expect(processed).toBe('Processed Integer');
+        expect(visited).toEqual(['PositiveInteger', LookupKey.Integer]);
+    });
+
+    test('The final fallback succeeds after preceding keys return false', () => {
+        let testItem = new LookupKeyFallbackService();
+        testItem.register('PositiveInteger', LookupKey.Integer);
+        let visited: string[] = [];
+
+        let result = testItem.process('PositiveInteger', key => {
+            visited.push(key);
+            return key === LookupKey.Number;
+        });
+
+        expect(result).toBe(true);
+        expect(visited).toEqual(['PositiveInteger', LookupKey.Integer, LookupKey.Number]);
+    });
+
+    test('A chain with no successful key returns false after processing every key', () => {
+        let testItem = new LookupKeyFallbackService();
+        testItem.register('PositiveInteger', LookupKey.Integer);
+        let visited: string[] = [];
+
+        let result = testItem.process('PositiveInteger', key => {
+            visited.push(key);
+            return false;
+        });
+
+        expect(result).toBe(false);
+        expect(visited).toEqual(['PositiveInteger', LookupKey.Integer, LookupKey.Number]);
+    });
+
+    test('An unregistered key is still processed once and returns false when unsuccessful', () => {
+        let testItem = new LookupKeyFallbackService();
+        let visited: string[] = [];
+
+        let result = testItem.process('Custom', key => {
+            visited.push(key);
+            return false;
+        });
+
+        expect(result).toBe(false);
+        expect(visited).toEqual(['Custom']);
+    });
+
+    test('A circular chain throws before a key is processed a second time', () => {
+        let testItem = new LookupKeyFallbackService();
+        testItem.register('A', 'B');
+        testItem.register('B', 'C');
+        testItem.register('C', 'A');
+        let visited: string[] = [];
+
+        expect(() => testItem.process('A', key => {
+            visited.push(key);
+            return false;
+        })).toThrow(CodingError);
+        expect(visited).toEqual(['A', 'B', 'C']);
+    });
+
+    test('Success before a circular fallback stops processing without throwing', () => {
+        let testItem = new LookupKeyFallbackService();
+        testItem.register('A', 'B');
+        testItem.register('B', 'A');
+        let visited: string[] = [];
+
+        let result = testItem.process('A', key => {
+            visited.push(key);
+            return key === 'B';
+        });
+
+        expect(result).toBe(true);
+        expect(visited).toEqual(['A', 'B']);
+    });
+
+    test('An exception from the callback propagates without processing another key', () => {
+        let testItem = new LookupKeyFallbackService();
+        let visited: string[] = [];
+        let error = new Error('Callback failed');
+
+        expect(() => testItem.process(LookupKey.Integer, key => {
+            visited.push(key);
+            throw error;
+        })).toThrow(error);
+        expect(visited).toEqual([LookupKey.Integer]);
+    });
+});
 describe('canFallbackTo', () => {
     test('No custom lookupkeys registered and request value returns false', () => {
         let testItem = new LookupKeyFallbackService();

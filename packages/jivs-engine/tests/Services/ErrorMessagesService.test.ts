@@ -1,5 +1,18 @@
 import { LocalizedDetailsResult } from '../../src/Interfaces/ErrorMessagesService';
 import { ErrorMessagesService } from './../../src/Services/ErrorMessagesService';
+import { JivsServices } from '../../src/Services/JivsServices';
+import { LookupKey } from '../../src/DataTypes/LookupKeys';
+import { CodingError } from '../../src/Utilities/ErrorHandling';
+
+/** Creates an error message service attached to a JivsServices instance. */
+function setupErrorMessagesService(): { services: JivsServices, testItem: ErrorMessagesService }
+{
+    let services = new JivsServices();
+    let testItem = new ErrorMessagesService();
+    services.errorMessagesService = testItem;
+    return { services, testItem };
+}
+
 // localize(cultureIdToMatch: string, sourceText: string): string
 describe('ErrorMessagesService.localize', () => {
     test('No matching registrations, return the fallback text.', () => {
@@ -444,9 +457,10 @@ describe('getSummaryMessage', () => {
     });    
 });
 describe('getDataTypeName', () => {
-    function createErrorMessagesService(): ErrorMessagesService
+    function createErrorMessagesService(): { services: JivsServices, testItem: ErrorMessagesService }
     {
-        let tls = new ErrorMessagesService();
+        let setup = setupErrorMessagesService();
+        let tls = setup.testItem;
         tls.registerDataTypeLabel('Code1', {
             '*': 'Code1-datatypename'
         });
@@ -454,27 +468,32 @@ describe('getDataTypeName', () => {
             '*': 'Code2-datatypename',
             'en': 'en-Code2-datatypename'
         });        
-        return tls;
+        return setup;
     }
     test('Requested value exists and is returned', () => {
-        let testItem = createErrorMessagesService();
+        let { services, testItem } = createErrorMessagesService();
         expect(testItem.getDataTypeLabel('en', 'Code1')).toBe('Code1-datatypename');
         expect(testItem.getDataTypeLabel('en', 'Code2')).toBe('en-Code2-datatypename');
         expect(testItem.getDataTypeLabel('fr', 'Code2')).toBe('Code2-datatypename');        
     });
     test('Requested value does not exist and original data type is returned', () => {
-        let testItem = createErrorMessagesService();
+        let { services, testItem } = createErrorMessagesService();
         expect(testItem.getDataTypeLabel('en', 'X1')).toBe('X1');
         expect(testItem.getDataTypeLabel('fr', 'X1')).toBe('X1');
     });    
     test('Pass in null returns null', () => {
-        let testItem = createErrorMessagesService();
+        let { services, testItem } = createErrorMessagesService();
         expect(testItem.getDataTypeLabel('en', null!)).toBeNull();
     });        
     test('With fallbackService containing an override to Code1 and a new value, Code3, requested value exists and is returned. Requested value does not exist, returns null.', () => {
-        let testItem = new ErrorMessagesService();
-        let fallbackService = createErrorMessagesService();
+        let { services, testItem } = setupErrorMessagesService();
+        let fallbackService = new ErrorMessagesService();
+        fallbackService.services = services;
         testItem.fallbackService = fallbackService;
+        fallbackService.registerDataTypeLabel('Code2', {
+            '*': 'Code2-datatypename',
+            'en': 'en-Code2-datatypename'
+        });
         fallbackService.registerDataTypeLabel('Code1', {
             '*': 'Code1-datatypename-topLevel'
         });
@@ -490,6 +509,227 @@ describe('getDataTypeName', () => {
         expect(testItem.getDataTypeLabel('fr', 'Code4')).toBe('Code4');     
     });    
 });
+// Verify error messages prefer the most specific localized key before using the error code alone.
+describe('getErrorMessage with lookup key fallbacks', () => {
+    test('The original data type wins over its fallback chain and the generic error code', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerErrorMessage('Code', 'PositiveInteger', { 'en': 'Positive integer error' });
+        testItem.registerErrorMessage('Code', LookupKey.Integer, { '*': 'Integer error' });
+        testItem.registerErrorMessage('Code', LookupKey.Number, { '*': 'Number error' });
+        testItem.registerErrorMessage('Code', null, { '*': 'Generic error' });
+
+        expect(testItem.getErrorMessage('en-US', 'Code', 'PositiveInteger')).toBe('Positive integer error');
+    });
+
+    test('The nearest localized fallback wins, including when a more specific key lacks the requested culture', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerErrorMessage('Code', 'PositiveInteger', { 'es': 'Error especial' });
+        testItem.registerErrorMessage('Code', LookupKey.Integer, { 'en': 'Integer error' });
+        testItem.registerErrorMessage('Code', LookupKey.Number, { '*': 'Number error' });
+        testItem.registerErrorMessage('Code', null, { '*': 'Generic error' });
+
+        expect(testItem.getErrorMessage('en-US', 'Code', 'PositiveInteger')).toBe('Integer error');
+        expect(testItem.getErrorMessage('es', 'Code', 'PositiveInteger')).toBe('Error especial');
+    });
+
+    test('The deepest data type fallback wins before the generic message; missing messages return null', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerErrorMessage('Code', LookupKey.Number, { '*': 'Number error' });
+        testItem.registerErrorMessage('Code', null, { '*': 'Generic error' });
+        testItem.registerErrorMessage('GenericOnly', null, { '*': 'Generic only' });
+
+        expect(testItem.getErrorMessage('en', 'Code', 'PositiveInteger')).toBe('Number error');
+        expect(testItem.getErrorMessage('en', 'GenericOnly', 'PositiveInteger')).toBe('Generic only');
+        expect(testItem.getErrorMessage('en', 'GenericOnly', null)).toBe('Generic only');
+        expect(testItem.getErrorMessage('en', 'Missing', 'PositiveInteger')).toBeNull();
+    });
+
+    test('An empty registered error message stops the search instead of using a fallback', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        testItem.registerErrorMessage('Code', LookupKey.Integer, { '*': '' });
+        testItem.registerErrorMessage('Code', LookupKey.Number, { '*': 'Number error' });
+        testItem.registerErrorMessage('Code', null, { '*': 'Generic error' });
+
+        expect(testItem.getErrorMessage('en', 'Code', LookupKey.Integer)).toBe('');
+    });
+
+    test('A specific message in the fallback service wins before a less specific message in the main service', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        let fallbackService = new ErrorMessagesService();
+        fallbackService.services = services;
+        testItem.fallbackService = fallbackService;
+        fallbackService.registerErrorMessage('Code', LookupKey.Integer, { '*': 'Fallback service integer' });
+        testItem.registerErrorMessage('Code', LookupKey.Number, { '*': 'Main service number' });
+        testItem.registerErrorMessage('Code', null, { '*': 'Main service generic' });
+
+        expect(testItem.getErrorMessage('en', 'Code', LookupKey.Integer)).toBe('Fallback service integer');
+        testItem.registerErrorMessage('Code', LookupKey.Integer, { '*': 'Main service integer' });
+        expect(testItem.getErrorMessage('en', 'Code', LookupKey.Integer)).toBe('Main service integer');
+    });
+});
+
+// Verify summary messages use the same lookup key precedence independently of error messages.
+describe('getSummaryMessage with lookup key fallbacks', () => {
+    test('The original data type wins over its fallback chain and the generic error code', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerSummaryMessage('Code', 'PositiveInteger', { 'en': 'Positive integer summary' });
+        testItem.registerSummaryMessage('Code', LookupKey.Integer, { '*': 'Integer summary' });
+        testItem.registerSummaryMessage('Code', LookupKey.Number, { '*': 'Number summary' });
+        testItem.registerSummaryMessage('Code', null, { '*': 'Generic summary' });
+
+        expect(testItem.getSummaryMessage('en-US', 'Code', 'PositiveInteger')).toBe('Positive integer summary');
+    });
+
+    test('The nearest localized fallback wins, including when a more specific key lacks the requested culture', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerSummaryMessage('Code', 'PositiveInteger', { 'es': 'Resumen especial' });
+        testItem.registerSummaryMessage('Code', LookupKey.Integer, { 'en': 'Integer summary' });
+        testItem.registerSummaryMessage('Code', LookupKey.Number, { '*': 'Number summary' });
+        testItem.registerSummaryMessage('Code', null, { '*': 'Generic summary' });
+
+        expect(testItem.getSummaryMessage('en-US', 'Code', 'PositiveInteger')).toBe('Integer summary');
+        expect(testItem.getSummaryMessage('es', 'Code', 'PositiveInteger')).toBe('Resumen especial');
+    });
+
+    test('The deepest data type fallback wins before the generic summary; missing messages return null', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerSummaryMessage('Code', LookupKey.Number, { '*': 'Number summary' });
+        testItem.registerSummaryMessage('Code', null, { '*': 'Generic summary' });
+        testItem.registerSummaryMessage('GenericOnly', null, { '*': 'Generic only' });
+
+        expect(testItem.getSummaryMessage('en', 'Code', 'PositiveInteger')).toBe('Number summary');
+        expect(testItem.getSummaryMessage('en', 'GenericOnly', 'PositiveInteger')).toBe('Generic only');
+        expect(testItem.getSummaryMessage('en', 'GenericOnly', null)).toBe('Generic only');
+        expect(testItem.getSummaryMessage('en', 'Missing', 'PositiveInteger')).toBeNull();
+    });
+
+    test('An empty registered summary stops the search instead of using a fallback', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        testItem.registerSummaryMessage('Code', LookupKey.Integer, { '*': '' });
+        testItem.registerSummaryMessage('Code', LookupKey.Number, { '*': 'Number summary' });
+        testItem.registerSummaryMessage('Code', null, { '*': 'Generic summary' });
+
+        expect(testItem.getSummaryMessage('en', 'Code', LookupKey.Integer)).toBe('');
+    });
+
+    test('A specific summary in the fallback service wins before a less specific summary in the main service', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        let fallbackService = new ErrorMessagesService();
+        fallbackService.services = services;
+        testItem.fallbackService = fallbackService;
+        fallbackService.registerSummaryMessage('Code', LookupKey.Integer, { '*': 'Fallback service integer' });
+        testItem.registerSummaryMessage('Code', LookupKey.Number, { '*': 'Main service number' });
+        testItem.registerSummaryMessage('Code', null, { '*': 'Main service generic' });
+
+        expect(testItem.getSummaryMessage('en', 'Code', LookupKey.Integer)).toBe('Fallback service integer');
+        testItem.registerSummaryMessage('Code', LookupKey.Integer, { '*': 'Main service integer' });
+        expect(testItem.getSummaryMessage('en', 'Code', LookupKey.Integer)).toBe('Main service integer');
+    });
+});
+
+// Verify data type labels follow the chain while retaining the original key when no label is found.
+describe('getDataTypeLabel with lookup key fallbacks', () => {
+    test('The original label wins over labels registered for the fallback keys', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerDataTypeLabel('PositiveInteger', { 'en': 'a positive integer' });
+        testItem.registerDataTypeLabel(LookupKey.Integer, { '*': 'an integer' });
+        testItem.registerDataTypeLabel(LookupKey.Number, { '*': 'a number' });
+
+        expect(testItem.getDataTypeLabel('en-US', 'PositiveInteger')).toBe('a positive integer');
+    });
+
+    test('The nearest localized label wins, including when a more specific key lacks the requested culture', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerDataTypeLabel('PositiveInteger', { 'es': 'un entero positivo' });
+        testItem.registerDataTypeLabel(LookupKey.Integer, { 'en': 'an integer' });
+        testItem.registerDataTypeLabel(LookupKey.Number, { '*': 'a number' });
+
+        expect(testItem.getDataTypeLabel('en-US', 'PositiveInteger')).toBe('an integer');
+        expect(testItem.getDataTypeLabel('es', 'PositiveInteger')).toBe('un entero positivo');
+    });
+
+    test('The deepest fallback label is used, or the original key when no label is registered', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('PositiveInteger', LookupKey.Integer);
+        testItem.registerDataTypeLabel(LookupKey.Number, { 'en': 'a number' });
+
+        expect(testItem.getDataTypeLabel('en', 'PositiveInteger')).toBe('a number');
+        expect(testItem.getDataTypeLabel('fr', 'PositiveInteger')).toBe('PositiveInteger');
+    });
+
+    test('An empty registered label stops the search instead of using a fallback', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        testItem.registerDataTypeLabel(LookupKey.Integer, { '*': '' });
+        testItem.registerDataTypeLabel(LookupKey.Number, { '*': 'a number' });
+
+        expect(testItem.getDataTypeLabel('en', LookupKey.Integer)).toBe('');
+    });
+
+    test('A specific label in the fallback service wins before a less specific label in the main service', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        let fallbackService = new ErrorMessagesService();
+        fallbackService.services = services;
+        testItem.fallbackService = fallbackService;
+        fallbackService.registerDataTypeLabel(LookupKey.Integer, { '*': 'fallback integer' });
+        testItem.registerDataTypeLabel(LookupKey.Number, { '*': 'main number' });
+
+        expect(testItem.getDataTypeLabel('en', LookupKey.Integer)).toBe('fallback integer');
+        testItem.registerDataTypeLabel(LookupKey.Integer, { '*': 'main integer' });
+        expect(testItem.getDataTypeLabel('en', LookupKey.Integer)).toBe('main integer');
+    });
+});
+
+// Verify circular lookup key chains are reported instead of silently selecting a generic result.
+describe('message lookups with circular lookup key fallbacks', () => {
+    test('Each changed lookup reports a cycle when no registered text stops the search', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        services.lookupKeyFallbackService.register('A', 'B');
+        services.lookupKeyFallbackService.register('B', 'A');
+
+        expect(() => testItem.getErrorMessage('en', 'Code', 'A')).toThrow(CodingError);
+        expect(() => testItem.getSummaryMessage('en', 'Code', 'A')).toThrow(CodingError);
+        expect(() => testItem.getDataTypeLabel('en', 'A')).toThrow(CodingError);
+    });
+});
+
+// Verify fallback service and lazy-loading behavior still works with lookup key traversal.
+describe('lookup key traversal with service fallbacks and lazy loading', () => {
+    test('When neither service has a matching entry, messages are null and the label is the original key', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        let fallbackService = new ErrorMessagesService();
+        fallbackService.services = services;
+        testItem.fallbackService = fallbackService;
+
+        expect(testItem.getErrorMessage('en', 'Missing', LookupKey.Integer)).toBeNull();
+        expect(testItem.getSummaryMessage('en', 'Missing', LookupKey.Integer)).toBeNull();
+        expect(testItem.getDataTypeLabel('en', LookupKey.Integer)).toBe(LookupKey.Integer);
+    });
+
+    test('A lazy loader can register messages and a label for a fallback key', () => {
+        let { services, testItem } = setupErrorMessagesService();
+        let loadCount = 0;
+        testItem.lazyLoad = service => {
+            loadCount++;
+            service.registerErrorMessage('Code', LookupKey.Number, { '*': 'Number error' });
+            service.registerSummaryMessage('Code', LookupKey.Number, { '*': 'Number summary' });
+            service.registerDataTypeLabel(LookupKey.Number, { '*': 'a number' });
+        };
+
+        expect(testItem.getErrorMessage('en', 'Code', LookupKey.Integer)).toBe('Number error');
+        expect(testItem.getSummaryMessage('en', 'Code', LookupKey.Integer)).toBe('Number summary');
+        expect(testItem.getDataTypeLabel('en', LookupKey.Integer)).toBe('a number');
+        expect(loadCount).toBe(1);
+    });
+});
+
 describe('lazyLoad', () => {
    test('Call to register does not lazy load', () => {
        let testItem = new ErrorMessagesService();
@@ -576,7 +816,7 @@ describe('lazyLoad', () => {
         expect(loaded).toBe(false);        
     });     
     test('registerDataTypeLabel does not lazyload, getDataTypeLabel to registered does not lazyload, getDataTypeLabel to unregister does lazyload, getDataTypeLabel after lazyload does not lazyload', () => {
-        let testItem = new ErrorMessagesService();
+        let { services, testItem } = setupErrorMessagesService();
         let loaded = false;
         testItem.lazyLoad = (service) => {
             service.registerDataTypeLabel('Code1', {

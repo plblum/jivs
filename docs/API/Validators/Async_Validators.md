@@ -221,7 +221,7 @@ If the handler omits failure-specific details, Jivs uses the options supplied
 to `asyncValidator()` and then the global async-validation settings.
 ##### NoMatch can report different errors
 
-The handler can report different error codes for different outcomes. Jivs uses the returned `errorCode`, not the validator's identity, to look up a localized message through [ErrorMessagesService](../JivsServices/ErrorMessagesService.md). If there is no matching localized message, an ordinary `NoMatch` uses the handler's `errorMessage`.
+The handler can report different error codes for different outcomes. Jivs uses the returned `errorCode`, not the validator's identity, to look up a localized message through the [Message Library of the ErrorMessagesService](../JivsServices/ErrorMessagesService.md#using-the-message-library). If there is no matching localized message, an ordinary `NoMatch` uses the handler's `errorMessage`.
 
 For example, the `NameTaken` result above can use this registration:
 

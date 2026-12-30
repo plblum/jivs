@@ -4,8 +4,9 @@
 import { CultureToText, IErrorMessagesService, LocalizedDetailsResult } from '../Interfaces/ErrorMessagesService';
 import { cultureLanguageCode } from './CultureService';
 import { ServiceBase } from './ServiceBase';
-import { assertValidFallbacks } from '../Interfaces/Services';
+import { assertValidFallbacks, IServicesAccessor } from '../Interfaces/Services';
 import { toIDisposable } from '../Interfaces/General_Purpose';
+import { ServiceWithAccessorBase } from './ServiceWithAccessorBase';
 
 /**
  * Supports the `errorMessage` and `summaryMessage` properties of `Validators` in two ways:
@@ -29,7 +30,8 @@ import { toIDisposable } from '../Interfaces/General_Purpose';
  * - Fallback text. The text supplied when the lookup key does not have
  *   anything to offer for the given culture.
  */
-export class ErrorMessagesService extends ServiceBase implements IErrorMessagesService
+export class ErrorMessagesService extends ServiceWithAccessorBase
+    implements IErrorMessagesService, IServicesAccessor
 {
     /**
      * Participates in releasing memory.
@@ -180,15 +182,21 @@ export class ErrorMessagesService extends ServiceBase implements IErrorMessagesS
 
     /**
      * Attempts to get the localized error message for the ErrorCode and optional DataTypeLookupKey.
-     * If dataTypeLookupKey is supplied and no match is found, it tries with just the ErrorCode.
+     * If dataTypeLookupKey is supplied and no match is found it uses the lookupKeyFallbackService until it finds
+     * a match. If that fails, it creates the localization key from 'EM-' + ErrorCode.
      * @param errorCode  - same as ConditionType unless you set the ValidatorConfig.errorCode property
      * @param dataTypeLookupKey 
      * @returns The error message or null if not available.
      */
     public getErrorMessage(cultureIdToMatch: string, errorCode: string, dataTypeLookupKey: string | null): string | null
     {
-        let text = this.localize(cultureIdToMatch, ErrorMessagesService.getErrorMessagel10nText(errorCode, dataTypeLookupKey), null);
-        if (text === null && dataTypeLookupKey)
+        let text: string | null = null;
+        if (dataTypeLookupKey)
+            this.services.lookupKeyFallbackService.process(dataTypeLookupKey, (lk) => {
+                text = this.localize(cultureIdToMatch, ErrorMessagesService.getErrorMessagel10nText(errorCode, lk), null);
+                return text !== null;
+            });
+         if (text === null)
             text = this.localize(cultureIdToMatch, ErrorMessagesService.getErrorMessagel10nText(errorCode, null), null);
         if (text === null && this.fallbackService !== null)
             return this.fallbackService.getErrorMessage(cultureIdToMatch, errorCode, dataTypeLookupKey);        
@@ -210,15 +218,22 @@ export class ErrorMessagesService extends ServiceBase implements IErrorMessagesS
 
     /**
      * Attempts to get the localized Summary error message for the ErrorCode and optional DataTypeLookupKey
-     * If dataTypeLookupKey is supplied and no match is found, it tries with just the ErrorCode.
+     * If dataTypeLookupKey is supplied and no match is found it uses the lookupKeyFallbackService until it finds
+     * a match. If that fails, it creates the localization key from 'SEM-' + ErrorCode.
      * @param errorCode  - same as ConditionType unless you set the ValidatorConfig.errorCode property
      * @param dataTypeLookupKey 
      * @returns The Summary error message or null if not available.
      */
     public getSummaryMessage(cultureIdToMatch: string, errorCode: string, dataTypeLookupKey: string | null): string | null
     {
-        let text = this.localize(cultureIdToMatch, ErrorMessagesService.getSummaryMessagel10nText(errorCode, dataTypeLookupKey), null);
-        if (text === null && dataTypeLookupKey)
+        let text: string | null = null;
+        if (dataTypeLookupKey)
+            this.services.lookupKeyFallbackService.process(dataTypeLookupKey, (lk) =>
+            {
+                text = this.localize(cultureIdToMatch, ErrorMessagesService.getSummaryMessagel10nText(errorCode, lk), null);
+                return text !== null;
+            });
+        if (text === null)        
             text = this.localize(cultureIdToMatch, ErrorMessagesService.getSummaryMessagel10nText(errorCode, null), null);
         if (text === null && this.fallbackService !== null)
             return this.fallbackService.getSummaryMessage(cultureIdToMatch, errorCode, dataTypeLookupKey);                
@@ -240,12 +255,19 @@ export class ErrorMessagesService extends ServiceBase implements IErrorMessagesS
 
     /**
      * Attempts to get the localized name for a data type lookup key to be used in {DataType} token of error messages.
+     * It uses LookupKeyFallbackService to attempt to find the localized text for the given data type lookup key.
      * @param dataTypeLookupKey 
      * @returns The name or null if not available.
      */
     public getDataTypeLabel(cultureIdToMatch: string, dataTypeLookupKey: string): string | null
     {
-        const text = this.localize(cultureIdToMatch, this.getDataTypeNamel10nText(dataTypeLookupKey), null);
+        let text: string | null = null;
+        if (dataTypeLookupKey)
+            this.services.lookupKeyFallbackService.process(dataTypeLookupKey, (lk) =>
+            {
+                text = this.localize(cultureIdToMatch, this.getDataTypeNamel10nText(lk), null);
+                return text !== null;
+            });
         if (text === null && this.fallbackService !== null)
             return this.fallbackService.getDataTypeLabel(cultureIdToMatch, dataTypeLookupKey);  
         if (text === null && dataTypeLookupKey)

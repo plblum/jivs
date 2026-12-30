@@ -26,7 +26,7 @@ vhm.vh.field('name').setValues(undefined, textValue, {
 });
 ```
 ## Set up error messages for automatically generated Validators
-Automatically generated `Validators` get their error messages from the [`ErrorMessagesService`](../JivsServices/ErrorMessagesService.md).
+Automatically generated `Validators` get their error messages from the [Message Library of the ErrorMessagesService](../JivsServices/ErrorMessagesService.md#using-the-message-library).
 
 Here's a sample setup for the `DataTypeCheckCondition`. This setup is typically found in the `createErrorMessagesService()` function of your `create_JivsServices.ts` file.
 ```ts
