@@ -25,7 +25,7 @@ import
 import { toIDisposable } from '../Interfaces/General_Purpose';
 import { LogDetails, LogOptions, LoggingCategory, LoggingLevel } from '../Interfaces/LoggingService';
 import { type IssueFound, IssueType, type ValidateOptions, ValidationSeverity } from '../Interfaces/Validation';
-import { type IValidator, type ValidatorConfig, type ValidatorValidateResult } from '../Interfaces/Validator';
+import { ErrorMessageAsFallbackPrefix, type IValidator, type ValidatorConfig, type ValidatorValidateResult } from '../Interfaces/Validator';
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { type IValueHost, toIGatherValueHostNames } from '../Interfaces/ValueHost';
 import type { IValueHostResolver } from '../Interfaces/ValueHostResolver';
@@ -179,13 +179,14 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
     private _enabler: ICondition | null = null;
 
     /**
-     * Resolves the errorMessage as a template - before it has its tokens processed.
-     * It uses several sources to get the template. The first to have text is used.
-     * 1. Config.errorMessagel10n gets data from ErrorMessagesService with Config.errorMessage as fallback
-     * 2. Overridden Config.errorMessage or Config.errorMessage
-     * 3. ErrorMessagesService.getErrorMessage
-     * @returns Error message from errorMessage property with localization applied
-     * if ErrorMessagel10n is setup.
+     * Resolves the error message as a template, before its tokens are processed.
+     * The first of these sources to supply text is used:
+     * 1. The ErrorMessagesService entry for Config.errorMessagel10n.
+     * 2. Config.errorMessage, unless it starts with ErrorMessageAsFallbackPrefix ("~~").
+     * 3. The ErrorMessagesService.registerErrorMessage() entry for the errorCode and
+     *    data type, then for the errorCode alone.
+     * 4. Config.errorMessage with ErrorMessageAsFallbackPrefix removed.
+     * @returns The template, or errorMessageMissing (also logged) when no source supplies one.
      */
     protected getErrorMessageTemplate(): string {
         let direct = this.config.errorMessage;
@@ -193,14 +194,23 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
             direct = direct(this);
         let cultureId = this.valueHostsManager.behaviors.activeCultureId!;
         let msg = direct as string | null;
+        // normally config.errorMessage takes precidence over errorMessagesService.getErrorMessage
+        // The ErrorMessageAsFallbackPrefix indicates that the message should be treated as a 
+        // fallback and only used if no default is found in the ErrorMessagesService.
+        let fallback: string | null = null;
+        if (msg?.startsWith(ErrorMessageAsFallbackPrefix))
+        {
+            fallback = msg.substring(ErrorMessageAsFallbackPrefix.length);
+            msg = null;
+        }
         const l10n = this.config.errorMessagel10n as string | null;
         if (l10n)
             msg = this.services.errorMessagesService.localize(cultureId,
                 l10n, msg);
-        if (msg == null)  // null/undefined
+        if (msg == null)  // still looking...
         {// fallback: see if ErrorMessagesService has an entry specific to the errorCode and DataTypeLookupKey.
             msg = this.services.errorMessagesService.getErrorMessage(cultureId,
-                this.errorCode, this.valueHost.getDataType()) ?? null;
+                this.errorCode, this.valueHost.getDataType()) ?? fallback;
         }
         if (msg == null) {
             msg = Validator.errorMessageMissing;
@@ -218,10 +228,15 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
     public static readonly errorMessageMissing = '***ERROR MESSAGE MISSING***';
 
     /**
-     * Resolves the summaryMessage as a template - before it has its tokens processed.
-     * Falls back to use GetErrorMessageTemplate if Config doesn't supply a value.
-     * @returns Error message from summaryMessage property with localization applied
-     * if SummaryMessagel10n is setup.
+     * Resolves the summary message as a template, before its tokens are processed.
+     * The first of these sources to supply text is used:
+     * 1. The ErrorMessagesService entry for Config.summaryMessagel10n.
+     * 2. Config.summaryMessage, unless it starts with ErrorMessageAsFallbackPrefix ("~~").
+     * 3. The ErrorMessagesService.registerSummaryMessage() entry for the errorCode and
+     *    data type, then for the errorCode alone.
+     * 4. Config.summaryMessage with ErrorMessageAsFallbackPrefix removed.
+     * 5. The message comes from getErrorMessageTemplate()
+     * @returns The template, or errorMessageMissing (also logged) when no source supplies one.
      */
     protected getSummaryMessageTemplate(): string {
         let direct = this.config.summaryMessage;
@@ -229,14 +244,22 @@ export class Validator extends ValidatorBase<ValidatorConfig> {
             direct = direct(this);
         let cultureId = this.valueHostsManager.behaviors.activeCultureId!;
         let msg = direct as string | null;
+        // normally config.summaryMessage takes precidence over errorMessagesService.getSummaryMessage
+        // The ErrorMessageAsFallbackPrefix indicates that the message should be treated as a 
+        // fallback and only used if no default is found in the ErrorMessagesService.
+        let fallback: string | null = null;
+        if (msg?.startsWith(ErrorMessageAsFallbackPrefix))
+        {
+            fallback = msg.substring(ErrorMessageAsFallbackPrefix.length);
+            msg = null;
+        }        
         const l10n = this.config.summaryMessagel10n as string | null;
         if (l10n)
-            msg = this.services.errorMessagesService.localize(cultureId,
-                l10n, msg ?? '');
-        if (msg == null)  // null/undefined
+            msg = this.services.errorMessagesService.localize(cultureId, l10n, msg);
+        if (msg == null)  // still looking...
         {// fallback: see if ErrorMessagesService has an entry specific to the errorCode and DataTypeLookupKey.
             msg = this.services.errorMessagesService.getSummaryMessage(cultureId,
-                this.errorCode, this.valueHost.getDataType()) ?? null;
+                this.errorCode, this.valueHost.getDataType()) ?? fallback;
         }
         if (msg == null)
             return this.getErrorMessageTemplate();

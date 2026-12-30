@@ -70,12 +70,17 @@ export class EnumByNumberFormatter extends DataTypeFormatterBase
             // We've chosen to use an error message instead so the issue gets logged.
             return {
                 errorDetails: {
-                errorMessage: `Missing value ${ value }`
+                // always supply an errorCode to allow proper localization and handling
+                    errorCode: 'EnumMissingValue',
+                    // The "~~" prefix allows localization by error code to be attempted before
+                    // falling back to the provided errorMessage if localization by error code fails.
+                    errorMessage: '~~' + `Missing value ${ value }`
                 }
             };
         }
         return {
             errorDetails: {
+                errorCode: 'EnumInvalidType',
                 errorMessage: 'Only supports numbers'
             }
         };
@@ -289,6 +294,19 @@ export function registerPhoneType(services: IJivsServices): void
     dtps.register(new EnumByNumberParser(PhoneTypeLookupKey, PhoneTypeEnumValues, {
         caseInsensitive: true
     }));     
+
+    services.errorMessagesService.registerErrorMessage('EnumMissingValue', null, {
+        '*': 'Missing value.'
+    });
+    services.errorMessagesService.registerSummaryMessage('EnumMissingValue', null, {
+        '*': '{Label} is missing a value.'
+    });
+    services.errorMessagesService.registerErrorMessage('EnumInvalidType', null, {
+        '*': 'Invalid value.'
+    });
+    services.errorMessagesService.registerSummaryMessage('EnumInvalidType', null, {
+        '*': '{Label} has an invalid value.'
+    });
 }
 
 //#endregion PhoneType Example

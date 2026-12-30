@@ -12,6 +12,7 @@ import { JivsServices } from "../../src/Services/JivsServices";
 import { IJivsServices } from "../../src/Interfaces/JivsServices";
 import { SevereErrorBase } from "../../src/Utilities/ErrorHandling";
 import { DatePatternParserBase } from '../../src/DataTypes/DataTypeParserBase';
+import { ErrorMessageAsFallbackPrefix } from '../../src/Interfaces/Validator';
 
 
 class TestParser<TDataType> implements IDataTypeParser<TDataType> {
@@ -280,7 +281,7 @@ describe('parse() using lookupKeyFallbackService', () => {
         let dtfs = services.dataTypeParserService;
         let result = dtfs.parse('not-a-date', 'Date', 'en');
         expect(result.errorDetails).toBeDefined();
-        expect(result.errorDetails!.errorMessage).toBe(DatePatternParserBase.badDataMessage);
+        expect(result.errorDetails!.errorMessage).toBe(ErrorMessageAsFallbackPrefix + DatePatternParserBase.badDataMessage);
     });
     
 });

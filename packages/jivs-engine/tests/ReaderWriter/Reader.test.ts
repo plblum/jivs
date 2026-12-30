@@ -22,6 +22,7 @@ import { ConditionType } from '../../src/Conditions/ConditionTypes';
 import { ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
 import { ValidationSeverity } from '../../src/Interfaces/Validation';
 import { ErrorMessagesService } from '../../src/Services/ErrorMessagesService';
+import { ErrorMessageAsFallbackPrefix } from '../../src/Interfaces/Validator';
 
 /**
  * This class is used to expose the protected members of ModelReader for testing purposes.
@@ -1156,7 +1157,7 @@ describe('Reader integration with native-type validation', () =>
         expect(field.getValue()).toBeUndefined();
         expect(field.getInjectedError()).toEqual(expect.objectContaining({
             errorCode: DataTypeParserBase.ParserErrorCode,
-            errorMessage: NumberParserBase.badNumberMessage
+            errorMessage: ErrorMessageAsFallbackPrefix + NumberParserBase.badNumberMessage
         }));
 
         let invalid = await manager.validate();
@@ -1175,7 +1176,7 @@ describe('Reader integration with native-type validation', () =>
         let guard = field.getValidator(ConditionType.DataTypeCheck);
         expect(guard).not.toBeNull();
         expect(guard!.condition.evaluate(field, manager)).toBe(ConditionEvaluateResult.Undetermined);
-        expect(logger.containsLog('Parser reported error and assigned the native value to undefined', LoggingLevel.Debug)).toBe(true);
+        expect(logger.containsLog('Parser reported error and assigned the native value to undefined: ParserError', LoggingLevel.Debug)).toBe(true);
 
         new FormReader(manager, { amount: '42' }, { initializingValues: false }).read();
         expect(field.getValue()).toBe(42);

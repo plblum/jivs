@@ -187,32 +187,61 @@ export function toIValidatorsValueHost(source: any): IValidatorsValueHost | null
 export interface InjectedError
 {
     /**
-     * Only value required.
-     * Use null to allow a localization lookup without using errorMessagel10n
+     * The error message text to display. It is one of three ways to provide the error message:
+     * 1. Directly as a string assigned to errorMessage.
+     * 2. Through a localization key assigned to errorMessagel10n.
+     * 3. When left null, the ErrorMessagesService supplies what you configured with:
+     *     ```
+     *     ErrorMessagesService.registerErrorMessage(errorCode, datatype, { various culture-specific error messages });
+     *     ```
+     * Since there are several approaches, the resolution order is important to understand.
+     * 
+     * When assigned:
+     * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
+     * 2. Use errorMessage
+     * 
+     * When null:
+     * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
+     * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
+
+     * When prefixed with '~~' ({@link jivs-engine/Validation/Types#ErrorMessageAsFallbackPrefix}):
+     * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
+     * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
+     * 3. The errorMessage text, without the prefix.
      */
     errorMessage: string | null;
     /**
-     * Set with ErrorMessagesService.getErrorMessagel10nText to use
-     * a localization setup with ErrorMessagesService.registerErrorMessage.
-     * Its actual format is "EM-" + errorCode + (dataTypeLookupKey ? "-" + dataTypeLookupKey : "")
-     * If you setup text with ErrorMessagesService.register(), this value should be set to the same value.
+     * Optional ErrorMessagesService key for your own message. 
+     * The key is setup using ErrorMessagesService.register().
+     * Leave it unset if you have no key; errorMessage then determines what is used.
+     * Leave both errorMessage and errorMessagel10n unset to use the localization setup with 
+     * ErrorMessagesService.registerErrorMessage.
      */
     errorMessagel10n?: string;
     /**
-     * It will use the same value as the resolved error message if not supplied.
-     * If assigned, it will be used but with summaryMessagel10n supplied, it may be overridden by the localized value.
+     * The message for the Validation Summary. It is one of four ways to provide the error message:
+     * 1. Directly as a string assigned to summaryMessage.
+     * 2. Through a localization key assigned to summaryMessagel10n.
+     * 3. When left undefined, the ErrorMessagesService supplies what you configured with:
+     *     ```
+     *     ErrorMessagesService.registerSummaryMessage(errorCode, datatype, { various culture-specific error messages });
+     *     ```
+     * 4. It will use the same value as the resolved error message if not supplied.
+     * 
+     * Supports the use of the prefix defined by {@link jivs-engine/Validation/Types#ErrorMessageAsFallbackPrefix}.
      */
     summaryMessage?: string;
     /**
-     * Set with ErrorMessagesService.getSummaryMessagel10nText to use
-     * a localization setup with ErrorMessagesService.registerSummaryMessage.
-     * Its actual format is "SEM-" + errorCode + (dataTypeLookupKey ? "-" + dataTypeLookupKey : "")
-     * If you setup text with ErrorMessagesService.register(), this value should be set to the same value.
+     * Optional ErrorMessagesService key for your own summarymessage. 
+     * The key is setup using ErrorMessagesService.register().
+     * Leave it unset if you have no key; summaryMessage then determines what is used.
+     * Leave both summaryMessage and summaryMessagel10n unset to use the localization setup with 
+     * ErrorMessagesService.registerSummaryMessage.
      */
     summaryMessagel10n?: string;
     /**
      * When unassigned, the error code uses the InjectedErrorValidatorErrorCode constant ('InjectedError').
-     * Its value is used with localization lookups in ErrorMessagesService.getErrorMessagel10nText and ErrorMessagesService.getSummaryMessagel10nText.
+     * Its value is used with lookups in the ErrorMessagesService.
      */
     errorCode?: string;
 }

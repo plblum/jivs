@@ -21,7 +21,7 @@ import type { IJivsServices } from "../../src/Interfaces/JivsServices";
 import { LogDetails, LoggingCategory, LoggingLevel } from "../../src/Interfaces/LoggingService";
 import { type TokenLabelAndValue, IMessageTokenSource, toIMessageTokenSource } from "../../src/Interfaces/MessageTokenSource";
 import { IssueFound, IssueType, ValidateOptions, ValidationSeverity } from '../../src/Interfaces/Validation';
-import { IValidator, ValidatorConfig, ValidatorType, ValidatorValidateResult } from '../../src/Interfaces/Validator';
+import { ErrorMessageAsFallbackPrefix, IValidator, ValidatorConfig, ValidatorType, ValidatorValidateResult } from '../../src/Interfaces/Validator';
 import { IValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBase";
 import { IValueHost } from '../../src/Interfaces/ValueHost';
 import { IValueHostResolver } from '../../src/Interfaces/ValueHostResolver';
@@ -638,6 +638,81 @@ describe('Validator.getErrorMessageTemplate', () => {
     
         expect(testItem.exposeGetErrorMessageTemplate()).toBe('Default Error Message');
     }); 
+});
+
+function registeredMessages(setup: ReturnType<typeof setupWithField1AndField2>): ErrorMessagesService {
+    return setup.services.errorMessagesService as ErrorMessagesService;
+}
+
+// A message starting with ErrorMessageAsFallbackPrefix is only used when nothing is registered for it.
+describe('Validator.getErrorMessageTemplate with ErrorMessageAsFallbackPrefix', () => {
+    const fallback = ErrorMessageAsFallbackPrefix + 'Fallback';
+
+    test('Nothing registered: the message is returned without the prefix', () => {
+        let setup = setupWithField1AndField2({ errorMessage: fallback });
+        expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Fallback');
+    });
+    test('A function returning a prefixed message is treated the same as a string', () => {
+        let setup = setupWithField1AndField2({ errorMessage: (iv: IValidator) => fallback });
+        expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Fallback');
+    });
+    test('A message registered for the errorCode wins over the fallback', () => {
+        let setup = setupWithField1AndField2({ errorMessage: fallback });
+        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Registered');
+    });
+    test('A message registered for the errorCode and data type wins over one for the errorCode only', () => {
+        let setup = setupWithField1AndField2({ errorMessage: fallback });
+        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, LookupKey.String, { '*': 'Registered for String' });
+        expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Registered for String');
+    });
+    test('A message found by errorMessagel10n wins over the registered message', () => {
+        let setup = setupWithField1AndField2({ errorMessage: fallback, errorMessagel10n: 'KEY' }, 'en');
+        registeredMessages(setup).register('KEY', { 'en': 'Localized' });
+        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Localized');
+    });
+    test('errorMessagel10n not found: the registered message wins over the fallback', () => {
+        let setup = setupWithField1AndField2({ errorMessage: fallback, errorMessagel10n: 'UNKNOWN' }, 'en');
+        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Registered');
+    });
+    test('errorMessagel10n not found and nothing registered: the message is returned without the prefix', () => {
+        let setup = setupWithField1AndField2({ errorMessage: fallback, errorMessagel10n: 'UNKNOWN' }, 'en');
+        expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Fallback');
+    });
+});
+
+describe('Validator.getSummaryMessageTemplate with ErrorMessageAsFallbackPrefix', () => {
+    const fallback = ErrorMessageAsFallbackPrefix + 'Summary fallback';
+
+    test('Nothing registered: the summary message is returned without the prefix, not the error message', () => {
+        let setup = setupWithField1AndField2({ errorMessage: 'Local', summaryMessage: fallback });
+        expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Summary fallback');
+    });
+    test('A registered summary message wins over the fallback', () => {
+        let setup = setupWithField1AndField2({ errorMessage: 'Local', summaryMessage: fallback });
+        registeredMessages(setup).registerSummaryMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Registered');
+    });
+    test('Prefixed summary with summaryMessagel10n not found and nothing registered returns the fallback', () => {
+        let setup = setupWithField1AndField2({ errorMessage: 'Local', summaryMessage: fallback, summaryMessagel10n: 'UNKNOWN' }, 'en');
+        expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Summary fallback');
+    });
+    test('summaryMessagel10n not found and summaryMessage unassigned uses the registered summary message', () => {
+        let setup = setupWithField1AndField2({ errorMessage: 'Local', summaryMessage: null, summaryMessagel10n: 'UNKNOWN' }, 'en');
+        registeredMessages(setup).registerSummaryMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Registered');
+    });
+    test('summaryMessagel10n not found, summaryMessage unassigned and nothing registered uses the error message', () => {
+        let setup = setupWithField1AndField2({ errorMessage: 'Local', summaryMessage: null, summaryMessagel10n: 'UNKNOWN' }, 'en');
+        expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Local');
+    });
+    test('No summary message: a prefixed error message is used without the prefix', () => {
+        let setup = setupWithField1AndField2({ errorMessage: ErrorMessageAsFallbackPrefix + 'Fallback', summaryMessage: null });
+        expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Fallback');
+    });
 });
 describe('Validator.GetSummaryMessageTemplate', () => {
     test('Config.summaryMessage = string, return the same string', () => {

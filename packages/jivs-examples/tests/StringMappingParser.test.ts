@@ -1,4 +1,5 @@
 import { DataTypeParserBase } from '@plblum/jivs-engine/build/DataTypes/DataTypeParserBase';
+import { ErrorMessageAsFallbackPrefix } from '@plblum/jivs-engine/build/Interfaces/Validator';
 import { StringMappingParser } from '../src/StringMappingParser';
 
 // Verify canonical and alias mapping so user-entered variants reliably become the configured value.
@@ -25,9 +26,9 @@ describe('StringMappingParser mapping', () => {
         });
 
         expect(parser.parse('California', 'State', 'en-US')).toEqual({ value: 'CA' });
-        expect(parser.parse('CALIFORNIA', 'State', 'en-US')).toMatchObject({
+        expect(parser.parse('CALIFORNIA', 'State', 'en-US')).toEqual({
             errorDetails: {
-                errorMessagel10n: 'ParserError_State_l10n',
+                errorMessage: ErrorMessageAsFallbackPrefix + 'Invalid entry',
                 errorCode: DataTypeParserBase.ParserErrorCode
             }
         });
@@ -64,8 +65,7 @@ describe('StringMappingParser unmatched values', () => {
 
         expect(parser.parse('France', 'Country', 'en-US')).toEqual({
             errorDetails: {
-                errorMessage: 'Invalid entry',
-                errorMessagel10n: DataTypeParserBase.ParserErrorCode + '_Country_l10n',
+                errorMessage: ErrorMessageAsFallbackPrefix + 'Invalid entry',
                 errorCode: DataTypeParserBase.ParserErrorCode
             }
         });
@@ -80,7 +80,6 @@ describe('StringMappingParser unmatched values', () => {
         expect(parser.parse('France', 'Country', 'en-US')).toEqual({
             errorDetails: {
                 errorMessage: 'Choose a supported country.',
-                errorMessagel10n: 'ParserError_Country_l10n',
                 errorCode: DataTypeParserBase.ParserErrorCode
             }
         });

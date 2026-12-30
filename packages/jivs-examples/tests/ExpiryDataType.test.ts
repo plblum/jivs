@@ -10,6 +10,7 @@ import
         ExpiryFormatter
     } from '../src/ExpiryDataType';
 import { createMinimalJivsServices } from '../src/support';
+import { ErrorMessageAsFallbackPrefix } from '@plblum/jivs-engine/build/Interfaces/Validator';
 
 // Verify dates displayed for Expo's cultures can be parsed back without changing their UTC month.
 describe('ExpiryFormatter and month/year parser', () =>
@@ -166,7 +167,7 @@ describe('ExpiryParser valid input', () =>
         });
         expect(parser.parse('2027x4', 'Expiry', 'en-US').errorDetails)
             .toMatchObject({
-                errorMessage: 'Expecting a month and year',
+                errorMessage: ErrorMessageAsFallbackPrefix + 'Expecting a month and year',
                 errorCode: DataTypeParserBase.ParserErrorCode
             });
     });
@@ -199,8 +200,7 @@ describe('ExpiryParser invalid input', () =>
 
         expect(parser.parse(text, 'Expiry', 'en-US')).toEqual({
             errorDetails: {
-                errorMessage: invalidMonthErrorMessage,
-                errorMessagel10n: `${ invalidMonthErrorCode }_Expiry_l10n`,
+                errorMessage: ErrorMessageAsFallbackPrefix + invalidMonthErrorMessage,
                 errorCode: invalidMonthErrorCode
             }
         });
@@ -212,8 +212,7 @@ describe('ExpiryParser invalid input', () =>
 
         expect(parser.parse('1/0100', 'Expiry', 'en-US')).toEqual({
             errorDetails: {
-                errorMessage: invalidYearErrorMessage,
-                errorMessagel10n: `${ invalidYearErrorCode }_Expiry_l10n`,
+                errorMessage: ErrorMessageAsFallbackPrefix + invalidYearErrorMessage,
                 errorCode: invalidYearErrorCode
             }
         });
@@ -227,8 +226,7 @@ describe('ExpiryParser invalid input', () =>
 
             expect(parser.parse(text, 'Expiry', 'en-US')).toEqual({
                 errorDetails: {
-                    errorMessage: 'Expecting a month and year',
-                    errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_Expiry_l10n`,
+                    errorMessage: ErrorMessageAsFallbackPrefix + 'Expecting a month and year',
                     errorCode: DataTypeParserBase.ParserErrorCode
                 }
             });

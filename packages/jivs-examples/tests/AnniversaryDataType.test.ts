@@ -9,6 +9,7 @@ import {
     AnniversaryParser, AnniversaryParserOptions, invalidDayErrorCode, invalidDayErrorMessage,
     invalidMonthErrorCode, invalidMonthErrorMessage
 } from '../src/AnniversaryDataType';
+import { ErrorMessageAsFallbackPrefix } from '@plblum/jivs-engine/build/Interfaces/Validator';
 
 describe('AnniversaryConverter', () => {
     test('canConvert', () => {
@@ -87,7 +88,7 @@ describe('AnniversaryParser valid input', () =>
         });
         expect(parser.parse('3x9', AnniversaryLookupKey, 'en-US').errorDetails)
             .toMatchObject({
-                errorMessage: AnniversaryParser.badAnniversaryMessage,
+                errorMessage: ErrorMessageAsFallbackPrefix + AnniversaryParser.badAnniversaryMessage,
                 errorCode: DataTypeParserBase.ParserErrorCode
             });
     });
@@ -110,8 +111,7 @@ describe('AnniversaryParser invalid input', () =>
 
         expect(parser.parse(text, AnniversaryLookupKey, 'en-US')).toEqual({
             errorDetails: {
-                errorMessage: invalidMonthErrorMessage,
-                errorMessagel10n: `${ invalidMonthErrorCode }_${ AnniversaryLookupKey }_l10n`,
+                errorMessage: ErrorMessageAsFallbackPrefix + invalidMonthErrorMessage,
                 errorCode: invalidMonthErrorCode
             }
         });
@@ -123,8 +123,7 @@ describe('AnniversaryParser invalid input', () =>
 
         expect(parser.parse(text, AnniversaryLookupKey, 'en-US')).toEqual({
             errorDetails: {
-                errorMessage: invalidDayErrorMessage,
-                errorMessagel10n: `${ invalidDayErrorCode }_${ AnniversaryLookupKey }_l10n`,
+                errorMessage: ErrorMessageAsFallbackPrefix + invalidDayErrorMessage,
                 errorCode: invalidDayErrorCode
             }
         });
@@ -136,8 +135,7 @@ describe('AnniversaryParser invalid input', () =>
 
         expect(parser.parse('5/11', AnniversaryLookupKey, 'en-US').errorDetails)
             .toMatchObject({
-                errorMessage: AnniversaryParser.badAnniversaryMessage,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_${ AnniversaryLookupKey }_l10n`,
+                errorMessage: ErrorMessageAsFallbackPrefix + AnniversaryParser.badAnniversaryMessage,
                 errorCode: DataTypeParserBase.ParserErrorCode
             });
     });
@@ -148,8 +146,7 @@ describe('AnniversaryParser invalid input', () =>
 
         expect(parser.parse(text, AnniversaryLookupKey, 'en-US')).toEqual({
             errorDetails: {
-                errorMessage: AnniversaryParser.badAnniversaryMessage,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_${ AnniversaryLookupKey }_l10n`,
+                errorMessage: ErrorMessageAsFallbackPrefix + AnniversaryParser.badAnniversaryMessage,
                 errorCode: DataTypeParserBase.ParserErrorCode
             }
         });

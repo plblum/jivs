@@ -208,7 +208,7 @@ If no registered text matches the active culture or its fallbacks, Jivs uses the
 
 ## Localizing DataTypeParser Error Messages
 
-When a `DataTypeParser` cannot convert a text value, it returns error information that includes an error code and a Lookup Key. Jivs uses those values to request an `errorMessage` and `summaryMessage` from `ErrorMessagesService`.
+When a `DataTypeParser` cannot convert a text value, Jivs uses the parser’s error code and the ValueHost’s data type to look up messages registered with `ErrorMessagesService.registerErrorMessage()` and `ErrorMessagesService.registerSummaryMessage()` .
 
 Most supplied parsers report `DataTypeParserBase.ParserErrorCode`. Registering strings for individual data types allows the same parser error code to provide more useful guidance:
 

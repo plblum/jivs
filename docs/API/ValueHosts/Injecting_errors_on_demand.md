@@ -5,7 +5,7 @@ text and that error message to Jivs. Upon receipt of an error like this, Jivs kn
 The `FieldValueHost` functions `setValue()`, `setValues()`, `setTextValue()`, and `setValueToUndefined()` can take in your error message like this:
 
 ```ts
-vhm.getFieldValueHost('field1').setTextValue(
+vhm.getFieldValueHost('field1').setValues(
     undefined, // indicates the native value was unresolved
     text, // value prior to parsing
     { injectedError: { errorMessage: 'message'}});  // error resulting from the parser

@@ -10,7 +10,41 @@ import {
     BooleanParser, CleanUpStringParser, CurrencyParser, EmptyStringIsFalseParser, NumberParser,
     Percentage100Parser, PercentageParser, ShortDatePatternParser
 } from './../../src/DataTypes/DataTypeParsers';
+import { ErrorMessageAsFallbackPrefix } from '../../src/Interfaces/Validator';
 
+/**
+ * The result of DataTypeParserBase.returnError(). Its message is marked as a fallback,
+ * so messages registered with ErrorMessagesService take precedence.
+ */
+function parserError(message: string, errorCode: string = DataTypeParserBase.ParserErrorCode)
+{
+    return { errorDetails: { errorMessage: ErrorMessageAsFallbackPrefix + message, errorCode } };
+}
+
+// Verify the parser's error result: the message is marked as a fallback and the errorCode is defaulted.
+describe('DataTypeParserBase.returnError', () => {
+    class Publicify_NumberParser extends NumberParser {
+        public publicify_returnError(message?: string, errorCode?: string): DataTypeResolution<number> {
+            return this.returnError(message, errorCode) as DataTypeResolution<number>;
+        }
+    }
+    function setup(): Publicify_NumberParser
+    {
+        return new Publicify_NumberParser(['en'], { decimalSeparator: '.', negativeSymbol: '-' });
+    }
+
+    test('A supplied message and errorCode are returned with the message marked as a fallback', () => {
+        expect(setup().publicify_returnError('Custom', 'CustomCode')).toEqual(parserError('Custom', 'CustomCode'));
+    });
+
+    test('Without parameters, the parser default message and errorCode are used', () => {
+        expect(setup().publicify_returnError()).toEqual(parserError(NumberParserBase.badNumberMessage));
+    });
+
+    test('A message that already has the prefix does not get a second one', () => {
+        expect(setup().publicify_returnError(ErrorMessageAsFallbackPrefix + 'Custom')).toEqual(parserError('Custom'));
+    });
+});
 
 describe('DataTypeParserBase', () => {
     
@@ -251,15 +285,7 @@ describe('StrongPatternParserBase', () => {
     test('parse() returns an error message when the pattern does not match', () => {
         let testItem = new TestStrongPatternParserBase('KEY');
         
-        expect(testItem.parse('ABC', 'KEY', 'en')).toEqual(
-            {
-                errorDetails: {
-                    errorMessage: "ERROR",
-                    errorCode: DataTypeParserBase.ParserErrorCode,
-                    errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_KEY_l10n`,
-                }
-            }
-        );
+        expect(testItem.parse('ABC', 'KEY', 'en')).toEqual(parserError('ERROR'));
     });
 });
 
@@ -317,21 +343,8 @@ describe('SpecificCulturesPatternParserBase', () => {
         expect(testItem!.parse('12', 'KEY', 'en')).toEqual({ value: 12 });
         expect(testItem!.parse('12', 'KEY', 'fr')).toEqual({ value: 12 });
         expect(testItem!.parse('12', 'WRONGKEY', 'en-US')).toEqual({ value: 12 });
-        expect(testItem!.parse('1', 'KEY', 'en-US')).toEqual(
-            {
-                errorDetails: {
-                    errorMessage: 'ERROR',
-                    errorCode: DataTypeParserBase.ParserErrorCode,
-                    errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_KEY_l10n`,
-                }
-            });
-        expect(testItem!.parse('ab', 'KEY', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: 'ERROR',
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_KEY_l10n`
-            }
-         });
+        expect(testItem!.parse('1', 'KEY', 'en-US')).toEqual(parserError('ERROR'));
+        expect(testItem!.parse('ab', 'KEY', 'en-US')).toEqual(parserError('ERROR'));
     });       
 });
 
@@ -405,71 +418,29 @@ describe('DatePatternParserBase', () => {
         let testItem = new TestDatePatternParserBase('KEY', ['en'], { order: 'mdy', shortDateSeparator:'/' }, true);
         let result: DataTypeResolution<Date>;
         expect(()=> result = testItem.publicify_toDate('a' as any, 0, 1)).not.toThrow();
-        expect(result!).toEqual(
-            {
-                errorDetails: {
-                    errorMessage: DatePatternParserBase.badDataMessage,
-                    errorCode: DataTypeParserBase.ParserErrorCode,
-                    errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_KEY_l10n`
-                }
-            });
+        expect(result!).toEqual(parserError(DatePatternParserBase.badDataMessage));
     });    
     test('toDate with UTC=true reports "Invalid date" when parameters are out of range', () => {
         let testItem = new TestDatePatternParserBase('KEY', ['en'], { order: 'mdy', shortDateSeparator:'/' }, true);
         let result: DataTypeResolution<Date>;
         expect(()=> result = testItem.publicify_toDate(2000, -1, 1)).not.toThrow();
-        expect(result!).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_KEY_l10n`
-            }
-        });
+        let invalidDate = parserError(DatePatternParserBase.invalidDateMessage, DatePatternParserBase.invalidDateErrorCode);
+        expect(result!).toEqual(invalidDate);
 
         result = testItem.publicify_toDate(2000, 12, 1);
-        expect(result!).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_KEY_l10n`
-            }
-        });
+        expect(result!).toEqual(invalidDate);
 
         result = testItem.publicify_toDate(1990, 0, 0);
-        expect(result!).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_KEY_l10n`
-            }
-        });
+        expect(result!).toEqual(invalidDate);
 
         result = testItem.publicify_toDate(1990, 0, 32);
-        expect(result!).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_KEY_l10n`
-            }
-        });        
+        expect(result!).toEqual(invalidDate);
 
         result = testItem.publicify_toDate(2001, 1, 29);    // not a leap year
-        expect(result!).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_KEY_l10n`
-            }
-        });        
+        expect(result!).toEqual(invalidDate);
 
         result = testItem.publicify_toDate(2004, 1, 30);    // leap year
-        expect(result!).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_KEY_l10n`
-            }
-        });              
+        expect(result!).toEqual(invalidDate);
     });
 
 
@@ -554,87 +525,22 @@ describe('ShortDatePatternParser', () => {
     });            
     test('parse with text does not conform to the date pattern returns an error message', () => {
         let testItem = new ShortDatePatternParser('SHORT', ['en', 'en-US'], { order: 'mdy', shortDateSeparator: '/' }, true);
-        expect(testItem!.parse('120/01/2000', 'SHORT', 'en-US')).toEqual(
-            {
-                errorDetails: {
-                    errorMessage: DatePatternParserBase.badDataMessage,
-                    errorCode: DataTypeParserBase.ParserErrorCode,
-                    errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_SHORT_l10n`
-                }
-            });
-        expect(testItem!.parse('12/001/2000', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.badDataMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('5/31', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.badDataMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('garbage', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.badDataMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('12-01-2000', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.badDataMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('12012000', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.badDataMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('12 / 01 / 2000', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.badDataMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_SHORT_l10n`
-            }
-        });
+        let badData = parserError(DatePatternParserBase.badDataMessage);
+        expect(testItem!.parse('120/01/2000', 'SHORT', 'en-US')).toEqual(badData);
+        expect(testItem!.parse('12/001/2000', 'SHORT', 'en-US')).toEqual(badData);
+        expect(testItem!.parse('5/31', 'SHORT', 'en-US')).toEqual(badData);
+        expect(testItem!.parse('garbage', 'SHORT', 'en-US')).toEqual(badData);
+        expect(testItem!.parse('12-01-2000', 'SHORT', 'en-US')).toEqual(badData);
+        expect(testItem!.parse('12012000', 'SHORT', 'en-US')).toEqual(badData);
+        expect(testItem!.parse('12 / 01 / 2000', 'SHORT', 'en-US')).toEqual(badData);
     });    
     test('parse with text that matches mdy order and but has values out or range returns an out of range error message', () => {
         let testItem = new ShortDatePatternParser('SHORT', ['en', 'en-US'], { order: 'mdy', shortDateSeparator: '/' }, true);
-        expect(testItem!.parse('13/01/2000', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('12/0/2000', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('0/15/2001', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_SHORT_l10n`
-            }
-        });
-        expect(testItem!.parse('01/32/2001', 'SHORT', 'en-US')).toEqual({
-            errorDetails: {
-                errorMessage: DatePatternParserBase.invalidDateMessage,
-                errorCode: DatePatternParserBase.invalidDateErrorCode,
-                errorMessagel10n: `${ DatePatternParserBase.invalidDateErrorCode }_SHORT_l10n`
-            }
-        });
+        let invalidDate = parserError(DatePatternParserBase.invalidDateMessage, DatePatternParserBase.invalidDateErrorCode);
+        expect(testItem!.parse('13/01/2000', 'SHORT', 'en-US')).toEqual(invalidDate);
+        expect(testItem!.parse('12/0/2000', 'SHORT', 'en-US')).toEqual(invalidDate);
+        expect(testItem!.parse('0/15/2001', 'SHORT', 'en-US')).toEqual(invalidDate);
+        expect(testItem!.parse('01/32/2001', 'SHORT', 'en-US')).toEqual(invalidDate);
     });          
     test('parse with text that matches dmy order and is a valid date returns a Date object', () => {
         let testItem = new ShortDatePatternParser('SHORT', ['en-GB'], { order: 'dmy', shortDateSeparator: '/' }, true);
@@ -823,14 +729,7 @@ describe('NumberParserBase', () => {
           
     });    
     test('parse() with number without thousands separators, (), and characters to strip', () => {
-        const errResult = {
-            errorDetails:
-            {
-                errorMessage: NumberParserBase.badNumberMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_KEY_l10n`
-            }
-        };
+        const errResult = parserError(NumberParserBase.badNumberMessage);
         let testItem = new TestNumberParserBase('KEY', ['en', 'en-US'],
         {
             decimalSeparator: '.', negativeSymbol: '-', thousandsSeparator: null,
@@ -878,13 +777,7 @@ describe('NumberParserBase', () => {
 
     });
     test('parse() with number allowing () and negative symbol is !', () => {
-        const errResult = {
-            errorDetails: {
-                errorMessage: NumberParserBase.badNumberMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_KEY_l10n`
-            }
-        };
+        const errResult = parserError(NumberParserBase.badNumberMessage);
         let testItem = new TestNumberParserBase('KEY', ['en', 'en-US'],
         {
             decimalSeparator: '.', negativeSymbol: '!', thousandsSeparator: ',',
@@ -937,13 +830,7 @@ describe('NumberParserBase', () => {
 
     });    
     test('parse() with stripTheseStrings containing an array', () => {
-        const errResult = {
-            errorDetails: {
-                errorMessage: NumberParserBase.badNumberMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${ DataTypeParserBase.ParserErrorCode }_KEY_l10n`
-            
-        } };
+        const errResult = parserError(NumberParserBase.badNumberMessage);
 
         let testItem = new TestNumberParserBase('KEY', ['en', 'en-US'],
         {
@@ -1016,13 +903,7 @@ describe('NumberParserBase', () => {
         expect(testItem.parse('-1.0%', 'KEY', 'en')).toEqual({ value: -1 }); 
     });        
     test('parse() with number with decimalSeparator is !', () => {
-        const errResult = {
-            errorDetails: {
-                errorMessage: NumberParserBase.badNumberMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_KEY_l10n`
-            }
-        };
+        const errResult = parserError(NumberParserBase.badNumberMessage);
         let testItem = new TestNumberParserBase('KEY', ['en', 'en-US'],
             {
                 decimalSeparator: '!', negativeSymbol: '-', thousandsSeparator: ',',
@@ -1038,13 +919,7 @@ describe('NumberParserBase', () => {
         expect(testItem.parse('1.1', 'KEY', 'en')).toEqual(errResult);
     });
     test('parse() with number with thousandsSeparator is _', () => {
-        const errResult = {
-            errorDetails: {
-                errorMessage: NumberParserBase.badNumberMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_KEY_l10n`
-            }
-        };
+        const errResult = parserError(NumberParserBase.badNumberMessage);
         let testItem = new TestNumberParserBase('KEY', ['en', 'en-US'],
             {
                 decimalSeparator: '.', negativeSymbol: '-', thousandsSeparator: '_',
@@ -1134,14 +1009,7 @@ describe('PercentageParser', () => {
         });
         expect(testItem.parse('1', LookupKey.Percentage, 'en')).toEqual({ value: 0.01 });
         expect(testItem.parse('100', LookupKey.Percentage, 'en')).toEqual({ value: 1 });
-        expect(testItem.parse('X', LookupKey.Percentage, 'en')).toEqual(
-            {
-                errorDetails: {
-                    errorMessage: NumberParserBase.badNumberMessage,
-                    errorCode: DataTypeParserBase.ParserErrorCode,
-                    errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_Percentage_l10n`
-                }
-            });
+        expect(testItem.parse('X', LookupKey.Percentage, 'en')).toEqual(parserError(NumberParserBase.badNumberMessage));
     });
 });
 
@@ -1180,14 +1048,7 @@ describe('Percentage100Parser', () => {
          });
         expect(testItem.parse('1', LookupKey.Percentage, 'en')).toEqual({ value: 1 });
         expect(testItem.parse('100', LookupKey.Percentage, 'en')).toEqual({ value: 100 });
-        expect(testItem.parse('X', LookupKey.Percentage, 'en')).toEqual(
-            {
-                errorDetails: {
-                    errorMessage: NumberParserBase.badNumberMessage,
-                    errorCode: DataTypeParserBase.ParserErrorCode,
-                    errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_Percentage100_l10n`
-                }
-            });
+        expect(testItem.parse('X', LookupKey.Percentage, 'en')).toEqual(parserError(NumberParserBase.badNumberMessage));
     });
 });
 describe('BooleanParser', () => {
@@ -1232,13 +1093,7 @@ describe('BooleanParser', () => {
         expect(testItem.parse('', LookupKey.Boolean, 'en')).toEqual({ value: false });
         expect(testItem.parse('yes', LookupKey.Boolean, 'en')).toEqual({ value: true });
         expect(testItem.parse('Yes', LookupKey.Boolean, 'en')).toEqual({ value: true });
-        expect(testItem.parse('X', LookupKey.Boolean, 'en')).toEqual({
-            errorDetails: {
-                errorMessage: BooleanParserBase.badTextMessage,
-                errorCode: DataTypeParserBase.ParserErrorCode,
-                errorMessagel10n: `${DataTypeParserBase.ParserErrorCode}_Boolean_l10n`
-            }
-        });
+        expect(testItem.parse('X', LookupKey.Boolean, 'en')).toEqual(parserError(BooleanParserBase.badTextMessage));
     });
 });
 

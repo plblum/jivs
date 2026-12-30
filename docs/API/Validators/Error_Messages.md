@@ -21,8 +21,10 @@ Jivs has a lot of depth in its error message support.
 
     `The {Label} must be between {Minimum:AbbrevDate} and {Maximum:AbbrevDate}. You entered {Value:AbbrevDate}.`
 
-  - Tokens can show the configuration of the validation rule. Here is gets the field's name in {Label} and being a Range validation rule, its minimum and maximum.
-  - The `{Value}` token uses the native value when it is defined. Otherwise, it uses a nonempty text value, or a localized placeholder when text is also missing or empty. The placeholder defaults to `[NO VALUE]` and can be registered with `ErrorMessagesService` using the key `NoValueForToken`.
+  - Tokens can show the configuration of the validation rule. Here it gets the field's name in {Label} and being a Range validation rule, its minimum and maximum.
+  - The `{Value}` token uses the native value when it is defined. 
+  
+    If the value is undefined, it has two fallbacks. First, it tries the `FieldValueHost's` text value. If that is an empty string or undefined, it looks to the `ErrorMessagesService` using the localization key `NoValueForToken`. That defaults to `[NO VALUE]`.
   - Values may not already be strings. A formatter is used to convert a native value (like a Date object) into a localized string. If written as {Minimum}, it would use a default formatter (short date pattern). But here the user wants the abbreviated date pattern, so the token allows for {tokenName:formatter}.
 
   The message as its displayed to the user:
@@ -32,6 +34,94 @@ Jivs has a lot of depth in its error message support.
 - You can setup default error message templates also with the [ErrorMessagesService](#using-the-errormessagesservice).
 - Error messages are localizable with the [ErrorMessagesService](#using-the-errormessagesservice).
 
+## How to declare error messages
+A validator's error message can be established in several ways:
+1. Supplied directly when configuring the field.
+    ```ts
+    builder.field('FirstName', LookupKey.String).requireText('Fill in the field.');
+    // or 
+    builder.field('FirstName', LookupKey.String).requireText({
+        errorMessage: 'Fill in the field.'
+    });
+    ```
+    _For the summary message:_
+    ```ts
+    builder.field('FirstName', LookupKey.String).requireText(
+        'Fill in the field.', 'Fill in the {Label} field.');
+    // or 
+    builder.field('FirstName', LookupKey.String).requireText({
+        errorMessage: 'Fill in the field.',
+        summaryMessage: 'Fill in the {Label} field.'
+    });        
+    ```
+2. Supplied as a localization key that uses the `ErrorMessagesService` to localize.
+    ```ts
+    builder.field('FirstName', LookupKey.String).requireText({
+        errorMessagel10n: 'Message.FirstName'
+    });
+    // register with the ErrorMessageService
+    services.errorMessagesService.register('Message.FirstName', {
+        '*': 'Fill in the field.',
+        'fr-FR': 'Veuillez renseigner le champ.'
+    });
+    ```
+    _For the summary message:_
+    ```ts
+    builder.field('FirstName', LookupKey.String).requireText({
+        summaryMessagel10n: 'SummaryMessage.FirstName'
+    });
+    // register with the ErrorMessageService
+    services.errorMessagesService.register('SummaryMessage.FirstName', {
+        '*': 'Fill in the {Label} field.',
+        'fr-FR': 'Veuillez renseigner le champ {Label}.'
+    });
+    ```
+3. Supplied by the `ErrorMessagesService`, determined by the validator's error code and data type. See [Using the ErrorMessagesService](#using-the-errormessagesservice). Don't setup any messages when configuring the field. That will defer to the `ErrorMessagesService`.
+    ```ts
+    builder.field('Quantity', LookupKey.Number).greaterThan(0);
+    // register with the ErrorMessageService
+    service.registerErrorMessage(ConditionType.GreaterThan, null, {
+        '*': 'Must be {DataType} greater than {CompareTo}.',
+        'fr-FR': 'La valeur doit être {DataType} et supérieure à {CompareTo}.'
+    });  
+    service.registerErrorMessage(ConditionType.GreaterThan, LookupKey.Number, {
+        '*': 'Must be a number greater than {CompareTo}.',
+        'fr-FR': 'La valeur doit être un nombre supérieur à {CompareTo}.',
+    });    
+    ```
+    _For the summary message:_
+    ```ts
+    // register with the ErrorMessageService
+    service.registerSummaryMessage(ConditionType.GreaterThan, null, {
+        '*': '{Label} must be {DataType} greater than {CompareTo}.',
+        'fr-FR': 'La valeur de {Label} doit être {DataType} et supérieure à {CompareTo}.'
+    });  
+    service.registerSummaryMessage(ConditionType.GreaterThan, LookupKey.Number, {
+        '*': '{Label} must be a number greater than {CompareTo}.',
+        'fr-FR': 'La valeur de {Label} doit être un nombre supérieur à {CompareTo}.',
+    });    
+    ```
+## How Validators resolve error messages
+Now that we know there are several sources for error messages, let's clarify how it selects amongst them.
+
+> The resolution process can be overridden to fallback to explicitly supplied error messages by prefixing the error message with `~~`, such as `~~{Label} has an invalid value.`.
+
+_For the error message:_
+1. If the validator's `errorMessagel10n` property is assigned, lookup the value supplied by `ErrorMessagesService.register()`. If not found, continue.
+2. If the validator's `errorMessage` property is assigned and _is not_ prefixed with `~~`, it is used.
+3. Retrieve an entry registered with `ErrorMessagesService.registerErrorMessage()`, using both the error code and data type to match. If not found continue.
+4. Retrieve an entry registered with `ErrorMessagesService.registerErrorMessage()`, using the error code alone to match. If not found continue.
+5. If the validator's `errorMessage` property is prefixed with `~~`, it is used after removing the prefix.
+6. Expect to see `***ERROR MESSAGE MISSING***`.
+
+_For the summary message:_
+1. If the validator's `summaryMessagel10n` property is assigned, lookup the value supplied by `ErrorMessagesService.register()`. If not found, continue.
+2. If the validator's `summaryMessage` property is assigned and _is not_ prefixed with `~~`, it is used.
+3. Retrieve an entry registered with `ErrorMessagesService.registerSummaryMessage()`, using both the error code and data type to match. If not found continue.
+4. Retrieve an entry registered with `ErrorMessagesService.registerSummaryMessage()`, using the error code alone to match. If not found continue.
+5. If the validator's `summaryMessage` property is prefixed with `~~`, it is used after removing the prefix.
+6. Fallback to using the error message based on the rules above.
+
 ## Using the ErrorMessagesService
 The `ErrorMessagesService` is so useful that you may put all of your error messages in it, until the default you supply fails to meet our guideline: _make the message clear enough for the user to quickly take the correct action_. See [ErrorMessagesService](../JivsServices/ErrorMessagesService.md).
 
@@ -40,17 +130,33 @@ It provides:
 - localized versions of those strings
 - localized versions of label names and data type names used in {Label}, {SecondLabel}, and {DataType} tokens found in error messages.
 
-Configure your error messages within your in the `createErrorMessagesService()` function of your `create_JivsServices.ts` file.
+Configure your error messages in the `createErrorMessagesService()` function of your `create_JivsServices.ts` file.
 
 ```ts
-let tls = vhm.services.errorMessagesService;    
+let tls = services.errorMessagesService;    // services = jivsServices object
 // defaults for RequireTextConditions
 tls.registerErrorMessage(ConditionType.RequireText, null, {
     '*': 'This field requires a value.'
 });
 tls.registerSummaryMessage(ConditionType.RequireText, null, {
     '*': '{Label} requires a value.'
-});    
+});
+
+// for {DataType} token
+tls.registerDataTypeLabel(LookupKey.String, {
+    '*': 'text',
+    'es': 'texto'
+});
+tls.registerDataTypeLabel(LookupKey.Date, {
+    '*': 'a date',
+    'es': 'una fecha'
+});
+// for {Label} token, supply a localization key on the field configuration's labell10n property.
+// Register that localization key with the ErrorMessagesService
+tls.register('Label.FirstName', {
+    '*': 'First Name',
+    'es': 'Nombre de pila'
+});
 ```
 See [ErrorMessagesService](../JivsServices/ErrorMessagesService.md) for much more.
 

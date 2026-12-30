@@ -295,7 +295,7 @@ document.getElementById('birthDate').attachEventListener('onchange', (event)=> {
     let parserError: InjectedError = undefined;
     if (errorMessage)
         parserError = {
-            errorMessage: errorMessage,
+            errorMessage: '~~' + errorMessage, // prefix ensures ErrorMessagesService is used
             errorCode: 'MyParserError'  // useful to let ErrorMessagesService replace the message
         };
     vhm.getFieldValueHost('BirthDate').setValues(nativeValue, textValue,

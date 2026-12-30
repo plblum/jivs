@@ -289,7 +289,7 @@ export class FieldValueHost<TConfig extends FieldValueHostConfig = FieldValueHos
             self.logger.log(LoggingLevel.Debug, (options) => {
                 if (resolution.errorDetails)
                     return {
-                        message: `Parser reported error and assigned the native value to undefined: ${resolution.errorDetails!.errorMessage}`,
+                        message: `Parser reported error and assigned the native value to undefined: ${resolution.errorDetails!.errorCode}`,
                         data: resolution
                     };
                 return {

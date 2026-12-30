@@ -5,7 +5,7 @@ text and that error message to Jivs. Upon receipt of an error like this, Jivs kn
 The `FieldValueHost` functions `setValue()`, `setValues()`, `setTextValue()`, and `setValueToUndefined()` can take in your error message like this:
 
 ```ts
-vhm.getFieldValueHost('field1').setTextValue(
+vhm.getFieldValueHost('field1').setValues(
     undefined, // indicates the native value was unresolved
     text, // value prior to parsing
     { injectedError: { errorMessage: 'message'}});  // error resulting from the parser
@@ -23,7 +23,7 @@ The `InjectedError` object is designed to support localization:
 ```ts
 interface InjectedError
 {
-    errorMessage: string;   // the only value that is required
+    errorMessage: string | null; // the only value that is required. Use null to defer to ErrorMessagesService.registerErrorMessage()
     errorMessagel10n?: string;  // a localization key
     summaryMessage?: string;  
     summaryMessagel10n?: string;
@@ -40,8 +40,11 @@ firstNameFld.attachEventListener('onchange', (evt)=> {
     if (parserError)
     {
         injectedError = { 
-            errorMessage : parserError,
-            errorCode: 'MyParserErrorCode'  // see below
+            // always supply an errorCode to allow proper localization and handling
+            errorCode: 'MyParserErrorCode',
+            // The "~~" prefix allows localization by error code to be attempted before
+            // falling back to the provided errorMessage if localization by error code fails.
+            errorMessage: '~~' + parserError            
         };
         nativeValue = undefined;    // indicates native value is not available
     }
@@ -54,31 +57,31 @@ firstNameFld.attachEventListener('onchange', (evt)=> {
 Setup all localization in the `createJivsService()` function, with code associated
 with `ErrorMessagesService`. See [ErrorMessagesService](../JivsServices/ErrorMessagesService.md) for more.
 
-Like with validator error messages, any value you directly supply can be overridden by 
-the `ErrorMessagesService`. When you do not supply a value to `injectedError.errorMessagel10n`,
-it will internally get setup with the correct l10n key to match `ErrorMessagesService.registerErrorMessage()`.
-Same for `injectedError.summaryMessagel10n`. Simply by using `registerErrorMessage()`
-and `registerSummaryMessage()`, your original text is overridden.
+`InjectedError` objects are used to create a `Validator` object, meaning its properties will be used as described in [ErrorMessages](Error_Messages.md).
+> The `InjectedError.errorMessage` property requires a value. If you want the error message to come from `ErrorMessagesService.registerErrorMessage()`, assign `errorMessage` to null.
 
 Here is an example to setup the messages when you don't supply the error code.
 ```ts
-import { InjectedErrorValidatorErrorCode } from "@plblum/jivs-engine/build/Interfaces/ValidatorsValueHostBase";
 let tls = vhm.services.errorMessagesService;    
 tls.registerErrorMessage(InjectedErrorValidatorErrorCode, null, {
-        '*': 'Invalid input' 
+        '*': 'Invalid value.',
+        'fr-FR': 'Valeur invalide.' 
     });
 tls.registerSummaryMessage(InjectedErrorValidatorErrorCode, null, {
-    '*': '{Label} has this invalid input.'
+    '*': '{Label} has this invalid value.',
+    'fr-FR': '{Label} contient une valeur invalide.'
 });    
 ```
 Now using your own supplied error code (InjectedError.errorCode = 'MyParserErrorCode'):
 ```ts
 let tls = vhm.services.errorMessagesService;    
 tls.registerErrorMessage('MyParserErrorCode', null, {
-        '*': 'Invalid input' 
+        '*': 'Invalid value.',
+        'fr-FR': 'Valeur invalide.' 
     });
 tls.registerSummaryMessage('MyParserErrorCode', null, {
-    '*': '{Label} has this invalid input.'
+    '*': '{Label} has this invalid value.',
+    'fr-FR': '{Label} contient une valeur invalide.'
 });    
 ```
 

@@ -192,28 +192,37 @@ export interface ValidatorConfig extends ValidatorConfigBase {
      * The error message "template" that will appear on screen when the condition is NoMatch.
      * It can use tokens, which are resolved with current data at the time of validation.
      * Tokens are resolved with Services.MessageTokenResolver.
-     * It should already be localized, except for the tokens.
-     * It can contain HTML tags if the platform supports them. In that case,
-     * be sure to use HTML encoded characters.
-     * The string shown to the actual user is stored in ValueHostInstanceState.errorMessage.
-     * Values:
-     * - String - The error message with tokens and optional HTML tags.
-     * - function - Returns the error message, given the Validator,
-     *   allowing you to replace or customize the message during validation.
-     *   The function must return a string, although an empty string is valid.
-     * When localization is setup in ErrorMessagel10n, the value can be set to ''
-     * so long as your ErrorMessagesService ALWAYS returns the text.
-     * Otherwise, this should be the fallback.
-     * If you have setup defaults for error messages with ErrorMessagesService,
-     * leave this null to use the default. Any value here supersedes default error messages.
+     * 
+     * It is one of three ways to provide the error message:
+     * 1. Directly as a string assigned to errorMessage.
+     * 2. Through a localization key assigned to errorMessagel10n.
+     * 3. When left null, the ErrorMessagesService supplies what you configured with:
+     *     ```
+     *     ErrorMessagesService.registerErrorMessage(errorCode, datatype, { various culture-specific error messages });
+     *     ```
+     * Since there are several approaches, the resolution order is important to understand.
+     * 
+     * When assigned:
+     * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
+     * 2. Use errorMessage
+     * 
+     * When undefined or null:
+     * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
+     * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
+
+     * When prefixed with '~~' ({@link jivs-engine/ValueHosts/Types/ValidatorsValueHostBase#ErrorMessageAsFallbackPrefix}):
+     * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
+     * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
+     * 3. The errorMessage text, without the prefix.
      */
     errorMessage?: undefined | null | string | ((host: IValidator) => string);
 
     /**
-     * Localization key for errorMessage. Its value will be matched to an entry
-     * made to JivsServices.ErrorMessagesService, specific to the active culture.
-     * If setup and no entry was found in ErrorMessagesService,
-     * the value from the errorMessage property is used.
+     * Optional ErrorMessagesService key for your own message. 
+     * The key is setup using ErrorMessagesService.register().
+     * Leave it unset if you have no key; errorMessage then determines what is used.
+     * Leave both errorMessage and errorMessagel10n unset to use the localization setup with 
+     * ErrorMessagesService.registerErrorMessage.
      */
     errorMessagel10n?: string | null | undefined;
     /**
@@ -221,28 +230,48 @@ export interface ValidatorConfig extends ValidatorConfigBase {
      * A summary is usually not near the field with the error. 
      * As a result, it helps to shape the message differently, usually by including
      * the Label token. "{Label} is required."
-     * Values:
-     * - undefined and null - use the errorMessage as the template.
-     * - string - The error message with tokens and optional HTML tags.
-     * - function - Returns the error message, given the Validator,
-     *   allowing you to replace or customize the message during validation.
-     *   The function must return a string, although an empty string is valid.
-     * When localization is setup in SummaryMessagel10n, the value can be set to ''
-     * so long as your ErrorMessagesService ALWAYS returns the text.
-     * Otherwise, this should be the fallback.
-     * If you have setup defaults for error messages with ErrorMessagesService,
-     * leave this null to use the default. Any value here supersedes default error messages.
+     * 
+     * It is one of four ways to provide the error message:
+     * 1. Directly as a string assigned to summaryMessage.
+     * 2. Through a localization key assigned to summaryMessagel10n.
+     * 3. When left undefined or null, the ErrorMessagesService supplies what you configured with:
+     *     ```
+     *     ErrorMessagesService.registerSummaryMessage(errorCode, datatype, { various culture-specific error messages });
+     *     ```
+     * 4. It will use the same value as the resolved error message if not supplied.
+     * 
+     * Supports the use of the prefix defined by {@link ErrorMessageAsFallbackPrefix}.
      */
     summaryMessage?: undefined | null | string | ((host: IValidator) => string);
 
     /**
-     * Localization key for summaryMessage. Its value will be matched to an entry
-     * made to JivsServices.ErrorMessagesService, specific to the active culture.
-     * If setup and no entry was found in ErrorMessagesService,
-     * the value from the errorMessage property is used.
+     * Optional ErrorMessagesService key for your own summarymessage. 
+     * The key is setup using ErrorMessagesService.register().
+     * Leave it unset if you have no key; summaryMessage then determines what is used.
+     * Leave both summaryMessage and summaryMessagel10n unset to use the localization setup with 
+     * ErrorMessagesService.registerSummaryMessage.
      */
     summaryMessagel10n?: string | null | undefined;
 }
+
+/**
+ * Prefix that turns {@link ValidatorConfig.errorMessage} or {@link ValidatorConfig.summaryMessage}
+ * from an override into a fallback. Without it, the text you supply takes precedence over the
+ * default messages registered with ErrorMessagesService.
+ *
+ * A prefixed errorMessage is resolved in this order:
+ * 1. The errorMessagel10n entry, if that key is supplied and found.
+ * 2. The default registered for the errorCode and data type: `EM-<errorCode>-<dataTypeLookupKey>`.
+ * 3. The default registered for the errorCode: `EM-<errorCode>`.
+ * 4. The errorMessage text, without the prefix.
+ *
+ * A prefixed summaryMessage follows the same order, using summaryMessagel10n and `SEM-` keys.
+ *
+ * Parsers use this so their built-in messages appear only when the application has not registered one.
+ * @example
+ * errorMessage: ErrorMessageAsFallbackPrefix + 'Expecting a date'
+ */
+export const ErrorMessageAsFallbackPrefix = '~~';
 
 /**
  * Function definition used with ValidatorConfig.conditionCreator.

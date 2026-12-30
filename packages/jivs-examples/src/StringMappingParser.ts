@@ -90,8 +90,17 @@ export class StringMappingParser extends DataTypeParserBase<string, StringMappin
             }
         }
 
-        if (this.options.reportValidationError) {
-            return this.returnError(this.options.errorMessage);
+        if (this.options.reportValidationError)
+        {
+            // because we don't want returnError's auto-prefix "~~" on a user supplied error message
+            if (this.options.errorMessage)
+                return {
+                    errorDetails: {
+                        errorMessage: this.options.errorMessage,
+                        errorCode: this.defaultErrorCode
+                    }
+                };            
+            return this.returnError();
         }
 
         return { value: text };

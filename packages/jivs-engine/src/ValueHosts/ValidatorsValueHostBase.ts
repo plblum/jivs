@@ -2,29 +2,29 @@
  * A ValueHost that uses the Validator class to provide validation.
  * @module jivs-engine/ValueHosts/AbstractClasses/ValidatorsValueHostBase
  */
+import { ConditionType } from '../Conditions/ConditionTypes';
 import { ValueHostName } from '../DataTypes/BasicTypes';
-import { LoggingLevel } from '../Interfaces/LoggingService';
-import { objectKeysCount, cleanString } from '../Utilities/Utilities';
-import { IValueHostResolver } from '../Interfaces/ValueHostResolver';
+import { AsyncValidatorConfig, isAsyncValidatorConfig } from '../Interfaces/AsyncValidator';
 import { ConditionCategory, ConditionEvaluateResult, ICondition } from '../Interfaces/Conditions';
-import { ValidateOptions, ValueHostValidateResult, ValidationStatus, ValidationSeverity, IssueFound } from '../Interfaces/Validation';
+import { LoggingLevel } from '../Interfaces/LoggingService';
+import { IssueFound, ValidateOptions, ValidationSeverity, ValidationStatus, ValueHostValidateResult } from '../Interfaces/Validation';
 import { IValidator, ValidatorConfig, ValidatorType } from '../Interfaces/Validator';
-import { assertNotEmptyString, assertNotNull } from '../Utilities/ErrorHandling';
 import
     {
+        InjectedErrorValidatorErrorCode,
+        IValidatorsValueHost,
         ValidatorsValueHostBaseConfig, ValidatorsValueHostBaseInstanceState,
-        IValidatorsValueHost, ValidatorsValueHostSetValueOptions,
-        type InjectedError, InjectedErrorValidatorErrorCode
+        ValidatorsValueHostSetValueOptions,
+        type InjectedError
     } from '../Interfaces/ValidatorsValueHostBase';
-import { ValidatableValueHostBase, ValidatableValueHostBaseGenerator } from './ValidatableValueHostBase';
-import { ConditionType } from '../Conditions/ConditionTypes';
-import { IValueHostsManager } from '../Interfaces/ValueHostsManager';
 import { IValueHost } from '../Interfaces/ValueHost';
-import { ErrorMessagesService } from '../Services/ErrorMessagesService';
-import { resolveErrorCode } from '../Utilities/Validation';
-import { AsyncValidatorConfig, isAsyncValidatorConfig } from '../Interfaces/AsyncValidator';
-import { ValueHostValidationRunner } from './ValueHostValidationRunner';
+import { IValueHostResolver } from '../Interfaces/ValueHostResolver';
+import { IValueHostsManager } from '../Interfaces/ValueHostsManager';
+import { assertNotEmptyString, assertNotNull } from '../Utilities/ErrorHandling';
 import { LoggingFacade } from '../Utilities/LoggingFacade';
+import { cleanString, objectKeysCount } from '../Utilities/Utilities';
+import { ValidatableValueHostBase, ValidatableValueHostBaseGenerator } from './ValidatableValueHostBase';
+import { ValueHostValidationRunner } from './ValueHostValidationRunner';
 
 /**
  * Standard implementation of IValidatorsValueHost. It owns a list of Validators
@@ -282,10 +282,10 @@ export abstract class ValidatorsValueHostBase<TConfig extends ValidatorsValueHos
             conditionCreator: (valConfig) => new InjectedErrorCondition(),
             conditionConfig: null,
             errorCode: errorCode, // may be null
-            errorMessage: injectedError.errorMessage,
-            errorMessagel10n: injectedError.errorMessagel10n ?? ErrorMessagesService.getErrorMessagel10nText(errorCode, null),
+            errorMessage: injectedError.errorMessage, // may be null to favor ErrorMessagesService localization
+            errorMessagel10n: injectedError.errorMessagel10n,
             summaryMessage: injectedError.summaryMessage,
-            summaryMessagel10n: injectedError.summaryMessagel10n ?? ErrorMessagesService.getSummaryMessagel10nText(errorCode, null),
+            summaryMessagel10n: injectedError.summaryMessagel10n,
             // always severe since its blocking. It stops further processing of validators, and the user must fix it before continuing.
             severity: ValidationSeverity.Severe
         };

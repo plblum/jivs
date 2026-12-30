@@ -9,6 +9,7 @@ import { DataTypeResolution } from '../Interfaces/DataTypes';
 import { assertNotNull, assertWeakRefExists, CodingError } from '../Utilities/ErrorHandling';
 import { escapeRegExp, hasLetters, hasMultipleOccurances, onlyTheseCharacters } from '../Utilities/Utilities';
 import { IJivsServices } from '../Interfaces/JivsServices';
+import { ErrorMessageAsFallbackPrefix } from '../Interfaces/Validator';
 
 
 /**
@@ -191,8 +192,8 @@ export abstract class DataTypeParserBase<TDataType, TOptions extends DataTypePar
     /**
      * Utility to use when the parser needs to return an error in DataTypeResolution. 
      * It will use the errorCode property to provide a default errorCode if one is not supplied.
-     * Error messages will have a generated localization key based on the LookupKey of the parser:
-     * {errorCode}_{LookupKey}_l10n
+     * The ErrorMessagesService will provide defaults if you don't supply a message
+     * through the ErrorMessagesService.registerErrorMessage() and registerSummaryMessage() methods.
      * @param message - The error message to return in the DataTypeResolution.
      * @param errorCode - Optional error code to return in the DataTypeResolution. If not supplied, the default errorCode property is used.
      * @returns 
@@ -201,10 +202,14 @@ export abstract class DataTypeParserBase<TDataType, TOptions extends DataTypePar
     {
         if (!errorCode)
             errorCode = this.defaultErrorCode;
+        message = message ?? this.defaultErrorMessage;
+        // Prefix tells Validator.getErrorMessageTemplate to favor the ErrorMessagesService for default messages
+        // only use this one if it has no default from the ErrorMessagesService.
+        if (message && !message.startsWith(ErrorMessageAsFallbackPrefix))
+            message = ErrorMessageAsFallbackPrefix + message;
         return {
             errorDetails: {
-                errorMessage: message ?? this.defaultErrorMessage,
-                errorMessagel10n: `${errorCode}_${this.supportedLookupKey}_l10n`,
+                errorMessage: message,
                 errorCode: errorCode
             }
         };

@@ -15,7 +15,7 @@ import { ValueHostValidationState } from "../../src/Interfaces/ValidatableValueH
 import { ValueHostValidateResult, ValidationStatus, ValidationSeverity, ValidateOptions, IssueFound, IssueType, ValidationState, ValidationRunOutcome } from "../../src/Interfaces/Validation";
 import { IValueHostsManager, StateContainer, ValueHostsManagerConfig } from "../../src/Interfaces/ValueHostsManager";
 import { IJivsServices } from "../../src/Interfaces/JivsServices";
-import { IValidator, IValidatorFactory, ValidatorConfig, ValidatorConfigBase, ValidatorType, ValidatorValidateResult } from "../../src/Interfaces/Validator";
+import { ErrorMessageAsFallbackPrefix, IValidator, IValidatorFactory, ValidatorConfig, ValidatorConfigBase, ValidatorType, ValidatorValidateResult } from "../../src/Interfaces/Validator";
 import { AsyncValidatorConfig, AsyncValidatorEvaluateHandler, AsyncValidatorEvaluationResult, RestartWhenPending } from "../../src/Interfaces/AsyncValidator";
 import { ValidatorsValueHostBaseConfig, IValidatorsValueHost } from "../../src/Interfaces/ValidatorsValueHostBase";
 import {
@@ -41,6 +41,7 @@ import { ErrorMessagesService } from '../../src/Services/ErrorMessagesService';
 import { restoreCapturedState } from '../TestSupport/utilities';
 import { EqualToConditionConfig, EqualToCondition } from '../../src/Conditions/ComparisonCondition_classes';
 import { CodingError } from '../../src/Utilities/ErrorHandling';
+import { DataTypeParserBase } from '../../src/DataTypes/DataTypeParserBase';
 
 /**
  * Used to test the abstract class. We won't be testing overridden abstract methods.
@@ -4226,7 +4227,7 @@ describe('injectedErrors', () =>
                 "*": 'Localized Summary Message',
             });
             setup.valueHost.setInjectedError({
-                errorMessage: 'ERROR'
+                errorMessage: ErrorMessageAsFallbackPrefix + 'ERROR'
             });
             let vr = setup.valueHost.validate();
             expect(vr).toBeDefined();
@@ -4256,7 +4257,7 @@ describe('injectedErrors', () =>
                 "*": 'Localized Summary Message',
             });
             setup.valueHost.setInjectedError({
-                errorMessage: 'ERROR',
+                errorMessage: ErrorMessageAsFallbackPrefix + 'ERROR',
                 summaryMessage: 'SUMMARY',
                 summaryMessagel10n: ErrorMessagesService.getSummaryMessagel10nText(errorCode, null),
             });
@@ -4308,6 +4309,52 @@ describe('injectedErrors', () =>
             expect(state).not.toBeNull();
             expect(state.injectedError).toBeDefined();  // prove it is still there after validate() is called
         });        
+        test('InjectedError errorMessage without the fallback prefix is used instead of the registered error message', () =>
+        {
+            let setup = setupValidatorsValueHostBaseForValidate(null, null);
+            let errorMessagesService = setup.services.errorMessagesService as ErrorMessagesService;
+            errorMessagesService.registerErrorMessage(InjectedErrorValidatorErrorCode, null, {
+                '*': 'Registered Error Message',
+            });
+            setup.valueHost.setInjectedError({
+                errorMessage: 'ERROR'
+            });
+            let vr = setup.valueHost.validate();
+            expect(vr!.issuesFound![0].errorMessage).toBe('ERROR');
+        });
+        // A parser supplies only a fallback error message, never a summary message.
+        // Messages registered for the data type must win over that fallback and over the generic ones for the error code.
+        test('InjectedError from a parser without a summary message uses the messages registered for the errorCode and data type', () =>
+        {
+            const datatype = 'Country';
+            let setup = setupValidatorsValueHostBase({ dataType: datatype, label: 'Home country' });
+            let errorMessagesService = setup.services.errorMessagesService as ErrorMessagesService;
+            errorMessagesService.registerErrorMessage(DataTypeParserBase.ParserErrorCode, null, {
+                '*': 'Invalid value.'
+            });
+            errorMessagesService.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, null, {
+                '*': '{Label} has an invalid value.'
+            });         
+            errorMessagesService.registerErrorMessage(DataTypeParserBase.ParserErrorCode, datatype, {
+                '*': 'EM: We only support these countries.'
+            });            
+            errorMessagesService.registerSummaryMessage(DataTypeParserBase.ParserErrorCode, datatype, {
+                '*': 'SEM: We only support these countries.'
+            });
+            setup.valueHost.setInjectedError({
+                errorCode: DataTypeParserBase.ParserErrorCode,
+                errorMessage: ErrorMessageAsFallbackPrefix + 'Invalid entry'
+            });
+            let vr = setup.valueHost.validate();
+            expect(vr!.issuesFound).toEqual([{
+                errorMessage: 'EM: We only support these countries.',
+                summaryMessage: 'SEM: We only support these countries.',
+                severity: ValidationSeverity.Severe,
+                doNotSave: true,
+                valueHostName: 'Field1',
+                errorCode: DataTypeParserBase.ParserErrorCode,
+            }]);
+        });
     });
 
 });
