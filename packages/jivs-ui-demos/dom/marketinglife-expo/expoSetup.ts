@@ -466,7 +466,7 @@ function registerExpoEmailAddress(services: IJivsServices): void
 {
     // Provide a condition that uses a regular expression to validate email addresses
     // We've created it elsewhere as EmailAddressCondition.
-    // Here will register it with the condition factory and 
+    // Here we register it with the condition factory and 
     // use it for data type checking validation.
     services.conditionFactory.register<EmailAddressConditionConfig>(
         EmailAddressConditionType,
@@ -516,12 +516,12 @@ export function setupJivsForRegistrationForm(model: RegistrationData): ValueHost
     const services = createExpoJivsServices();  // will only create it the first time called
     // Configure the rules for the Expo form and use it to create the ValueHostsManager
     const config = new ExpoFormRules(services).configure();
-    config.containerIdentifier = '#expo-form';
+    config.containerIdentifier = '#expo-form';  // points to <form id="expo-form"> in the HTML
     const manager = new ValueHostsManager(config);
 
     // Attach the form elements to the manager using jivs-dom
     FormInstaller.install(manager, new SimpleDomElementCollector(),
-        true, false, ['DiscountFromCode']); // NOTE: The array contains fields that have no editor but will be used.
+        true, false, ['DiscountFromCode']); // keep DiscountFromCode enabled even though it has no editor.
     
     // Populate both the ValueHosts and editors with values from the model
     new ModelReader(manager, model).read(); // also finishes by running initial validation and executing any calculations
