@@ -14,6 +14,11 @@ import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { ConditionEvaluateResult } from '@plblum/jivs-engine/build/Interfaces/Conditions';
 import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { RegistrationModelRules } from './RegistrationModelRules';
+import { nullable } from '@plblum/jivs-engine/build/ValueHosts/ValueHostBase';
+
+//CAPTURE:order-currency-rules
+export const ExpoWholeDollarFormatterKey = 'ExpoWholeDollarUSD';
+//ENDCAPTURE
 
 //CAPTURE:form-labels
 const formLabels = {
@@ -148,45 +153,65 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         adapter.modify('Day1', {
             group: 'Payment',
             label: formLabels.Day1['en-US'],
-            labell10n: 'Expo.Label.Day1'
+            labell10n: 'Expo.Label.Day1',
+            initialValue: true
+        }).validator(ConditionType.Any, {
+            errorMessage: 'Select at least one day.',
+            errorMessagel10n: 'Expo.Validation.Days'
         });
         adapter.modify('Day2', {
             group: 'Payment',
             label: formLabels.Day2['en-US'],
-            labell10n: 'Expo.Label.Day2'
+            labell10n: 'Expo.Label.Day2',
+            initialValue: true
         });
         //ENDCAPTURE
         adapter.modify('DiscountFromCode', {
             group: 'Payment',
             label: formLabels.DiscountFromCode['en-US'],
-            labell10n: 'Expo.Label.DiscountFromCode'
+            labell10n: 'Expo.Label.DiscountFromCode',
+            formatterLookupKey: ExpoWholeDollarFormatterKey            
         });
         //CAPTURE:field-order-amount
+        //CAPTURE:order-currency-rules
+        // Keep the native currency value while selecting the registered whole-dollar formatter.
         adapter.modify('Amount', {
             group: 'Payment',
             label: formLabels.Amount['en-US'],
-            labell10n: 'Expo.Label.Amount'
+            labell10n: 'Expo.Label.Amount',
+            formatterLookupKey: ExpoWholeDollarFormatterKey
         });
+        //ENDCAPTURE
         //ENDCAPTURE
         //CAPTURE:field-order-discount
         adapter.modify('Discount', {
             group: 'Payment',
             label: formLabels.Discount['en-US'],
-            labell10n: 'Expo.Label.Discount'
+            labell10n: 'Expo.Label.Discount',
+            formatterLookupKey: ExpoWholeDollarFormatterKey
         });
         //ENDCAPTURE
         //CAPTURE:field-order-total
+        // Show n/a when the calculation has no value, such as when no day is selected.
+        // The calculation object is replaced as a whole, so it repeats the model's source.
         adapter.modify('TotalDue', {
             group: 'Payment',
             label: formLabels.TotalDue['en-US'],
-            labell10n: 'Expo.Label.TotalDue'
+            labell10n: 'Expo.Label.TotalDue',
+            formatterLookupKey: ExpoWholeDollarFormatterKey,
+            calculation: {
+                sourceValueHostName: 'TotalDueCalc',
+                textForUndefined: 'n/a',
+                textForUndefinedl10n: 'Expo.Text.Unavailable'
+            }
         });
         //ENDCAPTURE
         //CAPTURE:field-order-paid
         adapter.modify('Paid', {
             group: 'Payment',
             label: formLabels.Paid['en-US'],
-            labell10n: 'Expo.Label.Paid'
+            labell10n: 'Expo.Label.Paid',
+            formatterLookupKey: ExpoWholeDollarFormatterKey
         });
         //ENDCAPTURE
         //CAPTURE:field-order-payment-state
@@ -199,6 +224,12 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
             summaryMessage: 'Payment approval is required.',
             summaryMessagel10n: 'Expo.Validation.PaymentApproval'
         });
+        adapter.modify('PaymentState').validator(ConditionType.EqualTo, {
+            errorMessage: 'Payment approval is required.',
+            errorMessagel10n: 'Expo.Validation.PaymentApproval',
+            summaryMessage: 'Payment approval is required.',
+            summaryMessagel10n: 'Expo.Validation.PaymentApproval'
+        });
         //ENDCAPTURE
 
         //CAPTURE:field-order-transaction-id
@@ -206,15 +237,17 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
             group: 'Payment',
             label: formLabels.TransactionId['en-US'],
             labell10n: 'Expo.Label.TransactionId'
+        }).validator(ConditionType.RegExp, {
+            errorMessage: 'Invalid transaction ID.',
+            errorMessagel10n: 'Expo.Validation.TransactionId'
         });
         //ENDCAPTURE
 
         //CAPTURE:field-discount-code
-        adapter.field('DiscountCode', LookupKey.String, {
+        adapter.field('DiscountCode', nullable(LookupKey.String), {
             label: formLabels.DiscountCode['en-US'],
             labell10n: 'Expo.Label.DiscountCode',
             group: 'Payment',
-            nullable: true,
             initialValue: null,
             writerRule: {
                 when: 'always',

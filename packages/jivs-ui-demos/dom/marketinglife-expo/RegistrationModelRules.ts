@@ -12,11 +12,8 @@ import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import type { ICalcValueHost } from '@plblum/jivs-engine/build/Interfaces/CalcValueHost';
 import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import type { IValueHostsManager } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
+import { nullable } from '@plblum/jivs-engine/build/ValueHosts/ValueHostBase';
 import { EmailAddressLookupKey } from './EmailAddressDataType';
-
-//CAPTURE:order-currency-rules
-export const ExpoWholeDollarFormatterKey = 'ExpoWholeDollarUSD';
-//ENDCAPTURE
 
 //CAPTURE:registrationdata
 /** Registration and order data shared with the simulated server, with all amounts in USD. */
@@ -56,28 +53,22 @@ export class RegistrationModelRules extends ValueHostRulesBase
 
     protected override configureRules(builder: IValueHostsManagerConfigBuilder): void
     {
-        // Nullable fields use null for an empty value; required validators still enforce their rules.
+        // Nullable fields accept null; required validators decide whether a value is needed.
         //CAPTURE:field-first-name
-        builder.field('FirstName', LookupKey.String, {
-            propertyName: 'firstName',
-            nullable: true,
-            initialValue: null
+        builder.field('FirstName', nullable(LookupKey.String), {
+            propertyName: 'firstName'
         })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-last-name
-        builder.field('LastName', LookupKey.String, {
-            propertyName: 'lastName',
-            nullable: true,
-            initialValue: null
+        builder.field('LastName', nullable(LookupKey.String), {
+            propertyName: 'lastName'
         })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-job-title
-        builder.field('JobTitle', LookupKey.String, {
-            propertyName: 'jobTitle',
-            nullable: true,
-            initialValue: null
+        builder.field('JobTitle', nullable(LookupKey.String), {
+            propertyName: 'jobTitle'
         })
             .when(
                 (when) => when.fieldValue('Role').equalTo('Senior management'),
@@ -85,18 +76,14 @@ export class RegistrationModelRules extends ValueHostRulesBase
             );
         //ENDCAPTURE
         //CAPTURE:field-home-country
-        builder.field('HomeCountry', 'Country', {
-            propertyName: 'homeCountry',
-            nullable: true,
-            initialValue: null
+        builder.field('HomeCountry', nullable('Country'), {
+            propertyName: 'homeCountry'
         })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-home-state
-        builder.field('HomeState', 'USState', {
-            propertyName: 'homeState',
-            nullable: true,
-            initialValue: null
+        builder.field('HomeState', nullable('USState'), {
+            propertyName: 'homeState'
         })
             .when(
                 (when) => when.fieldValue('HomeCountry').equalTo('United States'),
@@ -104,34 +91,26 @@ export class RegistrationModelRules extends ValueHostRulesBase
             );
         //ENDCAPTURE
         //CAPTURE:field-company-name
-        builder.field('CompanyName', LookupKey.String, {
-            propertyName: 'companyName',
-            nullable: true,
-            initialValue: null
+        builder.field('CompanyName', nullable(LookupKey.String), {
+            propertyName: 'companyName'
         })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-company-email
-        builder.field('CompanyEmail', EmailAddressLookupKey, {
-            propertyName: 'companyEmail',
-            nullable: true,
-            initialValue: null
+        builder.field('CompanyEmail', nullable(EmailAddressLookupKey), {
+            propertyName: 'companyEmail'
         })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-business-type
-        builder.field('BusinessType', LookupKey.String, {
-            propertyName: 'businessType',
-            nullable: true,
-            initialValue: null
+        builder.field('BusinessType', nullable(LookupKey.String), {
+            propertyName: 'businessType'
         })
             .requireText();
         //ENDCAPTURE
         //CAPTURE:field-role
-        builder.field('Role', LookupKey.String, {
-            propertyName: 'role',
-            nullable: true,
-            initialValue: null
+        builder.field('Role', nullable(LookupKey.String), {
+            propertyName: 'role'
         })
             .requireText();
         //ENDCAPTURE
@@ -151,68 +130,48 @@ export class RegistrationModelRules extends ValueHostRulesBase
         //CAPTURE:order-days
         // Day 1 owns the rule, which succeeds when either checkbox is selected.
         builder.field('Day1', LookupKey.Boolean, {
-            propertyName: 'day1',
-            initialValue: true
+            propertyName: 'day1'
         })
             .any((children) => {
                 children.fieldValue('Day1').equalTo(true);
                 children.fieldValue('Day2').equalTo(true);
             }, {
-                errorMessage: 'Select at least one day.',
-                errorMessagel10n: 'Expo.Validation.Days'
+                errorMessage: 'Select at least one day.'
             });
         builder.field('Day2', LookupKey.Boolean, {
-            propertyName: 'day2',
-            initialValue: true
+            propertyName: 'day2'
         });
         //ENDCAPTURE
         //CAPTURE:field-order-discount
         // The lookup writes its result here; the entered code stays in the form.
         builder.field('DiscountFromCode', LookupKey.Currency, {
             propertyName: 'discountFromCode',
-            formatterLookupKey: ExpoWholeDollarFormatterKey,
             initialValue: 0
         });
         //ENDCAPTURE
         //CAPTURE:field-order-payment-state
         // The application updates this field when the simulated payment completes.
-        builder.field('PaymentState', LookupKey.String, {
-            propertyName: 'paymentState',
-            nullable: true,
-            initialValue: null
+        builder.field('PaymentState', nullable(LookupKey.String), {
+            propertyName: 'paymentState'
         })
-            .requireText({
-                errorMessage: 'Payment approval is required.',
-                errorMessagel10n: 'Expo.Validation.PaymentApproval',
-                summaryMessage: 'Payment approval is required.',
-                summaryMessagel10n: 'Expo.Validation.PaymentApproval'
-            })
+            .requireText()
             .equalTo('approved', {
-                errorMessage: 'Payment approval is required.',
-                errorMessagel10n: 'Expo.Validation.PaymentApproval',
-                summaryMessage: 'Payment approval is required.',
-                summaryMessagel10n: 'Expo.Validation.PaymentApproval'
+                errorMessage: 'Payment approval is required.'
             });
         //ENDCAPTURE
         //CAPTURE:field-order-transaction-id
         // An ID is optional, but a supplied ID must have the expected format.
-        builder.field('TransactionId', LookupKey.String, {
-            propertyName: 'transactionId',
-            nullable: true,
-            initialValue: null
+        builder.field('TransactionId', nullable(LookupKey.String), {
+            propertyName: 'transactionId'
         })
             .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, {
-                errorMessage: 'Invalid transaction ID.',
-                errorMessagel10n: 'Expo.Validation.TransactionId'
+                errorMessage: 'Invalid transaction ID.'
             });
         //ENDCAPTURE
         //CAPTURE:field-order-paid
         // Paid records the amount charged rather than tracking subsequent calculations.
-        builder.field('Paid', LookupKey.Currency, {
-            propertyName: 'paid',
-            formatterLookupKey: ExpoWholeDollarFormatterKey,
-            nullable: true,
-            initialValue: null
+        builder.field('Paid', nullable(LookupKey.Currency), {
+            propertyName: 'paid'
         });
         //ENDCAPTURE
 
@@ -225,16 +184,12 @@ export class RegistrationModelRules extends ValueHostRulesBase
             calcFn: calculateAmount,
             dependencyValueHostNames: ['Day1', 'Day2', 'DayPrice']
         });
-        //CAPTURE:order-currency-rules
-        // Keep the native currency value while selecting the registered whole-dollar formatter.
         builder.field('Amount', LookupKey.Currency, {
             propertyName: 'amount',
-            formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'AmountCalc'
             }
         });
-        //ENDCAPTURE
         //ENDCAPTURE
         //CAPTURE:field-order-discount
         // Combine the two-day offer and the lookup result whenever their inputs change.
@@ -246,10 +201,9 @@ export class RegistrationModelRules extends ValueHostRulesBase
                 'Day1', 'Day2', 'Amount', 'TwoDayDiscountRate', 'DiscountFromCode'
             ]
         });
-        // Publish the calculated native value through a formatted Currency FieldValueHost.
+        // Publish the calculated native value through a Currency FieldValueHost.
         builder.field('Discount', LookupKey.Currency, {
             propertyName: 'discount',
-            formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
                 sourceValueHostName: 'DiscountCalc'
             }
@@ -263,14 +217,10 @@ export class RegistrationModelRules extends ValueHostRulesBase
             calcFn: calculateTotalDue,
             dependencyValueHostNames: ['Day1', 'Day2', 'Amount', 'Discount']
         });
-        // Show n/a when the calculation has no value, such as when no day is selected.
         builder.field('TotalDue', LookupKey.Currency, {
             propertyName: 'totalDue',
-            formatterLookupKey: ExpoWholeDollarFormatterKey,
             calculation: {
-                sourceValueHostName: 'TotalDueCalc',
-                textForUndefined: 'n/a',
-                textForUndefinedl10n: 'Expo.Text.Unavailable'
+                sourceValueHostName: 'TotalDueCalc'
             }
         });
         //ENDCAPTURE

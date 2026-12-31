@@ -358,7 +358,7 @@ async function start(): Promise<void>
                     selector: `[data-expo-order-field-update="${ field.name }"]`, source: pageCode, topic: 'payment-order-link'
                 })),
             { selector: '[data-expo-currency-formatter]', source: setupCode, topic: 'order-currency-formatter' },
-            { selector: '[data-expo-currency-rules]', source: rulesCode, topic: 'order-currency-rules' },
+            { selector: '[data-expo-currency-rules]', source: formRulesCode, topic: 'order-currency-rules' },
             { selector: '[data-expo-tab-validation]', source: pageCode, topic: 'tab-groups' },
             { selector: '[data-expo-discount-code-rules]', source: formRulesCode, topic: 'field-discount-code' },
             { selector: '[data-expo-discount-code-lookup]', source: orderCode, topic: 'discount-code-lookup' },

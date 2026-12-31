@@ -5,11 +5,12 @@ import { valueHost } from '@plblum/jivs-builder/build/Builder/ValidatorBuilder';
 import type { IFormConfigAdapter, IValueHostsManagerConfigBuilder } from '@plblum/jivs-builder/build/Interfaces/ManagerConfigBuilder';
 import type { IAdaptModelRulesToForm } from '@plblum/jivs-builder/build/Interfaces/ValueHostRules';
 import { ValueHostRulesBase } from '@plblum/jivs-builder/build/ValueHostRules/ValueHostRules';
+import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import type { IJivsServices } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
 import { CreditCardLookupKey } from './CreditCardNumberDataType';
 import { ExpiryLookupKey } from './ExpiryDataType';
-import { ExpoWholeDollarFormatterKey } from './RegistrationModelRules';
+import { ExpoWholeDollarFormatterKey } from './ExpoFormRules';
 
 //CAPTURE:payment-rules
 // The card model sent to the simulated API. The amount is supplied separately.
@@ -36,37 +37,31 @@ export class PaymentModelRules extends ValueHostRulesBase
         // The length range is an additional rule for this demo, not a universal card-network rule.
         builder.field('CardNumber', CreditCardLookupKey, {
             propertyName: 'cardNumber',
-            label: 'Card number',
             nullable: true,
             initialValue: null
         }).requireText().stringLength(19, {
             minimum: 12,
             supportsDuringEdit: false,
-            errorMessage: 'Enter 12 to 19 digits.',
-            errorMessagel10n: 'Expo.Validation.CardLength'
+            errorMessage: 'Enter 12 to 19 digits.'
         });
 
         // Expiry is a UTC Date for the first of the month; the current month is still valid.
         builder.field('Expiry', ExpiryLookupKey, {
             propertyName: 'expiry',
-            label: 'Expiry',
             nullable: true,
             initialValue: null
-        }).notNull({ errorMessage: 'Enter an expiry date.', errorMessagel10n: 'Expo.Validation.ExpiryRequired' })
+        }).notNull({ errorMessage: 'Enter an expiry date.' })
             .greaterThanOrEqual(valueHost('CurrentMonth'), {
-                errorMessage: 'The card has expired.',
-                errorMessagel10n: 'Expo.Validation.ExpiredCard'
+                errorMessage: 'The card has expired.'
             });
 
         // Keep the security code as text so leading zeroes are preserved.
         builder.field('SecurityCode', LookupKey.String, {
             propertyName: 'securityCode',
-            label: 'Security code',
             nullable: true,
             initialValue: null
         }).requireText().regExp(/^\d{3,4}$/, {
-            errorMessage: 'Enter 3 or 4 digits.',
-            errorMessagel10n: 'Expo.Validation.SecurityCode'
+            errorMessage: 'Enter 3 or 4 digits.'
         });
     }
 }
@@ -78,9 +73,25 @@ export class PaymentFormRules extends PaymentModelRules implements IAdaptModelRu
 {
     public adaptToForm(adapter: IFormConfigAdapter): void
     {
-        adapter.modify('CardNumber', { labell10n: 'Expo.Label.CardNumber' });
-        adapter.modify('Expiry', { labell10n: 'Expo.Label.Expiry' });
-        adapter.modify('SecurityCode', { labell10n: 'Expo.Label.SecurityCode' });
+        adapter.modify('CardNumber', { label: 'Card number', labell10n: 'Expo.Label.CardNumber' })
+            .validator(ConditionType.StringLength, {
+                errorMessage: 'Enter 12 to 19 digits.',
+                errorMessagel10n: 'Expo.Validation.CardLength'
+            });
+        adapter.modify('Expiry', { label: 'Expiry', labell10n: 'Expo.Label.Expiry' })
+            .validator(ConditionType.NotNull, {
+                errorMessage: 'Enter an expiry date.',
+                errorMessagel10n: 'Expo.Validation.ExpiryRequired'
+            });
+        adapter.modify('Expiry').validator(ConditionType.GreaterThanOrEqual, {
+            errorMessage: 'The card has expired.',
+            errorMessagel10n: 'Expo.Validation.ExpiredCard'
+        });
+        adapter.modify('SecurityCode', { label: 'Security code', labell10n: 'Expo.Label.SecurityCode' })
+            .validator(ConditionType.RegExp, {
+                errorMessage: 'Enter 3 or 4 digits.',
+                errorMessagel10n: 'Expo.Validation.SecurityCode'
+            });
         // The dialog captures the order total here; the writer leaves it out of the card model.
         adapter.field('Amount', LookupKey.Currency, {
             formatterLookupKey: ExpoWholeDollarFormatterKey,

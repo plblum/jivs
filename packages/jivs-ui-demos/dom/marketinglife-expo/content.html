@@ -459,43 +459,47 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ul>
     </article>
     <article data-demo-topic="rules">
-        <b>Model business rules</b> tell Jivs what data the application works with, how to validate it, and how related values are
+        <h1>Model business rules</h1>
+        <p><b>Model business rules</b> tell Jivs what data the application works with, how to validate it, and how related values are
         calculated. Jivs keeps your rules in distinct objects, separate from the UI. Those objects are 
      subclassed from 
     <a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/ValueHost_Rules/Home.md"
         target="_blank" rel="noopener noreferrer" aria-label="ValueHost Rules documentation (opens in a new tab)">
         <code>ValueHostRulesBase</code><span aria-hidden="true">↗</span></a>. Start with a direct subclass for your model kept in your business logic codebase.
      The form can use it directly or adapt it by subclassing.</p>
-    <p>Expo uses both, with the model described in <code>RegistrationModelRules</code> and
+    <p>Expo uses both subclasses, with the model described in <code>RegistrationModelRules</code> and
         the form adaptation handled by <code>ExpoFormRules</code>.</p>
-     <h1>Describing Expo's Model to Jivs</h1>
+     <h2>Describing Expo's model to Jivs</h2>
      <p>Let's start with the model itself, <code>RegistrationData</code>.</p>
         <pre><code class="language-typescript" data-expo-registrationdata-code></code></pre>
 
-        <h2>Build the ValueHostRulesBase subclass for the Model</h2>
+        <h3>Build the ValueHostRulesBase subclass for the model</h3>
         <p><code>RegistrationModelRules</code> is a direct subclass of 
             <a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/ValueHost_Rules/Home.md"
                 target="_blank" rel="noopener noreferrer" aria-label="ValueHost Rules documentation (opens in a new tab)">
-                <code>ValueHostRulesBase</code><span aria-hidden="true">↗</span></a> that describes the model.
-            In this case, it defines the registration and order rules.</p>
+                <code>ValueHostRulesBase</code><span aria-hidden="true">↗</span></a>.
+            Here it defines the model's registration and order rules.</p>
         <p>As you explore its code below, notice how it defines fields, conditional validators, and calculated values.</p>
         <pre><code class="language-typescript" data-expo-rules-code></code></pre>
         <p>A closer look at the code:</p>
         <ul>
-            <li>Most validators do not specify any error messages. They resolve the messages from our Message Library.
-                This allows the UI to change the Message Library's messages from what another consumer, like a server, might use.
-            </li>
-            <li>Conditional validators require a job title for senior management and a state for a US country.</li>
+            <li>Most validators do not specify an error message. Jivs gets it from the 
+                <a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/JivsServices/ErrorMessagesService.md"
+                    target="_blank" rel="noopener noreferrer" aria-label="Error Messages Service documentation (opens in a new tab)">
+                    Message Library<span aria-hidden="true">↗</span></a>, so the form and server can each
+            word it differently.</li>
+            <li>Conditional validators require a job title for senior management and a state when the country is the US.</li>
             <li>Calculated fields keep the amounts available for display and model output.</li>
-            <li>In Expo, fields that start empty allow <code>null</code> as a native value. Required validators still decide whether an empty field is acceptable.</li>
+            <li>In Expo, fields that may be empty use <code>nullable()</code> to accept 
+                <code>null</code>. Required validators still decide whether an empty field is acceptable.</li>
         </ul>
 
 
-        <h2>Adapt the rules for the form</h2>
+        <h3>Adapt the rules for the form</h3>
         <p><code>ExpoFormRules</code> subclasses our model's rules in <code>RegistrationModelRules</code> and
             implements <code>IAdaptModelRulesToForm</code>.
-            It supplies localized labels, validation groups, enables the state field only for a US country, and adds 
-            its own UI-specific field, DiscountCode.</p>
+            It supplies localized labels and messages, validation groups and number formatting. It also enables the state field only
+            when the country is the United States, and adds a UI-only field, <code>DiscountCode</code>.</p>
 
         <pre><code class="language-typescript" data-expo-form-rules-code></code></pre>
         <p>A closer look at the code:</p>
@@ -503,8 +507,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
             <li>The group property reflects a Validation Group name. This is used when you have several subsections
                 within the form that need separate validation. Our Registration tab uses "Contact"; Order uses "Payment".
             </li>
-            <li>Each field's adaptation supplies a default label and localization key. The label table
-                and registration follow the form rules.</li>            
+            <li>Each field's adaptation supplies a default label and localization key.</li>            
             <li>The state enabler treats an undetermined country comparison as no match, so an empty or
                 unparseable country does not leave the state field enabled.</li>
         </ul>

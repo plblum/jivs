@@ -42,8 +42,8 @@ import {
     invalidYearErrorCode
 } from './ExpiryDataType';
 import { StringMappingParser } from './StringMappingParser';
-import { ExpoFormRules, registerExpoFormLabels } from './ExpoFormRules';
-import { ExpoWholeDollarFormatterKey, RegistrationData } from './RegistrationModelRules';
+import { ExpoFormRules, ExpoWholeDollarFormatterKey, registerExpoFormLabels } from './ExpoFormRules';
+import { RegistrationData } from './RegistrationModelRules';
 import { configureJivsDom } from '../../src/jivs-setup/configureJivsDom';
 import { createJivsServices } from './createJivsServices';
 import { registerExpoPaymentPresentations } from './expoPaymentPresentations';
