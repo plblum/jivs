@@ -14,7 +14,7 @@ import Prism from 'prismjs';
 import { html_beautify } from 'js-beautify';
 import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import { extractCapturedTypeScript, loadDemoShell } from '../../src/demo-shell';
-import { createExpoJivsServices, setupValueHostsManager } from './expoSetup';
+import { createExpoJivsServices, setupJivsForRegistrationForm } from './expoSetup';
 import { createEmptyRegistrationData } from './RegistrationModelRules';
 import { installHomeStateBehavior, installRegistrationQuickFill } from './expoRegistration';
 import { installExpoOrderBehavior, resetExpoLookupState } from './expoOrder';
@@ -264,7 +264,7 @@ async function start(): Promise<void>
         // DEMO: Set up the ValueHostsManager and attach the UI elements to Jivs via SimpleDom
         resetExpoLookupState();
         
-        const manager = setupValueHostsManager(createEmptyRegistrationData());
+        const manager = setupJivsForRegistrationForm(createEmptyRegistrationData());
         const text = new ExpoText(manager);
         const localizedAttributes = [
             { selector: '.expo-language-switcher', key: 'DemoLanguage', fallback: 'Demo language' },
@@ -319,7 +319,8 @@ async function start(): Promise<void>
         installExpoSubmission(manager, formArea, text);
 
         const examples = [
-            { selector: '[data-expo-loading-code]', source: setupCode, topic: 'loading' },
+            { selector: '[data-expo-loading-services-code]', source: setupCode, topic: 'loading-services' },
+            { selector: '[data-expo-loading-manager-code]', source: setupCode, topic: 'submission-manager-factory' },
             { selector: '[data-expo-rules-code]', source: rulesCode, topic: 'rules' },
             { selector: '[data-expo-form-rules-code]', source: formRulesCode, topic: 'form-rules' },
             { selector: '[data-expo-form-labels-code]', source: formRulesCode, topic: 'form-labels' },

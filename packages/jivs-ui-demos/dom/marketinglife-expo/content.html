@@ -342,28 +342,107 @@ Key features: keeps user-facing form and documentation markup separate from the 
 
 <section data-demo-topic-list>
     <article data-demo-topic="intro">
-        <h1>MarketingLife Expo</h1>
-        <p>This demo will combine attendee registration, event ordering, simulated payment, and submission
-            exploration in the Jivs Demo Shell.</p>
+        <h1>An extensive demo of Jivs in action</h1>
+        <p>MarketingLife Expo is an event registration form that emulates how you 
+            might register for an event online.</p>
+        <p>Among the features demonstrated are:
+            <ul>
+                <li>Model business rules: Define rules once and adapt them for the form.</li>
+                <li>Jivs-DOM: Provide validation-oriented UI features kept separate from the model and its business logic.</li>
+                <li>SimpleDom: Connect HTML fields to Jivs-DOM using attributes.</li>
+                <li>Validation: Apply required and conditional rules, and validate one group of fields at a time.</li>
+                <li>Data types: Parse, validate, and format values such as country, state, and credit card details.</li>
+                <li>Calculated values: Update order amounts as selections and discounts change.</li>
+                <li>External issues: Show problems reported by a lookup or server alongside Jivs validation.</li>
+                <li>Submission: Validate and prepare a model, send it, and handle the response.</li>
+            </ul>
+        </p>
+        <p>Use the topic buttons above to see the demo's architecture and features.
+            The buttons reveal key processes, like how Jivs is involved when loading the page,
+            page submission, and localization. In particular, visit 
+            <button type="button" data-demo-topic-link="rules"><b>Model business rules</b></button>
+            to see the underlying model and how its rules are represented in Jivs.
+        </p>
+        <p>Throughout the form, click on <span class="demo-shell-info-example" role="img" aria-label="info">i</span> 
+            to learn about the field or feature beside it,
+            along with working HTML and TypeScript examples.</p>
+        <h2>Product documentation</h2>
+            <p>We have a massive documentation library. Start here:</p>
+            <p><a href="https://github.com/plblum/jivs/blob/main/docs/Home.md">Jivs Documentation Library</a></p>
+            <!-- just want some extra whitespace to avoid having the link obscured by the end of page -->
+            <p>&nbsp;</p>
     </article>
     <article data-demo-topic="loading">
         <h1>Loading the page</h1>
-        <p><code>JivsServices</code> is Jivs' dependency injection container: it holds the services and
+        <p>Getting the Expo form ready brings together its services, rules, HTML, and initial model.
+            The setup below shows how these pieces connect:</p>
+        <ul>
+            <li><a href="#loading-services">Services:</a> Configure the services shared by the forms.</li>
+            <li><a href="#loading-manager">ValueHostsManager:</a> Prepare a manager using the form's rules.</li>
+            <li><a href="#loading-ui">Connecting to the UI:</a> Install the form's presentations and editors.</li>
+            <li><a href="#loading-model">Supplying the model:</a> Populate the form with its initial values.</li>
+        </ul>
+        <p>We have created two functions to help set up the Expo form:</p>
+        <ul>
+            <li><code>createExpoJivsServices()</code>: Configures and returns the shared Jivs services for the Expo form.</li>
+            <li><code>setupJivsForRegistrationForm()</code>: Connects Jivs to your model rules,
+                the HTML, and the model data.</li>
+        </ul>
+
+        <h2 id="loading-services">Configure services once</h2>
+        <p><a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/JivsServices/Home.md"
+            target="_blank" rel="noopener noreferrer" aria-label="JivsServices documentation (opens in a new tab)"><code>JivsServices</code><span aria-hidden="true">↗</span></a>
+            is Jivs' dependency injection container: it holds the services and
             factories used to configure and run validation. An application configures one instance and
             shares it across its forms.</p>
-        <h2>Configure services once</h2>
-        <p><code>createExpoJivsServices()</code> starts with the demo's <code>createJivsServices()</code>,
-            adds Expo's data types and form labels, and configures JivsDOM. The exported <code>jivsServices</code> is
-            intended to be shared by the form managers and the simulated server, rather than configured
-            again for each form.</p>
-        <h2>Register application-specific features</h2>
-        <p>Expo extends the standard services with the parsers, conditions, data-type checks, and
-            formatters needed by its registration and payment forms. These registrations are in place
-            before the forms create their rules and managers.</p>
-        <pre><code class="language-typescript" data-expo-loading-code></code></pre>
-        <h2>Install the form</h2>
-        <p><code>setupValueHostsManager()</code> creates the manager, installs SimpleDom presentations
-            and editors, and initializes the values from a model.</p>
+        <p><code>createExpoJivsServices()</code> creates and configures the <code>JivsServices</code> object.</p>
+        <p>Our demo extends the standard services with the parsers, conditions, data-type checks, and
+            formatters needed by its registration, order, and payment forms.</p>
+        <p>Use the code's comments to explore and understand the service configurations.</p>
+        <pre><code class="language-typescript" data-expo-loading-services-code></code></pre>
+        <h2 id="loading-manager">Connect Jivs to your Model and Form</h2>
+        <p>Upon creation of the form's HTML, you can set up Jivs to manage the form's data and validation.
+            There are several standard steps involved, which you can see in the code shown below.</p>
+        <ol>
+            <li>Ensure you have the <code>JivsServices</code> created.</li>
+            <li>Create an object that you have built to describe the model and its business rules.</li>
+            <li>Create the <a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/ValueHostsManager/Home.md"
+                target="_blank" rel="noopener noreferrer"
+                aria-label="ValueHostsManager documentation (opens in a new tab)"><code>ValueHostsManager</code><span
+                    aria-hidden="true">↗</span></a>.</li>
+            <li>Connect the form's HTML elements to the manager using 
+                <a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/dom/home.md" target="_blank"
+                    rel="noopener noreferrer" aria-label="Jivs-Dom documentation (opens in a new tab)">Jivs-DOM<span
+                        aria-hidden="true">↗</span></a>.</li>
+            <li>Populate the <code>ValueHostsManager</code> and HTML's editors with the model's initial data.</li>
+            <li>Optionally provide your submission process in another object that you have built.</li>
+        </ol>
+        <p><code>setupJivsForRegistrationForm()</code> - shown below - executes those steps.</p>
+        <p>Here are some notes to help:</p>
+        <ul>
+            <li>The <code>ExpoFormRules</code> class is used to describe model and its business rules. Check it out
+            <button type="button" data-demo-topic-link="rules"><b>here</b></button>.</li>
+            <li>The <a class="demo-shell-external-link"
+                href="https://github.com/plblum/jivs/blob/main/docs/API/ValueHostsManager/Home.md" target="_blank"
+                rel="noopener noreferrer"
+                aria-label="ValueHostsManager documentation (opens in a new tab)"><code>ValueHostsManager</code><span
+                    aria-hidden="true">↗</span></a> is how Jivs relates to your model. It manages
+            each property value in <code>ValueHosts</code>, coordinates validation, handles submissions,
+            and reports validation results back to the UI.</li>
+            <li><a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/dom/home.md" target="_blank"
+                rel="noopener noreferrer" aria-label="Jivs-Dom documentation (opens in a new tab)">Jivs-Dom<span
+                    aria-hidden="true">↗</span></a> connects the form's HTML elements to the manager,
+                    here using <b>SimpleDom</b>.</li>
+            <li>The <a class="demo-shell-external-link"
+                href="https://github.com/plblum/jivs/blob/main/docs/API/Readers_and_Writers/Home.md#basic-setup" target="_blank"
+                rel="noopener noreferrer" aria-label="ModelReader documentation (opens in a new tab)"><code>ModelReader</code><span
+                    aria-hidden="true">↗</span></a>
+            initializes the <code>ValueHosts</code> and HTML editors from the model's data.<br />
+            <code>model.firstName</code> → <code>ValueHost</code> for first name → <code>editor</code> for first name</li>
+            <li>The <code>ExpoSubmitter</code> class wraps your submission logic with a proven workflow
+            for submitting data to the server. Check it out <button type="button" data-demo-topic-link="submission"><b>here</b></button>.</li>
+        </ul>
+        <pre><code class="language-typescript" data-expo-loading-manager-code></code></pre>
     </article>
     <article data-demo-topic="rules">
         <h1>Model business rules</h1>
@@ -1174,8 +1253,7 @@ domServices.formPresentationFactory.register('ExpoValidationSummary', (element) 
             <code>ErrorMessagesService</code>:</p>
         <pre><code class="language-typescript" data-expo-localization-label-entry></code></pre>
         <pre><code class="language-typescript" data-expo-localization-label-registration></code></pre>
-        <p>Use the culture buttons to see validation messages switch languages. Much of the form
-            and dialog text is not yet localized. The code explorer remains in English.</p>
+        <p>Use the culture buttons to see validation messages switch languages.</p>
         <h2>Switch languages</h2>
         <p>Each language button supplies a culture ID through <code>data-expo-culture</code>.
             Its click handler assigns that culture to both the main form and payment managers,

@@ -24,7 +24,7 @@ When asked to start a step, inspect its design and existing code first, and ask 
   Application-owned dynamic text and accessible labels use the same message service and refresh when the culture changes.
 - [x] 16. Register Expo form text in `ErrorMessagesService` for `en-US`, `fr-US`, and `es-US`. Verify that both managers switch culture and call `ElementRegistry.cultureChanged()`.
   Form text, validation messages, and external issues are localized. Demo tools, the code explorer, and the simulated server's raw diagnostic messages remain in English.
-- [ ] 17. Implement fixed US USD formatting for static, calculated, and payment amounts without changing native numeric values or text cultures.
+- [x] 17. Implement fixed US USD formatting for static, calculated, and payment amounts without changing native numeric values or text cultures.
 - [ ] 18. Populate contextual documentation topics and source examples with the working Expo form HTML and TypeScript. Verify field, rules, payment, submission, and culture examples remain aligned with the implementation.
 - [ ] 19. Verify the complete Expo experience: normal and demo-only submission paths, both validation groups, popup and summary behavior, culture switching, payment, lookup, keyboard navigation, responsive layout, and stale-state cleanup.
 - [ ] 20. Complete the Vite production build and deployment verification after the IIS destination, workflow trigger, and deployment secrets are confirmed.

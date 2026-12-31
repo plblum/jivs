@@ -217,6 +217,17 @@
     color: #1b4d7e;
 }
 
+.demo-shell-topics a.demo-shell-external-link {
+    color: #5c327a;
+    text-decoration-style: dotted;
+    text-underline-offset: 0.15em;
+}
+
+.demo-shell-external-link > span[aria-hidden="true"] {
+    display: inline-block;
+    margin-left: 0.15em;
+}
+
 .demo-shell-info-example {
     display: inline-flex;
     box-sizing: border-box;

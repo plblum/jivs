@@ -337,31 +337,6 @@ function registerUSState(services: IJivsServices): void
 }
 //ENDCAPTURE
 
-//CAPTURE:field-company-email
-function registerExpoEmailAddress(services: IJivsServices): void
-{
-    services.lookupKeyFallbackService.register(EmailAddressLookupKey, LookupKey.String);
-    services.conditionFactory.register<EmailAddressConditionConfig>(
-        EmailAddressConditionType,
-        (config) => new EmailAddressCondition(config));
-    services.dataTypeCheckExtensionService.registerDataType(EmailAddressLookupKey, [
-        { conditionType: EmailAddressConditionType }
-    ]);
-    services.errorMessagesService.registerErrorMessage(
-        EmailAddressConditionType, EmailAddressLookupKey, {
-            '*': 'Enter a valid email address.',
-            'fr-US': 'Saisissez une adresse e-mail valide.',
-            'es-US': 'Ingrese una dirección de correo electrónico válida.'
-        });
-    services.errorMessagesService.registerSummaryMessage(
-        EmailAddressConditionType, EmailAddressLookupKey, {
-            '*': '{Label} must be a valid email address.',
-            'fr-US': '{Label} doit être une adresse e-mail valide.',
-            'es-US': '{Label} debe ser una dirección de correo electrónico válida.'
-        });
-}
-//ENDCAPTURE
-
 //CAPTURE:payment-services
 // Add the card parser, Luhn condition, automatic data-type check, and their messages.
 function registerExpoCreditCardNumber(services: IJivsServices): void
@@ -442,47 +417,105 @@ export function registerExpoPaymentServices(services: IJivsServices): void
 }
 //ENDCAPTURE
 
-//CAPTURE:loading
-export function registerAdditionalExpoDataTypes(services: IJivsServices): void
-{
-    registerCountry(services);
-    registerUSState(services);
-    registerExpoEmailAddress(services);
-    registerExpoCurrencyFormatter(services);
-}
-
+//CAPTURE:loading-services
 /** Application-wide Jivs services shared by every MarketingLife Expo manager. */
 export let jivsServices: IJivsServices;
 
+// Called during app startup to create the services, and assign 
+// them to the jivsServices global (above)
 export function createExpoJivsServices(): IJivsServices
 {
     if (jivsServices)
         return jivsServices;
 
+    // createJivsServices is a complete file you add to your app
+    // allowing you to see and edit the default service configurations.
     const services = createJivsServices('en-US', JivsEnvironment.DOM);
+    // We've separated registrations that are unique to this demo
+    // amongst these functions. They could have been added to createJivsServices too.
     registerAdditionalExpoDataTypes(services);
     registerExpoFormLabels(services);
     registerExpoFormText(services);
     registerExpoValidationMessages(services);
-    configureJivsDom(services);
     registerExpoPaymentServices(services);
+    
+    // configureJivsDom is another complete file you add to your app
+    // allowing you to see and edit the default DOM configurations.
+    configureJivsDom(services);
+    // Again, we've separated registrations that are unique to this demo
+    // but they could have been added to configureJivsDom as well.
     services.domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>
         new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {}));
     jivsServices = services;
     return jivsServices;
 }
+// Configures several data types we've added to the demo
+export function registerAdditionalExpoDataTypes(services: IJivsServices): void
+{
+    registerExpoEmailAddress(services);
+    registerExpoCurrencyFormatter(services);
+    registerCountry(services);
+    registerUSState(services);
+}
+// One of the many functions to wire up services.
+// In this case, we've introduced a new data type for Email address.
+// It registers a condition for validation, a data type check, 
+// and error messages for the Email address field.
+//CAPTURE:field-company-email
+function registerExpoEmailAddress(services: IJivsServices): void
+{
+    // Provide a condition that uses a regular expression to validate email addresses
+    // We've created it elsewhere as EmailAddressCondition.
+    // Here will register it with the condition factory and 
+    // use it for data type checking validation.
+    services.conditionFactory.register<EmailAddressConditionConfig>(
+        EmailAddressConditionType,
+        (config) => new EmailAddressCondition(config));
+    services.dataTypeCheckExtensionService.registerDataType(EmailAddressLookupKey, [
+        { conditionType: EmailAddressConditionType }
+    ]);
+    // Provide a fallback to the String data type
+    // which is used when the Email address data type was not registered
+    // for a feature.
+    services.lookupKeyFallbackService.register(EmailAddressLookupKey, LookupKey.String);
+    
+    // Register localized error messages for the Email address field
+    // with the Message Library
+    services.errorMessagesService.registerErrorMessage(
+        EmailAddressConditionType, EmailAddressLookupKey, {
+        '*': 'Enter a valid email address.',
+        'fr-US': 'Saisissez une adresse e-mail valide.',
+        'es-US': 'Ingrese una dirección de correo electrónico válida.'
+    });
+    services.errorMessagesService.registerSummaryMessage(
+        EmailAddressConditionType, EmailAddressLookupKey, {
+        '*': '{Label} must be a valid email address.',
+        'fr-US': '{Label} doit être une adresse e-mail valide.',
+        'es-US': '{Label} debe ser una dirección de correo electrónico válida.'
+    });
+    // Register a localized name for the Data type itself
+    // to be displayed in place of the {DataType} token.
+    services.errorMessagesService.registerDataTypeLabel(
+        EmailAddressLookupKey, {
+        '*': 'Email address',
+        'fr-US': 'Adresse e-mail',
+        'es-US': 'Dirección de correo electrónico'
+    });
+}
+//ENDCAPTURE
+//ENDCAPTURE
 
 //CAPTURE:submission-manager-factory
 /**
- * Creates and initializes the main Expo registration and order manager.
- * Call createExpoJivsServices() first so rules and DOM presentations use the shared setup.
+ * Creates and initializes the ValueHostsManager for the Expo registration and order form.
+ * Then attaches the form elements to the manager, populates it with the model, and installs 
+ * the object that handles your submission process.
  */
-export function setupValueHostsManager(model: RegistrationData): ValueHostsManager
+export function setupJivsForRegistrationForm(model: RegistrationData): ValueHostsManager
 {
-    if (!jivsServices)
-        throw new Error('Expo Jivs services must be created before the main manager.');
+    const services = createExpoJivsServices();  // will only create it the first time called
     // Configure the rules for the Expo form and use it to create the ValueHostsManager
-    const config = new ExpoFormRules(jivsServices).configure();
+    const config = new ExpoFormRules(services).configure();
     config.containerIdentifier = '#expo-form';
     const manager = new ValueHostsManager(config);
 
@@ -497,5 +530,4 @@ export function setupValueHostsManager(model: RegistrationData): ValueHostsManag
     manager.setSubmitter(new ExpoSubmitter(ExpoLookupStateInstance));    
     return manager;
 }
-//ENDCAPTURE
 //ENDCAPTURE
