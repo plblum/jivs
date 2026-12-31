@@ -459,27 +459,56 @@ Key features: keeps user-facing form and documentation markup separate from the 
         </ul>
     </article>
     <article data-demo-topic="rules">
-        <h1>Model business rules</h1>
-        <p><code>RegistrationModelRules</code> defines the registration and order rules once, independently
-            of the form. Both the form and the simulated server can use them with the same Jivs services.</p>
-        <p>Conditional validators require a job title for senior management and a state for a US country.
-            Calculated fields keep the amounts available for display and model output. The form rules add
-            validation groups so Registration and Order can be validated separately.</p>
-        <p>Fields that start empty allow <code>null</code> as a native value. Required validators still
-            decide whether an empty field is acceptable.</p>
+        <b>Model business rules</b> tell Jivs what data the application works with, how to validate it, and how related values are
+        calculated. Jivs keeps your rules in distinct objects, separate from the UI. Those objects are 
+     subclassed from 
+    <a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/ValueHost_Rules/Home.md"
+        target="_blank" rel="noopener noreferrer" aria-label="ValueHost Rules documentation (opens in a new tab)">
+        <code>ValueHostRulesBase</code><span aria-hidden="true">↗</span></a>. Start with a direct subclass for your model kept in your business logic codebase.
+     The form can use it directly or adapt it by subclassing.</p>
+    <p>Expo uses both, with the model described in <code>RegistrationModelRules</code> and
+        the form adaptation handled by <code>ExpoFormRules</code>.</p>
+     <h1>Describing Expo's Model to Jivs</h1>
+     <p>Let's start with the model itself, <code>RegistrationData</code>.</p>
+        <pre><code class="language-typescript" data-expo-registrationdata-code></code></pre>
+
+        <h2>Build the ValueHostRulesBase subclass for the Model</h2>
+        <p><code>RegistrationModelRules</code> is a direct subclass of 
+            <a class="demo-shell-external-link" href="https://github.com/plblum/jivs/blob/main/docs/API/ValueHost_Rules/Home.md"
+                target="_blank" rel="noopener noreferrer" aria-label="ValueHost Rules documentation (opens in a new tab)">
+                <code>ValueHostRulesBase</code><span aria-hidden="true">↗</span></a> that describes the model.
+            In this case, it defines the registration and order rules.</p>
+        <p>As you explore its code below, notice how it defines fields, conditional validators, and calculated values.</p>
         <pre><code class="language-typescript" data-expo-rules-code></code></pre>
+        <p>A closer look at the code:</p>
+        <ul>
+            <li>Most validators do not specify any error messages. They resolve the messages from our Message Library.
+                This allows the UI to change the Message Library's messages from what another consumer, like a server, might use.
+            </li>
+            <li>Conditional validators require a job title for senior management and a state for a US country.</li>
+            <li>Calculated fields keep the amounts available for display and model output.</li>
+            <li>In Expo, fields that start empty allow <code>null</code> as a native value. Required validators still decide whether an empty field is acceptable.</li>
+        </ul>
+
+
         <h2>Adapt the rules for the form</h2>
-        <p><code>ExpoFormRules</code> extends the shared rules through <code>IAdaptModelRulesToForm</code>.
-            It supplies localized labels, enables the state field only for a US country, and adds a
-            discount-code field without adding the code to the submitted model.</p>
-        <p>When <code>configure()</code> builds a configuration, it applies the shared rules first and
-            then calls <code>adaptToForm()</code> automatically. The form can use the resulting
-            configuration to create its manager; it does not call <code>adaptToForm()</code> directly.</p>
-        <p>The state enabler treats an undetermined country comparison as no match, so an empty or
-            unparseable country does not leave the state field enabled.</p>
-        <p>Each field's adaptation supplies a default label and localization key. The label table
-            and registration follow the form rules.</p>
+        <p><code>ExpoFormRules</code> subclasses our model's rules in <code>RegistrationModelRules</code> and
+            implements <code>IAdaptModelRulesToForm</code>.
+            It supplies localized labels, validation groups, enables the state field only for a US country, and adds 
+            its own UI-specific field, DiscountCode.</p>
+
         <pre><code class="language-typescript" data-expo-form-rules-code></code></pre>
+        <p>A closer look at the code:</p>
+        <ul>
+            <li>The group property reflects a Validation Group name. This is used when you have several subsections
+                within the form that need separate validation. Our Registration tab uses "Contact"; Order uses "Payment".
+            </li>
+            <li>Each field's adaptation supplies a default label and localization key. The label table
+                and registration follow the form rules.</li>            
+            <li>The state enabler treats an undetermined country comparison as no match, so an empty or
+                unparseable country does not leave the state field enabled.</li>
+        </ul>
+
         <h3>Supply localized labels</h3>
         <p>Expo registers these labels with <code>ErrorMessagesService</code> during service setup.
             Each field's <code>labell10n</code> connects the form rules to its registered translations.</p>

@@ -18,7 +18,7 @@ import { EmailAddressLookupKey } from './EmailAddressDataType';
 export const ExpoWholeDollarFormatterKey = 'ExpoWholeDollarUSD';
 //ENDCAPTURE
 
-//CAPTURE:rules
+//CAPTURE:registrationdata
 /** Registration and order data shared with the simulated server, with all amounts in USD. */
 export interface RegistrationData
 {
@@ -41,7 +41,8 @@ export interface RegistrationData
     totalDue?: number;
     paid?: number | null;
 }
-
+//ENDCAPTURE
+//CAPTURE:rules
 /**
  * Builds rules that can be used without a DOM by both the form and simulated server.
  * The application must register Expo's custom data types with the shared services first.

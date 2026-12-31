@@ -321,6 +321,7 @@ async function start(): Promise<void>
         const examples = [
             { selector: '[data-expo-loading-services-code]', source: setupCode, topic: 'loading-services' },
             { selector: '[data-expo-loading-manager-code]', source: setupCode, topic: 'submission-manager-factory' },
+            { selector: '[data-expo-registrationdata-code]', source: rulesCode, topic: 'registrationdata' },
             { selector: '[data-expo-rules-code]', source: rulesCode, topic: 'rules' },
             { selector: '[data-expo-form-rules-code]', source: formRulesCode, topic: 'form-rules' },
             { selector: '[data-expo-form-labels-code]', source: formRulesCode, topic: 'form-labels' },
