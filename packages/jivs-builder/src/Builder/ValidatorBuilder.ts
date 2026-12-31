@@ -386,9 +386,10 @@ export class ValidatorBuilder
     /**
       * Adds a RequireText condition to the fluent validator builder.
       * RequireText ensures that the value being validated is not empty.
-      * The value must be a string or null or it evaluates as Undetermined.
+      * The value must be a string, null, or undefined or it evaluates as Undetermined.
       * When evaluating against null, set its nullValueResult parameter to determine
       * whether the condition should evaluate as NoMatch, Match, or Undetermined.
+      * When evaluating against undefined, it will also be treated as NoMatch.
       * If not supplied, null is treated as NoMatch.
       * Example usage:
       * ```ts

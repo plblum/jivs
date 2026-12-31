@@ -78,8 +78,9 @@ export abstract class ConditionBase<TConditionConfig extends ConditionConfig>
     /**
      * Evaluate a value using its business rule and configuration in the Config.
      * @param valueHost - contains both the raw value from input field/element and the value resolved by data type.
-     * The evaluate function can use either. It should always return Undetermined if the value it gets
+     * The evaluate function can use either. It should usually return Undetermined if the value it gets
      * is 'undefined' or no compatible with its requirements (like wrong data type).
+     * (RequiredText uses undefined to indicate NoMatch).
      * If the ConditionConfig.valueHostName is assigned, it will be used to retrieve
      * the ValueHost from the Model, and this parameter is ignored.
      * This parameter can be null, but the ConditionConfig will need to supply a ValueHostName

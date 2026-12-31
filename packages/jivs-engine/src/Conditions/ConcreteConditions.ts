@@ -158,9 +158,13 @@ export interface RequireTextConditionConfig extends OneValueConditionBaseConfig 
 }
 
 /**
- * For any input field/element whose native data is a string to determine if the required
- * rule has been met or not, optionally require the absence of surrounding whitespace and optionally
- * not null in native value.
+ * Evaluates whether a string input meets the required text condition.
+ * Here are the rules:
+ * - Match when the input is a non-empty string after trimming whitespace if the trim option is enabled.
+ * - NoMatch when the input is an empty string.
+ * - Uses config.nullValueResult to determine the result when the input is null.
+ * - NoMatch when the input is undefined. Undefined means "has no value", and in 
+ *   the case of RequiredText, its absence is considered NoMatch.
  * It has two evaluation features:
  * - ICondition.evaluate() evaluates the native value. It ignores the trim property.
  * - IEvaluateConditionDuringEdits.evaluateDuringEdit() evaluates the input value as the user is
@@ -176,7 +180,7 @@ export class RequireTextCondition extends OneValueConditionBase<RequireTextCondi
         valueHost = this.ensurePrimaryValueHost(valueHost, valueHostsManager);
         const value = valueHost.getValue();
         if (value === undefined) 
-            return ConditionEvaluateResult.Undetermined;
+            return ConditionEvaluateResult.NoMatch;
         if (value === null)
             return this.config.nullValueResult ?? ConditionEvaluateResult.NoMatch;
 

@@ -1231,12 +1231,16 @@ describe('Validator.gatherValueHostNames', () => {
 // A real manager uses Validator dependencies to revalidate fields when an enabler changes.
 describe('Validator WhenCondition dependency integration', () => {
     test.each([
-        ['Other', 'Senior management', false, true],
-        ['Senior management', 'Other', true, false]
+        ['Other', 'Senior management', '', false, true],
+        ['Senior management', 'Other', '', true, false],
+        ['Other', 'Senior management', undefined, false, true],
+        ['Senior management', 'Other', undefined, true, false]
     ])(
-        'Changing role from %s to %s updates the job-title issue',
-        async (initialRole, nextRole, initialIssue, expectedIssue) => {
+        'Changing role from %s to %s with job title %s updates the issue',
+        async (initialRole, nextRole, initialTitle, initialIssue, expectedIssue) => {
             let services = createJivsServicesForTesting({ registerConditions: 'all', registerFormatters: true });
+            let logger = services.loggingService as TestingLoggingService;
+            logger.minLevel = LoggingLevel.Info;
             let manager = new ValueHostsManager({
                 services,
                 valueHostConfigs: [
@@ -1246,7 +1250,7 @@ describe('Validator WhenCondition dependency integration', () => {
                     },
                     <FieldValueHostConfig>{
                         name: 'JobTitle', valueHostType: ValueHostType.Field, dataType: LookupKey.String,
-                        initialValue: '', validatorConfigs: [<ValidatorConfig>{
+                        initialValue: initialTitle, validatorConfigs: [<ValidatorConfig>{
                             validatorType: ValidatorType.Validator,
                             conditionConfig: <WhenConditionConfig>{
                                 conditionType: ConditionType.When,
@@ -1274,6 +1278,11 @@ describe('Validator WhenCondition dependency integration', () => {
                 manager.getFieldValueHost('Role')!.setValue(nextRole, { validate: true });
                 expect(jobTitle.getIssuesFound()?.some((issue) => issue.errorCode === ConditionType.RequireText) ?? false)
                     .toBe(expectedIssue);
+                expect(jobTitle.getValue()).toBe(initialTitle);
+                expect(logger.findMessage('Condition RequireText evaluated as NoMatch',
+                    LoggingLevel.Info, LoggingCategory.Result,
+                    { feature: 'Validator', identity: ConditionType.RequireText })).toBeTruthy();
+                expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
             }
             finally {
                 manager.dispose();

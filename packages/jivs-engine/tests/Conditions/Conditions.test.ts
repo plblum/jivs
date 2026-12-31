@@ -1132,7 +1132,7 @@ describe('class RequireTextCondition', () => {
     test('evaluate returns Undetermined for null when Config.nullValueResult = Undefined', () => {
         testNullValueResult(ConditionEvaluateResult.Undetermined);
     });    
-    test('evaluate returns Undetermined for undefined, and non-string types', () => {
+    test('evaluate returns NoMatch for undefined', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
@@ -1144,13 +1144,44 @@ describe('class RequireTextCondition', () => {
         };
         let testItem = new RequireTextCondition(config);
         vh.setValue(undefined);
-        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+    });
+    test.each([
+        { name: 'Match', result: ConditionEvaluateResult.Match },
+        { name: 'Undetermined', result: ConditionEvaluateResult.Undetermined }
+    ])('evaluate returns NoMatch for undefined when nullValueResult is $name', ({ result }) => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            nullValueResult: result
+        };
+        let testItem = new RequireTextCondition(config);
+
+        vh.setValue(null);
+        expect(testItem.evaluate(vh, vhm)).toBe(result);
+        vh.setValue(undefined);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+    });
+    test('evaluate returns Undetermined for non-string types', () =>
+    {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost(
+            'Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            trim: true
+        };
+        let testItem = new RequireTextCondition(config);
         vh.setValue(10);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Undetermined);
         vh.setValue(false);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Undetermined);
     });
-
     test('evaluateDuringEdits returns Match', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);

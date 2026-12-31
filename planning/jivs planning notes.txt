@@ -1,3 +1,8 @@
+* Introduce NotUndefinedCondition: \planning\NotUndefinedCondition.md
+* Rework RequireTextCondition to RequireCondition and provide an option to handle empty strings:
+\planning\RequireCondition.md
+
+
 * Change of valuehost.enabled or enabler condition result must fire the onvalueHostValidationState callback, except if the current validationstate is notattempted. The UI needs to update validator related features as that state changes.
 
 * Rename 'enablerConfig' property to whenToEnableConfig

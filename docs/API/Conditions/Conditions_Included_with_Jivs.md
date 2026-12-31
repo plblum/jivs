@@ -25,7 +25,7 @@ _Index_
 - [NotCondition](#not--negate-the-result)
 
 ## RequireText
-Use when the value is a string. Reports an error when the string is empty or null.
+Use when the value is a string. Reports an error when the string is empty or the native value is null or undefined.
 This validator will also run when validating with `validateOptions.duringEdit = true`.
 ```ts
 requireText(errorMessage?, summaryMessage?);
