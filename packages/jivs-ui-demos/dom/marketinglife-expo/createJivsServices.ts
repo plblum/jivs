@@ -321,6 +321,7 @@ export function createJivsServices(defaultCultureId: string,
             // Guidance: Remember that error messages need to be easily understood and help the user fix the input.
             // 
             //!!!ALERT: This is a partial list of ConditionTypes and possible DataTypeLookupKeys
+            //CAPTURE:form-elements-messages
             service.registerErrorMessage(ConditionType.RequireText, null, {
                 '*': 'Requires a value.',
                 'fr-US': 'Une valeur est requise.',
@@ -331,6 +332,7 @@ export function createJivsServices(defaultCultureId: string,
                 'fr-US': 'Valeur requise pour {Label}.',
                 'es-US': 'Se requiere un valor para {Label}.'
             });
+            //ENDCAPTURE
 
             // For all DataTypes that didn't match to those with a specified lookup key
             service.registerErrorMessage(ConditionType.DataTypeCheck, null, {

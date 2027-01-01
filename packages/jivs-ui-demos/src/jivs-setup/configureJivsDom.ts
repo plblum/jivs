@@ -101,15 +101,15 @@ const toggleIconInErrorMessages = '&#8250;'; // › = '&#8250;'
  * @param jivsServices 
  * @returns 
  */
+//CAPTURE:services-jivs-dom
 export function configureJivsDom(jivsServices: IJivsServices):void {
     // Implementation for creating and configuring JivsDomServices goes here
     const domServices = jivsServices.domServices;
 
-
     // ARIA Service
     // The service is optional. It is enabled here. Just comment out the following line if you don't want it.
     registerAriaService(domServices);
-
+    //ENDCAPTURE
 
     // Popup Mechanism
     // Supports popup error messages. Set up in order to use PopupErrorMessageDisplayPresentation.
@@ -118,6 +118,7 @@ export function configureJivsDom(jivsServices: IJivsServices):void {
     // DEMO: Tippy.js popup mechanism. Must be assigned before registerFieldPresentations runs (it is lazy).
     domServices.popupMechanism = new TippyPopupMechanism();
 
+    //CAPTURE:services-jivs-dom
     // Use registerFieldPresentations to configure the appearance of errors, editors, labels, and more.
     domServices.fieldPresentationFactory.lazyRegistration(
         (factory) => registerFieldPresentations(factory, domServices));    
@@ -126,12 +127,12 @@ export function configureJivsDom(jivsServices: IJivsServices):void {
     domServices.formPresentationFactory.lazyRegistration(
         (factory) => registerFormPresentations(factory, domServices));
 
-
     // "editors" are anything that the user interacts with to supply a value to your model.
     // If you are using a great library of editors, you'll need to wire up EditorAdapterDefinitions for them.
     // We've already wired up the standard HTML form controls: input, select, and textarea.
     domServices.editorAdapterDefinitionFactory.lazyRegistration(registerEditorAdapterDefinitions);
 }
+//ENDCAPTURE
 
 /**
  * Field Presentations adjust CSS styles based on the validation state of the field.
@@ -168,11 +169,14 @@ function registerFieldPresentations(factory: IPresentationFactory<IFieldPresenta
     let options = domServices.options;  // setup globals for many options. Shown in use later in this section.
     
     // FYI: this function is lazy loaded.
+    //CAPTURE:field-elements-default-presentations
+    // The presentation used when an element has no data-jivs-presentation attribute
     factory.setDefaultPresentationName(ElementRole.editor, 'inputEditor');
     factory.setDefaultPresentationName(ElementRole.label, 'Label');
     factory.setDefaultPresentationName(ElementRole.required, 'RequiredIndicator');
     factory.setDefaultPresentationName(ElementRole.container, 'FieldContainer');
     factory.setDefaultPresentationName(ElementRole.error, 'InlineError');
+    //ENDCAPTURE
 
     // EDITORS
     // DEMO: the editor adapter definitions return the library's default presentation names,
@@ -394,7 +398,10 @@ function registerFieldPresentations(factory: IPresentationFactory<IFieldPresenta
 
         // ColumnarErrorIndicatorContent options setup globally
         // Locally, we'll use the empty string to block any global content for that column
+        //CAPTURE:services-jivs-dom-option
+        // A global option applies wherever it isn't overridden. options is domServices.options.
         options.columnarErrorIndicatorContent.column1Html = iconInErrorMessages;
+        //ENDCAPTURE
         options.columnarErrorIndicatorContent.column2Html = 'Error';
         options.columnarErrorIndicatorContent.column3Html = toggleIconInErrorMessages;
         options.columnarErrorIndicatorContent.column1Htmll10n = 'Column1EIC'; // suggested localization key. Set it up with the ErrorMessagesService
@@ -717,7 +724,10 @@ function registerEditorAdapterDefinitions(factory: IEditorAdapterDefinitionFacto
     factory.register(new PlaceholderAdapterDefinition('placeholder', 80, 'span'));
 
     factory.register(new TextAreaAdapterDefinition('textarea', 80));
+    //CAPTURE:services-jivs-dom-editor
+    // An editor adapter tells Jivs-DOM how to work with a type of editor, here <select>.
     factory.register(new SelectAdapterDefinition('select', 80));
+    //ENDCAPTURE
 
     // wrapped around the native HTML form controls
     // InputAdapterDefinition provides the Adapter Key in the second parameter.

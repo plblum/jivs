@@ -444,8 +444,16 @@ export function createExpoJivsServices(): IJivsServices
     configureJivsDom(services);
     // Again, we've separated registrations that are unique to this demo
     // but they could have been added to configureJivsDom as well.
+    //CAPTURE:services-jivs-dom-presentation
     services.domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>
         new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {}));
+    //ENDCAPTURE
+    //CAPTURE:field-elements-indicators
+    // Required indicators also show a checkmark when the user corrects a field
+    services.domServices.options.requiredIndicator = {
+        correctedClassEnabled: true
+    };
+    //ENDCAPTURE
     jivsServices = services;
     return jivsServices;
 }

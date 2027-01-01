@@ -47,7 +47,8 @@ export function extractCapturedTypeScript(code: string, topicId: string): string
     {
         const indentation = Math.min(...lines.filter((line) => line.trim())
             .map((line) => line.match(/^[ \t]*/)?.[0].length ?? 0));
-        return lines.map((line) => line.slice(indentation)).join('\n').trim();
+        // Keep the first line's indentation, as a section may start inside a block.
+        return lines.map((line) => line.slice(indentation)).join('\n').replace(/^\s*\n/, '').trimEnd();
     }).join('\n\n');
 }
 
@@ -526,10 +527,14 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
         const button = standardButtons.find((item) =>
             topicNames(item, 'data-demo-show-topic')[0] === names[0]) ?? null;
         showTopics(names, button);
-        const heading = target.querySelector<HTMLElement>('h1') ?? target;
+        // Optionally jump to a subsection of the topic, identified by its id.
+        const anchor = link.dataset.demoTopicAnchor;
+        const section = anchor ? target.querySelector<HTMLElement>(`[id="${ anchor }"]`) : null;
+        const heading = section ?? target.querySelector<HTMLElement>('h1') ?? target;
         if (!heading.hasAttribute('tabindex'))
             heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
+        section?.scrollIntoView({ block: 'start' });
     });
     selectedButton.addEventListener('click', () =>
     {

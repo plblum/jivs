@@ -151,7 +151,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         //ENDCAPTURE
         //CAPTURE:order-days
         adapter.modify('Day1', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.Day1['en-US'],
             labell10n: 'Expo.Label.Day1',
             initialValue: true
@@ -160,14 +160,14 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
             errorMessagel10n: 'Expo.Validation.Days'
         });
         adapter.modify('Day2', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.Day2['en-US'],
             labell10n: 'Expo.Label.Day2',
             initialValue: true
         });
         //ENDCAPTURE
         adapter.modify('DiscountFromCode', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.DiscountFromCode['en-US'],
             labell10n: 'Expo.Label.DiscountFromCode',
             formatterLookupKey: ExpoWholeDollarFormatterKey            
@@ -176,7 +176,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         //CAPTURE:order-currency-rules
         // Keep the native currency value while selecting the registered whole-dollar formatter.
         adapter.modify('Amount', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.Amount['en-US'],
             labell10n: 'Expo.Label.Amount',
             formatterLookupKey: ExpoWholeDollarFormatterKey
@@ -185,7 +185,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         //ENDCAPTURE
         //CAPTURE:field-order-discount
         adapter.modify('Discount', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.Discount['en-US'],
             labell10n: 'Expo.Label.Discount',
             formatterLookupKey: ExpoWholeDollarFormatterKey
@@ -195,7 +195,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         // Show n/a when the calculation has no value, such as when no day is selected.
         // The calculation object is replaced as a whole, so it repeats the model's source.
         adapter.modify('TotalDue', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.TotalDue['en-US'],
             labell10n: 'Expo.Label.TotalDue',
             formatterLookupKey: ExpoWholeDollarFormatterKey,
@@ -208,7 +208,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         //ENDCAPTURE
         //CAPTURE:field-order-paid
         adapter.modify('Paid', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.Paid['en-US'],
             labell10n: 'Expo.Label.Paid',
             formatterLookupKey: ExpoWholeDollarFormatterKey
@@ -234,7 +234,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
 
         //CAPTURE:field-order-transaction-id
         adapter.modify('TransactionId', {
-            group: 'Payment',
+            group: 'Order',
             label: formLabels.TransactionId['en-US'],
             labell10n: 'Expo.Label.TransactionId'
         }).validator(ConditionType.RegExp, {
@@ -247,7 +247,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         adapter.field('DiscountCode', nullable(LookupKey.String), {
             label: formLabels.DiscountCode['en-US'],
             labell10n: 'Expo.Label.DiscountCode',
-            group: 'Payment',
+            group: 'Order',
             initialValue: null,
             writerRule: {
                 when: 'always',

@@ -328,7 +328,7 @@ class ExpoFormRules extends RegistrationModelRules implements IAdaptModelRulesTo
         adapter.modify('Role', { label: 'Role' });
         // additional fields needed by the form
         adapter.field('DiscountCode', LookupKey.String, {
-            label: 'Discount code', group: 'Payment',
+            label: 'Discount code', group: 'Order',
             writerRule: { when: 'always', then: 'skip' }
         }).regExp(/^[A-Z0-9]{0,6}(?![\s\S])/, 'That is not a valid discount code.');
     }
@@ -584,7 +584,7 @@ Verify all four examples, repeated selection, editing afterward, US and non-US s
 
 ### Validation groups, tab navigation, and submission availability
 
-Assign the registration and order ValueHosts to the two groups named in section 4: `Contact` for Registration and `Payment` for Order. Leave `PaymentState` ungrouped so its approval rule participates in full submission validation but not Payment-group tab validation. Group membership belongs to the validatable ValueHosts; the manager's group filter selects which hosts participate in a validation call. Shared model rules remain independent of DOM installation.
+Assign the registration and order ValueHosts to the two groups named in section 4: `Contact` for Registration and `Order` for Order. Leave `PaymentState` ungrouped so its approval rule participates in full submission validation but not Order-group tab validation. Group membership belongs to the validatable ValueHosts; the manager's group filter selects which hosts participate in a validation call. Shared model rules remain independent of DOM installation.
 
 When a visitor selects the other tab, validate the current tab's group and wait for the result. Switch only when that group can proceed; otherwise remain on the current tab and show its issues. This applies in either direction, including when returning from Order to Registration. A click on a Validation Summary issue is the exception described below.
 
@@ -663,7 +663,7 @@ Verify the required and conditional rules, role changes, supported aliases and c
 
 ## 7. Order
 
-The Order tab covers the event-day selections, optional discount code, calculated amounts, and simulated payment. Its validatable ValueHosts belong to the main manager's `Payment` validation group. The payment dialog has a separate manager and is covered in section 8.
+The Order tab covers the event-day selections, optional discount code, calculated amounts, and simulated payment. Its validatable ValueHosts belong to the main manager's `Order` validation group. The payment dialog has a separate manager and is covered in section 8.
 
 ### Event day selection and pricing
 
@@ -777,7 +777,7 @@ Install a submitter on the main manager and use the Jivs submission workflow for
 
 1. Start a submission and check `canProceed`; an attempt can already be blocked if another submission is active.
 2. Run `tryResolveValidatedModel()`. It validates the manager's ValueHosts, resolves a model, and runs any configured business-model validation. Use the default all-groups validation so both Registration and Order participate.
-3. Validate `PaymentState` as part of the shared rules: it must be present and equal to `approved`. Leave its form ValueHost ungrouped so the rule does not block Payment-group tab navigation. Use an initial `null` value so the required validator can report a missing state on submission while preliminary validation suppresses its required error. Remove the duplicate payment check from the Submitter's business-model validation.
+3. Validate `PaymentState` as part of the shared rules: it must be present and equal to `approved`. Leave its form ValueHost ungrouped so the rule does not block Order-group tab navigation. Use an initial `null` value so the required validator can report a missing state on submission while preliminary validation suppresses its required error. Remove the duplicate payment check from the Submitter's business-model validation.
 4. Check `canProceed` again. Only proceed with the resolved `submission.model` when preparation succeeded and the current discount lookup also permits submission.
 5. Send that model to the local server stand-in, then pass the response to `applyResponse()`.
 6. Show confirmation only when response processing leaves `canProceed` true. Pass unexpected request or response-processing errors to `applyError()`, and call `finish()` in a `finally` block for every attempt.
@@ -818,7 +818,7 @@ After a successful response, show an inline simulated confirmation below the Sub
 
 ### Payment's relationship to submission
 
-The payment dialog's separate manager handles card validation and the simulated payment service. An approved payment supplies the order's `approved` state and transaction ID; denied, pending, or absent payment does not satisfy the submission requirement. The ungrouped `PaymentState` approval validators do not participate in Payment-group tab validation, so unapproved payment alone does not prevent tab navigation. Full submission validates the state even when the optional transaction ID is empty. The final submission carries order payment information, never the card-entry data.
+The payment dialog's separate manager handles card validation and the simulated payment service. An approved payment supplies the order's `approved` state and transaction ID; denied, pending, or absent payment does not satisfy the submission requirement. The ungrouped `PaymentState` approval validators do not participate in Order-group tab validation, so unapproved payment alone does not prevent tab navigation. Full submission validates the state even when the optional transaction ID is empty. The final submission carries order payment information, never the card-entry data.
 
 Opening, processing, denial, retries, and cancellation leave existing parent payment fields unchanged. Revising a prior payment after the order amount changes remains outside this demo's scope.
 

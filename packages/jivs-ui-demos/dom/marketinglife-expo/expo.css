@@ -4,6 +4,11 @@
  * Jivs-specific features: none directly; this CSS is used alongside the shared Jivs/Demo Shell styles.
  * Key features: provides the base page font, color, background, and Demo Shell root size.
  */
+:root {
+    --expo-focus-color: #74499d;
+    --expo-error-color: var(--jivs-root-invalid-color, red);
+}
+
 body {
     margin: 0;
     font-family: system-ui, sans-serif;
@@ -116,11 +121,6 @@ body {
     font-weight: 700;
 }
 
-.expo-language-switcher button:focus-visible {
-    outline: 3px solid #276fbd;
-    outline-offset: 2px;
-}
-
 .expo-culture-status {
     position: absolute;
     width: 1px;
@@ -189,11 +189,10 @@ body {
     font-weight: 700;
 }
 
-.expo-tabs button:focus-visible,
-.expo-field input:focus-visible,
-.expo-field select:focus-visible,
-.expo-quick-fill select:focus-visible {
-    outline: 3px solid #276fbd;
+/* The IDs outrank the blue focus rules of the shared Demo Shell styles. */
+#demo-root :focus-visible,
+#expo-payment-dialog :focus-visible {
+    outline: 3px solid var(--expo-focus-color);
     outline-offset: 2px;
 }
 
@@ -244,12 +243,7 @@ body {
     grid-column: 2;
     grid-row: 2;
     justify-self: center;
-    color: #9b1c31;
-}
-
-.expo-field [data-jivs-role="required"]::after {
-    content: none;
-    display: none;
+    --jivs-required-color: #9b1c31;
 }
 
 .expo-field input,
@@ -263,6 +257,26 @@ body {
     border-radius: 0.25rem;
     background: white;
     color: #17283e;
+}
+
+/* Jivs adds jivs-invalid to editors that have a validation error. */
+.expo-field input.jivs-invalid,
+.expo-field select.jivs-invalid {
+    border-color: var(--expo-error-color);
+}
+
+/* Checkboxes have no styleable border, so they use a thin outline. */
+.expo-order-days input.jivs-invalid {
+    outline: 1px solid var(--expo-error-color);
+    outline-offset: 1px;
+}
+
+#demo-root .jivs-invalid:focus-visible,
+#demo-root [data-jivs-role="error"]:focus-visible,
+#expo-payment-dialog .jivs-invalid:focus-visible,
+#expo-payment-dialog [data-jivs-role="error"]:focus-visible {
+    outline: 3px solid var(--expo-error-color);
+    outline-offset: 2px;
 }
 
 .expo-field [data-jivs-role="error"] {

@@ -38,6 +38,7 @@ import paymentPresentationsCode from './expoPaymentPresentations.ts?raw';
 import paymentSubmissionCode from './expoPaymentSubmission.ts?raw';
 import submissionCode from './expoSubmission.ts?raw';
 import serverCode from './expoServer.ts?raw';
+import jivsDomSetupCode from '../../src/jivs-setup/configureJivsDom.ts?raw';
 
 function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLElement): void
 {
@@ -53,7 +54,7 @@ function installRegistrationTabs(manager: ValueHostsManager, formArea: HTMLEleme
         //CAPTURE:tab-groups
         if (currentName === 'registration' || currentName === 'order')
         {
-            const state = await manager.validate({ group: currentName === 'registration' ? 'Contact' : 'Payment' });
+            const state = await manager.validate({ group: currentName === 'registration' ? 'Contact' : 'Order' });
             if (state.doNotSave || state.asyncProcessing)
                 return;
         }
@@ -173,14 +174,15 @@ async function start(): Promise<void>
         const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-registration-html]');
         const summary = formArea.querySelector<HTMLElement>(
             '[data-jivs-role="summary"][data-jivs-presentation="ExpoValidationSummary"]');
+        const formElementsSummaryHtml = root.querySelector<HTMLElement>('[data-expo-form-elements-summary-html]');
         const summaryHtml = root.querySelector<HTMLElement>('[data-expo-registration-summary-html]');
         const orderSummaryHtml = root.querySelector<HTMLElement>('[data-expo-order-summary-html]');
         const order = formArea.querySelector<HTMLElement>('[data-expo-panel="order"]');
         const orderHtml = root.querySelector<HTMLElement>('[data-expo-order-html]');
-        if (!registration || !stateRow || !quickFill || !attendeeHtml || !summary || !summaryHtml ||
-            !orderSummaryHtml || !order || !orderHtml)
+        if (!registration || !stateRow || !quickFill || !attendeeHtml || !summary || !formElementsSummaryHtml ||
+            !summaryHtml || !orderSummaryHtml || !order || !orderHtml)
             throw new Error('The Expo registration markup or documentation is missing.');
-        for (const target of [summaryHtml, orderSummaryHtml])
+        for (const target of [formElementsSummaryHtml, summaryHtml, orderSummaryHtml])
         {
             target.textContent = html_beautify(summary.outerHTML, { indent_size: 2, wrap_line_length: 100 });
             Prism.highlightElement(target);
@@ -227,6 +229,19 @@ async function start(): Promise<void>
             target.textContent = html_beautify(container.outerHTML, { indent_size: 2, wrap_line_length: 100 });
             Prism.highlightElement(target);
         }
+        const elementExample = example.querySelector<HTMLElement>(
+            '[data-jivs-role="container"][data-field="CompanyEmail"]');
+        const elementHtml = root.querySelector<HTMLElement>('[data-expo-element-html]');
+        if (!elementExample || !elementHtml)
+            throw new Error('The Expo field elements HTML example is missing.');
+        elementHtml.textContent = html_beautify(elementExample.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(elementHtml);
+        const elementLabel = elementExample.querySelector<HTMLElement>('label');
+        const elementLabelHtml = root.querySelector<HTMLElement>('[data-expo-element-label-html]');
+        if (!elementLabel || !elementLabelHtml)
+            throw new Error('The Expo field elements label example is missing.');
+        elementLabelHtml.textContent = html_beautify(elementLabel.outerHTML, { indent_size: 2, wrap_line_length: 100 });
+        Prism.highlightElement(elementLabelHtml);
         const labelExample = example.querySelector<HTMLElement>('label[data-field="FirstName"]');
         const labelHtml = root.querySelector<HTMLElement>('[data-expo-localization-label-html]');
         if (!labelExample || !labelHtml)
@@ -357,6 +372,15 @@ async function start(): Promise<void>
                 .map((field) => ({
                     selector: `[data-expo-order-field-update="${ field.name }"]`, source: pageCode, topic: 'payment-order-link'
                 })),
+            { selector: '[data-expo-element-label-rules]', source: formRulesCode, topic: 'field-company-email' },
+            { selector: '[data-expo-default-presentations]', source: jivsDomSetupCode, topic: 'field-elements-default-presentations' },
+            { selector: '[data-expo-indicators]', source: setupCode, topic: 'field-elements-indicators' },
+            { selector: '[data-expo-jivs-dom]', source: jivsDomSetupCode, topic: 'services-jivs-dom' },
+            { selector: '[data-expo-jivs-dom-option]', source: jivsDomSetupCode, topic: 'services-jivs-dom-option' },
+            { selector: '[data-expo-jivs-dom-presentation]', source: setupCode, topic: 'services-jivs-dom-presentation' },
+            { selector: '[data-expo-form-elements-presentation]', source: setupCode, topic: 'services-jivs-dom-presentation' },
+            { selector: '[data-expo-form-elements-messages]', source: servicesCode, topic: 'form-elements-messages' },
+            { selector: '[data-expo-jivs-dom-editor]', source: jivsDomSetupCode, topic: 'services-jivs-dom-editor' },
             { selector: '[data-expo-currency-formatter]', source: setupCode, topic: 'order-currency-formatter' },
             { selector: '[data-expo-currency-rules]', source: formRulesCode, topic: 'order-currency-rules' },
             { selector: '[data-expo-tab-validation]', source: pageCode, topic: 'tab-groups' },

@@ -50,7 +50,7 @@ export function installExpoOrderBehavior(manager: IValueHostsManager, formArea: 
 
     function clearStatusIssue(): void
     {
-        manager.clearExternalIssuesFound({ group: 'Payment', skipCallback: true });
+        manager.clearExternalIssuesFound({ group: 'Order', skipCallback: true });
     }
 
     async function lookUpCode(text: string, generation: number): Promise<void>
