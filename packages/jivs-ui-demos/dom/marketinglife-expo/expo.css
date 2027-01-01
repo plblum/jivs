@@ -7,13 +7,20 @@
 :root {
     --expo-focus-color: #74499d;
     --expo-error-color: var(--jivs-root-invalid-color, red);
+    --expo-font-family: "Century Gothic", "Avenir Next", Avenir;
+    --jivs-root-font-family: var(--expo-font-family), system-ui, 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', sans-serif;
 }
 
 body {
     margin: 0;
-    font-family: system-ui, sans-serif;
+    font-family: var(--expo-font-family), system-ui, sans-serif;
     color: #17283e;
     background: #edf2f8;
+}
+
+.expo-form :is(button, input, select, textarea),
+#expo-payment-dialog :is(button, input, select, textarea) {
+    font-family: inherit;
 }
 
 #demo-root {
@@ -40,6 +47,7 @@ body {
     align-items: center;
     gap: 0.45rem;
     color: #1b4d7e;
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
     letter-spacing: -0.02em;
 }
 
@@ -187,6 +195,11 @@ body {
     background: white;
     border-bottom: 1px solid white;
     font-weight: 700;
+}
+
+.expo-tabs button:hover,
+.expo-tabs button:focus-visible {
+    background: #e1eaf5;
 }
 
 /* The IDs outrank the blue focus rules of the shared Demo Shell styles. */

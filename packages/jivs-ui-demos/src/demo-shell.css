@@ -16,7 +16,7 @@
 .demo-shell-titlebar
 {
     margin-top: 0;
-    margin-bottom: 1rem;
+    margin-bottom: 0.25rem;
     font-size:14px;
     background-color: #95bdf1;
     padding: 0px 3px 3px 3px;
@@ -29,9 +29,9 @@
     width: 1.5rem;
     height: 1.5rem;
     cursor: pointer;
-    border: 1px solid #1b4d7e;
+    border: 1px solid #1b4d7e7d;
     border-radius: 50%;
-    background: rgba(27, 77, 126, 0.8);
+    background: rgba(27, 77, 126, 0.5);
     color: white;
     font: bold 1rem/1 system-ui, sans-serif;
 }
@@ -88,25 +88,79 @@
 }
 
 .demo-shell-buttons {
+    margin-bottom: 1rem;
+}
+
+.demo-shell-topic-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
-    margin-bottom: 1rem;
+    min-width: 0;
+}
+
+.demo-shell-topic-viewport {
+    display: flex;
+    flex: 1 1 0;
+    gap: 0.4rem;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.demo-shell-topic-viewport::-webkit-scrollbar {
+    display: none;
 }
 
 .demo-shell-buttons button {
     cursor: pointer;
-    border: 1px solid #8997aa;
-    border-radius: 0.3rem;
-    background: white;
     color: #17283e;
     font: inherit;
 }
 
-.demo-shell-buttons button[aria-pressed="true"] {
-    border-color: #1b4d7e;
-    background: #dcecfb;
+.demo-shell-topic-viewport button {
+    flex: none;
+    padding: 0.35rem 0.4rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #365875;
+    font: 600 0.8rem/1.2 system-ui, sans-serif;
+    white-space: nowrap;
+}
+
+.demo-shell-topic-viewport button:hover {
+    background: #e8f0f8;
+    color: #163f67;
+}
+
+.demo-shell-topic-viewport button[aria-pressed="true"] {
+    border-bottom-color: #276fbd;
+    background: #e5eff9;
+    color: #163f67;
+}
+
+.demo-shell-buttons .demo-shell-topic-arrow {
+    flex: none;
+    padding: 0.3rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: #365875;
+    font-size: 0.7rem;
+}
+
+.demo-shell-buttons .demo-shell-topic-arrow:not(:disabled):hover {
+    background: #e8f0f8;
+    color: #163f67;
+}
+
+.demo-shell-buttons .demo-shell-topic-arrow[hidden] {
+    display: none;
+}
+
+.demo-shell .demo-shell-buttons button:focus-visible {
+    outline: 2px solid #276fbd;
+    outline-offset: -2px;
 }
 
 .demo-shell-buttons .demo-shell-selected-topic {
@@ -114,7 +168,9 @@
     width: 1rem;
     height: 1rem;
     padding: 0;
+    border: 1px solid #8997aa;
     border-radius: 50%;
+    background: white;
     font: bold 7pt system-ui, sans-serif;
     line-height: 1;
 }
@@ -198,6 +254,7 @@
 }
 
 .demo-shell-topics {
+    font-family: "Segoe UI", Verdana, Geneva, sans-serif;
     line-height: 1.4;
 }
 

@@ -188,6 +188,8 @@ These are ideas to work through one at a time. The comments are initial suggesti
 
    **P06:** Try this last. It saves vertical space but makes hidden topics less discoverable. Fixed arrows, touch scrolling, and keeping the selected topic visible would help.
 
+   **Design:** Standard topics stay on one horizontally scrollable row. When they overflow, fixed left and right arrows scroll 75% of the visible row per click, with overlap; they are disabled at their respective ends and hidden when all topics fit. The selected Info button remains fixed at the right, immediately before the right arrow when present, and appears only while its Info topic is active. Touch scrolling and keyboard navigation remain available. When a standard topic is selected, restored, or reached through a topic link, bring its button into view without moving the page or changing the topic selection.
+
 #### Shell contract and initialization
 
 The following illustrates the implemented content file's three sections and their connections:

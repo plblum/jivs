@@ -244,6 +244,26 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
     heading.textContent = 'Explore the code';
     buttons.classList.add('demo-shell-buttons');
     topicList.classList.add('demo-shell-topics');
+    const topicRow = document.createElement('div');
+    topicRow.className = 'demo-shell-topic-row';
+    const topicViewport = document.createElement('div');
+    topicViewport.id = 'demo-shell-topic-buttons';
+    topicViewport.className = 'demo-shell-topic-viewport';
+    topicViewport.append(...standardButtons);
+    const previousTopics = document.createElement('button');
+    previousTopics.type = 'button';
+    previousTopics.className = 'demo-shell-topic-arrow';
+    previousTopics.textContent = '◀';
+    previousTopics.setAttribute('aria-label', 'Scroll topics left');
+    previousTopics.setAttribute('aria-controls', topicViewport.id);
+    previousTopics.hidden = true;
+    const nextTopics = document.createElement('button');
+    nextTopics.type = 'button';
+    nextTopics.className = 'demo-shell-topic-arrow';
+    nextTopics.textContent = '▶';
+    nextTopics.setAttribute('aria-label', 'Scroll topics right');
+    nextTopics.setAttribute('aria-controls', topicViewport.id);
+    nextTopics.hidden = true;
     const selectedButton = document.createElement('button');
     selectedButton.type = 'button';
     selectedButton.textContent = 'i';
@@ -253,7 +273,8 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
     selectedButton.className = 'demo-shell-selected-topic';
     const selectedStatus = document.createElement('span');
     selectedStatus.setAttribute('role', 'status');
-    buttons.append(selectedButton, selectedStatus);
+    topicRow.append(previousTopics, topicViewport, selectedButton, nextTopics);
+    buttons.replaceChildren(topicRow, selectedStatus);
     const scrollTopButton = document.createElement('button');
     scrollTopButton.type = 'button';
     scrollTopButton.className = 'demo-shell-scroll-top';
@@ -557,6 +578,64 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
 
     let lastTopicInUrl: string | null = null;
 
+    function updateTopicNavigation(): void
+    {
+        const gap = parseFloat(getComputedStyle(topicRow).columnGap);
+        const available = topicRow.clientWidth - (selectedButton.hidden ? 0 : selectedButton.offsetWidth + gap);
+        const overflow = topicViewport.scrollWidth > available + 1;
+        previousTopics.hidden = !overflow;
+        nextTopics.hidden = !overflow;
+        previousTopics.disabled = topicViewport.scrollLeft <= 1;
+        nextTopics.disabled = topicViewport.scrollLeft + topicViewport.clientWidth >= topicViewport.scrollWidth - 1;
+    }
+
+    function revealTopicButton(button: HTMLButtonElement): void
+    {
+        const viewport = topicViewport.getBoundingClientRect();
+        const bounds = button.getBoundingClientRect();
+        const target = nearestScroll(topicViewport.scrollLeft, bounds.left, bounds.right,
+            viewport.left, viewport.right, topicViewport.scrollWidth - topicViewport.clientWidth);
+        topicViewport.scrollTo({ left: target, behavior: 'instant' });
+        updateTopicNavigation();
+    }
+
+    function scrollTopics(direction: -1 | 1): void
+    {
+        stopTopicScroll();
+        const start = topicViewport.scrollLeft;
+        const target = Math.max(0, Math.min(start + direction * topicViewport.clientWidth * 0.75,
+            topicViewport.scrollWidth - topicViewport.clientWidth));
+        if (start !== target)
+            animateTopicScroll((progress) =>
+                topicViewport.scrollTo({ left: start + (target - start) * progress, behavior: 'instant' }));
+    }
+
+    previousTopics.addEventListener('click', () => scrollTopics(-1));
+    nextTopics.addEventListener('click', () => scrollTopics(1));
+    topicViewport.addEventListener('scroll', updateTopicNavigation, { passive: true });
+    let lastTopicViewportWidth = 0;
+    const topicNavigationObserver = new ResizeObserver(() =>
+    {
+        if (!layout.isConnected)
+            topicNavigationObserver.disconnect();
+        else
+        {
+            updateTopicNavigation();
+            const width = topicViewport.clientWidth;
+            if (width !== lastTopicViewportWidth)
+            {
+                lastTopicViewportWidth = width;
+                const activeButton = standardButtons.find((button) => button.getAttribute('aria-pressed') === 'true');
+                if (activeButton)
+                    revealTopicButton(activeButton);
+            }
+        }
+    });
+    topicNavigationObserver.observe(topicRow);
+    topicNavigationObserver.observe(topicViewport);
+    for (const button of standardButtons)
+        topicNavigationObserver.observe(button);
+
     function updateTopicUrl(button: HTMLButtonElement | null): void
     {
         const url = new URL(window.location.href);
@@ -588,6 +667,9 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
             button.setAttribute('aria-pressed', String(button === activeButton));
         selectedButton.hidden = activeButton !== selectedButton;
         selectedIcon?.setSelected(activeButton === selectedButton);
+        updateTopicNavigation();
+        if (activeButton && standardButtons.includes(activeButton))
+            revealTopicButton(activeButton);
         if (updateUrl)
             updateTopicUrl(activeButton);
     }
