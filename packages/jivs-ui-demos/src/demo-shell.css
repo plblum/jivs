@@ -13,13 +13,40 @@
     align-items: start;
 }
 .demo-shell-form > h1,
-.demo-shell-documentation > h2
+.demo-shell-titlebar
 {
     margin-top: 0;
     margin-bottom: 1rem;
     font-size:14px;
     background-color: #95bdf1;
     padding: 0px 3px 3px 3px;
+}
+
+.demo-shell-scroll-top {
+    position: fixed;
+    z-index: 10;
+    visibility: hidden;
+    width: 1.5rem;
+    height: 1.5rem;
+    cursor: pointer;
+    border: 1px solid #1b4d7e;
+    border-radius: 50%;
+    background: rgba(27, 77, 126, 0.8);
+    color: white;
+    font: bold 1rem/1 system-ui, sans-serif;
+}
+
+.demo-shell-scroll-top.is-visible {
+    visibility: visible;
+}
+
+.demo-shell-scroll-top:hover {
+    background: #1b4d7e;
+}
+
+.demo-shell-scroll-top:focus-visible {
+    outline: 2px solid #276fbd;
+    outline-offset: 2px;
 }
 
 .demo-shell-form,

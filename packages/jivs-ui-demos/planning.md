@@ -162,6 +162,32 @@ The documentation explains what happens and how to implement it. Each topic uses
 
 On wider screens, the documentation section sits beside the demo with a draggable, keyboard-accessible divider to adjust their widths. On smaller screens, the form sits above the documentation and the horizontal divider adjusts the form's height; the form scrolls when constrained. The visible divider bar is 4px thick. In both layouts, documentation grows to at most the screen height and scrolls vertically when needed. Collapsing the panel and preserving its width and selected topic across tab changes remain ideas for later. The Credit card standard topic explains the payment dialog outside the modal; the explorer need not be accessible while the modal is open.
 
+#### Explore the code improvements
+
+These are ideas to work through one at a time. The comments are initial suggestions; record the actual design for each as it is discussed.
+
+1. **Remember the topic.** Retain the topic selected from the buttons in the URL so a refresh restores it. Whether to do this for Info-button topics is undecided.
+
+   **P03:** A `?topic=` parameter would preserve a standard topic without competing with section anchors. Info buttons can open multiple topics, so initially leave those out and clear the parameter when one is selected rather than restoring a misleading topic on refresh.
+
+   **Design:** Store the standard topic ID in `topic` using `history.replaceState`, preserving other query parameters, the fragment, and the current history state without adding a Back entry for each selection. Restore a matching standard topic on load; with no parameter, start at Intro. An invalid or nonstandard topic is logged, removed from the URL, and falls back to Intro. Links to standard topics update the parameter too. Selecting an Info icon or a link to a topic without a standard button clears it; those views are not restored on refresh. Browser history changes restore the topic when the parameter changes; section-anchor navigation within the same topic does not reset the view.
+
+2. **Position the explorer (done).** In stacked layout, selecting a topic near the bottom of the viewport can leave little of its content visible. Rather than scroll automatically on selection, add a titlebar button like a maximize button that positions the explorer at the top.
+
+   **P04:** A "Show explorer at top" button could position the explorer at the top of the window without resizing either pane. Topic selection should not do this automatically.
+
+   **Design:** The titlebar button was implemented and then removed: the floating button in P05 also positions the explorer at the top, so a separate control is unnecessary. Selecting a topic still does not reposition the page automatically.
+
+3. **Floating scroll-to-top button.** Add a somewhat large, slightly transparent button near the bottom right of the explorer. It should scroll the explorer to its top and position it like the titlebar button.
+
+   **P05:** This is useful for longer topics. Show it only when needed and give it the same action as the titlebar button, resetting the explorer's internal scroll position as well as positioning it in the window.
+
+   **Design:** A translucent, keyboard-accessible arrow floats near the bottom right of the visible explorer in both layouts. It appears when the explorer is displaced from the window top or its content is scrolled, and hides when the explorer is out of view or already at the top. It follows the visible explorer area while scrolling and resizing. Its action uses the shell's one-second interruptible animation and honors reduced motion, returning both the explorer's content and the page position to the top without changing the selected topic or form. If the page is too short to reach that position, it adds only the space needed below the layout.
+
+4. **Single-row topic buttons.** Consider keeping the topic buttons on one horizontally scrollable row, without a scrollbar, using left and right buttons fixed at the sides.
+
+   **P06:** Try this last. It saves vertical space but makes hidden topics less discoverable. Fixed arrows, touch scrolling, and keeping the selected topic visible would help.
+
 #### Shell contract and initialization
 
 The following illustrates the implemented content file's three sections and their connections:
@@ -189,7 +215,7 @@ Each topic name is unique within the demo. A standard button names one topic; an
 
 1. The entry page supplies a shell placeholder and starts the demo's TypeScript.
 2. The shell loads the content, arranges its sections, checks topic references, and attaches documentation navigation.
-3. The shell initially displays the Intro topic. The selected-topic button is visible only while an info icon's topics are shown.
+3. The shell initially displays the standard topic named in the URL, or Intro when none is specified. The selected-topic button is visible only while an info icon's topics are shown.
 4. The demo initializes Jivs after the content is available.
 
 Selecting a standard button shows its topic and hides the circular selected-topic button. Selecting an info icon updates the selected styling and shows its ordered topics stacked. Select the info icon again to return to those topics. Switching topics scrolls the documentation to the top without resetting the form.
