@@ -455,9 +455,9 @@ function registerFieldPresentations(factory: IPresentationFactory<IFieldPresenta
  * Use that same key to specify them.
  * For example, here are two variations of the ValidationSummaryPresentation:
  * factory.register('ValidationSummary', (element) => 
- *      new ValidationSummaryPresentation(element, new MessageFrame(), {})); // our default
+ *      new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {})); // our default
  * factory.register('ValidationSummary+Custom', 
- *    (element) => new ValidationSummaryPresentation(element, new MessageFrame(), {
+ *    (element) => new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {
  *        variationClasses: 'customValidationSummary' // CSS class you created
  *      })); // our default
  * 
@@ -537,7 +537,7 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
      *    to the variationClasses array.
      * 
      *      factory.register('ValidationSummary', (element) => 
-     *          new ValidationSummaryPresentation(element, new MessageFrame(), 
+     *          new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true}), 
      *          {
      *              variationClasses: ['jivs-issueclicked']
      *          }));
@@ -571,7 +571,7 @@ function registerFormPresentations(factory: IPresentationFactory<IFormPresentati
     // Validation Summary Presentation
     factory.register('ValidationSummary', (element) => 
         new ValidationSummaryPresentation(element,
-            new MessageFrame(),
+            new MessageFrame({ useSummaryMessages: true }),
             validationSummaryOptions)); 
 }
 

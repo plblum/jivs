@@ -2896,7 +2896,7 @@ Imagine a form with an Attendee tab and an Order tab. Give the ValueHosts on eac
 
 ```ts
 domServices.formPresentationFactory.register('SharedSummary', element =>
-    new ValidationSummaryPresentation(element, new MessageFrame(), {}));
+    new ValidationSummaryPresentation(element, new MessageFrame( {useSummaryMessages: true}), {}));
 ```
 
 Call `valueHostsManager.validate({ group: 'Attendee' })` for the Attendee tab and `valueHostsManager.validate({ group: 'Order' })` for the Order tab. The same summary shows the results of the group just validated, replacing its previous contents. A group with no issues clears the summary. Calling `validate()` without a group shows results for all groups. The summary does not combine the results of separate group-specific validations on its own. Other validation-state notifications, including those from field edits, can also refresh it with the state they supply.
@@ -2914,7 +2914,7 @@ Each summary responds when its own group is validated and leaves its existing co
 
 ```ts
 domServices.formPresentationFactory.register('GroupSummary', element =>
-    new ValidationSummaryPresentation(element, new MessageFrame(), {
+    new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {
         respondToWildcardGroup: true
     }));
 ```

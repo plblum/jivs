@@ -172,8 +172,7 @@ async function start(): Promise<void>
         const stateRow = registration?.querySelector<HTMLElement>('[data-jivs-role="container"][data-field="HomeState"]');
         const quickFill = formArea.querySelector<HTMLSelectElement>('[data-expo-registration-example]');
         const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-registration-html]');
-        const summary = formArea.querySelector<HTMLElement>(
-            '[data-jivs-role="summary"][data-jivs-presentation="ExpoValidationSummary"]');
+        const summary = formArea.querySelector<HTMLElement>('#expo-form [data-jivs-role="summary"]');
         const formElementsSummaryHtml = root.querySelector<HTMLElement>('[data-expo-form-elements-summary-html]');
         const summaryHtml = root.querySelector<HTMLElement>('[data-expo-registration-summary-html]');
         const orderSummaryHtml = root.querySelector<HTMLElement>('[data-expo-order-summary-html]');
@@ -377,8 +376,8 @@ async function start(): Promise<void>
             { selector: '[data-expo-indicators]', source: setupCode, topic: 'field-elements-indicators' },
             { selector: '[data-expo-jivs-dom]', source: jivsDomSetupCode, topic: 'services-jivs-dom' },
             { selector: '[data-expo-jivs-dom-option]', source: jivsDomSetupCode, topic: 'services-jivs-dom-option' },
-            { selector: '[data-expo-jivs-dom-presentation]', source: setupCode, topic: 'services-jivs-dom-presentation' },
-            { selector: '[data-expo-form-elements-presentation]', source: setupCode, topic: 'services-jivs-dom-presentation' },
+            { selector: '[data-expo-jivs-dom-presentation]', source: jivsDomSetupCode, topic: 'services-jivs-dom-presentation' },
+            { selector: '[data-expo-form-elements-presentation]', source: jivsDomSetupCode, topic: 'services-jivs-dom-presentation' },
             { selector: '[data-expo-form-elements-messages]', source: servicesCode, topic: 'form-elements-messages' },
             { selector: '[data-expo-jivs-dom-editor]', source: jivsDomSetupCode, topic: 'services-jivs-dom-editor' },
             { selector: '[data-expo-currency-formatter]', source: setupCode, topic: 'order-currency-formatter' },

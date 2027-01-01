@@ -143,6 +143,25 @@ body {
     display: block;
 }
 
+.expo-summary-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+}
+
+.expo-summary-row [data-jivs-role="summary"] {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.expo-summary-info {
+    flex: none;
+}
+
+.expo-summary-info:not(.jivs-has-issues) {
+    display: none;
+}
+
 .expo-tabs {
     display: grid;
     grid-template-columns: repeat(2, max-content);

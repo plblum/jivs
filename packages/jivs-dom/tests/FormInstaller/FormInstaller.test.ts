@@ -722,7 +722,7 @@ describe('FormInstaller integration with real DOM and engine services', () => {
         domServices.resolveContainerElement = () => root;
 
         domServices.formPresentationFactory.register('test-summary',
-            element => new ValidationSummaryPresentation(element, new MessageFrame(), {}));
+            element => new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {}));
 
         let collector = new TestElementCollector(registry => {
             registry.addEditor(textInput as IJivsElement, setup.config.name, {

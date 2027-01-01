@@ -13,11 +13,11 @@ import { DataTypeParserBase } from '@plblum/jivs-engine/build/DataTypes/DataType
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { DataTypeResolution } from '@plblum/jivs-engine/build/Interfaces/DataTypes';
 import { IJivsServices, JivsEnvironment } from '@plblum/jivs-engine/build/Interfaces/JivsServices';
+import type { ValidationState } from '@plblum/jivs-engine/build/Interfaces/Validation';
 import { DataTypeConverterService } from '@plblum/jivs-engine/build/Services/DataTypeConverterService';
 import { ModelReader } from '@plblum/jivs-engine/build/ReaderWriter/Reader_classes';
 import { FormInstaller } from '@plblum/jivs-dom/build/FormInstaller/FormInstaller';
-import { ValidationSummaryPresentation } from '@plblum/jivs-dom/build/FormPresentations/ValidationSummaryPresentation';
-import { MessageFrame } from '@plblum/jivs-dom/build/Presentations_common/MessageFrame';
+import { FormPresentationBase, type FormPresentationBaseOptions } from '@plblum/jivs-dom/build/FormPresentations/FormPresentationBase';
 import { SimpleDomElementCollector } from '@plblum/jivs-dom/build/SimpleDom/SimpleDomElementCollector';
 import { ValueHostsManager } from '@plblum/jivs-engine/build/Validation/ValueHostsManager';
 import {
@@ -417,6 +417,20 @@ export function registerExpoPaymentServices(services: IJivsServices): void
 }
 //ENDCAPTURE
 
+/** Keeps the demo's summary Info icon visible only while the summary has issues. */
+class ExpoSummaryInfoPresentation extends FormPresentationBase<FormPresentationBaseOptions>
+{
+    protected override getGlobalOptions(): object | undefined
+    {
+        return undefined;
+    }
+
+    protected override applyCore(state: ValidationState): void
+    {
+        this.presentationElement.classList.toggle('jivs-has-issues', !!state.issuesFound?.length);
+    }
+}
+
 //CAPTURE:loading-services
 /** Application-wide Jivs services shared by every MarketingLife Expo manager. */
 export let jivsServices: IJivsServices;
@@ -444,10 +458,13 @@ export function createExpoJivsServices(): IJivsServices
     configureJivsDom(services);
     // Again, we've separated registrations that are unique to this demo
     // but they could have been added to configureJivsDom as well.
-    //CAPTURE:services-jivs-dom-presentation
-    services.domServices.formPresentationFactory.register('ExpoValidationSummary', (element) =>
-        new ValidationSummaryPresentation(element, new MessageFrame({ useSummaryMessages: true }), {}));
-    //ENDCAPTURE
+    // The following is designed for the demo, and is atypical.
+    // We wanted to show and hide the Info icon next to Validation Summary.
+    // Just using a FormPresentationBase subclass and using
+    // SimpleDom's data-role='submit' attribute on the Info icon 
+    // lets it show and hide based on the validation state.
+    services.domServices.formPresentationFactory.register('ExpoSummaryInfo', (element) =>
+        new ExpoSummaryInfoPresentation(element));
     //CAPTURE:field-elements-indicators
     // Required indicators also show a checkmark when the user corrects a field
     services.domServices.options.requiredIndicator = {

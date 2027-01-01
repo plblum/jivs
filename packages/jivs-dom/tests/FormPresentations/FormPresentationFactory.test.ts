@@ -25,7 +25,7 @@ describe('FormPresentationFactory', () => {
     test('Creates a registered form presentation with the supplied element', () => {
         let { factory } = setup();
         let element = document.createElement('section');
-        let messageFrame = new MessageFrame();
+        let messageFrame = new MessageFrame({ useSummaryMessages: true });
         let creatorElement: HTMLElement | undefined;
         factory.register('summary', candidate => {
             creatorElement = candidate;
@@ -41,7 +41,7 @@ describe('FormPresentationFactory', () => {
     test('Uses a role default when the presentation name is omitted', () => {
         let { factory } = setup();
         let element = document.createElement('section');
-        let messageFrame = new MessageFrame();
+        let messageFrame = new MessageFrame({ useSummaryMessages: true });
         let createdPresentation: IFormPresentation | undefined;
         let creatorElement: HTMLElement | undefined;
         factory.register('summary', candidate => {
@@ -90,7 +90,8 @@ describe('FormPresentationFactory localize registration', () => {
     test('Allows an application to replace the built-in creator before the first lookup', () => {
         let { factory } = setup();
         let element = document.createElement('p');
-        let replacement = new ValidationSummaryPresentation(element, new MessageFrame(), {});
+        let replacement = new ValidationSummaryPresentation(element,
+            new MessageFrame({ useSummaryMessages: true }), {});
         factory.register('LocalizeText', () => replacement);
 
         expect(factory.create(element, ElementRole.localize)).toBe(replacement);
