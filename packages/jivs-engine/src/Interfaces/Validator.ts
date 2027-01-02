@@ -210,7 +210,7 @@ export interface ValidatorConfig extends ValidatorConfigBase {
      * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
      * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
 
-     * When prefixed with '~~' ({@link jivs-engine/ValueHosts/Types/ValidatorsValueHostBase#ErrorMessageAsFallbackPrefix}):
+     * When prefixed with '~~' ({@link jivs-engine/Validation/Types!ErrorMessageAsFallbackPrefix}):
      * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
      * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
      * 3. The errorMessage text, without the prefix.

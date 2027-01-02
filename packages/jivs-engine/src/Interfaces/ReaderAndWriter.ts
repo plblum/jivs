@@ -88,7 +88,6 @@ export interface IReader
      * It writes to the log for each field read, and logs errors if any occur.
      * Invalid values are handled by the DataTypeFormatterService and the error message is injected into the ValueHost using InjectedError.
      * They do not throw errors, but log them and continue reading the rest of the fields.
-     * @param options The options controlling how the Reader interacts with the ValueHostsManager.
      */
     read(): void;
 }

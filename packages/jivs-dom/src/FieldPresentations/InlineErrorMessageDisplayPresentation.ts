@@ -18,7 +18,7 @@ import { ErrorMessageDisplayPresentationBase, ErrorMessageDisplayPresentationBas
  * ## CSS Classes
  * - persistent classes: 'jivs-inlineerrormessagedisplay', 'jivs-errormessagedisplay', 'jivs-messagecontent'
  *   Add your own permanent classes within the options.variationClasses property.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
  * - stateful classes: 'jivs-has-issues'
  * 
  * 'jivs-messagecontent' targets the container immediately wrapping the content of the error messages,
@@ -76,7 +76,6 @@ export class InlineErrorMessageDisplayPresentation<TOptions extends InlineErrorM
     }
     /**
      * Expands the base class implementation to apply the issues found using the messageFrame.
-     * @param valueHost The host of the field value.
      * @param issuesFound The list of issues found for the field value.
      */
     protected override applyIssuesFound(issuesFound: IssueFound[]): void

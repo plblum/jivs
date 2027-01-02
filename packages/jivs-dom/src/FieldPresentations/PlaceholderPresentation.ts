@@ -21,10 +21,10 @@ import { EditorFieldPresentationBase, EditorFieldPresentationBaseOptions } from 
  * ## CSS Classes
  * - persistent classes: 'jivs-editor-placeholder', 'jivs-editor', 'jivs-isvalidpresentation'
  *   Add your own permanent classes within the options.variationClasses property.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
  * - supports these stateful classes: 'jivs-invalid', 'jivs-validated', 'jivs-corrected', 'jivs-required'
  *   even though only jivs-invalid is typically relevant for span elements.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/IsValidFieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/IsValidFieldPresentationBase} for more guidance.
  */
 export class PlaceholderPresentation extends EditorFieldPresentationBase<EditorFieldPresentationBaseOptions>
 {

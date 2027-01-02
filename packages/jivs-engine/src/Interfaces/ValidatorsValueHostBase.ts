@@ -204,7 +204,7 @@ export interface InjectedError
      * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
      * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
 
-     * When prefixed with '~~' ({@link jivs-engine/Validation/Types#ErrorMessageAsFallbackPrefix}):
+     * When prefixed with '~~' ({@link jivs-engine/Validation/Types!ErrorMessageAsFallbackPrefix}):
      * 1. If errorMessagel10n is provided, attempt to resolve the localized message using ErrorMessagesService.
      * 2. Uses what you configured with ErrorMessagesService.registerErrorMessage
      * 3. The errorMessage text, without the prefix.
@@ -228,7 +228,7 @@ export interface InjectedError
      *     ```
      * 4. It will use the same value as the resolved error message if not supplied.
      * 
-     * Supports the use of the prefix defined by {@link jivs-engine/Validation/Types#ErrorMessageAsFallbackPrefix}.
+     * Supports the use of the prefix defined by {@link jivs-engine/Validation/Types!ErrorMessageAsFallbackPrefix}.
      */
     summaryMessage?: string;
     /**

@@ -183,7 +183,7 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
      * ```
      * It should always call resolve with an AsyncValidatorEvaluationResult 
      * indicating the outcome of the validation, even catching exceptions and reporting them as failed resolutions.
-     * @Example
+     * @example
      * ```ts
      * asyncValidator('uniqueIdentity', async (valueHost, valueHostsManager, abortSignal) => {
      *     // Your async validation logic here

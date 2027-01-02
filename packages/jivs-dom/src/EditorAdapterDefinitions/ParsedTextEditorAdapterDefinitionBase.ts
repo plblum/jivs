@@ -67,8 +67,7 @@ export abstract class ParsedTextEditorAdapterDefinitionBase
      * @param valueHost - The value host that will receive the parsed native value.
      * @param editor - The HTML element associated with the value host.
      * @param jivsElement - The DOM element associated with the value host.
-     * @param duringEdit - Indicates if the value is being sent during an edit operation.
-     * @param validate - Indicates if the value should be validated.
+     * @param options - The options controlling how the value is set, including validation and edit state.
      * @returns void
      */
     protected sendParsedTextValue(valueHost: IFieldValueHost,

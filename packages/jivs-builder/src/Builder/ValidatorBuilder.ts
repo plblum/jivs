@@ -277,7 +277,7 @@ export class ValidatorBuilder
      * ```
      * It should always call resolve with an AsyncValidatorEvaluationResult 
      * indicating the outcome of the validation, even catching exceptions and reporting them as failed resolutions.
-     * @Example
+     * @example
      * ```ts
      * asyncValidator('uniqueIdentity', async (valueHost, valueHostsManager) => {
      *     // Your async validation logic here

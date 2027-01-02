@@ -51,10 +51,6 @@ export abstract class ApiSubmitterBase extends SubmitterBase
      * It is often a fetch Response object, but it can be any shape.
      * When it is a fetch Response object, it should be the raw response from the API call,
      * requiring await response.json() or similar to extract the data.
-
-     * @param errorData The server's validation errors in the structure supported by
-     * createResponseIssuesConverter(), or null when there are none.
-     * If createResponseIssuesConverter() returns null, it must be an array of IssueFound objects.
      */
     public override async applyResponse(submission: ISubmission, response: unknown): Promise<void>
     {

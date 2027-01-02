@@ -17,9 +17,9 @@ import { IsValidFieldPresentationOptions } from './IsValidFieldPresentationBase'
  * 
  * - persistent classes: `jivs-wrapped-editor-checkbox`, `jivs-wrapped-editor`, `jivs-isvalidpresentation`
  *   Add your own permanent classes within the options.variationClasses property.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
  * - supports these stateful classes: 'jivs-invalid', 'jivs-validated', 'jivs-corrected', 'jivs-required'
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/IsValidFieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/IsValidFieldPresentationBase} for more guidance.
  * 
  * Registered with FieldPresentationFactory as presentation name 'wrappedCheckboxEditor'.
  * WrappedCheckboxAdapterDefinition should use this presentation name: 'wrappedCheckboxEditor'.

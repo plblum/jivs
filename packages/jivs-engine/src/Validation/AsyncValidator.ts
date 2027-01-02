@@ -25,7 +25,7 @@ import { ValidatorBase } from './ValidatorBase';
  * An asynchronous implementation of the IValidator interface.
  * This class is intended to perform validation that may involve asynchronous operations.
  * 
- * See {@see jivs-engine/Validation/Types/AsyncValidator} for usage details.
+ * See {@link jivs-engine/Types/AsyncValidator} for usage details.
  */
 export class AsyncValidator extends ValidatorBase<AsyncValidatorConfig>
     implements IAsyncValidator
@@ -595,7 +595,6 @@ export class PendingContext implements IPendingContext
 
     /**
      * Determines if any of the tracked value hosts have changed since they were captured.
-     * @param valueHostsManager The manager that provides access to the current value hosts.
      * @returns True if any of the tracked value hosts have changed since they were captured; otherwise, false.
      */
     public inputChanged(): boolean

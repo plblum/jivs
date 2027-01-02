@@ -27,7 +27,7 @@ import { IJivsElement } from '../Interfaces/IJivsElement';
  * ## CSS Class Resolution
  * - permenant classes: 'jivs-isvalidpresentation' + subclass supplied permanent classes
  *   Add your own permanent classes within the options.variationClasses property.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
  * - ValueHostValidationState.isValid = false: 
  *   'jivs-invalid'
  * - ValueHostValidationState.isValid = true, ValueHostValidationState.status = ValidationStatus.Valid and ValueHostValidationState.corrected = false:

@@ -32,7 +32,7 @@ import { ErrorMessageDisplayTriggerContext } from './ErrorMessageDisplayTriggerC
  * ## CSS Classes
  * - persistent classes: 'jivs-triggered-error-message-display', 'jivs-errormessagedisplay'
  *   Add your own permanent classes within the options.variationClasses property.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
  * - stateful classes: 'jivs-open', 'jivs-has-issues'
  *
  */

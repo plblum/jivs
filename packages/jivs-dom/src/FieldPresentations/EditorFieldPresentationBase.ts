@@ -13,9 +13,9 @@ import { IsValidFieldPresentationBase, IsValidFieldPresentationGlobalOptions, Is
  * ## CSS Classes
  * - permenant classes: 'jivs-editor', 'jivs-isvalidpresentation' + subclass supplied permanent classes
  *   Add your own permanent classes within the options.variationClasses property.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
  * - supports these stateful classes: 'jivs-invalid', 'jivs-validated', 'jivs-corrected', 'jivs-required'
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/IsValidFieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/IsValidFieldPresentationBase} for more guidance.
  * 
  */
 export abstract class EditorFieldPresentationBase<

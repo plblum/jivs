@@ -42,9 +42,9 @@ import { LoggingLevel } from '@plblum/jivs-engine/build/Interfaces/LoggingServic
  * ## CSS Classes
  * - persistent classes: 'jivs-label', 'jivs-isvalidpresentation'
  *   Add your own permanent classes within the options.variationClasses property.
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/AbstractClasses/FieldPresentationBase} for more guidance.
  * - supports these stateful classes: 'jivs-invalid', 'jivs-validated', 'jivs-corrected', 'jivs-required'
- *   See {@see jivs-dom/FieldPresentations/AbstractClasses/LabelPresentation} for more guidance.
+ *   See {@link jivs-dom/FieldPresentations/ConcreteClasses/LabelPresentation} for more guidance.
  * 
  * Registered with FieldPresentationFactory as presentation name 'SelfNamingLabel'.
  */
