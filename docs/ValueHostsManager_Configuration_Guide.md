@@ -330,6 +330,7 @@ class ValueHostsManagerConfigBuilder {
     builder.field('Field1', LookupKey.Number, { label: 'Label'});
     builder.field('Field2', LookupKey.Date).requireText();  // attaches a validator
     ```
+    See [Exploring Native Values](./API/ValueHosts/Naming_ValueHosts.md) to learn about some key validator choices. See also [Conditions included with Jivs](./API/Conditions/Conditions_Included_with_Jivs.md).
 - `static()` – Adds or modifies a `StaticValueHost` configuration. See [Configuring ValueHosts](./API/ValueHosts/Configuring_ValueHosts.md#configuring-staticvaluehost).
     ```ts
     builder.static('Field1', 10);   // Field1 = 10

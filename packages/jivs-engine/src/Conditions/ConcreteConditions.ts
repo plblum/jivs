@@ -35,6 +35,7 @@ import { ConditionType } from './ConditionTypes';
 import { NumberConditionBase, NumberConditionBaseConfig } from './NumberConditionBase';
 import { LoggingLevel } from '../Interfaces/LoggingService';
 import { IssueType } from '../Interfaces/Validation';
+import { deepEquals } from '../Utilities/Utilities';
 
 
 /**
@@ -141,32 +142,62 @@ export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckC
 export interface RequireTextConditionConfig extends OneValueConditionBaseConfig {
     /**
      * Removes leading and trailing whitespace before evaluating the string.
-     * Only used with ValidateOption.DuringEdit = true as the string
-     * comes from the text value, which is actively being edited.
-     * Your parser that moves data from text to native values is expected
-     * to do its own trimming, leaving the DuringEdit = false no need to trim.
      */
     trim?: boolean;    
 
     /**
-     * Normally a value of null is considered NoMatch so both an empty string and null are NoMatch.
-     * When this is set, it determines the value.
+     * Determines the result when the input is an empty string.
+     * Only used when the native value is a string.
+     * If not specified, defaults to NoMatch.
+     */
+    emptyStringResult?: ConditionEvaluateResult;
+
+    /**
+     * Normally a value of null is considered NoMatch. When this is set, it determines the value.
      * If you want to consider null as valid, supply Match. If you don't want to evaluate null
      * at all, supply Undetermined.
+     * While the ValueHost also has its own nullable flag, this does not use it.
+     * When a ValueHost is not nullable, it is invalid to actually have null as a native value
+     * and the DataTypeCheckCondition will report it as a violation.
+     * Expect that any value host using this condition to test for null is already
+     * established as nullable, and this indicates that the particular use of this field
+     * shouldn't get assigned null.
      */    
     nullValueResult?: ConditionEvaluateResult;    
+
+    /**
+     * In addition to emptyStringResult and nullValueResult, this property allows specifying a value
+     * that represents an unassigned state. This can be used to differentiate between a value that
+     * has not been set and other types of invalid or missing values.
+     * For example, numbers often use 0 or -1 to indicate an unassigned state.
+     * Not used when undefined.
+     * Values must have the same type and value; for example, 0 does not match '0'.
+     * Internally we use our deepEquals function to compare the unassignedValue with the input value.
+     */
+    unassignedValue?: unknown;
 }
 
 /**
- * Evaluates whether a string input meets the required text condition.
+ * Evaluates a native value to require that it has been assigned a value.
+ * It provides the classic "required field" check for all native value types.
+ * 
+ * It supports several use cases:
+ * - If the input is a string, it can be evaluated after optional trimming. It returns
+ *   emptyStringResult if the string is empty.
+ * - If the input is any other type, it is evaluated as Match.
+ * - If the input is null, it can be evaluated according to the nullValueResult configuration.
+ * - If the input is undefined, it is considered NoMatch.
+ * - If the unassignedValue config is setup, exact matches to this value are considered NoMatch.
+ * 
  * Here are the rules:
- * - Match when the input is a non-empty string after trimming whitespace if the trim option is enabled.
- * - NoMatch when the input is an empty string.
- * - Uses config.nullValueResult to determine the result when the input is null.
+ * - Match when the native value is a non-empty string after trimming whitespace if the trim option is enabled.
+ * - Match when the native value is any other type.
+ * - this.config.emptyStringResult when the native value is an empty string after trimming.
+ * - this.config.nullValueResult when the native value is null.
  * - NoMatch when the input is undefined. Undefined means "has no value", and in 
- *   the case of RequiredText, its absence is considered NoMatch.
+ *   the case of RequiredTextCondition, its absence is considered NoMatch.
  * It has two evaluation features:
- * - ICondition.evaluate() evaluates the native value. It ignores the trim property.
+ * - ICondition.evaluate() evaluates the native value.
  * - IEvaluateConditionDuringEdits.evaluateDuringEdit() evaluates the input value as the user is
  * editing the input. It is invoked by FieldValueHost.setTextValue(option.DuringEdit = true)
  * and supports the trim property.
@@ -184,11 +215,17 @@ export class RequireTextCondition extends OneValueConditionBase<RequireTextCondi
         if (value === null)
             return this.config.nullValueResult ?? ConditionEvaluateResult.NoMatch;
 
-        if (typeof value !== 'string')
-            return ConditionEvaluateResult.Undetermined;
-        const text = value;
-        if (text == '')
+        if (this.config.unassignedValue !== undefined &&
+            deepEquals(value, this.config.unassignedValue))
             return ConditionEvaluateResult.NoMatch;
+
+        if (typeof value !== 'string')
+            return ConditionEvaluateResult.Match;
+        let text = value;
+        if (this.config.trim ?? true)
+            text = text.trim();        
+        if (text == '')
+            return this.config.emptyStringResult ?? ConditionEvaluateResult.NoMatch;
         return ConditionEvaluateResult.Match;
     }
 
@@ -196,14 +233,13 @@ export class RequireTextCondition extends OneValueConditionBase<RequireTextCondi
         if (this.config.trim ?? true)
             text = text.trim();
         if (text == '')
-            return ConditionEvaluateResult.NoMatch;
+            return this.config.emptyStringResult ?? ConditionEvaluateResult.NoMatch;
         return ConditionEvaluateResult.Match;
     }    
     protected get defaultCategory(): ConditionCategory {
         return ConditionCategory.Require;
     }    
 }
-
 
 /**
  * ConditionConfig for {@link NotNullCondition}

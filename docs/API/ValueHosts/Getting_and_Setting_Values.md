@@ -1,7 +1,7 @@
 # Getting and Setting Values
 Let's look into how to get and set values on `ValueHosts`. First, we need to provide terminology:
 
-- **Native Value** - a value compatible with the model's property. Its the one you will save (if valid).
+- **Native Value** - the value intended for the model's property. Its the one you will save (if valid).
 - **Text Value** - the value from an editor that is a textual representation of the native value.
 
 `FieldValueHosts` use both. `StaticValueHost` and `CalcValueHost` only use native values.
@@ -43,7 +43,7 @@ Use `getValue()` to get the native value from any `ValueHost`.
 ```ts
 getValue(): any;
 ```
-When it returns undefined, it indicates the value is undetermined.
+When it returns `undefined`, it indicates "has no value". See [Exploring Native Values](./Native_Values.md).
 
 ```ts
 // vhm = ValueHostsManager

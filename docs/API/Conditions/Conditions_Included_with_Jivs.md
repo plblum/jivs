@@ -25,8 +25,30 @@ _Index_
 - [NotCondition](#not--negate-the-result)
 
 ## RequireText
-Use when the value is a string. Reports an error when the string is empty or the native value is null or undefined.
-This validator will also run when validating with `validateOptions.duringEdit = true`.
+Use `RequireTextCondition` when a field must have a value. By default, it rejects `undefined`, `null`, and empty strings. It can also reject another value that your application uses to represent an unassigned field, such as 0.
+
+`null` and `undefined` have special behaviors in Jivs:
+- `null` is only legal on `FieldValueHosts` that are nullable. If not setup to be nullable, the `DataTypeCheckCondition` will always reject a value of `null`.
+    ```ts
+    builder.field('fieldname', nullable(datatype));
+    // or
+    builder.field('fieldname', datatype, { nullable: true });
+    ```
+- `undefined` expressly means "has no value". `RequireTextCondition` rejects it; `DataTypeCheckCondition` does not.
+See [Exploring Native Values](../ValueHosts/Native_Values.md) for more.
+
+The condition applies these rules in order:
+
+| Native value | Result |
+| --- | --- |
+| `undefined` | `NoMatch` |
+| `null` | `nullValueResult`, defaulting to `NoMatch` |
+| Matches `unassignedValue` | `NoMatch` |
+| Empty string after optional trimming | `emptyStringResult`, defaulting to `NoMatch` |
+| Any other value | `Match` |
+
+This validator will also run when validating with `validateOptions.duringEdit = true`. During editing, it evaluates only the edit text—not the native value—regardless of the field’s native data type. After optional trimming, empty text uses `emptyStringResult`; non-empty text returns `Match`. The native-value rules for `null` and `undefined` do not apply.
+
 ```ts
 requireText(errorMessage?, summaryMessage?);
 requireText({ // these are the validator parameters
@@ -40,7 +62,9 @@ requireText({ // these are the validator parameters
         enabled?: boolean | ((host) => boolean);
         // condition properties:
         trim?: boolean; 
+        emptyStringResult?: ConditionEvaluateResult;
         nullValueResult?: ConditionEvaluateResult; 
+        unassignedValue?: unknown;
     });
 ```
 Error message tokens: `{Label} {Value}`
@@ -53,6 +77,15 @@ builder.field('fieldname').requireText({
     errorMessage: 'error message',
     summaryMessage: 'summary message' 
 });	
+// nullable native value treats null as required
+builder.field('fieldname', nullable(datatype))
+    .requireText();
+// nullable native value treats null as not required
+builder.field('fieldname', nullable(datatype))
+    .requireText({ nullValueResult: ConditionEvaluateResult.Match });
+// Number where 0 is considered unassigned
+builder.field('fieldname', LookupKey.Integer)
+    .requireText({ unassignedValue: 0 });
 ```
 Condition class: [`RequireTextCondition`](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Conditions_ConcreteConditions.RequireTextCondition.html)
 
@@ -63,14 +96,13 @@ interface RequireTextConditionConfig = {
     category: ConditionCategory.Require;
     valueHostName: ValueHostName | null;  // use null to inherit the ValueHost.name
     trim?: boolean; // trims whitespace before validating. Defaults to true
+    emptyStringResult?: ConditionEvaluateResult;  // Determines how an empty string is evaluate. Defaults to ConditionEvaluateResult.NoMatch.
     nullValueResult?: ConditionEvaluateResult;  // Determines how null is evaluated. Defaults to ConditionEvaluateResult.NoMatch
-    supportsDuringEdit?: boolean; // When true or undefined, this evaluates when ValidateOption.DuringEdit is true.
+    unassignedValue?: unknown;  // When assigned and its value exactly matches against the native value, it results in ConditionEvaluate.NoMatch.
 }
 ```
 ## NotNull
-Evaluates the native value to ensure it is not null. This is another type of "required" condition.
-The [RequireText](#requiretext) condition also handles null, but targets string native values which also may have
-an empty string to report an error.
+Evaluates the native value to ensure it is not null. This is another type of "required" condition that has a narrower rule than [RequireText](#requiretext) condition. It only tests for null.
 
 It is essential to mark the data type itself as nullable when using `NotNullCondition`. Otherwise a null will be rejected by the `DataTypeCheckCondition` as an invalid value.
 
@@ -468,10 +500,34 @@ interface MaxDecimalsConditionConfig = {
 }
 ```
 ## DataTypeCheck
-Checks the native value against the field's data type, whether it came from parsing or was assigned directly. 
+Checks whether a native value is compatible with its data type. Its a very significant defense against hacking on the server side, as hackers may pass different types into your model through your API.
+```ts
+interface MyModel
+{
+    quantity: number;
+}
+// API sends in:
+{
+    quantity: 'some text'
+}
+```
+Due to its serious nature, you should treat its errors as an illegal value, not just a normal input error. Consider a very strong rejection, such as with an HTTP 400 error code instead of the normal 200 for input errors. [IssueFound.type](../Validators/Validation_State.md#issuefound) will contain `IssueType.IllegalInput` for all `DataTypeCheckCondition` issues.
 
-Each `FieldValueHost` has a `DataTypeCheckCondition` validator. Configure it explicitly when you need to customize its messages or other supported validator settings. See [Data Type Check Validators](../Validators/DataTypeCheck_validators.md).
-> ALERT: You cannot disable a `DataTypeCheckCondition`. Its role is too important to shut off.
+Some considerations when using this condition:
+- One is always attached to your `FieldValueHost`, even if you don't add it. 
+- You _cannot disable_ a `DataTypeCheckCondition` validator; it is always active for each `FieldValueHost`.
+- When it has a value other than `null` or `undefined`, it checks the compatibility 
+  of the value with the `FieldValueHost's` data type using the 
+  [`DataTypeIdentifierService`](../Data_Type_Support/DataTypeIdentifiers_Service.md).
+- A `null` native value will be treated as an illegal value unless you configure the `FieldValueHost` as nullable. 
+    ```ts
+    builder.field('fieldname', nullable(datatype));
+    // or
+    builder.field('fieldname', datatype, { nullable: true });
+    ```
+- An `undefined` native value is not evaluated. In Jivs, `undefined` means "has no value". See [Exploring Native Values](../ValueHosts/Native_Values.md).
+
+`DataTypeCheckCondition` is the primary tool for [Data Type Check Validation](../Validators/DataTypeCheck_validators.md).
 
 ```ts
 dataTypeCheck(errorMessage?, summaryMessage?);
@@ -495,6 +551,8 @@ builder.field('fieldname').dataTypeCheck({
     errorMessage: 'error message',
     summaryMessage: 'summary message' 
 });	
+// Because we enforce its presence, this also has a dataTypeCheck validator
+builder.field('fieldname');
 ```
 Condition class: [`DataTypeCheckCondition`](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Conditions_ConcreteConditions.DataTypeCheckCondition.html)
 

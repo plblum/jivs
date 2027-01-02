@@ -1038,11 +1038,12 @@ describe('class DataTypeCheckCondition', () => {
         expect(testItem.size).toBe(0);
     });
 });
+// Verify required values in native and edit forms, including configurable exceptions.
 describe('class RequireTextCondition', () => {
     test('DefaultConditionType', () => {
         expect(RequireTextCondition.DefaultConditionType).toBe(ConditionType.RequireText);
     });
-    test('evaluate returns Match', () => {
+    test('evaluate returns Match for non-empty strings', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
@@ -1056,11 +1057,9 @@ describe('class RequireTextCondition', () => {
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
         vh.setValue(' A');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
-        vh.setValue(' ');   // no trimming built in for evaluate
-        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
     });
 
-    test('evaluate returns NoMatch', () => {
+    test('evaluate defaults empty native strings to NoMatch', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
@@ -1072,6 +1071,28 @@ describe('class RequireTextCondition', () => {
         let testItem = new RequireTextCondition(config);
         vh.setValue('');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        vh.setValue(' ');
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+    });
+    test.each([
+        { name: 'Match', result: ConditionEvaluateResult.Match },
+        { name: 'NoMatch', result: ConditionEvaluateResult.NoMatch },
+        { name: 'Undetermined', result: ConditionEvaluateResult.Undetermined }
+    ])('evaluate returns configured emptyStringResult $name for empty and whitespace-only native strings', ({ result }) => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost(
+            'Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            emptyStringResult: result
+        };
+        let testItem = new RequireTextCondition(config);
+        vh.setValue('');
+        expect(testItem.evaluate(vh, vhm)).toBe(result);
+        vh.setValue(' ');
+        expect(testItem.evaluate(vh, vhm)).toBe(result);
     });
     test('evaluate with value of null and config.nullValueResult is undefined, returns NoMatch', () => {
         let services = new MockJivsServices(false, false);
@@ -1086,17 +1107,17 @@ describe('class RequireTextCondition', () => {
         vh.setValue(null);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
-    test('evaluate not influenced by Config.trim=true because trim is for evaluateDuringEdit', () => {
+    test('evaluate defaults trim to true and trim=false leaves whitespace-only native strings non-empty', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
+        let noTrimConfig: RequireTextConditionConfig = {
             conditionType: ConditionType.RequireText,
             valueHostName: 'Property1',
-            trim: true,
+            trim: false,
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequireTextCondition(noTrimConfig);
         vh.setValue('A');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
         vh.setValue(' A');
@@ -1106,6 +1127,14 @@ describe('class RequireTextCondition', () => {
         vh.setValue(' ');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
 
+        let trimConfig: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            trim: true,
+        };
+        let trimTestItem = new RequireTextCondition(trimConfig);
+        vh.setValue(' ');
+        expect(trimTestItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
     function testNullValueResult(nullValueResult: ConditionEvaluateResult) : void
     {
@@ -1129,7 +1158,7 @@ describe('class RequireTextCondition', () => {
     test('evaluate returns NoMatch for null when Config.nullValueResult = NoMatch', () => {
         testNullValueResult(ConditionEvaluateResult.NoMatch);
     });
-    test('evaluate returns Undetermined for null when Config.nullValueResult = Undefined', () => {
+    test('evaluate returns Undetermined for null when Config.nullValueResult = Undetermined', () => {
         testNullValueResult(ConditionEvaluateResult.Undetermined);
     });    
     test('evaluate returns NoMatch for undefined', () => {
@@ -1165,7 +1194,7 @@ describe('class RequireTextCondition', () => {
         vh.setValue(undefined);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
-    test('evaluate returns Undetermined for non-string types', () =>
+    test('evaluate returns Match for non-string native values', () =>
     {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
@@ -1178,9 +1207,79 @@ describe('class RequireTextCondition', () => {
         };
         let testItem = new RequireTextCondition(config);
         vh.setValue(10);
-        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
         vh.setValue(false);
-        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Undetermined);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+    });
+    test.each([
+        { name: 'zero', unassignedValue: 0, differentType: '0' },
+        { name: 'false', unassignedValue: false, differentType: 'false' },
+        { name: 'string', unassignedValue: '0', differentType: 0 }
+    ])('evaluate rejects an unassigned $name without coercing other types', ({ unassignedValue, differentType }) => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            unassignedValue
+        };
+        let testItem = new RequireTextCondition(config);
+
+        vh.setValue(unassignedValue);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        vh.setValue(differentType);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+        vh.setValue(undefined);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+    });
+    test('evaluate compares unassignedValue before trimming and before emptyStringResult', () => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            unassignedValue: '',
+            emptyStringResult: ConditionEvaluateResult.Match
+        };
+        let testItem = new RequireTextCondition(config);
+
+        vh.setValue('');
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        vh.setValue('  ');
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+    });
+    test('evaluate uses nullValueResult before unassignedValue when both are null', () => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            unassignedValue: null,
+            nullValueResult: ConditionEvaluateResult.Match
+        };
+        let testItem = new RequireTextCondition(config);
+
+        vh.setValue(null);
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
+    });
+    test('evaluate compares a native string to unassignedValue before trimming', () => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            unassignedValue: 'none'
+        };
+        let testItem = new RequireTextCondition(config);
+
+        vh.setValue('none');
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        vh.setValue(' none ');
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
     });
     test('evaluateDuringEdits returns Match', () => {
         let services = new MockJivsServices(false, false);
@@ -1196,7 +1295,11 @@ describe('class RequireTextCondition', () => {
         expect(testItem.evaluateDuringEdits('A', vh, services)).toBe(ConditionEvaluateResult.Match);
         expect(testItem.evaluateDuringEdits(' A', vh, services)).toBe(ConditionEvaluateResult.Match);
     });
-    test('evaluateDuringEdits returns NoMatch', () => {
+    test.each([
+        { name: 'Match', result: ConditionEvaluateResult.Match },
+        { name: 'NoMatch', result: ConditionEvaluateResult.NoMatch },
+        { name: 'Undetermined', result: ConditionEvaluateResult.Undetermined }
+    ])('evaluateDuringEdits returns emptyStringResult $name for empty text', ({ result }) => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
@@ -1204,11 +1307,12 @@ describe('class RequireTextCondition', () => {
         let config: RequireTextConditionConfig = {
             conditionType: ConditionType.RequireText,
             valueHostName: 'Property1',
-            trim: true
+            trim: true,
+            emptyStringResult: result
         };
         let testItem = new RequireTextCondition(config);
-        expect(testItem.evaluateDuringEdits('', vh, services)).toBe(ConditionEvaluateResult.NoMatch);
-        expect(testItem.evaluateDuringEdits(' ', vh, services)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluateDuringEdits('', vh, services)).toBe(result);
+        expect(testItem.evaluateDuringEdits(' ', vh, services)).toBe(result);
     });
 
     test('Config.trim undefined works like Trim=true', () => {
@@ -1223,6 +1327,49 @@ describe('class RequireTextCondition', () => {
         let testItem = new RequireTextCondition(config);
         expect(testItem.evaluateDuringEdits('A', vh, services)).toBe(ConditionEvaluateResult.Match);
         expect(testItem.evaluateDuringEdits(' A', vh, services)).toBe(ConditionEvaluateResult.Match);
+    });
+
+    test('Config.trim=false leaves whitespace-only edit text non-empty', () => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost(
+            'Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            trim: false
+        };
+        let testItem = new RequireTextCondition(config);
+        expect(testItem.evaluateDuringEdits(' ', vh, services)).toBe(ConditionEvaluateResult.Match);
+        expect(testItem.evaluateDuringEdits('', vh, services)).toBe(ConditionEvaluateResult.NoMatch);
+    });
+
+    test('evaluateDuringEdits ignores unassignedValue and evaluates only the edit text', () => {
+        let services = new MockJivsServices(false, false);
+        let vhm = new MockValueHostsManager(services);
+        let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
+        let config: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            unassignedValue: '',
+            emptyStringResult: ConditionEvaluateResult.Match
+        };
+        let testItem = new RequireTextCondition(config);
+
+        vh.setValue('');
+        expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(testItem.evaluateDuringEdits('', vh, services)).toBe(ConditionEvaluateResult.Match);
+        expect(testItem.evaluateDuringEdits('text', vh, services)).toBe(ConditionEvaluateResult.Match);
+
+        let stringConfig: RequireTextConditionConfig = {
+            conditionType: ConditionType.RequireText,
+            valueHostName: 'Property1',
+            unassignedValue: 'none'
+        };
+        let stringTestItem = new RequireTextCondition(stringConfig);
+        vh.setValue('none');
+        expect(stringTestItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
+        expect(stringTestItem.evaluateDuringEdits('none', vh, services)).toBe(ConditionEvaluateResult.Match);
     });
 
     test('category is Require', () => {
