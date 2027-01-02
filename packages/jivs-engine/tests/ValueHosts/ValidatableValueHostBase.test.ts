@@ -176,10 +176,12 @@ describe('setValue', () => {
         let testItem = setup.valueHost;
         testItem.setEnabled(false);
         testItem.setValue(finalValue);
-        expect(testItem.getValue()).toBe(initialValue);
+        expect(testItem.getValue()).toBeUndefined();
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('ValueHost "Field1" disabled.', LoggingLevel.Warn, null)).toBeTruthy();
         expect(logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeNull();
+        testItem.setEnabled(true);
+        expect(testItem.getValue()).toBe(initialValue);
     });
     test('isEnabled=false will change the value when option.overrideDisabled=true.', () => {
         const initialValue = 100;
@@ -189,10 +191,12 @@ describe('setValue', () => {
         let testItem = setup.valueHost;
         testItem.setEnabled(false);
         testItem.setValue(finalValue, { overrideDisabled: true });
-        expect(testItem.getValue()).toBe(finalValue);
+        expect(testItem.getValue()).toBeUndefined();
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeTruthy();
         expect(logger.findMessage('ValueHost "Field1" disabled.', LoggingLevel.Warn, null)).toBeNull();
+        testItem.setEnabled(true);
+        expect(testItem.getValue()).toBe(finalValue);
     });
 });
 

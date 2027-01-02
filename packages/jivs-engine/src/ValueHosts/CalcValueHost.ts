@@ -103,6 +103,7 @@ export class CalcValueHost<TConfig extends CalcValueHostConfig = CalcValueHostCo
 
     /**
      * Returns the calculated value or undefined if it could not calculate.
+     * Returns undefined if the ValueHost is not enabled.
      * @returns 
      */
     public override getValue(): SimpleValueType {
@@ -112,6 +113,11 @@ export class CalcValueHost<TConfig extends CalcValueHostConfig = CalcValueHostCo
             this._reentrantCount++;
             if (this.config.calcFn)
             {
+                if (!this.isEnabled())
+                {
+                    this.getValueWhenDisabledLog();
+                    return undefined;
+                }
                 try
                 {
                     let value = this.config.calcFn(this, this.valueHostsManager);

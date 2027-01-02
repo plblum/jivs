@@ -52,8 +52,10 @@ export interface IValueHost<TOptions extends SetValueOptions = SetValueOptions>
      * Gets the typed value in its native form,
      * ready for use by the caller without string conversion.
      * For example, a Date object or a number.
-     * Returns undefined when the typed value could not be resolved
-     * from the text value.
+     * Returns undefined in several cases. Undefined means "has no value":
+     * - Field has yet to be assigned a value or was directly assigned undefined.
+     * - The ValueHost is not enabled, including either enabled flag or enabler condition being false.
+     * - The text value was assigned, but parsing into the typed value failed.
      */
     getValue(): any;
 
@@ -165,22 +167,21 @@ export interface IValueHost<TOptions extends SetValueOptions = SetValueOptions>
      * setup the EnablerCondition which determines when it is enabled,
      * or the ValueHost's own setEnabled() function.
      * 
-     * When disabled, the data values of the ValueHost do not get changed
-     * by setValue() and related functions. However, those functions offer the 
-     * overrideDisabled option to force the change.
-     * 
-     * When disabled and the ValueHost have validators, all validation is 
-     * disabled and its ValidationStatus reports ValidationState.Disabled.
+     * When the ValueHost is disabled:
+     * - Both getValue() and getTextValue() always return undefined.
+     * - The setValue() and related functions will not change the value. However, they offer the overrideDisabled option
+     *   to force the change.
+     * - All validation is disabled and its ValidationStatus reports ValidationState.Disabled.
      */
     isEnabled(): boolean;
 
     /**
      * Sets the enabled state of the ValueHost.
-     * When false, the ValueHost is disabled and setValue() and related functions
-     * will not change the value. However, they offer the overrideDisabled option
-     * to force the change.
-     * When disabled and the ValueHost has validators, all validation is disabled
-     * and its ValidationStatus reports ValidationState.Disabled.
+     * When the ValueHost is disabled:
+     * - Both getValue() and getTextValue() always return undefined.
+     * - The setValue() and related functions will not change the value. However, they offer the overrideDisabled option
+     *   to force the change.
+     * - All validation is disabled and its ValidationStatus reports ValidationState.Disabled.
      * 
      * This value is part of the ValueHost's InstanceState, not the Config,
      * although the ValueHostConfig.initialEnabled is used when it is not set in the state.

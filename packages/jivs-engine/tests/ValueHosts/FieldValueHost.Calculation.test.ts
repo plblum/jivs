@@ -192,8 +192,10 @@ describe('FieldValueHost.calculate', () =>
         setup.display.setEnabled(false);
         setup.source.setValue(7, { suppressNotifications: true });
         expect(setup.display.calculate({})).toBe(true);
-        expect(setup.display.getValue()).toBe(10);
+        expect(setup.display.getValue()).toBeUndefined();
         expect(setup.logger.findMessage('ValueHost "Display" disabled.', LoggingLevel.Warn, null)).toBeTruthy();
+        setup.display.setEnabled(true);
+        expect(setup.display.getValue()).toBe(10);
     });
     test('When disabled, the calcFn is not invoked', () =>
     {
@@ -219,8 +221,10 @@ describe('FieldValueHost.calculate', () =>
         setup.display.setEnabled(false);
         setup.display.calculate({ overrideDisabled: true });
         expect(setup.display.isEnabled()).toBe(false);
-        expect(setup.display.getValue()).toBe(10);
+        expect(setup.display.getValue()).toBeUndefined();
         expect(setup.logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeTruthy();
+        setup.display.setEnabled(true);
+        expect(setup.display.getValue()).toBe(10);
     });
     test('options.skipValueChangedCallback=true suppresses the callbacks', () =>
     {
@@ -420,8 +424,10 @@ describe('FieldValueHost.otherValueHostChangedNotification with a calculation', 
         setup.source.setValue(5);
         setup.display.setEnabled(false);
         setup.source.setValue(6);
-        expect(setup.display.getValue()).toBe(10);
+        expect(setup.display.getValue()).toBeUndefined();
         expect(setup.logger.findMessage('ValueHost "Display" disabled.', LoggingLevel.Warn, null)).toBeTruthy();
+        setup.display.setEnabled(true);
+        expect(setup.display.getValue()).toBe(10);
     });
     test('A calcFn that throws bubbles through the source setValue after the source stored its value', () =>
     {

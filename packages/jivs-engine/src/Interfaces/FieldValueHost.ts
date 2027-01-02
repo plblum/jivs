@@ -71,7 +71,9 @@ export interface IFieldValueHost<TOptions extends FieldValueHostSetValueOptions 
      * This is the string representation before parsing into the native value.
      * For example, a date field or posted form value is exposed as text, not as a Date.
      * The text is returned unchanged, with no trimming or other normalization applied.
-     * The result will be undefined if the value has never been set or was cleared.
+     * Returns undefined in several cases. Undefined means "has no value":
+     * - Field has yet to be assigned a value or was directly assigned undefined.
+     * - The ValueHost is not enabled, including either enabled flag or enabler condition being false.
      */
     getTextValue(): string | undefined;
 

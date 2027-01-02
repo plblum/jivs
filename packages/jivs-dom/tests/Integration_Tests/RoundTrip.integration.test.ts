@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { ValidationSeverity, ValidationStatus } from '@plblum/jivs-engine/build/Interfaces/Validation';
+import { StateContainer } from '@plblum/jivs-engine/build/Interfaces/ValueHostsManager';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { FormInstaller } from '../../src/FormInstaller/FormInstaller';
 import { ServerPageValuesReader } from '../../src/Editors/ServerPageValuesReader';
@@ -458,8 +459,10 @@ describe('RoundTrip: the server restores an editor with unchanged text', () =>
         const second = receiveRegeneratedPage(first.vhm.captureState(), { [field1]: 'lower' }, [field2]);
         new ServerPageValuesReader(second.vhm).read();
         expect(second.vhm.getFieldValueHost(field2)!.isEnabled()).toBe(false);
-        expect(second.vhm.getFieldValueHost(field2)!.getTextValue()).toBe('lower');   // the disabled field kept its text
+        expect(second.vhm.getFieldValueHost(field2)!.getTextValue()).toBeUndefined();
         const capturedState = second.vhm.captureState();
+        const state: StateContainer = JSON.parse(capturedState);
+        expect(state.vh?.find(valueHost => valueHost.name === field2)).toEqual(expect.objectContaining({ textValue: 'lower' }));
 
         const t = receiveRegeneratedPage(capturedState, { [field1]: 'lower', [field2]: 'lower' });
         new ServerPageValuesReader(t.vhm).read();

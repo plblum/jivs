@@ -5,7 +5,7 @@
 Explore two related but independent features prompted by the MarketingLife Expo Registration form:
 
 1. Notify field presentations when a ValueHost's effective enabled state changes, so an application can hide or show a field container without a custom value-change callback.
-2. Let ModelWriter control what happens to a disabled field's value, without using up the field's single `writerRule`.
+2. Treat disabled values as unavailable and define how ModelWriter handles `undefined`.
 
 This is a working plan for discussion. API names, defaults, and unresolved behavior are not approved implementation decisions. The two features can be designed and implemented separately; neither should require the other.
 
@@ -55,6 +55,8 @@ Storing the pre-disabled status there would conflict with that lifecycle. In add
 
 ## 2. Disabled values in ModelWriter
 
+This section records the earlier proposal. The revised direction in section 3 supersedes its proposed option and related decisions.
+
 ### Current behavior
 
 [`ModelWriter`](../packages/jivs-engine/src/ReaderWriter/Writer_classes.ts) uses [`ValueRulesWriterBase`](../packages/jivs-engine/src/ReaderWriter/WriterBase.ts). It reads the FieldValueHost's retained native value regardless of whether the host is enabled, then applies its `writerRule` if present. Without a rule, an `undefined` native value is skipped.
@@ -85,6 +87,29 @@ Writing `undefined` is not the same as skipping: it can replace an existing valu
 - Check empty and prepopulated destinations, missing or nested properties, `null` and `undefined` source values, and existing rules. Respect the writer's existing destination resolution and logging contracts.
 - Confirm that disabling retains the field value, that re-enabling makes it available again, and that the writer does not change the ValueHost.
 
+## 3. Revised design: disabled values and ModelWriter
+
+### Problem
+
+A disabled ValueHost retains its value and currently exposes it through `getValue()` and `getTextValue()`. ModelWriter can therefore transfer a disabled field's value to the output model. Expo works around this by resetting HomeState in application code.
+
+### Solution
+
+- A disabled ValueHost has no available value: `getValue()` and `getTextValue()` return `undefined`, whether disabled explicitly or by an enabler. Retain the stored values so they are available again when enabled.
+- An enabler cannot recursively evaluate its own ValueHost's enabled state, directly or through another ValueHost. Report a configuration error rather than recurse.
+- ModelWriter never assigns `undefined`, even when a `writerRule` produces it. Skip the property instead, leaving any existing destination value or default untouched. No override is planned without a concrete need.
+- Treat `undefined` alike regardless of why the value is unavailable. Decide whether a writer rule can transform an incoming `undefined`, such as to `null`, before the skip decision.
+- Item 1 covers enabled-state transitions, including restoring a retained value to an editor if it was cleared while disabled. Expo can then use configuration for visibility and model output rather than its custom callback. Its output model or writer rule can supply `null` if needed.
+
+### Checklist of work
+
+- [x] Add and test the `isEnabled()` recursion guard and the comparison condition's handling of recursion and a missing second value.
+- [ ] Update `getValue()` and `getTextValue()` and their API documentation; review the code, then add focused tests for disabled, enabled, and retained values.
+- [ ] Review affected conditions, calculations, and DOM value consumers for the new unavailable-value behavior.
+- [ ] Decide writer-rule ordering for incoming `undefined`; update ModelWriter and its API documentation, review the code, then test rules and empty and initialized destinations.
+- [ ] Address editor restoration when designing item 1's enabled-state notifications.
+- [ ] Revisit Expo's visibility and submission paths after both features are ready, including whether the output should contain `null`.
+
 ## Candidate implementation sequence
 
 Work one step at a time and review it before proceeding. Resolve the relevant decisions above before implementation.
@@ -92,7 +117,7 @@ Work one step at a time and review it before proceeding. Resolve the relevant de
 1. Agree on the enabled-state notification and dependency design, including validation and async effects.
 2. Implement the agreed engine notification behavior and its library API documentation; review the code before adding focused tests.
 3. Implement and review the opt-in DOM presentation behavior; then add focused tests for initial and changed states.
-4. Agree on ModelWriter option semantics, especially rule precedence and default; implement and review the writer changes, then add focused tests.
+4. Implement the revised value and ModelWriter behavior in section 3, reviewing code before adding focused tests.
 5. Once both features are ready, revisit Expo's HomeState behavior and submission paths. Verify country changes, retained and submitted values, validation, and both normal and bypass submissions before removing the application callback.
 6. Return to the Registration topic's dependent-field examples in [Expo Step 18](../packages/jivs-ui-demos/MarketLife_Expo_Implementation.md). Review user-facing documentation with the owner; the Order topic remains separate.
 

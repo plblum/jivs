@@ -1,5 +1,5 @@
 import { LookupKey } from "../../src/DataTypes/LookupKeys";
-import { ConditionConfig } from "../../src/Interfaces/Conditions";
+import { ConditionConfig, ConditionEvaluateResult } from "../../src/Interfaces/Conditions";
 import { IDataTypeIdentifier } from "../../src/Interfaces/DataTypeIdentifier";
 import { IDataTypeIdentifierService } from "../../src/Interfaces/DataTypeIdentifierService";
 import { IDisposable } from "../../src/Interfaces/General_Purpose";
@@ -18,7 +18,7 @@ import { IValueHostsManager, StateContainer, ValueHostsManagerConfig, ValueHosts
 import { DataTypeIdentifierService } from "../../src/Services/DataTypeIdentifierService";
 import { ErrorMessagesService } from "../../src/Services/ErrorMessagesService";
 import { TestingLoggingService } from "../../src/Support/TestingLoggingService";
-import { AlwaysMatchesConditionType, IsUndeterminedConditionType, NeverMatchesConditionType, ThrowsExceptionConditionType } from "../../src/Support/conditionsForTesting";
+import { AlwaysMatchesConditionType, IsUndeterminedConditionType, MockConditionBase, NeverMatchesConditionType, ThrowsExceptionConditionType } from "../../src/Support/conditionsForTesting";
 import { createJivsServicesForTesting } from '../../src/Support/createJivsServicesForTesting';
 import { CodingError } from "../../src/Utilities/ErrorHandling";
 import { ValueHostsManager } from "../../src/Validation/ValueHostsManager";
@@ -373,6 +373,7 @@ describe('ValueHostBase.getLabel culture', () =>
     });
 });
 
+// A disabled ValueHost hides its value without erasing it.
 describe('ValidatableValueHostBase.getValue', () =>
 {
     test('Set instanceState.Value to undefined; getValue is undefined', () =>
@@ -395,6 +396,23 @@ describe('ValidatableValueHostBase.getValue', () =>
         let value: any = null;
         expect(() => value = setup.valueHost.getValue()).not.toThrow();
         expect(value).toBe(10);
+    });
+    test('an enabler hides the retained value until it enables the ValueHost again', () =>
+    {
+        let setup = setupValueHost({ enablerConfig: { conditionType: 'CallbackEnabler' } }, 10);
+        let enabled = true;
+        setup.services.conditionFactory.register('CallbackEnabler', (config) =>
+            new CallbackEnablerCondition(config, () =>
+                enabled ? ConditionEvaluateResult.Match : ConditionEvaluateResult.NoMatch));
+        let logger = setup.services.loggingService as TestingLoggingService;
+        logger.minLevel = LoggingLevel.Info;
+
+        expect(setup.valueHost.getValue()).toBe(10);
+        enabled = false;
+        expect(setup.valueHost.getValue()).toBeUndefined();
+        expect(logger.findMessage('ValueHost "Field1" disabled. Value is undefined.', LoggingLevel.Info)).toBeTruthy();
+        enabled = true;
+        expect(setup.valueHost.getValue()).toBe(10);
     });
 
 });
@@ -980,10 +998,12 @@ describe('setValue', () =>
         let testItem = setup.valueHost;
         testItem.setEnabled(false);
         testItem.setValue(finalValue);
-        expect(testItem.getValue()).toBe(initialValue);
+        expect(testItem.getValue()).toBeUndefined();
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('ValueHost "Field1" disabled.', LoggingLevel.Warn, null)).toBeTruthy();
         expect(logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeNull();
+        testItem.setEnabled(true);
+        expect(testItem.getValue()).toBe(initialValue);
     });
     test('isEnabled=false will change the value when option.overrideDisabled=true.', () =>
     {
@@ -994,10 +1014,12 @@ describe('setValue', () =>
         let testItem = setup.valueHost;
         testItem.setEnabled(false);
         testItem.setValue(finalValue, { overrideDisabled: true });
-        expect(testItem.getValue()).toBe(finalValue);
+        expect(testItem.getValue()).toBeUndefined();
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeTruthy();
         expect(logger.findMessage('ValueHost "Field1" disabled.', LoggingLevel.Warn, null)).toBeNull();
+        testItem.setEnabled(true);
+        expect(testItem.getValue()).toBe(finalValue);
     });
 });
 /**
@@ -1081,6 +1103,8 @@ describe('readOnly and SetValueOptions.overrideReadOnly', () =>
         let setup = setupReadOnlyValueHost(100);
         setup.valueHost.setEnabled(false);
         setup.valueHost.setValue(200, { overrideReadOnly: true });
+        expect(setup.valueHost.getValue()).toBeUndefined();
+        setup.valueHost.setEnabled(true);
         expect(setup.valueHost.getValue()).toBe(100);
         expect(setup.logger.findMessage('disabled', LoggingLevel.Warn, null)).toBeTruthy();
         expect(setup.logger.findMessage('read-only', LoggingLevel.Info, null)).toBeNull();
@@ -1090,7 +1114,10 @@ describe('readOnly and SetValueOptions.overrideReadOnly', () =>
         let setup = setupReadOnlyValueHost(100);
         setup.valueHost.setEnabled(false);
         setup.valueHost.setValue(200, { overrideReadOnly: true, overrideDisabled: true });
+        expect(setup.valueHost.getValue()).toBeUndefined();
+        setup.valueHost.setEnabled(true);
         expect(setup.valueHost.getValue()).toBe(200);
+        expect(setup.logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeTruthy();
     });
 });
 
@@ -1370,6 +1397,24 @@ describe('dispose', () =>
     });
 
 });
+
+/**
+ * Runs a supplied enabler evaluation so tests can create recursive dependencies.
+ */
+class CallbackEnablerCondition extends MockConditionBase<ConditionConfig>
+{
+    constructor(config: ConditionConfig, private readonly evaluateFn: (valueHost: IValueHost) => ConditionEvaluateResult)
+    {
+        super(config);
+    }
+
+    public evaluate(valueHost: IValueHost | null): ConditionEvaluateResult
+    {
+        if (!valueHost)
+            throw new Error('An enabler must receive its ValueHost.');
+        return this.evaluateFn(valueHost);
+    }
+}
 describe('isEnabled and related enabled', () =>
 {
     function setupTestItem(initialEnabled: boolean | undefined, stateEnabled: boolean | undefined,
@@ -1611,6 +1656,7 @@ describe('isEnabled and related enabled', () =>
         });
     });
 
+    // Enablers determine the effective enabled state without allowing recursive evaluation.
     describe('config.enablerConfig', () =>
     {
         function testIsEnabled(enablerConfig: ConditionConfig,
@@ -1678,6 +1724,86 @@ describe('isEnabled and related enabled', () =>
             let logger = setup.logger as TestingLoggingService;
             expect(logger.findMessage('not registered', LoggingLevel.Error, null)).toBeTruthy();
 
+            logger.clearAll();
+            expect(() => setup.vh.isEnabled()).toThrow(/not registered/);
+            expect(logger.findMessage('not registered', LoggingLevel.Error, null)).toBeTruthy();
+        });
+        test('a recursive enabler logs a coding error and later evaluations can succeed', () =>
+        {
+            let setup = setupTestItem(undefined, undefined, { conditionType: 'CallbackEnabler' });
+            let recurse = true;
+            setup.vh.exposeServices.conditionFactory.register('CallbackEnabler', (config) =>
+                new CallbackEnablerCondition(config, (valueHost) =>
+                {
+                    if (recurse)
+                        valueHost.isEnabled();
+                    return ConditionEvaluateResult.Match;
+                }));
+            let message = "The Enabler condition for ValueHost 'Field1' cannot depend on that same ValueHost, either directly or through another ValueHost.";
+
+            expect(() => setup.vh.isEnabled()).toThrow(new CodingError(message));
+            expect(setup.logger.findMessage(message, LoggingLevel.Error, LoggingCategory.Exception, {
+                feature: 'ValueHost',
+                identity: 'Field1'
+            })).toBeTruthy();
+
+            recurse = false;
+            expect(setup.vh.isEnabled()).toBe(true);
+            expect(setup.vh.isEnabled()).toBe(true);
+
+            recurse = true;
+            expect(() => setup.vh.isEnabled()).toThrow(new CodingError(message));
+        });
+
+        test('an enabler reading its own value reports recursive enabled-state evaluation', () =>
+        {
+            let setup = setupTestItem(undefined, undefined, { conditionType: 'CallbackEnabler' });
+            setup.vh.exposeServices.conditionFactory.register('CallbackEnabler', (config) =>
+                new CallbackEnablerCondition(config, (valueHost) =>
+                {
+                    valueHost.getValue();
+                    return ConditionEvaluateResult.Match;
+                }));
+            let message = "The Enabler condition for ValueHost 'Field1' cannot depend on that same ValueHost, either directly or through another ValueHost.";
+
+            expect(() => setup.vh.getValue()).toThrow(new CodingError(message));
+            expect(setup.logger.findMessage(message, LoggingLevel.Error, LoggingCategory.Exception)).toBeTruthy();
+        });
+
+        test('a cycle through another ValueHost throws and both hosts can be evaluated after the cycle is removed', () =>
+        {
+            let first = setupTestItem(undefined, undefined, { conditionType: 'CallbackEnabler' });
+            let second = setupTestItem(undefined, undefined, { conditionType: 'CallbackEnabler' });
+            second.vh.exposeConfig.name = 'Field2';
+            let cycle = true;
+            first.vh.exposeServices.conditionFactory.register('CallbackEnabler', (config) =>
+                new CallbackEnablerCondition(config, () =>
+                {
+                    second.vh.isEnabled();
+                    return ConditionEvaluateResult.Match;
+                }));
+            second.vh.exposeServices.conditionFactory.register('CallbackEnabler', (config) =>
+                new CallbackEnablerCondition(config, () =>
+                {
+                    if (cycle)
+                        first.vh.isEnabled();
+                    return ConditionEvaluateResult.Match;
+                }));
+            let message = "The Enabler condition for ValueHost 'Field1' cannot depend on that same ValueHost, either directly or through another ValueHost.";
+
+            expect(() => first.vh.isEnabled()).toThrow(new CodingError(message));
+            expect(first.logger.findMessage(message, LoggingLevel.Error, LoggingCategory.Exception, {
+                feature: 'ValueHost',
+                identity: 'Field1'
+            })).toBeTruthy();
+            expect(second.logger.findMessage(message, LoggingLevel.Error, LoggingCategory.Exception, {
+                feature: 'ValueHost',
+                identity: 'Field2'
+            })).toBeTruthy();
+
+            cycle = false;
+            expect(first.vh.isEnabled()).toBe(true);
+            expect(second.vh.isEnabled()).toBe(true);
         });
     });
     describe('builder API enabler to steup', () =>

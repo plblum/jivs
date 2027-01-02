@@ -17,8 +17,9 @@ import { LoggingCategory, LoggingLevel } from '../../src/Interfaces/LoggingServi
 import { ConsoleLoggingService } from '../../src/Services/ConsoleLoggingService';
 import { DataTypeConverterService } from '../../src/Services/DataTypeConverterService';
 import { TestingLoggingService } from '../../src/Support/TestingLoggingService';
-import { InvalidTypeError } from '../../src/Utilities/ErrorHandling';
-import { MockJivsServices, MockValueHostsManager } from '../TestSupport/mocks';
+import { CodingError, InvalidTypeError } from '../../src/Utilities/ErrorHandling';
+import { finishPartialFieldValueHostConfig, finishPartialFieldValueHostInstanceState } from '../TestSupport/FieldValueHostTestFunctions';
+import { MockJivsServices, MockValueHost, MockValueHostsManager } from '../TestSupport/mocks';
 
 function setupServicesAndVM(): {
     services: IJivsServices,
@@ -54,8 +55,27 @@ describe('CompareToValueConditionBase class additional cases', () =>
             return ConditionEvaluateResult.Undetermined;
         }
     }
+    // A missing second value is reported without producing a comparison result.
     describe('secondValue', () =>
     {
+        test('an unassigned second value logs the configuration error and returns Undetermined', () =>
+        {
+            let setup = setupWithValueHost();
+            setup.vh.setValue('first');
+            let config: CompareToValueConditionBaseConfig = {
+                conditionType: baseConditionType,
+                valueHostName: null
+            };
+            let testItem = new Publicify_CompareToValueConditionBase(config);
+            let logger = setup.services.loggingService as TestingLoggingService;
+            logger.clearAll();
+
+            expect(testItem.evaluate(setup.vh, setup.vhm)).toBe(ConditionEvaluateResult.Undetermined);
+            let log = logger.findMessage('secondValue: is not assigned', LoggingLevel.Error, LoggingCategory.Configuration);
+            expect(log).toBeTruthy();
+            expect(log!.data).toEqual({ propertyName: 'secondValue' });
+        });
+
         test('getValuesForTokens supports {CompareTo} token', () =>
         {
             let services = new MockJivsServices(false, true);
@@ -69,6 +89,8 @@ describe('CompareToValueConditionBase class additional cases', () =>
                 valueHostName: 'Property1',
             };
             let testItem = new Publicify_CompareToValueConditionBase(config);
+            let logger = services.loggingService as TestingLoggingService;
+            logger.clearAll();
             let list = testItem.getValuesForTokens(vh, vhm);
             expect(list).not.toBeNull();
             expect(list).toEqual([
@@ -83,6 +105,7 @@ describe('CompareToValueConditionBase class additional cases', () =>
                     purpose: 'label'
                 }
             ]);
+            expect(logger.findMessage('secondValue: is not assigned', LoggingLevel.Error, LoggingCategory.Configuration)).toBeTruthy();
         });
     
 
@@ -288,8 +311,74 @@ describe('CompareToValueConditionBase class additional cases', () =>
             expect(() => testItem.evaluate(vh, vhm)).toThrow(InvalidTypeError);
         });
     });
+
+    /**
+     * Simulates a failure while a condition reads the second ValueHost.
+     */
+    class ThrowingValueHost extends MockValueHost
+    {
+        constructor(valueHostsManager: MockValueHostsManager, name: string, private readonly error: Error)
+        {
+            super(valueHostsManager, name, LookupKey.String);
+        }
+
+        public override getValue(): never
+        {
+            throw this.error;
+        }
+    }
+    // Errors from a second ValueHost must not be mistaken for an undetermined comparison.
     describe('secondValueHostName', () =>
     {
+        test.each([
+            new CodingError("The Enabler condition for ValueHost 'Property2' cannot depend on that same ValueHost, either directly or through another ValueHost."),
+            new Error('Second ValueHost failed')
+        ])('an error reading the second ValueHost is propagated: %s', (error) =>
+        {
+            let setup = setupWithValueHost();
+            setup.vh.setValue('first');
+            let secondValueHost = new ThrowingValueHost(setup.vhm, 'Property2', error);
+            setup.vhm.publicify_valueHosts.set('Property2', secondValueHost);
+            let config: CompareToValueConditionBaseConfig = {
+                conditionType: baseConditionType,
+                valueHostName: null,
+                secondValueHostName: 'Property2'
+            };
+            let testItem = new Publicify_CompareToValueConditionBase(config);
+            let logger = setup.services.loggingService as TestingLoggingService;
+            logger.clearAll();
+
+            expect(() => testItem.evaluate(setup.vh, setup.vhm)).toThrow(error);
+            expect(() => testItem.getValuesForTokens(setup.vh, setup.vhm)).toThrow(error);
+            expect(logger.entryCount).toBe(0);
+        });
+
+        test('a disabled second ValueHost makes the comparison undetermined until re-enabled', () =>
+        {
+            let services = new MockJivsServices(true, true);
+            let vhm = new MockValueHostsManager(services);
+            let primary = vhm.addMockValueHost('Property1', LookupKey.String, 'First', 'same');
+            let second = vhm.addFieldValueHostWithConfig(
+                finishPartialFieldValueHostConfig({ name: 'Property2' }),
+                finishPartialFieldValueHostInstanceState({ name: 'Property2', value: 'same', textValue: 'same' }));
+            let testItem = new EqualToCondition({
+                conditionType: ConditionType.EqualTo,
+                valueHostName: 'Property1',
+                secondValueHostName: 'Property2'
+            });
+            let logger = services.loggingService as TestingLoggingService;
+            logger.minLevel = LoggingLevel.Info;
+
+            expect(testItem.evaluate(primary, vhm)).toBe(ConditionEvaluateResult.Match);
+            second.setEnabled(false);
+            logger.clearAll();
+            expect(testItem.evaluate(primary, vhm)).toBe(ConditionEvaluateResult.Undetermined);
+            expect(logger.findMessage('ValueHost "Property2" disabled. Value is undefined.', LoggingLevel.Info)).toBeTruthy();
+            expect(logger.findMessage('secondValueHostName: lacks value to evaluate', LoggingLevel.Warn, LoggingCategory.Configuration)).toBeTruthy();
+            second.setEnabled(true);
+            expect(testItem.evaluate(primary, vhm)).toBe(ConditionEvaluateResult.Match);
+        });
+
         test('getValuesForTokens with secondValueHostName assigned supports {SecondLabel} token', () =>
         {
             let setup = setupWithValueHost();

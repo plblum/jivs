@@ -23,6 +23,7 @@ import { ConditionEvaluateResult } from '../../src/Interfaces/Conditions';
 import { ValidationSeverity } from '../../src/Interfaces/Validation';
 import { ErrorMessagesService } from '../../src/Services/ErrorMessagesService';
 import { ErrorMessageAsFallbackPrefix } from '../../src/Interfaces/Validator';
+import { restoreCapturedState } from '../TestSupport/utilities';
 
 /**
  * This class is used to expose the protected members of ModelReader for testing purposes.
@@ -493,9 +494,11 @@ describe('ModelReader', () =>
 
                 expect(reader.readField(valueHost)).toBe(false);
                 expect(valueHost.isEnabled()).toBe(false);
-                expect(valueHost.getValue()).toBe(1);
+                expect(valueHost.getValue()).toBeUndefined();
                 expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
                 expect(logger.findMessage("ValueHost 'Amount' is disabled and cannot be assigned a value.", LoggingLevel.Warn)).toBeTruthy();
+                valueHost.setEnabled(true);
+                expect(valueHost.getValue()).toBe(1);
             });
 
         test.each([true, false])(
@@ -537,11 +540,16 @@ describe('ModelReader', () =>
 
                     expect(reader.readField(valueHost)).toBe(false);
                     expect(valueHost.isEnabled()).toBe(initialEnabled !== undefined);
-                    expect(valueHost.getValue()).toBe(1);
+                    expect(valueHost.getValue()).toBe(initialEnabled === undefined ? undefined : 1);
                     expect(!!logger.findMessage('setEnabled\\(false\\)', LoggingLevel.Debug)).toBe(initialEnabled === undefined);
                     expect(logger.findMessage("Reading field 'Amount' for ValueHost 'Amount'.", LoggingLevel.Debug)).toBeTruthy();
                     if (warning)
                         expect(logger.findMessage(warning, LoggingLevel.Warn)).toBeTruthy();
+                    if (initialEnabled === undefined)
+                    {
+                        valueHost.setEnabled(true);
+                        expect(valueHost.getValue()).toBe(1);
+                    }
                 });
         });
 
@@ -568,12 +576,13 @@ describe('ModelReader', () =>
 
         test('an enabler can block assignment even after alignment enables instance state', () =>
         {
-            let { valueHost, reader, logger } = setupAlignment(
+            let { manager, valueHost, reader, logger } = setupAlignment(
                 { Amount: 5 }, { enablerConfig: { conditionType: NeverMatchesConditionType } }, false);
 
             expect(reader.readField(valueHost)).toBe(false);
             expect(valueHost.isEnabled()).toBe(false);
-            expect(valueHost.getValue()).toBe(1);
+            expect(valueHost.getValue()).toBeUndefined();
+            expect(restoreCapturedState(manager).vh?.find(state => state.name === 'Amount')?.value).toBe(1);
             expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeTruthy();
             expect(logger.findMessage("ValueHost 'Amount' is disabled and cannot be assigned a value.", LoggingLevel.Warn)).toBeTruthy();
             expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeNull();
@@ -581,12 +590,13 @@ describe('ModelReader', () =>
 
         test('an enabler can block assignment when initialEnabled prevents alignment', () =>
         {
-            let { valueHost, reader, logger } = setupAlignment(
+            let { manager, valueHost, reader, logger } = setupAlignment(
                 { Amount: 5 }, { initialEnabled: true, enablerConfig: { conditionType: NeverMatchesConditionType } }, true);
 
             expect(reader.readField(valueHost)).toBe(false);
             expect(valueHost.isEnabled()).toBe(false);
-            expect(valueHost.getValue()).toBe(1);
+            expect(valueHost.getValue()).toBeUndefined();
+            expect(restoreCapturedState(manager).vh?.find(state => state.name === 'Amount')?.value).toBe(1);
             expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
             expect(logger.findMessage("ValueHost 'Amount' is disabled and cannot be assigned a value.", LoggingLevel.Warn)).toBeTruthy();
             expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeNull();
@@ -606,9 +616,11 @@ describe('ModelReader', () =>
 
             expect(reader.readField(valueHost)).toBe(true);
             expect(valueHost.isEnabled()).toBe(false);
-            expect(valueHost.getValue()).toBe(5);
+            expect(valueHost.getValue()).toBeUndefined();
             expect(logger.findMessage('setEnabled\\(true\\)', LoggingLevel.Debug)).toBeNull();
             expect(logger.findMessage("Field 'Amount' value assigned to ValueHost 'Amount'.", LoggingLevel.Info)).toBeTruthy();
+            valueHost.setEnabled(true);
+            expect(valueHost.getValue()).toBe(5);
         });
 
         test('a subclass can prevent alignment through canChangeEnabled', () =>
@@ -683,8 +695,10 @@ describe('ModelReader', () =>
             {
                 let field = manager.getFieldValueHost(name)!;
                 expect(field.isEnabled()).toBe(false);
-                expect(field.getValue()).toBe(0);
+                expect(field.getValue()).toBeUndefined();
                 expect(logger.findMessage(`ValueHost '${ name }' is disabled and cannot`, LoggingLevel.Warn)).toBeTruthy();
+                field.setEnabled(true);
+                expect(field.getValue()).toBe(0);
             }
         });
 
@@ -724,9 +738,11 @@ describe('ModelReader', () =>
             {
                 let field = manager.getFieldValueHost(name)!;
                 expect(field.isEnabled()).toBe(false);
-                expect(field.getValue()).toBe(value);
+                expect(field.getValue()).toBeUndefined();
                 expect(logger.findMessage(`ValueHost '${ name }' is disabled and cannot`, LoggingLevel.Warn)).toBeNull();
                 expect(logger.findMessage(`value assigned to ValueHost '${ name }'`, LoggingLevel.Info)).toBeTruthy();
+                field.setEnabled(true);
+                expect(field.getValue()).toBe(value);
             }
         });
     });

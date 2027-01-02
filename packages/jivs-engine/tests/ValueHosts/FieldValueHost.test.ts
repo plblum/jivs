@@ -385,6 +385,7 @@ describe('setValue', () =>
     });
 
 });
+// A disabled field hides its text while keeping it available for re-enabling.
 describe('getTextValue', () => {
     test('Set instanceState.TextValue to undefined; getTextValue is undefined', () => {
         let setup = setupFieldValueHost(null, {
@@ -403,6 +404,51 @@ describe('getTextValue', () => {
         let value: any = null;
         expect(() => value = setup.valueHost.getTextValue()).not.toThrow();
         expect(value).toBe('abc');
+    });
+    test('an enabler hides both text and native values until its dependency enables the field', () => {
+        let setup = setupFieldValueHost({
+            enablerConfig: {
+                conditionType: ConditionType.EqualTo,
+                valueHostName: 'Control',
+                secondValue: 'yes'
+            }
+        }, { value: 'abc', textValue: 'abc' });
+        let control = setup.valueHostsManager.addMockValueHost('Control', LookupKey.String, 'Control', 'yes');
+        setup.logger.minLevel = LoggingLevel.Info;
+
+        expect(setup.valueHost.getTextValue()).toBe('abc');
+        expect(setup.valueHost.getValue()).toBe('abc');
+        control.setValue('no');
+        setup.logger.clearAll();
+        expect(setup.valueHost.getTextValue()).toBeUndefined();
+        expect(setup.logger.findMessage('ValueHost "Field1" disabled. Value is undefined.', LoggingLevel.Info, null, {
+            feature: 'ValueHost', identity: 'Field1', type: FieldValueHost
+        })).toBeTruthy();
+        setup.logger.clearAll();
+        expect(setup.valueHost.getValue()).toBeUndefined();
+        expect(setup.logger.findMessage('ValueHost "Field1" disabled. Value is undefined.', LoggingLevel.Info, null, {
+            feature: 'ValueHost', identity: 'Field1', type: FieldValueHost
+        })).toBeTruthy();
+        control.setValue('yes');
+        expect(setup.valueHost.getTextValue()).toBe('abc');
+        expect(setup.valueHost.getValue()).toBe('abc');
+    });
+    test('a comparison enabler that reads its own field as the second value reports recursion', () => {
+        let setup = setupFieldValueHost({
+            enablerConfig: {
+                conditionType: ConditionType.EqualTo,
+                valueHostName: 'Control',
+                secondValueHostName: 'Field1'
+            }
+        }, { value: 'yes', textValue: 'yes' });
+        setup.valueHostsManager.addMockValueHost('Control', LookupKey.String, 'Control', 'yes');
+        let message = "The Enabler condition for ValueHost 'Field1' cannot depend on that same ValueHost, either directly or through another ValueHost.";
+        setup.logger.clearAll();
+
+        expect(() => setup.valueHost.getValue()).toThrow(new CodingError(message));
+        expect(setup.logger.findMessage(message, LoggingLevel.Error, LoggingCategory.Exception, {
+            feature: 'ValueHost', identity: 'Field1'
+        })).toBeTruthy();
     });
 
     // options.skipIfUnchanged=true cases. Includes tests with enabled=false and options.ensureEnabled=true
@@ -687,10 +733,12 @@ describe('setTextValue with getTextValue to check result', () => {
         let testItem = setup.valueHost;
         testItem.setEnabled(false);
         testItem.setTextValue(finalValue, { overrideDisabled: true });
-        expect(testItem.getTextValue()).toBe(finalValue);
+        expect(testItem.getTextValue()).toBeUndefined();
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeTruthy();
         expect(logger.findMessage('ValueHost "Field1" disabled.', LoggingLevel.Warn, null)).toBeNull();
+        testItem.setEnabled(true);
+        expect(testItem.getTextValue()).toBe(finalValue);
     });    
     test('config.initialEnabled=false, option.ensureEnabled=true, results in isEnabled=true, option.reset gets set to true', () =>
     {
@@ -1240,6 +1288,9 @@ describe('FieldValueHost readOnly and SetValueOptions.overrideReadOnly', () =>
         setup.valueHost.setValue('new', { overrideReadOnly: true });
         setup.valueHost.setTextValue('new', { overrideReadOnly: true });
         setup.valueHost.setValues('new', 'new', { overrideReadOnly: true });
+        expect(setup.valueHost.getValue()).toBeUndefined();
+        expect(setup.valueHost.getTextValue()).toBeUndefined();
+        setup.valueHost.setEnabled(true);
         expect(setup.valueHost.getValue()).toBe('old');
         expect(setup.valueHost.getTextValue()).toBe('old');
         expect(setup.logger.findMessage('disabled', LoggingLevel.Warn, null)).toBeTruthy();
@@ -2043,10 +2094,14 @@ describe('FieldValueHost.setValues with getTextValue and getValue to check resul
         let testItem = setup.valueHost;
         testItem.setEnabled(false);
         testItem.setValues(finalValue, " B ");
-        expect(testItem.getValue()).toBe(initialValue);
+        expect(testItem.getValue()).toBeUndefined();
+        expect(testItem.getTextValue()).toBeUndefined();
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('ValueHost "Field1" disabled.', LoggingLevel.Warn, null)).toBeTruthy();
         expect(logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeNull();
+        testItem.setEnabled(true);
+        expect(testItem.getValue()).toBe(initialValue);
+        expect(testItem.getTextValue()).toBeUndefined();
     });
     test('isEnabled=false will change the value when option.overrideDisabled=true.', () => {
         const initialValue = 'A';
@@ -2056,10 +2111,14 @@ describe('FieldValueHost.setValues with getTextValue and getValue to check resul
         let testItem = setup.valueHost;
         testItem.setEnabled(false);
         testItem.setValues(finalValue, " B ", { overrideDisabled: true });
-        expect(testItem.getValue()).toBe(finalValue);
+        expect(testItem.getValue()).toBeUndefined();
+        expect(testItem.getTextValue()).toBeUndefined();
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('overrideDisabled', LoggingLevel.Info, null)).toBeTruthy();
         expect(logger.findMessage('ValueHost "Field1" disabled.', LoggingLevel.Warn, null)).toBeNull();
+        testItem.setEnabled(true);
+        expect(testItem.getValue()).toBe(finalValue);
+        expect(testItem.getTextValue()).toBe(" B ");
     });    
 });
 

@@ -43,7 +43,7 @@ Use `getValue()` to get the native value from any `ValueHost`.
 ```ts
 getValue(): any;
 ```
-When it returns `undefined`, it indicates "has no value". See [Exploring Native Values](./Native_Values.md).
+When it returns `undefined`, it indicates "has no value". A disabled `ValueHost` will always return `undefined`. See [Exploring Native Values](./Native_Values.md).
 
 ```ts
 // vhm = ValueHostsManager
@@ -58,6 +58,7 @@ The `getTextValue()` function gets the text value from a `FieldValueHost`.
 ```ts
 getTextValue(): string;
 ```
+When it returns `undefined`, it indicates "has no value". A disabled `FieldValueHost` will always return `undefined`. See [Exploring Native Values](./Native_Values.md).
 ```ts
 // vhm = ValueHostsManager
 let textValue = vhm.getFieldValueHost("fieldname").getTextValue();

@@ -1,5 +1,6 @@
 # Disabling a ValueHost
 `ValueHosts` can be disabled. Here are their behavior changes when disabled:
+- Calls to `getValue()` and `getTextValue()` always return undefined. Upon re-enabling, their previous value is returned.
 - Validation will not run
 - Validation State is similar to having no error. You will still get some messages through the `onValueHostValidationStateChanged` callback. Expect the `ValueHostValidationState object` to look like this:
     ```ts
@@ -13,9 +14,15 @@
 - Calls to `setValue()`, `setTextValue()`, and `setValues()` will not make any changes to the values without specific override options, described below.
 
 ## How to disable and enable the ValueHost
+The current enabled state can be retrieved by:
+```ts
+let enabled = vhm.vm.field('name').isEnabled();
+```    
 There are two features available to set the enabled state: 
 - Using the **Enabled Setting**, which is a boolean that you change on demand
 - Using the **Enabler Condition**, where the Condition determines whether it is true or false.
+
+`isEnabled()` takes both into account.
 
 ### Changing the Enabled Setting
 - To change it on demand, call the `setEnabled()` function on the `ValueHost` object.

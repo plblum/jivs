@@ -125,11 +125,21 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
      * Gets the typed value in its native form,
      * ready for use by the caller without string conversion.
      * For example, a Date object or a number.
-     * Returns undefined when the typed value could not be resolved
-     * from the text value.
+     * Returns undefined in several cases. Undefined means "has no value":
+     * - Field has yet to be assigned a value or was directly assigned undefined.
+     * - The ValueHost is not enabled, including either enabled flag or enabler condition being false.
+     * - The text value was assigned, but parsing into the typed value failed.
      */
-    public getValue(): any {
+    public getValue(): any
+    {
+        if (!this.isEnabled()) {
+            this.getValueWhenDisabledLog();
+            return undefined;
+        }
         return this.instanceState.value;
+    }
+    protected getValueWhenDisabledLog(): void {
+        this.logger.message(LoggingLevel.Info, () => `ValueHost "${ this.getName() }" disabled. Value is undefined.`);
     }
 
     /**
@@ -316,45 +326,57 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
      * setup the EnablerCondition which determines when it is enabled,
      * or the ValueHost's own setEnabled() function.
      * 
-     * When disabled, the data values of the ValueHost do not get changed
-     * by setValue() and related functions. However, those functions offer the 
-     * overrideDisabled option to force the change.
-     * 
-     * When disabled and the ValueHost have validators, all validation is 
-     * disabled and its ValidationStatus reports ValidationState.Disabled.
+     * When the ValueHost is disabled:
+     * - Both getValue() and getTextValue() always return undefined.
+     * - The setValue() and related functions will not change the value. However, they offer the overrideDisabled option
+     *   to force the change.
+     * - All validation is disabled and its ValidationStatus reports ValidationState.Disabled.
      */
-    public isEnabled(): boolean {
+    public isEnabled(): boolean
+    {
         if (this.instanceState.enabled === false)
             return false;
-
-        const enabler = this.getEnablerCondition();
-        if (enabler) {
-            try {
-                // NOTE: The result of the enabler does not change any state of the valueHost,
-                // unlike setEnabled(false) which clears validation.
-                const result = enabler.evaluate(this, this.valueHostsManager);
-                if (result === ConditionEvaluateResult.Match)
-                    return true;
-                if (result === ConditionEvaluateResult.NoMatch)
-                    return false;
+        if (this._withinIsEnabled)
+            throw new CodingError(`The Enabler condition for ValueHost '${ this.getName()}' cannot depend on that same ValueHost, either directly or through another ValueHost.`);
+        this._withinIsEnabled = true;
+        try
+        {
+            const enabler = this.getEnablerCondition();
+            if (enabler)
+            {
+                try
+                {
+                    // NOTE: The result of the enabler does not change any state of the valueHost,
+                    // unlike setEnabled(false) which clears validation.
+                    const result = enabler.evaluate(this, this.valueHostsManager);
+                    if (result === ConditionEvaluateResult.Match)
+                        return true;
+                    if (result === ConditionEvaluateResult.NoMatch)
+                        return false;
+                }
+                catch (e) {
+                    const err = ensureError(e);
+                    this.logger.error(err);
+                    throw err;
+                }
             }
-            catch (e) {
-                const err = ensureError(e);                
-                this.logger.error(err);
-                throw err;
-            }
-        }
 
-        // enablerCondition takes precedence over instanceState.enabled except when enabled is explicitly set to true, which takes the highest precedence. 
-        // This allows the enabler condition to disable the ValueHost, but not to enable it when it would otherwise be disabled by initialEnabled or instanceState.enabled.
-        if (this.instanceState.enabled === true)
-            return true;
+            // enablerCondition takes precedence over instanceState.enabled except when enabled is explicitly set to true, which takes the highest precedence. 
+            // This allows the enabler condition to disable the ValueHost, but not to enable it when it would otherwise be disabled by initialEnabled or instanceState.enabled.
+            if (this.instanceState.enabled === true)
+                return true;
 
-        if (!this.config.enablerConfig && this.config.initialEnabled !== undefined)
-            return this.config.initialEnabled;
+            if (!this.config.enablerConfig && this.config.initialEnabled !== undefined)
+                return this.config.initialEnabled;
         
-        return true;
+            return true;
+        }
+        finally
+        {
+            this._withinIsEnabled = false;
+        }
     }
+    private _withinIsEnabled: boolean = false;
     /**
      * 
      * @returns 
@@ -379,11 +401,11 @@ export abstract class ValueHostBase<TConfig extends ValueHostConfig,
 
     /**
      * Sets the enabled state of the ValueHost.
-     * When false, the ValueHost is disabled and setValue() and related functions
-     * will not change the value. However, they offer the overrideDisabled option
-     * to force the change.
-     * When disabled and the ValueHost has validators, all validation is disabled
-     * and its ValidationStatus reports ValidationState.Disabled.
+     * When the ValueHost is disabled:
+     * - Both getValue() and getTextValue() always return undefined.
+     * - The setValue() and related functions will not change the value. However, they offer the overrideDisabled option
+     *   to force the change.
+     * - All validation is disabled and its ValidationStatus reports ValidationState.Disabled.
      * 
      * This value is part of the ValueHost's InstanceState, not the Config,
      * although the ValueHostConfig.initialEnabled is used when it is not set in the state.

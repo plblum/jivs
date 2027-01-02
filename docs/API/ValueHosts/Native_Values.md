@@ -31,3 +31,9 @@ The [`RequiredCondition`](../Conditions/Conditions_Included_with_Jivs.md#require
     builder.field('fieldname', LookupKey.Integer).required({ unassignedValue: 0 });
      ```
 In addition, [RequiredCondition] considers empty strings as invalid.
+
+## Enabling and disabling ValueHosts
+A disabled `ValueHost` will always return undefined through its `getValue()` and `getTextValue()` functions.
+If it had a value prior to disabling, that value will be retained internally and restored upon re-enabling.
+
+For more, see [Disabling a ValueHost](Disabling_a_ValueHost.md).

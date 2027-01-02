@@ -34,6 +34,7 @@ import { OneValueConditionBaseConfig, OneValueConditionBase } from './OneValueCo
 import { IValidatorsValueHost } from '../Interfaces/ValidatorsValueHostBase';
 import { IValueHostsManager } from '../Interfaces/ValueHostsManager';
 import { ValueHostName } from '../DataTypes/BasicTypes';
+import { ensureError } from '../Utilities/ErrorHandling';
 
 /**
  * ConditionConfig for CompareToValueConditionBase.
@@ -96,7 +97,11 @@ export abstract class CompareToValueConditionBase<TConfig extends CompareToValue
             secondValueLookupKey = result.valueHost?.getDataType() ?? null;
         } catch (error)
         {
+            const e = ensureError(error);
             // will already be logged by getSecondValue
+            // we only care about catching errors which come from getSecondValue.
+            if (e.message.search('is not assigned') === -1)
+                throw e;
             return ConditionEvaluateResult.Undetermined;
         }
         if (secondValue == null)    // null/undefined
@@ -151,6 +156,10 @@ export abstract class CompareToValueConditionBase<TConfig extends CompareToValue
             secondValue = result.value;
         } catch (error) {
             // will already be logged by getSecondValue
+            const e = ensureError(error);
+            // we only care about catching errors which come from getSecondValue.
+            if (e.message.search('is not assigned') === -1)
+                throw e;
         }
         
         list.push({
