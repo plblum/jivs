@@ -294,7 +294,7 @@ function mapErrorCode(
 ): string | undefined {
     switch (errorCode) {
         case 'REQUIRED':
-            return ConditionType.RequireText;
+            return ConditionType.Required;
 
         case 'TOO_LONG':
             return ConditionType.StringLength;
@@ -310,7 +310,7 @@ For example:
 ```mermaid
 flowchart LR
     SERVER["Server error code<br/>REQUIRED"] --> MAP["Client Mapping"]
-    MAP --> JIVS["ConditionType.RequireText"]
+    MAP --> JIVS["ConditionType.Required"]
 ```
 
 The mapped error code lets Jivs identify the kind of validation issue and use configured error messages, including localized messages, instead of relying only on the server's message.

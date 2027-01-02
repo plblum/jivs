@@ -1,8 +1,8 @@
 import {
     RegExpConditionConfig, RegExpCondition, StringLengthConditionConfig,
     StringLengthCondition, AllMatchConditionConfig, AllMatchCondition, DataTypeCheckConditionConfig,
-    RequireTextConditionConfig, 
-    RequireTextCondition, RangeConditionConfig
+    RequiredConditionConfig, 
+    RequiredCondition, RangeConditionConfig
 } from "../../src/Conditions/ConcreteConditions";
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
@@ -2738,7 +2738,7 @@ describe('hasAsyncValidators', () =>
         let ivConfigs: Array<Partial<ValidatorConfigBase>> = [
             <ValidatorConfig>{
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }
         ];
@@ -2751,7 +2751,7 @@ describe('hasAsyncValidators', () =>
         let ivConfigs: Array<Partial<ValidatorConfigBase>> = [
             <ValidatorConfig>{
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             },
             <AsyncValidatorConfig>{
@@ -2800,21 +2800,21 @@ describe('ValidatorsValueHostBase.getValidator', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
             {
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }
         ];
         let state: Partial<ValidatorsValueHostBaseInstanceState> = {};
         let setup = setupValidatorsValueHostBaseForValidate(ivConfigs, state);
-        let result = setup.valueHost.getValidator(ConditionType.RequireText);
+        let result = setup.valueHost.getValidator(ConditionType.Required);
         expect(result).toBeInstanceOf(Validator);
-        expect((result as Validator).errorCode).toBe(ConditionType.RequireText);
+        expect((result as Validator).errorCode).toBe(ConditionType.Required);
     });
     test('With 1 validator registered, request a different errorCode. Returns null', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
             {
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }
         ];
@@ -2829,7 +2829,7 @@ describe('ValidatorsValueHostBase.getValidator', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
             {
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             },
             {
@@ -2859,9 +2859,9 @@ describe('ValidatorsValueHostBase.getValidator', () => {
             (ConditionType.All, (config) => new AllMatchCondition(config));
 
 
-        let result = setup.valueHost.getValidator(ConditionType.RequireText);
+        let result = setup.valueHost.getValidator(ConditionType.Required);
         expect(result).toBeInstanceOf(Validator);
-        expect((result as Validator).errorCode).toBe(ConditionType.RequireText);
+        expect((result as Validator).errorCode).toBe(ConditionType.Required);
         result = setup.valueHost.getValidator(ConditionType.RegExp);
         expect(result).toBeInstanceOf(Validator);
         expect((result as Validator).errorCode).toBe(ConditionType.RegExp);
@@ -3749,7 +3749,7 @@ describe('validate() and its impact on isValid and ValidationStatus', () => {
         expect(result).toBe(true);
         expect(onValidateResult).toBeNull();
     });        
-    test('Ensure Require sorts first amongst several Conditions, placing Require last. Demonstrated by stopping when RequireTextCondition is NoMatch while others return an error', () => {
+    test('Ensure Require sorts first amongst several Conditions, placing Require last. Demonstrated by stopping when RequiredCondition is NoMatch while others return an error', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
             {
                 conditionConfig: {
@@ -3763,7 +3763,7 @@ describe('validate() and its impact on isValid and ValidationStatus', () => {
             },
             {
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }
         ];
@@ -3774,7 +3774,7 @@ describe('validate() and its impact on isValid and ValidationStatus', () => {
         let vr = setup.valueHost.validate();
         expect(vr).toBeDefined();
         let issuesFound: Array<IssueFound> = [];
-        issuesFound.push(createIssueFound(ConditionType.RequireText, ValidationSeverity.Severe));
+        issuesFound.push(createIssueFound(ConditionType.Required, ValidationSeverity.Severe));
         expect(vr!.issuesFound).toEqual(issuesFound);
     });
     test('Ensure Category=DataTypeCheck sorts first amongst several Conditions, placing DataTypeCheck last. Demonstrated by stopping when DataTypeCheckCondition is NoMatch while others return an error', () => {
@@ -3828,7 +3828,7 @@ describe('validate() and its impact on isValid and ValidationStatus', () => {
                     conditionType: NeverMatchesConditionType2
                 }
             },
-            { // emulate RequireText because the real condition needs text value
+            { // emulate Required because the real condition needs text value
                 conditionConfig: <UserSuppliedResultConditionConfig>{
                     conditionType: UserSuppliedResultConditionType,
                     category: ConditionCategory.Require,
@@ -5594,8 +5594,8 @@ describe('ValidatorsValueHostBase.gatherValueHostNames', () => {
                 }
             },
             {
-                conditionConfig: <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                conditionConfig: <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 }
             }
@@ -5706,7 +5706,7 @@ describe('ValidatorsValueHostBase.otherValueHostChangedNotification and setValue
                 label: 'Label2',
                 validatorConfigs: [<ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
-                    // emulate RequireText because the real condition needs text value
+                    // emulate Required because the real condition needs text value
                     conditionConfig: <UserSuppliedResultConditionConfig>{
                         conditionType: UserSuppliedResultConditionType,
                         category: ConditionCategory.Require,
@@ -5723,7 +5723,7 @@ describe('ValidatorsValueHostBase.otherValueHostChangedNotification and setValue
 
                 validatorConfigs: [<ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
-                    // emulate RequireText because the real condition needs text value
+                    // emulate Required because the real condition needs text value
                     conditionConfig: <UserSuppliedResultConditionConfig>{
                         conditionType: UserSuppliedResultConditionType,
                         category: ConditionCategory.Require,
@@ -6065,8 +6065,8 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
             validatorConfigs: [
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
-                    conditionConfig: <RequireTextConditionConfig>{
-                        conditionType: ConditionType.RequireText,
+                    conditionConfig: <RequiredConditionConfig>{
+                        conditionType: ConditionType.Required,
                         valueHostName: null
                     },
                     errorMessage: ''
@@ -6092,7 +6092,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
             validatorConfigs: [
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
-                    conditionCreator: (requestor) => new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: 'Field1' }),
+                    conditionCreator: (requestor) => new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: 'Field1' }),
                     conditionConfig: null,
                     errorMessage: ''
                 }
@@ -6111,7 +6111,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound?.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Error,
             summaryMessage: '',
@@ -6125,8 +6125,8 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
             validatorConfigs: [
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
-                    conditionConfig: <RequireTextConditionConfig>{
-                        conditionType: ConditionType.RequireText,
+                    conditionConfig: <RequiredConditionConfig>{
+                        conditionType: ConditionType.Required,
                         valueHostName: 'Field1'
                     },
                     errorMessage: ''
@@ -6146,7 +6146,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound?.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Error,
             summaryMessage: '',
@@ -6160,7 +6160,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
             validatorConfigs: [
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
-                    conditionCreator: (requestor) => new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: 'Field1' }),
+                    conditionCreator: (requestor) => new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: 'Field1' }),
                     conditionConfig: null,
                     errorMessage: ''
                 }
@@ -6179,7 +6179,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound!.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Warning,
             summaryMessage: '',
@@ -6216,7 +6216,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound!.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Warning,
             summaryMessage: '',
@@ -6252,7 +6252,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound!.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Error,
             summaryMessage: '',
@@ -6290,7 +6290,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound!.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Error,
             summaryMessage: '',
@@ -6317,7 +6317,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
                     },
                     errorMessage: ''
                 }
-                // we've abandoned ConditionType.RequireText which was severity=Error
+                // we've abandoned ConditionType.Required which was severity=Error
             ]
         };
         let testItem = new TestValidatorsValueHostGenerator();
@@ -6336,7 +6336,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound!.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Error,
             summaryMessage: '',
@@ -6379,7 +6379,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
                     },
                     errorMessage: ''
                 }
-                // we've abandoned ConditionType.RequireText which was severity=Error
+                // we've abandoned ConditionType.Required which was severity=Error
             ]
         };
         let testItem = new TestValidatorsValueHostGenerator();
@@ -6398,7 +6398,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
         };
         originalState.issuesFound!.push({
             valueHostName: 'Field1',
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: '',
             severity: ValidationSeverity.Error,
             summaryMessage: '',
@@ -6441,7 +6441,7 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
                     },
                     errorMessage: ''
                 }
-                // we've abandoned ConditionType.RequireText which was severity=Error
+                // we've abandoned ConditionType.Required which was severity=Error
             ]
         };
         let testItem = new TestValidatorsValueHostGenerator();
@@ -6461,8 +6461,8 @@ describe('ValidatorsValueHostBaseGenerator members', () => {
             validatorConfigs: [
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
-                    conditionConfig: <RequireTextConditionConfig>{
-                        conditionType: ConditionType.RequireText,
+                    conditionConfig: <RequiredConditionConfig>{
+                        conditionType: ConditionType.Required,
                         valueHostName: 'Field1'
                     },
                     errorMessage: '',
@@ -6558,9 +6558,9 @@ describe('ValidatorsValueHostBaseGenerator async issue cleanup', () => {
     });
 
     test('Retains both standard and async issues when both validators remain configured', () => {
-        let standardConfig = createValidatorConfig({ conditionType: ConditionType.RequireText });
+        let standardConfig = createValidatorConfig({ conditionType: ConditionType.Required });
         let standard: IssueFound = {
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: 'Enter a name',
             severity: ValidationSeverity.Error
         };
@@ -6575,9 +6575,9 @@ describe('ValidatorsValueHostBaseGenerator async issue cleanup', () => {
     });
 
     test('Keeps a standard issue when a configured async validator has no issue', () => {
-        let standardConfig = createValidatorConfig({ conditionType: ConditionType.RequireText });
+        let standardConfig = createValidatorConfig({ conditionType: ConditionType.Required });
         let standard: IssueFound = {
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: 'Enter a name',
             severity: ValidationSeverity.Error
         };
@@ -6591,7 +6591,7 @@ describe('ValidatorsValueHostBaseGenerator async issue cleanup', () => {
 
     test('Rejects an async configuration without an identity instead of claiming a standard issue', () => {
         let standard: IssueFound = {
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: 'Enter a name',
             severity: ValidationSeverity.Error
         };
@@ -6615,10 +6615,10 @@ describe('ValidatorsValueHostBaseGenerator async issue cleanup', () => {
     });
 
     test('Does not mistake an async issue for a standard issue with the same error code', () => {
-        let standardConfig = createValidatorConfig({ conditionType: ConditionType.RequireText });
-        let async = asyncIssue('RemovedCheck', ConditionType.RequireText, 'Async message');
+        let standardConfig = createValidatorConfig({ conditionType: ConditionType.Required });
+        let async = asyncIssue('RemovedCheck', ConditionType.Required, 'Async message');
         let standard: IssueFound = {
-            errorCode: ConditionType.RequireText,
+            errorCode: ConditionType.Required,
             errorMessage: 'Standard message',
             severity: ValidationSeverity.Error
         };
@@ -6651,7 +6651,7 @@ describe('ValidatorsValueHostBaseGenerator async issue cleanup', () => {
             severity: ValidationSeverity.Warning,
             doNotSave: false
         };
-        let removed: IssueFound = { errorCode: ConditionType.RequireText, errorMessage: 'Required', severity: ValidationSeverity.Error };
+        let removed: IssueFound = { errorCode: ConditionType.Required, errorMessage: 'Required', severity: ValidationSeverity.Error };
         let setup = setupAsyncCleanup([asyncCleanupConfig('AvailabilityCheck')], [warning, removed]);
         setup.state.lastStatus = ValidationStatus.Invalid;
 
@@ -6664,7 +6664,7 @@ describe('ValidatorsValueHostBaseGenerator async issue cleanup', () => {
 
     test('Keeps Invalid when a retained async error remains after a warning is removed', () => {
         let error = asyncIssue('AvailabilityCheck', 'NameTaken', 'Already taken');
-        let removed: IssueFound = { errorCode: ConditionType.RequireText, errorMessage: 'Warning', severity: ValidationSeverity.Warning };
+        let removed: IssueFound = { errorCode: ConditionType.Required, errorMessage: 'Warning', severity: ValidationSeverity.Warning };
         let setup = setupAsyncCleanup([asyncCleanupConfig('AvailabilityCheck')], [error, removed]);
 
         setup.testItem.cleanupInstanceState(setup.state, setup.config);
@@ -6674,8 +6674,8 @@ describe('ValidatorsValueHostBaseGenerator async issue cleanup', () => {
     });
 
     test('Changes Invalid to Valid when an async error is removed and a standard warning remains', () => {
-        let standardConfig = createValidatorConfig({ conditionType: ConditionType.RequireText });
-        let warning: IssueFound = { errorCode: ConditionType.RequireText, errorMessage: 'Warning', severity: ValidationSeverity.Warning };
+        let standardConfig = createValidatorConfig({ conditionType: ConditionType.Required });
+        let warning: IssueFound = { errorCode: ConditionType.Required, errorMessage: 'Warning', severity: ValidationSeverity.Warning };
         let removed = asyncIssue('RemovedCheck', 'NameTaken', 'Already taken');
         let setup = setupAsyncCleanup([standardConfig], [removed, warning]);
 
@@ -6749,7 +6749,7 @@ describe('dispose', () => {
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText
+                        conditionType: ConditionType.Required
                     }
                 }
             ]

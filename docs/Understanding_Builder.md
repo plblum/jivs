@@ -27,7 +27,7 @@ let config: ValueHostsManagerConfig = {
             label: 'Last name',
             validatorConfigs: [
                 {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             ]
         }
@@ -45,7 +45,7 @@ The **Builders** and the **Builder API** are a better way.
 ```ts
 let builder = new ValueHostsManagerConfigBuilder(createJivsServices('en-US'));
 builder.field('LastName', LookupKey.String, { label: 'Last name'})
-    .requireText();
+    .required();
 let vhm = new ValueHostsManager(builder.complete());
 ```
 
@@ -68,11 +68,11 @@ export class PersonModelRules extends ValueHostRulesBase {
   ): void {
 // these are your business logic rules
     builder.field('FirstName', LookupKey.String)
-      .requireText()
+      .required()
       .stringLength(50);
 
     builder.field('LastName', LookupKey.String)
-      .requireText()
+      .required()
       .stringLength(50);
 
     builder.field('BirthDate', LookupKey.Date)
@@ -214,7 +214,7 @@ For example:
 ```ts
 let builder = new ValueHostsManagerConfigBuilder(services);
 builder.static('productVisible', LookupKey.Boolean);
-builder.field('productName', LookupKey.String, { label: 'Name' }).requireText().regExp('^\w[\s\w]*$');
+builder.field('productName', LookupKey.String, { label: 'Name' }).required().regExp('^\w[\s\w]*$');
 builder.field('price', LookupKey.Currency, { label: 'Price' }).greaterThanOrEqual(0.0);
 builder.calc('maxPrice', LookupKey.Currency, calcMaxPrice); // calcMaxPrice is a function declared elsewhere
 let vhm = new ValueHostsManager(builder.complete());
@@ -259,8 +259,8 @@ These functions take callback parameters that receive one of these child conditi
   ```ts
   builder.field('valueHostName').all(
       (childBuilder)=> {
-          childBuilder.fieldValue('valueHostName2').requireText();
-          childBuilder.fieldValue('valueHostName3').requireText();
+          childBuilder.fieldValue('valueHostName2').required();
+          childBuilder.fieldValue('valueHostName3').required();
       });
   ```
 * `StartConditionWithOneChildBuilder`
@@ -268,7 +268,7 @@ These functions take callback parameters that receive one of these child conditi
   ```ts
   builder.field('valueHostName').when(
       (whenToEnableBuilder)=> whenToEnableBuilder.fieldValue('valueHostName').equalTo(true),
-      (thenBuilder)=> thenBuilder.parentValue().requireText()
+      (thenBuilder)=> thenBuilder.parentValue().required()
   );
   ```
 
@@ -280,11 +280,11 @@ All `StartConditionBuilder` classes provide a short fluent syntax where the next
 
 `ConditionBuilder` creates the condition-specific object used by `ValidatorConfig.conditionConfig`, enabler configs, and child condition configs.
 
-For example, a `requireText()` validator creates a condition config shaped like this:
+For example, a `required()` validator creates a condition config shaped like this:
 
 ```ts
-let conditionConfig: RequireTextConditionConfig = {
-    conditionType: ConditionType.RequireText
+let conditionConfig: RequiredConditionConfig = {
+    conditionType: ConditionType.Required
     // condition-specific properties...
 };
 ```
@@ -292,8 +292,8 @@ let conditionConfig: RequireTextConditionConfig = {
 If `StartConditionBuilder` uses `fieldValue('valueHostName')`, the config also includes the `valueHostName` property:
 
 ```ts
-let conditionConfig: RequireTextConditionConfig = {
-    conditionType: ConditionType.RequireText,
+let conditionConfig: RequiredConditionConfig = {
+    conditionType: ConditionType.Required,
     valueHostName: 'valueHostName'
     // condition-specific properties...
 };

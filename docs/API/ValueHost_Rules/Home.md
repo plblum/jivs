@@ -28,7 +28,7 @@ export class PersonModelRules extends ValueHostRulesBase {
 
         // create the First Name ValueHost and its validators
         builder.field('FirstName', LookupKey.String, { label: 'First name'} )
-            .requireText()
+            .required()
             .notEqualTo('LastName', null, null, 
             { 
                 errorMessage: 'You entered the same value in First Name. Double-check your work.',
@@ -49,7 +49,7 @@ export class PersonFormRules extends ValueHostRulesBase {
 
         // create the First Name ValueHost and its validators
         builder.field('FirstName', LookupKey.String, { label: 'First name'} )
-            .requireText()
+            .required()
             .notEqualTo('LastName', null, null, 
             { 
                 errorMessage: 'You entered the same value in First Name. Double-check your work.',
@@ -66,7 +66,7 @@ The builder's class has a rich API called **Builder API**. Learn about it here:
 [Builder](../../ValueHostsManager_Configuration_Guide.md#the-valuehostsmanagerconfigbuilder-class)
 
 The `ValueHostsManagerConfigBuilder` has these features:
-- `builder.field('valueHostName', parameters)` adds a `FieldValueHost` configuration. You can chain validator functions like requireText() and regExp() to it.
+- `builder.field('valueHostName', parameters)` adds a `FieldValueHost` configuration. You can chain validator functions like required() and regExp() to it.
 For more, see [ValueHost members](../ValueHosts/Home.md).
 - `builder.static('valueHostName', parameters)` adds a `StaticValueHost` configuration.
 For more, see [ValueHost members](../ValueHosts/Home.md).

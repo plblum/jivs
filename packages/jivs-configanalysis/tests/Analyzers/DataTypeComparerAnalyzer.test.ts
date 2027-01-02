@@ -62,7 +62,7 @@ describe('DataTypeComparerLookupKeyAnalyzer', () => {
         // Here are several conditionTypes that support comparison to be used in these tests:
         // EqualTo, EqualTo, Range,
         // Here are several conditionTypes that do not support comparison to be used in these tests:
-        // RequireText, RegExp.
+        // Required, RegExp.
 
         // Need a function used for many of these tests.
         // The function:
@@ -202,7 +202,7 @@ describe('DataTypeComparerLookupKeyAnalyzer', () => {
                     expect(result).toBeNull();
                 }
                 test('All ConditionType cases', () => {
-                    executeTest(ConditionType.RequireText);
+                    executeTest(ConditionType.Required);
                     executeTest(ConditionType.RegExp);
                 });
             });
@@ -599,7 +599,7 @@ describe('DataTypeComparerLookupKeyAnalyzer', () => {
                 expect(result).toBe(false);
             }
             test('ConditionType cases', () => {
-                executeTest(ConditionType.RequireText);
+                executeTest(ConditionType.Required);
                 executeTest(ConditionType.RegExp);
             });
         });

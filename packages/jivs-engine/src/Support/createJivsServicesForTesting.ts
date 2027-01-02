@@ -33,7 +33,7 @@ import
         PositiveConditionConfig,
         RangeCondition,
         RegExpCondition,
-        RequireTextCondition,
+        RequiredCondition,
         StringLengthCondition,
         StringLengthConditionConfig
     } from '../Conditions/ConcreteConditions';
@@ -41,7 +41,7 @@ import
 import { NotCondition, NotConditionConfig } from '../Conditions/NotCondition';
 import { WhenCondition, WhenConditionConfig } from '../Conditions/WhenCondition';
 
-import { DataTypeCheckConditionConfig, RangeConditionConfig, RegExpConditionConfig, RequireTextConditionConfig } from '../Conditions/ConcreteConditions';
+import { DataTypeCheckConditionConfig, RangeConditionConfig, RegExpConditionConfig, RequiredConditionConfig } from '../Conditions/ConcreteConditions';
 import { ConditionFactory } from '../Conditions/ConditionFactory';
 import { ConditionType } from '../Conditions/ConditionTypes';
 import
@@ -92,7 +92,7 @@ import { registerTestingOnlyConditions } from './conditionsForTesting';
  * - By default, it uses the TestingLoggingService with LoggingLevel.Error.
  * - By default, it uses the culture 'en' and registers a few cultures with fallbacks.
  * - By default, it always adds the Conditions exclusively designed for testing in the conditionsForTesting.ts file.
- * - By default, it also adds DataTypeCheckCondition and RequireTextCondition to the ConditionFactory.
+ * - By default, it also adds DataTypeCheckCondition and RequiredCondition to the ConditionFactory.
  *   If you want more, use options.registerConditions = 'all'.
  * - By default, it does not add any DataTypeFormatters. If you want them, use options.registerFormatters = true.
  * - By default, it adds all built-in DataTypeConverters.
@@ -175,7 +175,7 @@ export interface TestingJivsServicesOptions {
     defaultCultureId?: string;   // defaults to en
     cultures?: Array<CultureIdWithFallback>;     // defaults en, en-US, es, es-MX, fr with some fallbacks
     loggerLevel?: LoggingLevel; // defaults to Error
-    registerConditions?: 'minimal' | 'all' | 'none'; // defaults to minimal which gives only RequireText and DataTypeCheck. When all, all built-in are supplied
+    registerConditions?: 'minimal' | 'all' | 'none'; // defaults to minimal which gives only Required and DataTypeCheck. When all, all built-in are supplied
     registerTestingConditions?: boolean; // defaults to true
     registerFormatters?: boolean;   // defaults to false
     registerDataTypeConverters?: boolean; // defaults to true
@@ -185,15 +185,15 @@ export interface TestingJivsServicesOptions {
 }
 
 /**
- * Adds the RequireText and DataTypeCheck conditions to the ConditionFactory.
+ * Adds the Required and DataTypeCheck conditions to the ConditionFactory.
  * @param cf 
  */
 export function registerMinimalConditions(cf: ConditionFactory): void
 {
     cf.register<DataTypeCheckConditionConfig>(
         ConditionType.DataTypeCheck, (config) => new DataTypeCheckCondition(config));
-    cf.register<RequireTextConditionConfig>(
-        ConditionType.RequireText, (config) => new RequireTextCondition(config));
+    cf.register<RequiredConditionConfig>(
+        ConditionType.Required, (config) => new RequiredCondition(config));
 }
 /**
  * Adds all built-in conditions to the ConditionFactory.
@@ -203,8 +203,8 @@ export function registerAllConditions(cf: IConditionFactory): void
 {
     cf.register<DataTypeCheckConditionConfig>(
         ConditionType.DataTypeCheck, (config) => new DataTypeCheckCondition(config));
-    cf.register<RequireTextConditionConfig>(
-        ConditionType.RequireText, (config) => new RequireTextCondition(config));
+    cf.register<RequiredConditionConfig>(
+        ConditionType.Required, (config) => new RequiredCondition(config));
   
     cf.register<RegExpConditionConfig>(
         ConditionType.RegExp, (config) => new RegExpCondition(config));

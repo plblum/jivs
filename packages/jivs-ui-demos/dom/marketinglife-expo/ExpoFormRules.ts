@@ -218,7 +218,7 @@ export class ExpoFormRules extends RegistrationModelRules implements IAdaptModel
         adapter.modify('PaymentState', {
             label: formLabels.PaymentState['en-US'],
             labell10n: 'Expo.Label.PaymentState'
-        }).validator(ConditionType.RequireText, {
+        }).validator(ConditionType.Required, {
             errorMessage: 'Payment approval is required.',
             errorMessagel10n: 'Expo.Validation.PaymentApproval',
             summaryMessage: 'Payment approval is required.',

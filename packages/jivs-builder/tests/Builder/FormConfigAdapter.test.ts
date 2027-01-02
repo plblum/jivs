@@ -1,4 +1,4 @@
-import { RequireTextConditionConfig } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
+import { RequiredConditionConfig } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { WhenConditionConfig } from '@plblum/jivs-engine/build/Conditions/WhenCondition';
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
@@ -100,7 +100,7 @@ describe('constructor', () => {
     // confirm constructor uses favorUIMessages option to set favorUIMessagesCount
     test('favorUIMessages option undefined runs favorUIMessages', () => {
         let builder = createConfigBuilder(createVMConfig());
-        builder.field('Field1').requireText();
+        builder.field('Field1').required();
         let formAdapter = new Publicify_FormConfigAdapter(
             builder.handOffState());    // no options
 
@@ -108,7 +108,7 @@ describe('constructor', () => {
     });
     test('favorUIMessages option true runs favorUIMessages', () => {
         let builder = createConfigBuilder(createVMConfig());
-        builder.field('Field1').requireText();
+        builder.field('Field1').required();
         let formAdapter = new Publicify_FormConfigAdapter(
             builder.handOffState(), { favorUIMessages: true });       
 
@@ -116,7 +116,7 @@ describe('constructor', () => {
     });
     test('favorUIMessages option false does not run favorUIMessages', () => {
         let builder = createConfigBuilder(createVMConfig());
-        builder.field('Field1').requireText();
+        builder.field('Field1').required();
         let formAdapter = new Publicify_FormConfigAdapter(
             builder.handOffState(), { favorUIMessages: false });        
         expect(formAdapter.favorUIMessagesCount).toBeUndefined(); // because favorUIMessage is called in the constructor and the counter doesn't get initiatialized
@@ -128,7 +128,7 @@ describe('favorUIMessages', () => {
         let formAdapter = setupPublicifyFormAdapter();
         let tls = new ErrorMessagesService();
         formAdapter.services.errorMessagesService = tls;   // start fresh
-        formAdapter.field('Field1').requireText(
+        formAdapter.field('Field1').required(
             {
                 errorMessage: 'RequireMessage',
                 errorMessagel10n: 'eml10n',
@@ -143,8 +143,8 @@ describe('favorUIMessages', () => {
                 summaryMessage: 'SummaryRegExpMessage',
                 summaryMessagel10n: 'sml10n'
             }
-        ).requireText('Field2Require');
-        formAdapter.field('Field3').requireText( // has no error message. Must use eml10n, which will result in ''
+        ).required('Field2Require');
+        formAdapter.field('Field3').required( // has no error message. Must use eml10n, which will result in ''
             {
                 errorMessagel10n: 'eml10n',
                 summaryMessagel10n: 'sml10n'
@@ -159,7 +159,7 @@ describe('favorUIMessages', () => {
             validatorConfigs: [{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 },
                 errorMessage: 'RequireMessage',
                 errorMessagel10n: 'eml10n',
@@ -186,7 +186,7 @@ describe('favorUIMessages', () => {
                 {
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText
+                        conditionType: ConditionType.Required
                     },
                     errorMessage: 'Field2Require',
                 }]
@@ -198,7 +198,7 @@ describe('favorUIMessages', () => {
                 {
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText
+                        conditionType: ConditionType.Required
                     },
                     errorMessagel10n: 'eml10n',
                     summaryMessagel10n: 'sml10n'
@@ -211,13 +211,13 @@ describe('favorUIMessages', () => {
 
         let tls = new ErrorMessagesService();
         formAdapter.services.errorMessagesService = tls;   // start fresh
-        tls.registerErrorMessage(ConditionType.RequireText, null, {
+        tls.registerErrorMessage(ConditionType.Required, null, {
             '*': 'tls-required'
         });
         tls.registerErrorMessage(ConditionType.RegExp, null, {
             '*': 'tls-regexp'
         });
-        formAdapter.field('Field1').requireText(
+        formAdapter.field('Field1').required(
             {
                 errorMessage: 'RequireMessage',
                 errorMessagel10n: 'eml10n',
@@ -231,7 +231,7 @@ describe('favorUIMessages', () => {
                 errorMessagel10n: 'eml10n',
                 summaryMessage: 'SummaryRegExpMessage',
                 summaryMessagel10n: 'sml10n'
-            }).requireText('Field2Require');
+            }).required('Field2Require');
         formAdapter.publicify_favorUIMessages();
         let vmConfig = formAdapter.snapshot();
 
@@ -241,7 +241,7 @@ describe('favorUIMessages', () => {
             validatorConfigs: [{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 },
                 errorMessage: 'RequireMessage',
                 errorMessagel10n: 'eml10n',
@@ -268,7 +268,7 @@ describe('favorUIMessages', () => {
                 {
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText
+                        conditionType: ConditionType.Required
                     },
                     errorMessage: 'Field2Require',
                 }]
@@ -281,8 +281,8 @@ describe('useOnlyTheseModelFields', () => {
     test('useOnlyTheseModelFields: Add 2 fields, then useOnlyTheseModelFields with 1 of the 2. Only the one is kept', () => {
         let vmConfig = createVMConfig();
         let builder = createConfigBuilder(vmConfig);
-        builder.field('Field1').requireText();
-        builder.field('Field2').requireText();
+        builder.field('Field1').required();
+        builder.field('Field2').required();
         let formAdapter = createFormConfigAdapter(builder);
         formAdapter.useOnlyTheseModelFields(['Field1']);
         let result = builder.snapshot().valueHostConfigs;
@@ -301,8 +301,8 @@ describe('useOnlyTheseModelFields', () => {
     test('useOnlyTheseModelFields: Add 2 fields, then useOnlyTheseModelFields with empty array. None are kept', () => {
         let vmConfig = createVMConfig();
         let builder = createConfigBuilder(vmConfig);
-        builder.field('Field1').requireText();
-        builder.field('Field2').requireText();
+        builder.field('Field1').required();
+        builder.field('Field2').required();
         let formAdapter = createFormConfigAdapter(builder);
 
         formAdapter.useOnlyTheseModelFields([]);
@@ -322,8 +322,8 @@ describe('useOnlyTheseModelFields', () => {
     test('useOnlyTheseModelFields: Add 2 fields, then useOnlyTheseModelFields with 1 of the 2 and an unknown field. Only the one is kept', () => {
         let vmConfig = createVMConfig();
         let builder = createConfigBuilder(vmConfig);
-        builder.field('Field1').requireText();
-        builder.field('Field2').requireText();
+        builder.field('Field1').required();
+        builder.field('Field2').required();
         let formAdapter = createFormConfigAdapter(builder);
         formAdapter.useOnlyTheseModelFields(['Field1', 'UnknownField']);
         let result = builder.snapshot().valueHostConfigs;
@@ -345,8 +345,8 @@ describe('disableTheseModelFields', () => {
     test('disableTheseModelFields: Add 2 fields, then disableTheseModelFields with 1 of the 2. Only the one is disabled', () => {
         let vmConfig = createVMConfig();
         let builder = createConfigBuilder(vmConfig);
-        builder.field('Field1').requireText();
-        builder.field('Field2').requireText();
+        builder.field('Field1').required();
+        builder.field('Field2').required();
         let formAdapter = createFormConfigAdapter(builder);
         formAdapter.disableTheseModelFields(['Field1']);
         let result = builder.snapshot().valueHostConfigs;
@@ -366,8 +366,8 @@ describe('disableTheseModelFields', () => {
     test('disableTheseModelFields: Add 2 fields, then disableTheseModelFields with empty array. None are disabled', () => {
         let vmConfig = createVMConfig();
         let builder = createConfigBuilder(vmConfig);
-        builder.field('Field1').requireText();
-        builder.field('Field2').requireText();
+        builder.field('Field1').required();
+        builder.field('Field2').required();
         let formAdapter = createFormConfigAdapter(builder);
         formAdapter.disableTheseModelFields([]);
         let result = builder.snapshot().valueHostConfigs;
@@ -386,8 +386,8 @@ describe('disableTheseModelFields', () => {
     test('disableTheseModelFields: Add 2 fields, then disableTheseModelFields with 1 of the 2 and an unknown field. Only the one is disabled', () => {
         let vmConfig = createVMConfig();
         let builder = createConfigBuilder(vmConfig);
-        builder.field('Field1').requireText();
-        builder.field('Field2').requireText();
+        builder.field('Field1').required();
+        builder.field('Field2').required();
         let formAdapter = createFormConfigAdapter(builder);
         formAdapter.disableTheseModelFields(['Field1', 'UnknownField']);
         let result = builder.snapshot().valueHostConfigs;
@@ -537,7 +537,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         };
@@ -546,8 +546,8 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             initialEnabled: false,
             label: 'NewLabel',
             labell10n: 'NewLabelL10n',
-            enablerConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            enablerConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             },
             group: 'NewGroup',
@@ -562,14 +562,14 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }],
             initialEnabled: false,
             label: 'NewLabel',
             labell10n: 'NewLabelL10n',
-            enablerConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            enablerConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             },
             group: 'NewGroup',
@@ -592,7 +592,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         };
@@ -605,7 +605,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText
+                        conditionType: ConditionType.Required
                     }
             }]
         };
@@ -624,7 +624,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         };
@@ -639,7 +639,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         };
@@ -658,7 +658,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }],
             initialEnabled: true,
@@ -675,8 +675,8 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             initialEnabled: false,
             label: 'NewLabel',
             labell10n: 'NewLabelL10n',
-            enablerConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            enablerConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             },
             group: 'NewGroup',
@@ -690,14 +690,14 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }],
             initialEnabled: false,
             label: 'NewLabel',
             labell10n: 'NewLabelL10n',
-            enablerConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            enablerConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             },
             group: 'NewGroup',
@@ -720,7 +720,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         };
@@ -734,7 +734,7 @@ describe('mergeConfigs() using publicify_mergeConfigs', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }],
             newProperty: 'NewPropertyValue'
@@ -824,8 +824,8 @@ describe('modify()', () => {
             initialEnabled: false,
             label: 'NewLabel',
             labell10n: 'NewLabelL10n',
-            enablerConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            enablerConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             },
             group: 'NewGroup',
@@ -839,8 +839,8 @@ describe('modify()', () => {
             initialEnabled: false,
             label: 'NewLabel',
             labell10n: 'NewLabelL10n',
-            enablerConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            enablerConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             },
             group: 'NewGroup',
@@ -904,23 +904,23 @@ describe('ModifyFieldBuilder class', () => {
         // single parameter overload with an existing conditionType. Returns a ModifyValidatorBuilder correctly configured.
         test('single parameter overload with an existing conditionType. Returns a ModifyValidatorBuilder correctly configured.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText);
+            let result = modifyBuilder.validator(ConditionType.Required);
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // same but require text has an errorcode
         test('single parameter overload with an existing conditionType that has an errorCode. Returns a ModifyValidatorBuilder correctly configured.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText({ errorCode: 'ErrorCode1' });
+            builder.field('Field1').required({ errorCode: 'ErrorCode1' });
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -930,50 +930,50 @@ describe('ModifyFieldBuilder class', () => {
                 validatorType: ValidatorType.Validator,
                 errorCode: 'ErrorCode1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                 }
             });
         });
         // two parameter overload with an existing conditionType, second parameter is null. Returns a ModifyValidatorBuilder correctly configured without changes.
         test('two parameter overload with an existing conditionType, second parameter is null. Returns a ModifyValidatorBuilder correctly configured without changes.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, null!);
+            let result = modifyBuilder.validator(ConditionType.Required, null!);
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // second parameter is an empty object. Returns a ModifyValidatorBuilder correctly configured without changes.
         test('two parameter overload with an existing conditionType, second parameter is an empty object. Returns a ModifyValidatorBuilder correctly configured without changes.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, {});
+            let result = modifyBuilder.validator(ConditionType.Required, {});
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // second parameter is an object with all properties that are in ValidatorConfig. Returns a ModifyValidatorBuilder correctly configured with the properties from the second parameter.
         test('two parameter overload with an existing conditionType, second parameter is an object with all properties that are in ValidatorConfig. Returns a ModifyValidatorBuilder correctly configured with the properties from the second parameter.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, {
+            let result = modifyBuilder.validator(ConditionType.Required, {
                 errorCode: 'ErrorCode1',
                 errorMessage: 'ErrorMessage1',
                 errorMessagel10n: 'ErrorMessageL10n1',
@@ -991,18 +991,18 @@ describe('ModifyFieldBuilder class', () => {
                 summaryMessagel10n: 'SummaryMessageL10n1',
                 severity: ValidationSeverity.Error,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // second parameter is an object with one property that is in doNotReplaceTheseProperties. That property is ignored, and the rest are applied to the existing config
         test('second parameter is an object with all properties in doNotReplaceTheseProperties and one valid. Invalid properties are ignored and logged', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, <any>{
+            let result = modifyBuilder.validator(ConditionType.Required, <any>{
                 errorMessage: 'ErrorMessage1', // valid
                 conditionCreator: (value: any) => { return value; }, // not allowed
                 conditionConfig: { // not allowed
@@ -1014,7 +1014,7 @@ describe('ModifyFieldBuilder class', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'ErrorMessage1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
             let loggingService = formAdapter.services.loggingService as TestingLoggingService;
@@ -1024,124 +1024,124 @@ describe('ModifyFieldBuilder class', () => {
         // 2 parameter, conditionType and error message
         test('two parameter overload with an existing conditionType, second parameter is an error message. Returns a ModifyValidatorBuilder correctly configured with the error message from the second parameter.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, 'ErrorMessage1');
+            let result = modifyBuilder.validator(ConditionType.Required, 'ErrorMessage1');
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'ErrorMessage1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // 3 parameter, conditionType, error message, and summary message
         test('three parameter overload with an existing conditionType, second parameter is an error message, third parameter is a summary message. Returns a ModifyValidatorBuilder correctly configured with the error message and summary message from the second and third parameters.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, 'ErrorMessage1', 'SummaryMessage1');
+            let result = modifyBuilder.validator(ConditionType.Required, 'ErrorMessage1', 'SummaryMessage1');
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'ErrorMessage1',
                 summaryMessage: 'SummaryMessage1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // 3 parameter, conditionType, null, summary message
         test('three parameter overload with an existing conditionType, second parameter is null, third parameter is a summary message. Returns a ModifyValidatorBuilder correctly configured with the summary message from the third parameter.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, null, 'SummaryMessage1');
+            let result = modifyBuilder.validator(ConditionType.Required, null, 'SummaryMessage1');
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: null,
                 summaryMessage: 'SummaryMessage1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // 2 parameter, conditionType, empty string (for error message)
         test('two parameter overload with an existing conditionType, second parameter is an empty string. Returns a ModifyValidatorBuilder correctly configured with the empty string as the error message.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, '');
+            let result = modifyBuilder.validator(ConditionType.Required, '');
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: '',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // 3 parameter, conditionType, empty string, empty string
         test('three parameter overload with an existing conditionType, second parameter is an empty string, third parameter is an empty string. Returns a ModifyValidatorBuilder correctly configured with the empty strings as the error message and summary message.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, '', '');
+            let result = modifyBuilder.validator(ConditionType.Required, '', '');
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: '',
                 summaryMessage: '',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // 3 parameter, empty string, null
         test('three parameter overload with an existing conditionType, second parameter is an empty string, third parameter is null. Returns a ModifyValidatorBuilder correctly configured with the empty string as the error message and summary message = null.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, '', null);
+            let result = modifyBuilder.validator(ConditionType.Required, '', null);
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: '',
                 summaryMessage: null,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
         // 3 parameter, null, empty string
         test('three parameter overload with an existing conditionType, second parameter is null, third parameter is an empty string. Returns a ModifyValidatorBuilder correctly configured with no error message and the empty string as the summary message.', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();  
+            builder.field('Field1').required();  
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            let result = modifyBuilder.validator(ConditionType.RequireText, null, '');
+            let result = modifyBuilder.validator(ConditionType.Required, null, '');
             expect(result).toBeInstanceOf(ModifyValidatorBuilder);
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: null,
                 summaryMessage: '',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
@@ -1183,7 +1183,7 @@ describe('ModifyFieldBuilder class', () => {
             let formAdapter = new Publicify_FormConfigAdapter(
                     builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');   
-            modifyBuilder.addValidator().requireText('errormessage1');
+            modifyBuilder.addValidator().required('errormessage1');
             let result = builder.snapshot().valueHostConfigs;
             let vh1 = result.find(vhc => vhc.name === 'Field1')! as FieldValueHostConfig;
             let expectedConfig: FieldValueHostConfig = {
@@ -1193,7 +1193,7 @@ describe('ModifyFieldBuilder class', () => {
                     validatorType: ValidatorType.Validator,
                     errorMessage: 'errormessage1',
                     conditionConfig: {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         }
                 }]
             };
@@ -1207,7 +1207,7 @@ describe('ModifyFieldBuilder class', () => {
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
             modifyBuilder.addValidator()
-                .requireText('errormessage1')
+                .required('errormessage1')
                 .dataTypeCheck('errormessage2');
             let result = builder.snapshot().valueHostConfigs;
             let vh1 = result.find(vhc => vhc.name === 'Field1')! as FieldValueHostConfig;
@@ -1219,7 +1219,7 @@ describe('ModifyFieldBuilder class', () => {
                         validatorType: ValidatorType.Validator,
                         errorMessage: 'errormessage1',
                         conditionConfig: {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         }
                     },
                     {
@@ -1240,7 +1240,7 @@ describe('ModifyFieldBuilder class', () => {
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            modifyBuilder.addValidator().requireText('errormessage1');
+            modifyBuilder.addValidator().required('errormessage1');
             modifyBuilder.addValidator().dataTypeCheck('errormessage2');
             let result = builder.snapshot().valueHostConfigs;
             let vh1 = result.find(vhc => vhc.name === 'Field1')! as FieldValueHostConfig;
@@ -1252,7 +1252,7 @@ describe('ModifyFieldBuilder class', () => {
                         validatorType: ValidatorType.Validator,
                         errorMessage: 'errormessage1',
                         conditionConfig: {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         }
                     },
                     {
@@ -1269,12 +1269,12 @@ describe('ModifyFieldBuilder class', () => {
         // the same validator already exists on the initial field(), reports an error and logs a message, but does not add a duplicate validator
         test('the same validator already exists on the initial field(), throws and logs a message, but does not add a duplicate validator', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText('errormessage1');
+            builder.field('Field1').required('errormessage1');
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');   
             expect(() => {
-                modifyBuilder.addValidator().requireText('errormessage1');
+                modifyBuilder.addValidator().required('errormessage1');
             }).toThrow(/with errorCode/);
             let loggingService = formAdapter.services.loggingService as TestingLoggingService;
             loggingService.toConsole();
@@ -1283,11 +1283,11 @@ describe('ModifyFieldBuilder class', () => {
         // same validator but supply {errorCode: 'ErrorCode1'} in the second parameter. It is added as a new validator, because the errorCode is different from the existing one
         test('same validator but supply {errorCode: "ErrorCode1"} in the second parameter. It is added as a new validator, because the errorCode is different from the existing one', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText('errormessage1');
+            builder.field('Field1').required('errormessage1');
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
-            modifyBuilder.addValidator().requireText({ errorCode: 'ErrorCode1' });
+            modifyBuilder.addValidator().required({ errorCode: 'ErrorCode1' });
             let result = builder.snapshot().valueHostConfigs;
             let vh1 = result.find(vhc => vhc.name === 'Field1')! as FieldValueHostConfig;
             let expectedConfig: FieldValueHostConfig = {
@@ -1298,14 +1298,14 @@ describe('ModifyFieldBuilder class', () => {
                         validatorType: ValidatorType.Validator,
                         errorMessage: 'errormessage1',
                         conditionConfig: {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         }
                     },
                     <ValidatorConfig>{
                         validatorType: ValidatorType.Validator,
                         errorCode: 'ErrorCode1',
                         conditionConfig: {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         }
                     }
                 ]
@@ -1324,12 +1324,12 @@ describe('ModifyFieldBuilder class', () => {
             expect(result).toBeInstanceOf(ModifyFieldBuilder);
         });
 
-        test('using parentValue().requireText(), updates enablerConfig', () => {
+        test('using parentValue().required(), updates enablerConfig', () => {
             let builder = createConfigBuilder(createVMConfig());
             builder.field('Field1');
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
-            formAdapter.modify('Field1').whenToEnable(childBuilder => childBuilder.parentValue().requireText());
+            formAdapter.modify('Field1').whenToEnable(childBuilder => childBuilder.parentValue().required());
             let result = builder.snapshot().valueHostConfigs;
             let vh1 = result.find(vhc => vhc.name === 'Field1')! as FieldValueHostConfig;
             let expectedConfig: FieldValueHostConfig = {
@@ -1337,17 +1337,17 @@ describe('ModifyFieldBuilder class', () => {
                 name: 'Field1',
                 validatorConfigs: [],
                 enablerConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             };
             expect(vh1).toEqual(expectedConfig);
         });
-        test('child using fieldValue().requireText(), updates enablerConfig', () => {
+        test('child using fieldValue().required(), updates enablerConfig', () => {
             let builder = createConfigBuilder(createVMConfig());
             builder.field('Field1');
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
-            formAdapter.modify('Field1').whenToEnable(childBuilder => childBuilder.fieldValue('Field2').requireText());
+            formAdapter.modify('Field1').whenToEnable(childBuilder => childBuilder.fieldValue('Field2').required());
             let result = builder.snapshot().valueHostConfigs;
             let vh1 = result.find(vhc => vhc.name === 'Field1')! as FieldValueHostConfig;
             let expectedConfig = {
@@ -1355,7 +1355,7 @@ describe('ModifyFieldBuilder class', () => {
                 name: 'Field1',
                 validatorConfigs: [],
                 enablerConfig: {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 }
             };
@@ -1453,7 +1453,7 @@ describe('ModifyValidatorBuilder class', () => {
     describe('constructor', () => {
         test('constructor with existingValidator, returns a ModifyValidatorBuilder correctly configured', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText({ errorCode: 'ErrorCode1' });
+            builder.field('Field1').required({ errorCode: 'ErrorCode1' });
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1464,7 +1464,7 @@ describe('ModifyValidatorBuilder class', () => {
                 validatorType: ValidatorType.Validator,
                 errorCode: 'ErrorCode1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
             
@@ -1472,7 +1472,7 @@ describe('ModifyValidatorBuilder class', () => {
         // existingValidator is null, throws
         test('existingValidator is null, throws', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText({ errorCode: 'ErrorCode1' });
+            builder.field('Field1').required({ errorCode: 'ErrorCode1' });
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1484,9 +1484,9 @@ describe('ModifyValidatorBuilder class', () => {
     describe('and()', () => {
         // these tests expect to combine an existing validator's condition with another
         // by replacing the validator with AndMatchesCondition for existing AND new.
-        test('existing validator is RequireText, add AndMatchesCondition with a new condition. Returns a ModifyValidatorBuilder correctly configured', () => {
+        test('existing validator is Required, add AndMatchesCondition with a new condition. Returns a ModifyValidatorBuilder correctly configured', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1496,12 +1496,12 @@ describe('ModifyValidatorBuilder class', () => {
                 childBuilder.parentValue().dataTypeCheck());
             expect(result.getConfig()).toEqual(<ValidatorConfig> {
                 validatorType: ValidatorType.Validator,
-                errorCode: ConditionType.RequireText,   // inherited from original validator
+                errorCode: ConditionType.Required,   // inherited from original validator
                 conditionConfig: {
                     conditionType: ConditionType.All,
                     conditionConfigs: [
                         {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         },
                         {
                             conditionType: ConditionType.DataTypeCheck
@@ -1512,7 +1512,7 @@ describe('ModifyValidatorBuilder class', () => {
         });
         test('second parameter is null.throws', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1524,7 +1524,7 @@ describe('ModifyValidatorBuilder class', () => {
         });
         test('second parameter does not modify the builder, so it does not create the new condition. Throws', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1537,7 +1537,7 @@ describe('ModifyValidatorBuilder class', () => {
         // special case: validatorConfig.conditionConfig = null throws
         test('special case: validatorConfig.conditionConfig = null throws', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1553,7 +1553,7 @@ describe('ModifyValidatorBuilder class', () => {
         test('field already has AndMatchesCondition. New condition is added to the existing AndMatchesCondition.conditions array', () => {
             let builder = createConfigBuilder(createVMConfig());
             builder.field('Field1').all((childBuilder) =>
-                childBuilder.parentValue().requireText(),
+                childBuilder.parentValue().required(),
                 'error message1',
                 'summary message1');
             let formAdapter = new Publicify_FormConfigAdapter(
@@ -1572,7 +1572,7 @@ describe('ModifyValidatorBuilder class', () => {
                     conditionType: ConditionType.All,
                     conditionConfigs: [
                         {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         },
                         {
                             conditionType: ConditionType.DataTypeCheck
@@ -1582,10 +1582,10 @@ describe('ModifyValidatorBuilder class', () => {
             });
         });
         // same as last, except the original RequiredText has an errorCode.
-        test('same as last, except the original RequireText has an errorCode which is inherited', () => {
+        test('same as last, except the original Required has an errorCode which is inherited', () => {
             let builder = createConfigBuilder(createVMConfig());
             builder.field('Field1').all((childBuilder) =>
-                childBuilder.parentValue().requireText(),
+                childBuilder.parentValue().required(),
                 {
                     errorCode: 'ErrorCode1',
                     errorMessage: 'error message1',
@@ -1611,7 +1611,7 @@ describe('ModifyValidatorBuilder class', () => {
                             conditionType: ConditionType.All,
                             conditionConfigs: [
                                 {
-                                    conditionType: ConditionType.RequireText
+                                    conditionType: ConditionType.Required
                                 }
                             ]
                         },
@@ -1626,9 +1626,9 @@ describe('ModifyValidatorBuilder class', () => {
     describe('or()', () => {
         // these tests expect to combine an existing validator's condition with another
         // by replacing the validator with AndMatchesCondition for existing AND new.
-        test('existing validator is RequireText, add AndMatchesCondition with a new condition. Returns a ModifyValidatorBuilder correctly configured', () => {
+        test('existing validator is Required, add AndMatchesCondition with a new condition. Returns a ModifyValidatorBuilder correctly configured', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1638,12 +1638,12 @@ describe('ModifyValidatorBuilder class', () => {
                 childBuilder.parentValue().dataTypeCheck());
             expect(result.getConfig()).toEqual(<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
-                errorCode: ConditionType.RequireText,   // inherited from original validator
+                errorCode: ConditionType.Required,   // inherited from original validator
                 conditionConfig: {
                     conditionType: ConditionType.Any,
                     conditionConfigs: [
                         {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         },
                         {
                             conditionType: ConditionType.DataTypeCheck
@@ -1654,7 +1654,7 @@ describe('ModifyValidatorBuilder class', () => {
         });
         test('second parameter is null.throws', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1667,7 +1667,7 @@ describe('ModifyValidatorBuilder class', () => {
         // second parameter does not modify the builder, so it does not create the new condition. Throws
         test('second parameter does not modify the builder, so it does not create the new condition. Throws', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1680,7 +1680,7 @@ describe('ModifyValidatorBuilder class', () => {
         // special case: validatorConfig.conditionConfig = null throws
         test('special case: validatorConfig.conditionConfig = null throws', () => {
             let builder = createConfigBuilder(createVMConfig());
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             let formAdapter = new Publicify_FormConfigAdapter(
                 builder.handOffState());
             let modifyBuilder = formAdapter.modify('Field1');
@@ -1696,7 +1696,7 @@ describe('ModifyValidatorBuilder class', () => {
         test('field already has AndMatchesCondition. New condition is added to the existing AndMatchesCondition.conditions array', () => {
             let builder = createConfigBuilder(createVMConfig());
             builder.field('Field1').any((childBuilder) =>
-                childBuilder.parentValue().requireText(),
+                childBuilder.parentValue().required(),
                 'error message1',
                 'summary message1');
             let formAdapter = new Publicify_FormConfigAdapter(
@@ -1715,7 +1715,7 @@ describe('ModifyValidatorBuilder class', () => {
                     conditionType: ConditionType.Any,
                     conditionConfigs: [
                         {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         },
                         {
                             conditionType: ConditionType.DataTypeCheck
@@ -1727,7 +1727,7 @@ describe('ModifyValidatorBuilder class', () => {
         test('same as last, except the original Validator has an errorCode which gets inheritd', () => {
             let builder = createConfigBuilder(createVMConfig());
             builder.field('Field1').any((childBuilder) =>
-                childBuilder.parentValue().requireText(),
+                childBuilder.parentValue().required(),
                 {
                     errorCode: 'ErrorCode1',
                     errorMessage: 'error message1',
@@ -1753,7 +1753,7 @@ describe('ModifyValidatorBuilder class', () => {
                             conditionType: ConditionType.Any,
                             conditionConfigs: [
                                 {
-                                    conditionType: ConditionType.RequireText
+                                    conditionType: ConditionType.Required
                                 }
                             ]
                         },
@@ -1770,7 +1770,7 @@ describe('ModifyValidatorBuilder class', () => {
 describe('whenToEnable()', () => {
     test('with a known valueHostName, creates the WhenCondition with existing as the Then and the new one as the When', () => {
         let builder = createConfigBuilder(createVMConfig());
-        builder.field('Field1').requireText();
+        builder.field('Field1').required();
         let formAdapter = new Publicify_FormConfigAdapter(
             builder.handOffState());
         let modifyBuilder = formAdapter.modify('Field1');
@@ -1791,7 +1791,7 @@ describe('whenToEnable()', () => {
                             secondValue: 10
                         },
                         thenConfig: {
-                            conditionType: ConditionType.RequireText
+                            conditionType: ConditionType.Required
                         }
                     }
                 }
@@ -1802,7 +1802,7 @@ describe('whenToEnable()', () => {
     // existing validator has conditionConfig = null, throws. Special case
     test('existing validator has conditionConfig = null, throws. Special case', () => {
         let builder = createConfigBuilder(createVMConfig());
-        builder.field('Field1').requireText();
+        builder.field('Field1').required();
         let formAdapter = new Publicify_FormConfigAdapter(
             builder.handOffState());
         let modifyBuilder = formAdapter.modify('Field1');
@@ -1816,7 +1816,7 @@ describe('whenToEnable()', () => {
     // second parameter does not take any action, meaning it has no child condition for the When. Throws
     test('second parameter does not take any action, meaning it has no child condition for the When. Throws', () => {
         let builder = createConfigBuilder(createVMConfig());
-        builder.field('Field1').requireText();
+        builder.field('Field1').required();
         let formAdapter = new Publicify_FormConfigAdapter(
             builder.handOffState());
         let modifyBuilder = formAdapter.modify('Field1');

@@ -58,8 +58,8 @@ import
         RangeConditionConfig,
         RegExpCondition,
         RegExpConditionConfig,
-        RequireTextCondition,
-        RequireTextConditionConfig,
+        RequiredCondition,
+        RequiredConditionConfig,
         StringLengthCondition,
         StringLengthConditionConfig
 } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
@@ -322,12 +322,12 @@ export function createJivsServices(defaultCultureId: string,
             // 
             //!!!ALERT: This is a partial list of ConditionTypes and possible DataTypeLookupKeys
             //CAPTURE:form-elements-messages
-            service.registerErrorMessage(ConditionType.RequireText, null, {
+            service.registerErrorMessage(ConditionType.Required, null, {
                 '*': 'Requires a value.',
                 'fr-US': 'Une valeur est requise.',
                 'es-US': 'Se requiere un valor.'
             });
-            service.registerSummaryMessage(ConditionType.RequireText, null, {
+            service.registerSummaryMessage(ConditionType.Required, null, {
                 '*': '{Label} requires a value.',
                 'fr-US': 'Valeur requise pour {Label}.',
                 'es-US': 'Se requiere un valor para {Label}.'
@@ -534,8 +534,8 @@ export function createJivsServices(defaultCultureId: string,
         // Register the desired conditions, including adding your own
         cf.register<DataTypeCheckConditionConfig>(
             ConditionType.DataTypeCheck, (config) => new DataTypeCheckCondition(config));
-        cf.register<RequireTextConditionConfig>(
-            ConditionType.RequireText, (config) => new RequireTextCondition(config));
+        cf.register<RequiredConditionConfig>(
+            ConditionType.Required, (config) => new RequiredCondition(config));
         cf.register<RegExpConditionConfig>(
             ConditionType.RegExp, (config) => new RegExpCondition(config));
         cf.register<RangeConditionConfig>(
@@ -1031,9 +1031,9 @@ export function createJivsServices(defaultCultureId: string,
         // Leaves all of the rest unchanged.
         // vs.validatorConfigMergeService.setConditionConflictRule('conditionConfig',
         //     (source: ValidatorConfig, destination: ValidatorConfig, identity: MergeIdentity) => {
-        //         // upscale NotNull to RequireText
+        //         // upscale NotNull to Required
         //         if (identity.errorCode === ConditionType.NotNull)
-        //             return { useValue: { ...destination, conditionType: ConditionType.RequireText } };
+        //             return { useValue: { ...destination, conditionType: ConditionType.Required } };
         //         if (identity.errorCode === ConditionType.RegExp)
         //             return { useAction: 'all' }; // AllCondition with source and destination as children
         //         return { useAction: 'nochange' };

@@ -35,16 +35,16 @@
  * ```
  * Changing the error message and other validator metadata.
  * ```ts
- * adapter.modify('fieldValue').validator(ConditionType.RequireText, { 
+ * adapter.modify('fieldValue').validator(ConditionType.Required, { 
  *     errorMessage: 'Error message', 
  *     summaryMessage: 'Summary message' })
- * adapter.modify('fieldValue').validator(ConditionType.RequireText, errorMessage, summaryMessage)
+ * adapter.modify('fieldValue').validator(ConditionType.Required, errorMessage, summaryMessage)
  * ```
  * Combine existing with new using AllMatchesCondition.
  * ```ts
  * // Create AllMatchesCondiiton with (existing AND new).
  * // Requires an errorcode because we've built a new condition rule
- * adapter.modify('fieldValue').validator(ConditionType.RequireText)
+ * adapter.modify('fieldValue').validator(ConditionType.Required)
  *     .and(errorCode, (newCondBuilder)=> newCondBuilder.fieldValue('field1').equalTo(10));
  * ```
  * Same as:
@@ -53,8 +53,8 @@
  *     conditionType: ConditionType.All,
  *     errorCode: errorCode,
  *     childConditionConfigs: [
- *         <RequireTextCondition>{
- *             conditionType: ConditionType.RequireText,
+ *         <RequiredCondition>{
+ *             conditionType: ConditionType.Required,
  *         },
  *         <EqualToCondition>{
  *             conditionType: ConditionType.EqualTo,
@@ -68,17 +68,17 @@
  * ```ts
  * // creates AnyMatchesCondiiton with (existing OR new).
  * // Requires an errorcode because we've built a new condition rule
- * adapter.modify('fieldValue').validator(ConditionType.RequireText)
+ * adapter.modify('fieldValue').validator(ConditionType.Required)
  *     .or(errorCode, (newCondBuilder)=> newCondBuilder.fieldValue('field1').equalTo(10));
  * ```
  * Use the WhenCondition to conditionally apply a new validation rule based on a custom condition.
  * ```ts
- * adapter.modify('fieldValue').validator(ConditionType.RequireText)
+ * adapter.modify('fieldValue').validator(ConditionType.Required)
  *     .when((newCondBuilder)=> newCondBuilder.fieldValue('field1').equalTo(true));
  * ```
  * Disable an existing validator.
  * ```ts
- * adapter.modify('fieldValue').validator(ConditionType.RequireText)
+ * adapter.modify('fieldValue').validator(ConditionType.Required)
  *     .disable();
  * ``` 
  * @module jivs-builder/Builders/ConcreteClasses
@@ -613,7 +613,7 @@ export class ModifyValidatorBuilder
      * together with one you supply.
      * While it uses the AllMatchesconditon, its syntax uses 'and' to be more intuitive.
      * ```ts
-     * builder.validator(ConditionType.RequireText).and('customErrorCode', 
+     * builder.validator(ConditionType.Required).and('customErrorCode', 
      *  (newCondBuilder)=>
      *      newCondBuilder.fieldValue('Field2').equalTo('YES'));
      * ```
@@ -632,7 +632,7 @@ export class ModifyValidatorBuilder
      * together with one you supply.
      * While it uses the AnyMatchesconditon, its syntax uses 'or' to be more intuitive.
      * ```ts
-     * builder.validator(ConditionType.RequireText).or('customErrorCode', 
+     * builder.validator(ConditionType.Required).or('customErrorCode', 
      *  (newCondBuilder)=>
      *      newCondBuilder.fieldValue('Field2').equalTo('YES'));
      * ```

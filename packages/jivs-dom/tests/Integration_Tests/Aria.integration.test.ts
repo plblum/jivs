@@ -33,7 +33,7 @@ function createRepository()
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.String)
-                .requireText('REQ-MSG')
+                .required('REQ-MSG')
                 .regExp(/^[A-Z]*$/, { errorMessage: 'UPPER-MSG', severity: ValidationSeverity.Error })
                 .stringLength(5, 'LEN-MSG');
         },
@@ -44,7 +44,7 @@ function createRepository()
     });
     repository.registerIdentity({
         name: 'Text_Upper_Max5_Optional',
-        description: 'Text_Upper_Max5 without requireText, so the field is not required',
+        description: 'Text_Upper_Max5 without required, so the field is not required',
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.String)

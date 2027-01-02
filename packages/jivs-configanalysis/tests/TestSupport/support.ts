@@ -633,7 +633,7 @@ export function createExtensiveConfigAnalysisResults(): IConfigAnalysisResults {
     // 4 validators for ValueHost2.
     // Start with their 3 conditionResults, where the 3rd has a property with an error
     // Then the 4th validator has an error at the validator level and does not have a conditionResult
-    let requiredTextCondResult = createConditionConfigResult('RequireText');
+    let requiredTextCondResult = createConditionConfigResult('Required');
     let dataTypeCheckCondResult = createConditionConfigResult('DataTypeCheck');
     let regExpCondResult = createConditionConfigResult('RegExp', ['expression']);// pretend expression is missing
 

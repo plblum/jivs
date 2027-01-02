@@ -19,9 +19,9 @@ export enum ConditionType
     DataTypeCheck = 'DataTypeCheck',
 
     /**
-     * Associated with RequireTextCondition class.
+     * Associated with RequiredCondition class.
      */
-    RequireText = 'RequireText',
+    Required = 'Required',
 
     /**
      * Associated with RegExpCondition class.

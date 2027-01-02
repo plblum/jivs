@@ -12,7 +12,7 @@ import
         DataTypeCheckConditionConfig, IntegerConditionConfig,
         MaxDecimalsConditionConfig,
         NotNullConditionConfig, PositiveConditionConfig, RangeConditionConfig, RegExpConditionConfig,
-        RequireTextCondition, RequireTextConditionConfig, StringLengthConditionConfig
+        RequiredCondition, RequiredConditionConfig, StringLengthConditionConfig
     } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { NotConditionConfig } from '@plblum/jivs-engine/build/Conditions/NotCondition';
@@ -103,14 +103,14 @@ describe('ValidatorBuilder', () => {
 
             let testItem = new Publicify_ValidatorBuilder(services, vhConfig);
             let conditionBuilder = new ConditionBuilder(services, testItem);
-            conditionBuilder.requireText();
+            conditionBuilder.required();
             let validatorConfig: FluentValidatorConfig = {};
             expect(() => testItem.publicify_finish(conditionBuilder, 'Error', 'Summary', validatorConfig)).not.toThrow();
             expect(testItem.parentConfig.validatorConfigs!.length).toBe(1);
             expect(testItem.parentConfig.validatorConfigs![0]).toEqual({
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 },
                 errorMessage: 'Error',
                 summaryMessage: 'Summary'
@@ -121,14 +121,14 @@ describe('ValidatorBuilder', () => {
 
             let testItem = new Publicify_ValidatorBuilder(services, vhConfig);
             let conditionBuilder = new ConditionBuilder(services, testItem);
-            conditionBuilder.requireText();
+            conditionBuilder.required();
             let validatorConfig: FluentValidatorConfig = {};
             expect(() => testItem.publicify_finish(conditionBuilder, 'Error', null, validatorConfig)).not.toThrow();
             expect(testItem.parentConfig.validatorConfigs!.length).toBe(1);
             expect(testItem.parentConfig.validatorConfigs![0]).toEqual({
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 },
                 errorMessage: 'Error',
             });
@@ -138,14 +138,14 @@ describe('ValidatorBuilder', () => {
 
             let testItem = new Publicify_ValidatorBuilder(services, vhConfig);
             let conditionBuilder = new ConditionBuilder(services, testItem);
-            conditionBuilder.requireText();
+            conditionBuilder.required();
             let validatorConfig: FluentValidatorConfig = {};
             expect(() => testItem.publicify_finish(conditionBuilder, null, null, validatorConfig)).not.toThrow();
             expect(testItem.parentConfig.validatorConfigs!.length).toBe(1);
             expect(testItem.parentConfig.validatorConfigs![0]).toEqual({
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             });
         });
@@ -155,7 +155,7 @@ describe('ValidatorBuilder', () => {
 
             let testItem = new Publicify_ValidatorBuilder(services, vhConfig);
             let conditionBuilder = new ConditionBuilder(services, testItem);
-            conditionBuilder.requireText();
+            conditionBuilder.required();
             let validatorConfig: FluentValidatorConfig = {
                 errorMessage: 'Error',
                 summaryMessage: 'Summary'
@@ -165,7 +165,7 @@ describe('ValidatorBuilder', () => {
             expect(testItem.parentConfig.validatorConfigs![0]).toEqual({
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 },
                 errorMessage: 'Error',
                 summaryMessage: 'Summary'
@@ -180,8 +180,8 @@ describe('ValidatorBuilder', () => {
                 errorMessage: 'Error',
                 summaryMessage: 'Summary',
                 conditionConfig: null,
-                conditionCreator: () => new RequireTextCondition({
-                    conditionType: ConditionType.RequireText,
+                conditionCreator: () => new RequiredCondition({
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 })
             };
@@ -196,7 +196,7 @@ describe('ValidatorBuilder', () => {
 
             let testItem = new Publicify_ValidatorBuilder(services, vhConfig);
             let conditionBuilder = new ConditionBuilder(services, testItem);
-            conditionBuilder.requireText();
+            conditionBuilder.required();
             let validatorConfig: FluentValidatorConfig = {
                 enabled: false,
                 severity: ValidationSeverity.Warning,
@@ -207,7 +207,7 @@ describe('ValidatorBuilder', () => {
             expect(testItem.parentConfig.validatorConfigs![0]).toEqual({
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 },
                 enabled: false,
                 severity: ValidationSeverity.Warning,
@@ -219,15 +219,15 @@ describe('ValidatorBuilder', () => {
 
             let testItem = new Publicify_ValidatorBuilder(services, vhConfig);
             let conditionBuilder = new ConditionBuilder(services, testItem);
-            conditionBuilder.requireText();
+            conditionBuilder.required();
             let validatorConfig: FluentValidatorConfig = {
                 summaryMessage: 'Summary'
             };
             expect(() => testItem.publicify_finish(conditionBuilder, 'Error', 'Summary', validatorConfig)).not.toThrow();
-            expect(() => testItem.publicify_finish(conditionBuilder, 'Error', 'Summary', validatorConfig)).toThrow('ValueHost name "Field1" with errorCode RequireText already defined.');
+            expect(() => testItem.publicify_finish(conditionBuilder, 'Error', 'Summary', validatorConfig)).toThrow('ValueHost name "Field1" with errorCode Required already defined.');
             // check logs for the same error
             let logService = services.loggingService as TestingLoggingService;
-            expect(logService.findMessage('ValueHost name "Field1" with errorCode RequireText already defined.')).toBeTruthy();
+            expect(logService.findMessage('ValueHost name "Field1" with errorCode Required already defined.')).toBeTruthy();
         
         });
 
@@ -333,9 +333,9 @@ describe('ValidatorBuilder', () => {
             expect(conditionConfig).toEqual({});
             expect(validatorParameters).toEqual(validatorParameters);
         });
-        // same with condition config properties on RequireTextConditionConfig: trim: true
+        // same with condition config properties on RequiredConditionConfig: trim: true
         test('using object with just conditionConfig values, returns correct conditionConfig and empty validatorParameter', () => {
-            let validatorSource: Partial<FluentValidatorConfig & RequireTextConditionConfig> = {
+            let validatorSource: Partial<FluentValidatorConfig & RequiredConditionConfig> = {
                 trim: true
             };
             let vhConfig = createVMConfig();
@@ -350,9 +350,9 @@ describe('ValidatorBuilder', () => {
             expect(validatorParameters).toEqual({});
         });
 
-        // mixture of both validatorParameters having errorMessage and conditionConfig properties on RequireTextConditionConfig: trim: true, enabled: false
+        // mixture of both validatorParameters having errorMessage and conditionConfig properties on RequiredConditionConfig: trim: true, enabled: false
         test('using object with mixture of validatorParameters and conditionConfig values, returns correct conditionConfig and validatorParameter', () => {
-            let mixture: Partial<FluentValidatorConfig & RequireTextConditionConfig> = {
+            let mixture: Partial<FluentValidatorConfig & RequiredConditionConfig> = {
                 trim: true,
                 enabled: false,
                 severity: ValidationSeverity.Warning,
@@ -377,7 +377,7 @@ describe('ValidatorBuilder', () => {
         });
         // any other test ideas?
         test('using object with mixture of validatorParameters and conditionConfig values, plus errorMessage and summaryMessage, returns correct conditionConfig and validatorParameter', () => {
-            let mixture: Partial<FluentValidatorConfig & RequireTextConditionConfig> = {
+            let mixture: Partial<FluentValidatorConfig & RequiredConditionConfig> = {
                 trim: true,
                 nullValueResult: ConditionEvaluateResult.Match,
                 errorMessage: 'Error',
@@ -400,7 +400,7 @@ describe('ValidatorBuilder', () => {
         });
         // object as first parameter, second parameter is string, second is ignored
         test('using object with mixture of validatorParameters and conditionConfig values, plus errorMessage and summaryMessage, returns correct conditionConfig and validatorParameter', () => {
-            let mixture: Partial<FluentValidatorConfig & RequireTextConditionConfig> = {
+            let mixture: Partial<FluentValidatorConfig & RequiredConditionConfig> = {
                 trim: true,
                 nullValueResult: ConditionEvaluateResult.Match,
                 errorMessage: 'Error',
@@ -480,7 +480,7 @@ describe('ValidatorBuilder.asyncValidator()', () => {
         };
 
         let returnedBuilder = testItem.asyncValidator('uniqueIdentity', handler, options);
-        returnedBuilder.requireText();
+        returnedBuilder.required();
 
         expect(returnedBuilder).toBe(testItem);
         expect(testItem.parentConfig.validatorConfigs).toHaveLength(2);
@@ -3395,66 +3395,66 @@ describe('stringLength as a validator of a field()', () => {
     });
 });
 
-describe('requireText as a validator of a field()', () => {
-    test('requireText(), creates ValidatorConfig with RequireTextCondition with type=RequireText', () => {
+describe('required as a validator of a field()', () => {
+    test('required(), creates ValidatorConfig with RequiredCondition with type=Required', () => {
 
-        let testItem = createVMBuilder().field('Field1').requireText();
+        let testItem = createVMBuilder().field('Field1').required();
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
-            conditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            conditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }
         });
     });
 
-    test('requireText({ nullValueResult, errorMessage }), creates ValidatorConfig with RequireTextCondition with type=RequireText, nullValueResult=NoMatch', () => {
+    test('required({ nullValueResult, errorMessage }), creates ValidatorConfig with RequiredCondition with type=Required, nullValueResult=NoMatch', () => {
 
-        let testItem = createVMBuilder().field('Field1').requireText({
+        let testItem = createVMBuilder().field('Field1').required({
             nullValueResult: ConditionEvaluateResult.NoMatch,
             errorMessage: 'Error',
         });
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
-            conditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            conditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 nullValueResult: ConditionEvaluateResult.NoMatch
             },
             errorMessage: 'Error'
         });
     });
 
-    test('requireText(errorMessage), creates ValidatorConfig with RequireTextCondition with only type assigned and errorMessage assigned', () => {
+    test('required(errorMessage), creates ValidatorConfig with RequiredCondition with only type assigned and errorMessage assigned', () => {
 
-        let testItem = createVMBuilder().field('Field1').requireText('Error');
+        let testItem = createVMBuilder().field('Field1').required('Error');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
-            conditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            conditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             },
             errorMessage: 'Error'
         });
     });
-    // requireText(errorMessage, summaryMessage)
-    test('requireText(errorMessage, summaryMessage), creates ValidatorConfig with RequireTextCondition with only type assigned and errorMessage + summaryMessage assigned', () => {
+    // required(errorMessage, summaryMessage)
+    test('required(errorMessage, summaryMessage), creates ValidatorConfig with RequiredCondition with only type assigned and errorMessage + summaryMessage assigned', () => {
 
-        let testItem = createVMBuilder().field('Field1').requireText('Error', 'Summary');
+        let testItem = createVMBuilder().field('Field1').required('Error', 'Summary');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
-            conditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            conditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             },
             errorMessage: 'Error',
             summaryMessage: 'Summary'
         });
     });
-    // requireText(null, summaryMessage )
-    test('requireText(null, summaryMessage), creates ValidatorConfig with RequireTextCondition with only type assigned and summaryMessage assigned', () => {
+    // required(null, summaryMessage )
+    test('required(null, summaryMessage), creates ValidatorConfig with RequiredCondition with only type assigned and summaryMessage assigned', () => {
 
-        let testItem = createVMBuilder().field('Field1').requireText(null, 'Summary');
+        let testItem = createVMBuilder().field('Field1').required(null, 'Summary');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
-            conditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            conditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             },
             summaryMessage: 'Summary'
         });
@@ -3529,19 +3529,19 @@ describe('all as a validator of a field()', () => {
         let testItem = createVMBuilder().field('Field1')
             .all(
                 (children) => [
-                    children.fieldValue('F1').requireText(),
-                    children.fieldValue('F2').requireText()
+                    children.fieldValue('F1').required(),
+                    children.fieldValue('F2').required()
                 ]);
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
             conditionConfig: <AllMatchConditionConfig>{
                 conditionType: ConditionType.All,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             }
@@ -3553,8 +3553,8 @@ describe('all as a validator of a field()', () => {
         let testItem = createVMBuilder().field('Field1')
             .all(
                  (children) => [
-                    children.fieldValue('F1').requireText(),
-                    children.fieldValue('F2').requireText()
+                    children.fieldValue('F1').required(),
+                    children.fieldValue('F2').required()
                 ],
                 'Error');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
@@ -3562,11 +3562,11 @@ describe('all as a validator of a field()', () => {
             conditionConfig: <AllMatchConditionConfig>{
                 conditionType: ConditionType.All,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             },
@@ -3578,8 +3578,8 @@ describe('all as a validator of a field()', () => {
         let testItem = createVMBuilder().field('Field1')
             .all(
                 (children) => [
-                    children.fieldValue('F1').requireText(),
-                    children.fieldValue('F2').requireText()
+                    children.fieldValue('F1').required(),
+                    children.fieldValue('F2').required()
                 ],
                 'Error',
                 'Summary');
@@ -3588,11 +3588,11 @@ describe('all as a validator of a field()', () => {
             conditionConfig: <AllMatchConditionConfig>{
                 conditionType: ConditionType.All,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             },
@@ -3659,19 +3659,19 @@ describe('any as a validator of a field()', () => {
 
         let testItem = createVMBuilder().field('Field1').any(
             (children) => [
-                children.fieldValue('F1').requireText(),
-                children.fieldValue('F2').requireText()
+                children.fieldValue('F1').required(),
+                children.fieldValue('F2').required()
             ]);
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
             conditionConfig: <AnyMatchConditionConfig>{
                 conditionType: ConditionType.Any,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             }
@@ -3682,8 +3682,8 @@ describe('any as a validator of a field()', () => {
 
         let testItem = createVMBuilder().field('Field1').any(
             (children) => [
-                children.fieldValue('F1').requireText(),
-                children.fieldValue('F2').requireText()
+                children.fieldValue('F1').required(),
+                children.fieldValue('F2').required()
             ],
             'Error');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
@@ -3691,11 +3691,11 @@ describe('any as a validator of a field()', () => {
             conditionConfig: <AnyMatchConditionConfig>{
                 conditionType: ConditionType.Any,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             },
@@ -3706,8 +3706,8 @@ describe('any as a validator of a field()', () => {
 
         let testItem = createVMBuilder().field('Field1').any(
             (children) => [
-                children.fieldValue('F1').requireText(),
-                children.fieldValue('F2').requireText()
+                children.fieldValue('F1').required(),
+                children.fieldValue('F2').required()
             ],
             'Error',
             'Summary');
@@ -3716,11 +3716,11 @@ describe('any as a validator of a field()', () => {
             conditionConfig: <AnyMatchConditionConfig>{
                 conditionType: ConditionType.Any,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             },
@@ -3815,8 +3815,8 @@ describe('countMatches as a validator of a field()', () => {
 
         let testItem = createVMBuilder().field('Field1').countMatches(0, 2,
             (children) => [
-                children.fieldValue('F1').requireText(),
-                children.fieldValue('F2').requireText()
+                children.fieldValue('F1').required(),
+                children.fieldValue('F2').required()
             ]);
 
         TestValidatorBuilder(testItem, <ValidatorConfig>{
@@ -3826,11 +3826,11 @@ describe('countMatches as a validator of a field()', () => {
                 minimum: 0,
                 maximum: 2,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             }
@@ -3840,8 +3840,8 @@ describe('countMatches as a validator of a field()', () => {
     test('countMatches(1, 4, (2 children), error message), creates ValidatorConfig with CountMatchesMatchCondition with only type assigned and errorMessage assigned', () => {
         let testItem = createVMBuilder().field('Field1').countMatches(1, 4,
             (children) => [
-                children.fieldValue('F1').requireText(),
-                children.fieldValue('F2').requireText()
+                children.fieldValue('F1').required(),
+                children.fieldValue('F2').required()
             ],
             'Error');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
@@ -3851,11 +3851,11 @@ describe('countMatches as a validator of a field()', () => {
                 minimum: 1,
                 maximum: 4,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             },
@@ -3865,8 +3865,8 @@ describe('countMatches as a validator of a field()', () => {
     test('countMatches(1, 2, (2 children), error message, summary message) creates ValidatorConfig with CountMatchesMatchCondition with only type assigned and errorMessage + summaryMessage assigned', () => {
         let testItem = createVMBuilder().field('Field1').countMatches(1, 2,
             (children) => [
-                children.fieldValue('F1').requireText(),
-                children.fieldValue('F2').requireText()
+                children.fieldValue('F1').required(),
+                children.fieldValue('F2').required()
             ],
             'Error',
             'Summary');
@@ -3877,11 +3877,11 @@ describe('countMatches as a validator of a field()', () => {
                 minimum: 1,
                 maximum: 2,
                 conditionConfigs: [<any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F2'
                 }]
             },
@@ -4196,13 +4196,13 @@ describe('not as a validator of a field()', () => {
 
     test('not((1 child)), creates ValidatorConfig with NotCondition with type=Not and conditionConfigs populated', () => {
         let testItem = createVMBuilder().field('Field1')
-            .not((children) => children.fieldValue('F1').requireText());
+            .not((children) => children.fieldValue('F1').required());
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
             conditionConfig: <NotConditionConfig>{
                 conditionType: ConditionType.Not,
                 childConditionConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             }
@@ -4211,14 +4211,14 @@ describe('not as a validator of a field()', () => {
     test('not((1 child), error message) creates ValidatorConfig with NotCondition with only type assigned and errorMessage assigned', () => {
         let testItem = createVMBuilder().field('Field1')
             .not(
-                (children) => children.fieldValue('F1').requireText(),
+                (children) => children.fieldValue('F1').required(),
                 'Error');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
             conditionConfig: <NotConditionConfig>{
                 conditionType: ConditionType.Not,
                 childConditionConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             },
@@ -4228,7 +4228,7 @@ describe('not as a validator of a field()', () => {
     test('not((1 child), error message, summary message) creates ValidatorConfig with NotCondition with only type assigned and errorMessage + summaryMessage assigned', () => {
         let testItem = createVMBuilder().field('Field1')
             .not(
-                (children) => children.fieldValue('F1').requireText(),
+                (children) => children.fieldValue('F1').required(),
                 'Error',
                 'Summary');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
@@ -4236,7 +4236,7 @@ describe('not as a validator of a field()', () => {
             conditionConfig: <NotConditionConfig>{
                 conditionType: ConditionType.Not,
                 childConditionConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             },
@@ -4246,7 +4246,7 @@ describe('not as a validator of a field()', () => {
     });
     test('not((1 child), null, summary message) creates ValidatorConfig with NotCondition with only type assigned and summaryMessage assigned', () => {
         let testItem = createVMBuilder().field('Field1')
-            .not((children) => children.fieldValue('F1').requireText(),
+            .not((children) => children.fieldValue('F1').required(),
                 null,
                 'Summary');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
@@ -4254,7 +4254,7 @@ describe('not as a validator of a field()', () => {
             conditionConfig: <NotConditionConfig>{
                 conditionType: ConditionType.Not,
                 childConditionConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             },
@@ -4271,8 +4271,8 @@ describe('not as a validator of a field()', () => {
     test('When there are 2 child conditions, throws', () => {
         expect(() => createVMBuilder().field('Field1')
             .not((children) => {
-                children.fieldValue('F1').requireText();
-                children.fieldValue('F2').requireText();
+                children.fieldValue('F1').required();
+                children.fieldValue('F2').required();
             })).toThrow();
     });    
     test('Null as the function parameter throws', () => {
@@ -4291,7 +4291,7 @@ describe('when as a validator of a field()', () => {
         let testItem = createVMBuilder().field('Field1')
             .when(
                 (whenBuilder) => whenBuilder.parentValue().regExp(/abc/),
-                (thenBuilder) => thenBuilder.fieldValue('F1').requireText());
+                (thenBuilder) => thenBuilder.fieldValue('F1').required());
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
             conditionConfig: <WhenConditionConfig>{
@@ -4301,7 +4301,7 @@ describe('when as a validator of a field()', () => {
                     expression: /abc/
                 },
                 thenConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             }
@@ -4312,7 +4312,7 @@ describe('when as a validator of a field()', () => {
         let testItem = createVMBuilder().field('Field1')
             .when(
                 (whenBuilder)=> whenBuilder.fieldValue('F2').regExp(/abc/),
-                (thenBuilder) => thenBuilder.fieldValue('F1').requireText(),
+                (thenBuilder) => thenBuilder.fieldValue('F1').required(),
                 'Error');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
@@ -4324,7 +4324,7 @@ describe('when as a validator of a field()', () => {
                     valueHostName: 'F2'
                 },
                 thenConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             },
@@ -4338,7 +4338,7 @@ describe('when as a validator of a field()', () => {
         let testItem = createVMBuilder().field('Field1')
             .when(
                 (whenBuilder)=> whenBuilder.fieldValue('F2').regExp(/abc/),
-                (thenBuilder) => thenBuilder.fieldValue('F1').requireText(),   
+                (thenBuilder) => thenBuilder.fieldValue('F1').required(),   
                 'Error', 'Summary');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
@@ -4350,7 +4350,7 @@ describe('when as a validator of a field()', () => {
                     valueHostName: 'F2'
                 },
                 thenConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             },
@@ -4362,7 +4362,7 @@ describe('when as a validator of a field()', () => {
         let testItem = createVMBuilder().field('Field1')
             .when(
                 (whenBuilder)=> whenBuilder.fieldValue('F2').regExp(/abc/),
-                (thenBuilder) => thenBuilder.fieldValue('F1').requireText(),   
+                (thenBuilder) => thenBuilder.fieldValue('F1').required(),   
                 null, 'Summary');
         TestValidatorBuilder(testItem, <ValidatorConfig>{
             validatorType: ValidatorType.Validator,
@@ -4374,7 +4374,7 @@ describe('when as a validator of a field()', () => {
                     valueHostName: 'F2'
                 },
                 thenConfig: <any>{
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             },
@@ -4384,23 +4384,23 @@ describe('when as a validator of a field()', () => {
     test('whenBuilder null throws', () => {
         expect(() => createVMBuilder().field('Field1')
             .when(null!,
-                (thenBuilder) => thenBuilder.parentValue().requireText())).toThrow(/whenToEnableCallback/);
+                (thenBuilder) => thenBuilder.parentValue().required())).toThrow(/whenToEnableCallback/);
     });
     // when((0 children), (0 children), {}) creates ValidatorConfig with WhenCondition with only type assigned. ErrorMessage is from first parameter, not validatorConfig assigned
     test('thenBuilder null throws', () => {
         expect(()=> createVMBuilder().field('Field1')
-            .when((whenBuilder) => whenBuilder.parentValue().requireText(),
+            .when((whenBuilder) => whenBuilder.parentValue().required(),
                 null!)).toThrow(/thenCallback/);
     });
     test('whenBuilder returns null throws', () => {
         expect(() => createVMBuilder().field('Field1')
             .when((whenBuilder) => null!,
-                (thenBuilder) => thenBuilder.parentValue().requireText())).toThrow(/whenToEnableConfig/);
+                (thenBuilder) => thenBuilder.parentValue().required())).toThrow(/whenToEnableConfig/);
     });
     // when((0 children), (0 children), {}) creates ValidatorConfig with WhenCondition with only type assigned. ErrorMessage is from first parameter, not validatorConfig assigned
     test('thenBuilder returns null throws', () => {
         expect(()=> createVMBuilder().field('Field1')
-            .when((whenBuilder) => whenBuilder.parentValue().requireText(),
+            .when((whenBuilder) => whenBuilder.parentValue().required(),
                 (thenBuilder) => null!)).toThrow(/thenConfig/);
     });
 
@@ -4408,19 +4408,19 @@ describe('when as a validator of a field()', () => {
         expect(() => createVMBuilder().field('Field1')
             .when(
                 (whenBuilder) => {
-                    whenBuilder.fieldValue('F1').requireText();
-                    whenBuilder.fieldValue('F2').requireText();
+                    whenBuilder.fieldValue('F1').required();
+                    whenBuilder.fieldValue('F2').required();
                 },
-                (thenBuilder) => thenBuilder.parentValue().requireText(),
+                (thenBuilder) => thenBuilder.parentValue().required(),
             )).toThrow();
     });    
 
     test('When thenBuilder has 2 child conditions, throws', () => {
         expect(() => createVMBuilder().field('Field1')
-            .when((whenBuilder)=> whenBuilder.parentValue().requireText(),
+            .when((whenBuilder)=> whenBuilder.parentValue().required(),
                 (thenBuilder) => {
-                    thenBuilder.fieldValue('F1').requireText();
-                    thenBuilder.fieldValue('F2').requireText();
+                    thenBuilder.fieldValue('F1').required();
+                    thenBuilder.fieldValue('F2').required();
                 }
             )).toThrow();
     });    
@@ -4428,7 +4428,7 @@ describe('when as a validator of a field()', () => {
     test('Non-function as the child function parameter throws', () => {
         let builder = createVMBuilder();
         expect(() => builder.field('Field1').when(
-            (whenBuilder) => whenBuilder.parentValue().requireText(),
+            (whenBuilder) => whenBuilder.parentValue().required(),
             {} as any,
             'Error')).toThrow(/Function expected/);
     });    
@@ -4436,7 +4436,7 @@ describe('when as a validator of a field()', () => {
         let builder = createVMBuilder();
         expect(() => builder.field('Field1').when(
             {} as any,  // when
-            (thenBuilder) => thenBuilder.parentValue().requireText(),
+            (thenBuilder) => thenBuilder.parentValue().required(),
             'Error')).toThrow(/Function expected/);
     });        
 });

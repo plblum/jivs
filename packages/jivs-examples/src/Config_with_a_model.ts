@@ -46,11 +46,11 @@ export class PersonModelRules extends ValueHostRulesBase {
     options?: ValueHostRulesOptions
   ): void {
     builder.field('FirstName', LookupKey.String)
-      .requireText()
+      .required()
       .stringLength(50);
 
     builder.field('LastName', LookupKey.String)
-      .requireText()
+      .required()
       .stringLength(50);
 
     builder.field('BirthDate', LookupKey.Date)

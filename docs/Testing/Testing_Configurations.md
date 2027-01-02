@@ -195,7 +195,7 @@ explorer.reportToConsole(
     {
       "path": {
         "ValueHost": "Field1",
-        "Validator": "RequireText",
+        "Validator": "Required",
         "l10nProperty": "errorMessagel10n"
       },
       "result": {

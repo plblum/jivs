@@ -5,7 +5,7 @@
  * Each condition method returns the same ValidatorBuilder for chaining.
  * 
  * ```ts
- * builder.field('fieldname').requireText('Error message', 'Summary message')
+ * builder.field('fieldname').required('Error message', 'Summary message')
  *    .regExp(/^[a-z]+$/, 'Error message', 'Summary message')
  *   .notNull('Error message', 'Summary message');
  * ```
@@ -34,7 +34,7 @@ import
         MaxDecimalsConditionConfig,
         NotNullConditionConfig, PositiveConditionConfig,
         RangeConditionConfig, RegExpConditionConfig,
-        RequireTextConditionConfig, StringLengthConditionConfig
+        RequiredConditionConfig, StringLengthConditionConfig
     } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { NotConditionConfig } from '@plblum/jivs-engine/build/Conditions/NotCondition';
 import { WhenConditionConfig } from '@plblum/jivs-engine/build/Conditions/WhenCondition';
@@ -63,7 +63,7 @@ import
         FluentMaxDecimalsValidatorConfig,
         FluentNotEqualToValidatorConfig, FluentNotNullValidatorConfig,
         FluentNotValidatorConfig, FluentPositiveValidatorConfig, FluentRangeValidatorConfig,
-        FluentRegExpValidatorConfig, FluentRequireTextValidatorConfig,
+        FluentRegExpValidatorConfig, FluentRequiredValidatorConfig,
         FluentStringLengthValidatorConfig, FluentWhenValidatorConfig,
         IConditionBuilder,
         IValidatorBuilder
@@ -384,8 +384,8 @@ export class ValidatorBuilder
     }
 
     /**
-      * Adds a RequireText condition to the fluent validator builder.
-      * RequireText ensures that the value being validated is not empty.
+      * Adds a Required condition to the fluent validator builder.
+      * Required ensures that the value being validated is not empty.
       * The value must be a string, null, or undefined or it evaluates as Undetermined.
       * When evaluating against null, set its nullValueResult parameter to determine
       * whether the condition should evaluate as NoMatch, Match, or Undetermined.
@@ -393,11 +393,11 @@ export class ValidatorBuilder
       * If not supplied, null is treated as NoMatch.
       * Example usage:
       * ```ts
-      * requireText();
-      * requireText('Error message');
-      * requireText('Error message', 'Summary message');
-      * requireText(null, 'Summary message');
-      * requireText({ errorMessage: 'Error message'});
+      * required();
+      * required('Error message');
+      * required('Error message', 'Summary message');
+      * required(null, 'Summary message');
+      * required({ errorMessage: 'Error message'});
       * ```
       * @param errorMessage 
       * The error message "template" that will appear on screen when the condition is NoMatch.
@@ -408,38 +408,38 @@ export class ValidatorBuilder
       * Additional ways to customize the Validator, including localized error messages,
       * severity, and the enabler.
       */
-    public requireText(
+    public required(
         errorMessage?: string | null,
         summaryMessage?: string | null): IValidatorBuilder;
     /**
-      * Adds a RequireText condition to the fluent validator builder.
-      * RequireText ensures that the value being validated is not empty.
+      * Adds a Required condition to the fluent validator builder.
+      * Required ensures that the value being validated is not empty.
       * The value must be a string or null or it evaluates as Undetermined.
       * When evaluating against null, set its nullValueResult parameter to determine
       * whether the condition should evaluate as NoMatch, Match, or Undetermined.
       * If not supplied, null is treated as NoMatch.
       * Example usage:
       * ```ts
-      * requireText();
-      * requireText('Error message');
-      * requireText('Error message', 'Summary message');
-      * requireText(null, 'Summary message');
-      * requireText({ errorMessage: 'Error message'});
+      * required();
+      * required('Error message');
+      * required('Error message', 'Summary message');
+      * required(null, 'Summary message');
+      * required({ errorMessage: 'Error message'});
       * ```
       * @param validatorParameters - All validator parameters and any optional conditionConfig parameters.
       * Includes several validation parameters not available in the other overload, including severity and the errorCode.
       * Additional ways to customize the Validator, including localized error messages,
       * severity, and the enabler.
       */    
-    public requireText(
-        validatorParameters: FluentRequireTextValidatorConfig): IValidatorBuilder;
-    public requireText(
-        arg1?: string | null | FluentRequireTextValidatorConfig,
+    public required(
+        validatorParameters: FluentRequiredValidatorConfig): IValidatorBuilder;
+    public required(
+        arg1?: string | null | FluentRequiredValidatorConfig,
         arg2?: string | null): IValidatorBuilder {
         const { errorMessage, summaryMessage, conditionConfig, validatorParameters } =
-            this.resolveOverloadArgs<RequireTextConditionConfig>(arg1, arg2);
+            this.resolveOverloadArgs<RequiredConditionConfig>(arg1, arg2);
         const conditionBuilder = this.createConditionBuilder();
-        conditionBuilder.requireText(conditionConfig as RequireTextConditionConfig);
+        conditionBuilder.required(conditionConfig as RequiredConditionConfig);
         
         return this.finish(conditionBuilder,
             errorMessage, summaryMessage, validatorParameters);
@@ -451,7 +451,7 @@ export class ValidatorBuilder
      * The value can be of any type.
      * This condition is useful for ensuring that required fields are not left null.
      * If the value is a string and you want to ensure both not null and a non-empty string,
-     * use requireText instead.
+     * use required instead.
      * 
      * Example usage:
      * ```ts
@@ -478,7 +478,7 @@ export class ValidatorBuilder
      * The value can be of any type.
      * This condition is useful for ensuring that required fields are not left null.
      * If the value is a string and you want to ensure both not null and a non-empty string,
-     * use requireText instead.
+     * use required instead.
      * 
      * Example usage:
      * ```ts
@@ -1693,7 +1693,7 @@ export class ValidatorBuilder
      * ```ts
      * builder.field('fieldname').not(
      *     (childBuilder) =>
-     *         childBuilder.parentValue().requireText()
+     *         childBuilder.parentValue().required()
      * )
      * ```
      * 
@@ -1728,7 +1728,7 @@ export class ValidatorBuilder
      * ```ts
      * builder.field('fieldname').not(
      *     (childBuilder) =>
-     *         childBuilder.parentValue().requireText()
+     *         childBuilder.parentValue().required()
      * )
      * ```
      * 
@@ -1774,7 +1774,7 @@ export class ValidatorBuilder
      *      (whenToEnableBuilder) => 
      *          whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *      (thenBuilder) =>
-     *          thenBuilder.parentValue().requireText()
+     *          thenBuilder.parentValue().required()
      *  )
      * ```
      * 
@@ -1783,20 +1783,20 @@ export class ValidatorBuilder
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText()
+     *         thenBuilder.parentValue().required()
      * );
      * when(
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText(),
+     *         thenBuilder.parentValue().required(),
      *     'error message', 'summary message'
      * );
      * when(
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText(),
+     *         thenBuilder.parentValue().required(),
      *     { 
      *         errorMessage: 'error message',
      *         summaryMessage: 'summary message',
@@ -1830,7 +1830,7 @@ export class ValidatorBuilder
      *      (whenToEnableBuilder) => 
      *          whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *      (thenBuilder) =>
-     *          thenBuilder.parentValue().requireText()
+     *          thenBuilder.parentValue().required()
      *  )
      * ```
      * 
@@ -1839,20 +1839,20 @@ export class ValidatorBuilder
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText()
+     *         thenBuilder.parentValue().required()
      * );
      * when(
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText(),
+     *         thenBuilder.parentValue().required(),
      *     'error message', 'summary message'
      * );
      * when(
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText(),
+     *         thenBuilder.parentValue().required(),
      *     { 
      *         errorMessage: 'error message',
      *         summaryMessage: 'summary message',
@@ -1891,13 +1891,13 @@ export class ValidatorBuilder
      * @example
      * ```ts
      * builder.field('fieldname').all((childrenBuilder)=>{
-     *     childrenBuilder.parentValue().requireText();
-     *     childrenBuilder.fieldValue('fieldname2').requireText(parameters);
+     *     childrenBuilder.parentValue().required();
+     *     childrenBuilder.fieldValue('fieldname2').required(parameters);
      *     childrenBuilder.fieldValue('fieldname2').regExp('^[A-D]');
      *     childrenBuilder.fieldValue('fieldname3').equalTo(valueHost('fieldname4'));
      *     childrenBuilder.any((grandchildBuilder)=> {
-     *         grandchildBuilder.fieldValue('fieldname10').requireText();
-     *         grandchildBuilder.fieldValue('fieldname11').requireText();
+     *         grandchildBuilder.fieldValue('fieldname10').required();
+     *         grandchildBuilder.fieldValue('fieldname11').required();
      *     })
      * });
      * ```
@@ -1942,13 +1942,13 @@ export class ValidatorBuilder
      * @example
      * ```ts
      * builder.field('fieldname').all((childrenBuilder)=>{
-     *     childrenBuilder.parentValue().requireText();
-     *     childrenBuilder.fieldValue('fieldname2').requireText(parameters);
+     *     childrenBuilder.parentValue().required();
+     *     childrenBuilder.fieldValue('fieldname2').required(parameters);
      *     childrenBuilder.fieldValue('fieldname2').regExp('^[A-D]');
      *     childrenBuilder.fieldValue('fieldname3').equalTo(valueHost('fieldname4'));
      *     childrenBuilder.any((grandchildBuilder)=> {
-     *         grandchildBuilder.fieldValue('fieldname10').requireText();
-     *         grandchildBuilder.fieldValue('fieldname11').requireText();
+     *         grandchildBuilder.fieldValue('fieldname10').required();
+     *         grandchildBuilder.fieldValue('fieldname11').required();
      *     })
      * });
      * ```
@@ -2003,8 +2003,8 @@ export class ValidatorBuilder
      * @example
      * ```ts
      * builder.field('fieldname').any((childrenBuilder)=>{
-     *    childrenBuilder.fieldValue('fieldname3').requireText();
-     *    childrenBuilder.fieldValue('fieldname4').requireText();
+     *    childrenBuilder.fieldValue('fieldname3').required();
+     *    childrenBuilder.fieldValue('fieldname4').required();
      * });
      * ```
      * 
@@ -2049,8 +2049,8 @@ export class ValidatorBuilder
      * @example
      * ```ts
      * builder.field('fieldname').any((childrenBuilder)=>{
-     *    childrenBuilder.fieldValue('fieldname3').requireText();
-     *    childrenBuilder.fieldValue('fieldname4').requireText();
+     *    childrenBuilder.fieldValue('fieldname3').required();
+     *    childrenBuilder.fieldValue('fieldname4').required();
      * });
      * ```
      * 
@@ -2106,12 +2106,12 @@ export class ValidatorBuilder
      * ```ts
      * builder.field('fieldname').countMatches(2, 4,
      * (childrenBuilder)=>{
-     *    childrenBuilder.fieldValue('fieldname1').requireText();
-     *    childrenBuilder.fieldValue('fieldname2').requireText();
-     *    childrenBuilder.fieldValue('fieldname3').requireText();
-     *    childrenBuilder.fieldValue('fieldname4').requireText();
-     *    childrenBuilder.fieldValue('fieldname5').requireText();
-     *    childrenBuilder.fieldValue('fieldname6').requireText();
+     *    childrenBuilder.fieldValue('fieldname1').required();
+     *    childrenBuilder.fieldValue('fieldname2').required();
+     *    childrenBuilder.fieldValue('fieldname3').required();
+     *    childrenBuilder.fieldValue('fieldname4').required();
+     *    childrenBuilder.fieldValue('fieldname5').required();
+     *    childrenBuilder.fieldValue('fieldname6').required();
      * });
      * ```
      * 
@@ -2162,12 +2162,12 @@ export class ValidatorBuilder
      * ```ts
      * builder.field('fieldname').countMatches(2, 4,
      * (childrenBuilder)=>{
-     *    childrenBuilder.fieldValue('fieldname1').requireText();
-     *    childrenBuilder.fieldValue('fieldname2').requireText();
-     *    childrenBuilder.fieldValue('fieldname3').requireText();
-     *    childrenBuilder.fieldValue('fieldname4').requireText();
-     *    childrenBuilder.fieldValue('fieldname5').requireText();
-     *    childrenBuilder.fieldValue('fieldname6').requireText();
+     *    childrenBuilder.fieldValue('fieldname1').required();
+     *    childrenBuilder.fieldValue('fieldname2').required();
+     *    childrenBuilder.fieldValue('fieldname3').required();
+     *    childrenBuilder.fieldValue('fieldname4').required();
+     *    childrenBuilder.fieldValue('fieldname5').required();
+     *    childrenBuilder.fieldValue('fieldname6').required();
      * });
      * ```
      * 

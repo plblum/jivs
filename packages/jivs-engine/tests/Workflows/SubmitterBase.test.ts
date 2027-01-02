@@ -1019,7 +1019,7 @@ describe('SubmitterBase multi-field submission integration', () => {
                     name: 'name', dataType: LookupKey.String,
                     validatorConfigs: [<ValidatorConfig>{
                         validatorType: ValidatorType.Validator,
-                        conditionConfig: { conditionType: ConditionType.RequireText },
+                        conditionConfig: { conditionType: ConditionType.Required },
                         errorCode: 'NameRequired', errorMessage: 'Name is required'
                     }]
                 }),

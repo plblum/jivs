@@ -25,7 +25,7 @@ import { ValueHostName } from '../DataTypes/BasicTypes';
  * - native value - the value in its native application form
  *
  * The text value may fail to resolve to the native value. Conditions that inspect text,
- * such as RequireTextCondition, DataTypeCheckCondition, and RegExpCondition, evaluate
+ * such as RequiredCondition, DataTypeCheckCondition, and RegExpCondition, evaluate
  * the text value. Most other Conditions evaluate the native value.
  *
  * When configuring the ValueHostsManager for a FieldValueHost, use the builder's field() method.
@@ -33,7 +33,7 @@ import { ValueHostName } from '../DataTypes/BasicTypes';
  * builder.field("firstName", LookupKey.String);
  * builder.field("birthDate", LookupKey.Date, { label: 'Birth Date' });
  * builder.field("Badge number", LookupKey.String)
- *      .requireText()
+ *      .required()
  *      .regExp(/^\d{3}\-\d{2}-[A-D]{4}$/);
  * ```
  * If configuring directly from a Config object, use the ValueHostType.Field type and provide a list of ValidatorConfigs.

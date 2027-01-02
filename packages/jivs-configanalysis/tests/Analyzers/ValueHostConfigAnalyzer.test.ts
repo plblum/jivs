@@ -8,7 +8,7 @@ import { NumberParser } from '@plblum/jivs-engine/build/DataTypes/DataTypeParser
 import { DataTypeParserService } from '@plblum/jivs-engine/build/Services/DataTypeParserService';
 import { ValidatorsValueHostBaseConfig } from '@plblum/jivs-engine/build/Interfaces/ValidatorsValueHostBase';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
-import { RequireTextCondition, RequireTextConditionConfig } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
+import { RequiredCondition, RequiredConditionConfig } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { EqualToCondition, EqualToConditionConfig } from '@plblum/jivs-engine/build/Conditions/ComparisonCondition_classes';
 
 import { CalcFnPropertyAnalyzer, DataTypePropertyAnalyzer, LabelPropertiesAnalyzer, ParserLookupKeyPropertyAnalyzer, ValueHostNamePropertyAnalyzer, ValueHostTypePropertyAnalyzer } from './../../src/Analyzers/ValueHostConfigPropertyAnalyzerClasses';
@@ -313,18 +313,18 @@ describe('ValueHostConfigAnalyzer', () => {
             const testConfig: ValueHostConfig = {
                 name: 'Test', 
                 dataType: LookupKey.String,
-                enablerConfig: { conditionType: ConditionType.RequireText }
+                enablerConfig: { conditionType: ConditionType.Required }
             };
             let services = createServices();
-            services.conditionFactory.register<RequireTextConditionConfig>(
-                ConditionType.RequireText, (config) => new RequireTextCondition(config));
+            services.conditionFactory.register<RequiredConditionConfig>(
+                ConditionType.Required, (config) => new RequiredCondition(config));
             let helper = setupHelperForTheseTests(services);
             let propertyAnalyzers: Array<IValueHostConfigPropertyAnalyzer> = [];
             const testItem = new ValueHostConfigAnalyzer(helper, propertyAnalyzers);
             let results = testItem.analyze(testConfig, null, []);
             expect(results.enablerConditionResult).toBeDefined();
             expect(results.enablerConditionResult!.feature).toBe(CAFeature.condition);
-            expect(results.enablerConditionResult!.conditionType).toBe(ConditionType.RequireText);
+            expect(results.enablerConditionResult!.conditionType).toBe(ConditionType.Required);
         });
         // using EqualToConditionConfig, it will need to setup a comparer.
         // The LookupKeyCAResult for service comparer should be setup without error

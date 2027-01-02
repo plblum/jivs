@@ -1,5 +1,5 @@
 * Introduce NotUndefinedCondition: \planning\NotUndefinedCondition.md
-* Rework RequireTextCondition to RequireCondition and provide an option to handle empty strings:
+* Rework RequiredCondition to RequireCondition and provide an option to handle empty strings:
 \planning\RequireCondition.md
 
 
@@ -37,7 +37,7 @@
 * Add example for caching config + state
 
 
-* Switch to client mode in builder changes notNull to requireText conditions 
+* Switch to client mode in builder changes notNull to required conditions 
 
 * When loglevel=debug, convert the valueHostConfigs to JSON and write it to the log. Done both on ValueHostManager constructor and modifications after constructor (vm.build, vm.addValueHost, etc).
 

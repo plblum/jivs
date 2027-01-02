@@ -24,7 +24,7 @@ parameter ordering becomes more important because the single visible signature h
 
 natural-language reading becomes more important because later readers may not benefit from overload cues either
 
-methods such as requireText(...), equalTo(...), and child-condition versions of those methods may therefore be carrying more burden than equivalent Builder methods
+methods such as required(...), equalTo(...), and child-condition versions of those methods may therefore be carrying more burden than equivalent Builder methods
 
 
 We have fixed this in a prototype using dataTypeCheck on the FluentValidatorBuilderExtensions.

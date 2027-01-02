@@ -2,7 +2,7 @@
 
 ## Idea
 
-Rework `RequireTextCondition` into a general `RequireCondition` that supports
+Rework `RequiredCondition` into a general `RequireCondition` that supports
 both string and non-string native values. This provides one required rule for
 most fields rather than requiring `.notUndefined().notNull()` for non-strings.
 
@@ -46,7 +46,7 @@ The result it returns for `null` remains an open detail in the earlier plan.
   applies to edit text, including for fields whose native values are not
   strings and when `nullValueResult` differs from `emptyStringResult`.
 - **Naming and compatibility:** Decide the builder name, condition type, and
-  migration strategy for existing `RequireText` classes, configurations,
+  migration strategy for existing `Required` classes, configurations,
   builder calls, error codes, message registrations, and applications.
 - **Existing plan:** Decide how required non-string fields and Expo examples
   should use `RequireCondition` versus the separate conditions. `ModelReader`

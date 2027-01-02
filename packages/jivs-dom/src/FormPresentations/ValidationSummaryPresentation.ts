@@ -161,7 +161,7 @@ export interface ValidationSummaryPresentationOptions
  * Event fired when a validation issue is clicked on an issue found, so long as it
  * has been tagged with that issue found in the data-identifier attribute.
  * 
- * <span data-errorcode="RequireText" data-identifier="username" data-severity="error">
+ * <span data-errorcode="Required" data-identifier="username" data-severity="error">
  *      Username is required.
  * </span>
  */

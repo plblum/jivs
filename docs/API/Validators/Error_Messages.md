@@ -38,25 +38,25 @@ Jivs has a lot of depth in its error message support.
 A validator's error message can be established in several ways:
 1. Supplied directly when configuring the field.
     ```ts
-    builder.field('FirstName', LookupKey.String).requireText('Fill in the field.');
+    builder.field('FirstName', LookupKey.String).required('Fill in the field.');
     // or 
-    builder.field('FirstName', LookupKey.String).requireText({
+    builder.field('FirstName', LookupKey.String).required({
         errorMessage: 'Fill in the field.'
     });
     ```
     _For the summary message:_
     ```ts
-    builder.field('FirstName', LookupKey.String).requireText(
+    builder.field('FirstName', LookupKey.String).required(
         'Fill in the field.', 'Fill in the {Label} field.');
     // or 
-    builder.field('FirstName', LookupKey.String).requireText({
+    builder.field('FirstName', LookupKey.String).required({
         errorMessage: 'Fill in the field.',
         summaryMessage: 'Fill in the {Label} field.'
     });        
     ```
 2. Supplied as a localization key that uses the `ErrorMessagesService` to localize.
     ```ts
-    builder.field('FirstName', LookupKey.String).requireText({
+    builder.field('FirstName', LookupKey.String).required({
         errorMessagel10n: 'Message.FirstName'
     });
     // register with the ErrorMessageService
@@ -67,7 +67,7 @@ A validator's error message can be established in several ways:
     ```
     _For the summary message:_
     ```ts
-    builder.field('FirstName', LookupKey.String).requireText({
+    builder.field('FirstName', LookupKey.String).required({
         summaryMessagel10n: 'SummaryMessage.FirstName'
     });
     // register with the ErrorMessageService
@@ -136,11 +136,11 @@ Configure your error messages in the `createErrorMessagesService()` function of 
 
 ```ts
 let tls = services.errorMessagesService;    // services = jivsServices object
-// defaults for RequireTextConditions
-tls.registerErrorMessage(ConditionType.RequireText, null, {
+// defaults for RequiredConditions
+tls.registerErrorMessage(ConditionType.Required, null, {
     '*': 'This field requires a value.'
 });
-tls.registerSummaryMessage(ConditionType.RequireText, null, {
+tls.registerSummaryMessage(ConditionType.Required, null, {
     '*': '{Label} requires a value.'
 });
 

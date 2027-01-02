@@ -158,7 +158,7 @@ builder.model() // Returns ModelValidatorsValueHostBuilder
         // Custom validator logic
         // Must specify valueHostName when referencing fields
     })
-    .requireText('fieldName', { /*config*/ })
+    .required('fieldName', { /*config*/ })
     // etc - all standard validator builders available
 ```
 

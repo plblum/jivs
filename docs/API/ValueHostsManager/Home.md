@@ -203,7 +203,7 @@ interface ValidateOptions
 - `preliminary` - Set to true when running a validation after initially setting values from the source, such as just after loading a form.
     It reports problems with the data that is present, but not those missing input to avoid reporting required field errors prematurely.
 
-    - Each validator with the `Require` category (such as `RequireTextCondition`) still runs. But if it finds the value missing,
+    - Each validator with the `Require` category (such as `RequiredCondition`) still runs. But if it finds the value missing,
     its error is discarded and no further validators run on that `ValueHost`. The field is left without errors, so the user isn't shown noise about empty fields.
     - If the `Require` validator passes, the remaining validators run normally and their errors are reported.
     - Only `ValueHosts` that have not yet been validated are included. Those already validated keep their existing results.

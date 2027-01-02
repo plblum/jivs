@@ -1314,8 +1314,8 @@ class LoginRulesService
     protected override configureUIRules(
         builder: IValueHostsManagerConfigBuilder
     ): void {
-        builder.input("UserName", LookupKey.String).requireText();
-        builder.input("Password", LookupKey.String).requireText();
+        builder.input("UserName", LookupKey.String).required();
+        builder.input("Password", LookupKey.String).required();
     }
 }
 

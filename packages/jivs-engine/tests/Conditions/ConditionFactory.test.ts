@@ -1,7 +1,7 @@
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import {
-    type RequireTextConditionConfig,
-    RequireTextCondition
+    type RequiredConditionConfig,
+    RequiredCondition
 } from "../../src/Conditions/ConcreteConditions";
 import { IConditionCore, ConditionConfig, ConditionCategory, ConditionEvaluateResult } from "../../src/Interfaces/Conditions";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
@@ -11,23 +11,23 @@ import { IValueHostsManager } from "../../src/Interfaces/ValueHostsManager";
 describe('ConditionFactory.create', () => {
     test('create with registered Condition creates the correct instance', () => {
         let factory = new ConditionFactory();
-        expect(() => factory.register<RequireTextConditionConfig>(
-            ConditionType.RequireText, (config) => new RequireTextCondition(config))).not.toThrow();
-        let condition: IConditionCore<RequireTextConditionConfig> | null = null;
-        expect(() => condition = factory.create<RequireTextConditionConfig>({
-            conditionType: ConditionType.RequireText,
+        expect(() => factory.register<RequiredConditionConfig>(
+            ConditionType.Required, (config) => new RequiredCondition(config))).not.toThrow();
+        let condition: IConditionCore<RequiredConditionConfig> | null = null;
+        expect(() => condition = factory.create<RequiredConditionConfig>({
+            conditionType: ConditionType.Required,
             valueHostName: null
         })).not.toThrow();
         expect(condition).not.toBeNull();
-        expect(condition).toBeInstanceOf(RequireTextCondition);
-        expect(condition!.config.conditionType).toBe(ConditionType.RequireText);
+        expect(condition).toBeInstanceOf(RequiredCondition);
+        expect(condition!.config.conditionType).toBe(ConditionType.Required);
         expect(condition!.config.valueHostName).toBeNull();
 
     });
     test('create with unregistered Condition throws', () => {
         let factory = new ConditionFactory();
-        expect(() => factory.register<RequireTextConditionConfig>(
-            ConditionType.RequireText, (config) => new RequireTextCondition(config))).not.toThrow();
+        expect(() => factory.register<RequiredConditionConfig>(
+            ConditionType.Required, (config) => new RequiredCondition(config))).not.toThrow();
         let condition: IConditionCore<ConditionConfig> | null = null;
         expect(() => condition = factory.create(<ConditionConfig>{
             conditionType: 'UnknownType',
@@ -46,10 +46,10 @@ describe('ConditionFactory.create', () => {
     });        
     test('isRegistered', () => {
         let factory = new ConditionFactory();
-        expect(factory.isRegistered(ConditionType.RequireText)).toBe(false);
-        expect(() => factory.register<RequireTextConditionConfig>(
-            ConditionType.RequireText, (config) => new RequireTextCondition(config))).not.toThrow();
-        expect(factory.isRegistered(ConditionType.RequireText)).toBe(true);
+        expect(factory.isRegistered(ConditionType.Required)).toBe(false);
+        expect(() => factory.register<RequiredConditionConfig>(
+            ConditionType.Required, (config) => new RequiredCondition(config))).not.toThrow();
+        expect(factory.isRegistered(ConditionType.Required)).toBe(true);
 
     });    
 });
@@ -58,9 +58,9 @@ describe('dispose()', () => {
     test('using functions after dispose throw TypeError', () => {
         let factory = new ConditionFactory();
         factory.dispose();
-        expect(() => factory.create({ conditionType: ConditionType.RequireText })).toThrow(TypeError);
-        expect(() => factory.isRegistered(ConditionType.RequireText)).toThrow(TypeError);
-        expect(() => factory.register<RequireTextConditionConfig>(ConditionType.RequireText, (config) => new RequireTextCondition(config))).toThrow(TypeError);
+        expect(() => factory.create({ conditionType: ConditionType.Required })).toThrow(TypeError);
+        expect(() => factory.isRegistered(ConditionType.Required)).toThrow(TypeError);
+        expect(() => factory.register<RequiredConditionConfig>(ConditionType.Required, (config) => new RequiredCondition(config))).toThrow(TypeError);
     });
 });
 
@@ -144,13 +144,13 @@ describe('lazyLoad', () => {
 describe('findRealName', () => {
     test('findRealName', () => {
         let testItem = new ConditionFactory();
-        testItem.register<RequireTextConditionConfig>('RequireText', (config)=> new RequireTextCondition(config));
+        testItem.register<RequiredConditionConfig>('Required', (config)=> new RequiredCondition(config));
         expect(testItem.findRealName('')).toBeNull();
         expect(testItem.findRealName(' ')).toBeNull();
-        expect(testItem.findRealName('RequireText')).toBe('RequireText');
-        expect(testItem.findRealName(' RequireText ')).toBe('RequireText');
-        expect(testItem.findRealName('requiretext')).toBe('RequireText');
-        expect(testItem.findRealName(' requiretext ')).toBe('RequireText');
+        expect(testItem.findRealName('Required')).toBe('Required');
+        expect(testItem.findRealName(' Required ')).toBe('Required');
+        expect(testItem.findRealName('required')).toBe('Required');
+        expect(testItem.findRealName(' required ')).toBe('Required');
 
     });
 });

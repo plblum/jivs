@@ -262,7 +262,7 @@ export class ConditionWithSecondValueHostNamePropertyAnalyzer extends ConditionC
  * For the secondValue property, found on CompareToValueConditionBaseConfig.
  * If undefined, no issue unless its conditionType predefined to need it.
  * If null, warning because conditions comparing with null should be using 
- * the NotNullCondition or RequireTextCondition.
+ * the NotNullCondition or RequiredCondition.
  * If not null, check the value property. Use DataTypeConverter to get
  * it to the valueHostConfig.dataType. If it fails, report an error.
  * If ValueHostConfig.dataType is unassigned, no conversion is possible

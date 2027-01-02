@@ -5,7 +5,7 @@ Typical use cases:
 - Validation upon submit. Use `ValueHostsManager.validate()`
 - Validate a group prior to hiding it in a wizard-like UI. Use `ValueHostsManager.validate({group: name})`
 - Validate as a field's data changes, use `setTextValue(text, { validate: true })` or `validate()`.
-- Validate during editing, running validators like RequireText and StringLength. Use `setTextValue(text, {validate: true, duringEdit: true })` or `validate({ duringEdit: true })`
+- Validate during editing, running validators like Required and StringLength. Use `setTextValue(text, {validate: true, duringEdit: true })` or `validate({ duringEdit: true })`
 
 ## FieldValueHost.validate()
 When a `FieldValueHosts`' value changed, call its `validate()` function or pass the `{ validate: true }` option into the `setTextValue()` function.
@@ -37,7 +37,7 @@ interface ValidateOptions {
 }
 ```
 These properties are all related to `ValueHost` value changes:
-- `duringEdit` - Set to true when handling oninput events, or any other validation that needs to happen as the user types. Only a few validators will respond, including `RequireTextCondition`, `RegExpCondition`, and `StringLengthCondition`. (`RegExpCondition` must have its `supportsDuringEdit` config property set to true.)
+- `duringEdit` - Set to true when handling oninput events, or any other validation that needs to happen as the user types. Only a few validators will respond, including `RequiredCondition`, `RegExpCondition`, and `StringLengthCondition`. (`RegExpCondition` must have its `supportsDuringEdit` config property set to true.)
 - `skipCallback` - Set to true if you have a reason to skip the `onValueHostValidationStateChanged callback` normally invoked by `validate()`.
 - `retainFailureIssues` - External Issues Found are normally cleared as part of this process. Use this when your UI wants to show operational failures even after clearing other issues. It retains those with type=IssueType.Failure.
 
@@ -116,7 +116,7 @@ These properties are all related to `ValueHostsManager` validation:
 - `preliminary` - Set to true when running a validation after initially setting values from the source, such as just after loading a form.
     It reports problems with the data that is present, but not those missing input to avoid reporting required field errors prematurely.
 
-    - Each validator with the `Require` category (such as `RequireTextCondition`) still runs. But if it finds the value missing,
+    - Each validator with the `Require` category (such as `RequiredCondition`) still runs. But if it finds the value missing,
     its error is discarded and no further validators run on that `ValueHost`. The field is left without errors, so the user isn't shown noise about empty fields.
     - If the `Require` validator passes, the remaining validators run normally and their errors are reported.
     - Only `ValueHosts` that have not yet been validated are included. Those already validated keep their existing results.

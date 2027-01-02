@@ -772,7 +772,7 @@ describe('ValueHostsManagerConfigAnalysis', () => {
         let builder = new ValueHostsManagerConfigBuilder(services);
         builder.field('testValueHost1', LookupKey.String, {
             parserLookupKey: LookupKey.Number,
-        }).requireText().lessThan(valueHost('testValueHost2'), {
+        }).required().lessThan(valueHost('testValueHost2'), {
             secondConversionLookupKey: LookupKey.Number,
         });
         builder.field('testValueHost2', LookupKey.String).regExp(/^\d+$/);
@@ -813,11 +813,11 @@ describe('ValueHostsManagerConfigAnalysis', () => {
         let validatorConfigResults2 = vhcConfigResults1.validatorResults![1];
         expect(validatorConfigResults1).toBeDefined();
         expect(validatorConfigResults2).toBeDefined();
-        expect(validatorConfigResults1.errorCode).toBe(ConditionType.RequireText);
+        expect(validatorConfigResults1.errorCode).toBe(ConditionType.Required);
         expect(validatorConfigResults2.errorCode).toBe(ConditionType.LessThan);
         expect(validatorConfigResults1.conditionResult).toBeDefined();
         expect(validatorConfigResults2.conditionResult).toBeDefined();
-        expect(validatorConfigResults1.conditionResult!.conditionType).toEqual(ConditionType.RequireText);
+        expect(validatorConfigResults1.conditionResult!.conditionType).toEqual(ConditionType.Required);
         expect(validatorConfigResults2.conditionResult!.conditionType).toEqual(ConditionType.LessThan);
 
         expect(validatorConfigResults1.properties).toHaveLength(1); // info message about using ConditionType for ErrorCode

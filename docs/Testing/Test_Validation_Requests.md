@@ -53,14 +53,14 @@ test('Start and End date are supplied empty strings and report isValid=false', a
     
     let startDateResult = validationState.issuesFound[0];
     expect(startDateResult.valueHostName).toBe('StartDate');
-    expect(startDateResult.errorCode).toBe(ConditionType.RequireText);
+    expect(startDateResult.errorCode).toBe(ConditionType.Required);
     expect(startDateResult.severity).toBe(ValidationSeverity.Severe);	// typical of required
     expect(startDateResult.errorMessage).toBe('the expected error message'); // or .toContain('part of error message')
     expect(startDateResult.summaryMessage).toBe('the expected summary message');
     
     let endDateResult = validationState.issuesFound[1];
     expect(endDateResult.valueHostName).toBe('EndDate');
-    expect(endDateResult.errorCode).toBe(ConditionType.RequireText);
+    expect(endDateResult.errorCode).toBe(ConditionType.Required);
     expect(endDateResult.severity).toBe(ValidationSeverity.Severe);
     expect(endDateResult.errorMessage).toBe('the expected error message');
     expect(startDateResult.summaryMessage).toBe('the expected summary message');
@@ -122,7 +122,7 @@ test('StartDate is supplied empty strings and report status=Invalid', ()=>
     
     let requiredResult = validationResult.issuesFound[0];
     expect(requiredResult.valueHostName).toBe('StartDate');
-    expect(requiredResult.errorCode).toBe(ConditionType.RequireText);
+    expect(requiredResult.errorCode).toBe(ConditionType.Required);
     expect(requiredResult.severity).toBe(ValidationSeverity.Severe);	// typical of required
     expect(requiredResult.errorMessage).toBe('the expected error message'); // or .toContain('part of error message')
     expect(requiredResult.summaryMessage).toBe('the expected summary message');

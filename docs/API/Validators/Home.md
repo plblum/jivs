@@ -28,13 +28,13 @@ export class PersonModelRules extends ValueHostRulesBase {
         builder.field('FirstName', LookupKey.String, {
             propertyName: 'firstName'
         })
-            .requireText()
+            .required()
             .stringLength(50);
 
         builder.field('LastName', LookupKey.String, {
             propertyName: 'lastName'
         })
-            .requireText()
+            .required()
             .stringLength(50);
     }
 }

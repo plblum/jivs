@@ -2,7 +2,7 @@
 Each Condition is found as a validator name on the Builder. Code shown here is based on the Builder API.
 
 _Index_
-- [RequireTextCondition](#requiretext)
+- [RequiredCondition](#required)
 - [NotNullCondition](#notnull)
 - [RegExpCondition](#regexp)
 - [RangeCondition](#range)
@@ -24,8 +24,8 @@ _Index_
 - [WhenCondition](#when--using-one-condition-to-enable-another)
 - [NotCondition](#not--negate-the-result)
 
-## RequireText
-Use `RequireTextCondition` when a field must have a value. By default, it rejects `undefined`, `null`, and empty strings. It can also reject another value that your application uses to represent an unassigned field, such as 0.
+## Required
+Use `RequiredCondition` when a field must have a value. By default, it rejects `undefined`, `null`, and empty strings. It can also reject another value that your application uses to represent an unassigned field, such as 0.
 
 `null` and `undefined` have special behaviors in Jivs:
 - `null` is only legal on `FieldValueHosts` that are nullable. If not setup to be nullable, the `DataTypeCheckCondition` will always reject a value of `null`.
@@ -34,7 +34,7 @@ Use `RequireTextCondition` when a field must have a value. By default, it reject
     // or
     builder.field('fieldname', datatype, { nullable: true });
     ```
-- `undefined` expressly means "has no value". `RequireTextCondition` rejects it; `DataTypeCheckCondition` does not.
+- `undefined` expressly means "has no value". `RequiredCondition` rejects it; `DataTypeCheckCondition` does not.
 See [Exploring Native Values](../ValueHosts/Native_Values.md) for more.
 
 The condition applies these rules in order:
@@ -50,8 +50,8 @@ The condition applies these rules in order:
 This validator will also run when validating with `validateOptions.duringEdit = true`. During editing, it evaluates only the edit text—not the native value—regardless of the field’s native data type. After optional trimming, empty text uses `emptyStringResult`; non-empty text returns `Match`. The native-value rules for `null` and `undefined` do not apply.
 
 ```ts
-requireText(errorMessage?, summaryMessage?);
-requireText({ // these are the validator parameters
+required(errorMessage?, summaryMessage?);
+required({ // these are the validator parameters
         errorMessage?: null | string | ((host) => string);
         errorMessagel10n?: null | string;
         summaryMessage?: null | string | ((host) => string);
@@ -71,28 +71,28 @@ Error message tokens: `{Label} {Value}`
 
 **Examples**
 ```ts
-builder.field('fieldname').requireText();
-builder.field('fieldname').requireText('error message', 'summary message')
-builder.field('fieldname').requireText({ 
+builder.field('fieldname').required();
+builder.field('fieldname').required('error message', 'summary message')
+builder.field('fieldname').required({ 
     errorMessage: 'error message',
     summaryMessage: 'summary message' 
 });	
 // nullable native value treats null as required
 builder.field('fieldname', nullable(datatype))
-    .requireText();
+    .required();
 // nullable native value treats null as not required
 builder.field('fieldname', nullable(datatype))
-    .requireText({ nullValueResult: ConditionEvaluateResult.Match });
+    .required({ nullValueResult: ConditionEvaluateResult.Match });
 // Number where 0 is considered unassigned
 builder.field('fieldname', LookupKey.Integer)
-    .requireText({ unassignedValue: 0 });
+    .required({ unassignedValue: 0 });
 ```
-Condition class: [`RequireTextCondition`](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Conditions_ConcreteConditions.RequireTextCondition.html)
+Condition class: [`RequiredCondition`](http://jivs.peterblum.com/TypeDoc/classes/jivs-engine_Conditions_ConcreteConditions.RequiredCondition.html)
 
-Condition config: [`RequireTextConditionConfig`](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_Conditions_ConcreteConditions.RequireTextConditionConfig.html)
+Condition config: [`RequiredConditionConfig`](http://jivs.peterblum.com/TypeDoc/interfaces/jivs-engine_Conditions_ConcreteConditions.RequiredConditionConfig.html)
 ```ts
-interface RequireTextConditionConfig = {
-    conditionType: ConditionType.RequireText;
+interface RequiredConditionConfig = {
+    conditionType: ConditionType.Required;
     category: ConditionCategory.Require;
     valueHostName: ValueHostName | null;  // use null to inherit the ValueHost.name
     trim?: boolean; // trims whitespace before validating. Defaults to true
@@ -102,7 +102,7 @@ interface RequireTextConditionConfig = {
 }
 ```
 ## NotNull
-Evaluates the native value to ensure it is not null. This is another type of "required" condition that has a narrower rule than [RequireText](#requiretext) condition. It only tests for null.
+Evaluates the native value to ensure it is not null. This is another type of "required" condition that has a narrower rule than [Required](#required) condition. It only tests for null.
 
 It is essential to mark the data type itself as nullable when using `NotNullCondition`. Otherwise a null will be rejected by the `DataTypeCheckCondition` as an invalid value.
 
@@ -576,13 +576,13 @@ You might also use these to bury several conditions under a single error message
 Let's focus on the structure of setting up children using all() as an example:
 ```ts
 builder.field('fieldname').all((childBuilder)=>{
-    childBuilder.parentValue().requireText();
-    childBuilder.fieldValue('fieldname2').requireText(parameters);
+    childBuilder.parentValue().required();
+    childBuilder.fieldValue('fieldname2').required(parameters);
     childBuilder.fieldValue('fieldname2').regExp('^[A-D]');
     childBuilder.fieldValue('fieldname3').equalTo('fieldname4');
     childBuilder.any((grandchildBuilder)=> {
-        grandchildBuilder.fieldValue('fieldname10').requireText();
-        grandchildBuilder.fieldValue('fieldname11').requireText();
+        grandchildBuilder.fieldValue('fieldname10').required();
+        grandchildBuilder.fieldValue('fieldname11').required();
     })
 });
 ```
@@ -617,20 +617,20 @@ Error message tokens: `{Label}`
 **Examples**
 ```ts
 builder.field('fieldname').all((childBuilder) => {
-    childBuilder.parentValue().requireText();
-    childBuilder.fieldValue('fieldname2').requireText();
-    childBuilder.fieldValue('fieldname3').requireText();
+    childBuilder.parentValue().required();
+    childBuilder.fieldValue('fieldname2').required();
+    childBuilder.fieldValue('fieldname3').required();
 });
 builder.field('fieldname').any((childBuilder) => {
-        childBuilder.parentValue().requireText();
-        childBuilder.fieldValue('fieldname2').requireText();
-        childBuilder.fieldValue('fieldname3').requireText();
+        childBuilder.parentValue().required();
+        childBuilder.fieldValue('fieldname2').required();
+        childBuilder.fieldValue('fieldname3').required();
     },
     'error message', 'summary message')
 builder.field('fieldname').countMatches(1, 2, (childBuilder) => {
-        childBuilder.parentValue().requireText();
-        childBuilder.fieldValue('fieldname2').requireText();
-        childBuilder.fieldValue('fieldname3').requireText();
+        childBuilder.parentValue().required();
+        childBuilder.fieldValue('fieldname2').required();
+        childBuilder.fieldValue('fieldname3').required();
     },
     { 
         errorMessage: 'error message',
@@ -660,7 +660,7 @@ builder.field('fieldname').when(
     (whenToEnableBuilder) => 
         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
     (thenBuilder) =>
-        thenBuilder.parentValue().requireText()
+        thenBuilder.parentValue().required()
 )
 ```
 `whenToEnableBuilder` and `thenBuilder` are builders designed to add a single child. They have these functions:
@@ -693,20 +693,20 @@ builder.field('fieldname').when(
     (whenToEnableBuilder) => 
         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
     (thenBuilder) =>
-        thenBuilder.parentValue().requireText()
+        thenBuilder.parentValue().required()
 );
 builder.field('fieldname').when(
     (whenToEnableBuilder) => 
         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
     (thenBuilder) =>
-        thenBuilder.parentValue().requireText(),
+        thenBuilder.parentValue().required(),
     'error message', 'summary message'
 );
 builder.field('fieldname').when(
     (whenToEnableBuilder) => 
         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
     (thenBuilder) =>
-        thenBuilder.parentValue().requireText(),
+        thenBuilder.parentValue().required(),
     { 
         errorMessage: 'error message',
         summaryMessage: 'summary message',
@@ -745,7 +745,7 @@ results in Undetermined.
 ```ts
 builder.field('fieldname').not(
     (childBuilder) =>
-        childBuilder.parentValue().requireText()
+        childBuilder.parentValue().required()
 )
 ```
 `childBuilder` is a builder designed to add a single child. It has these functions:
@@ -776,16 +776,16 @@ Error message tokens: `{Label}`
 ```ts
 builder.field('fieldname').not(
     (childBuilder)=>
-        childBuilder.parentValue().requireText()
+        childBuilder.parentValue().required()
 );
 builder.field('fieldname').not(
     (childBuilder)=>
-        childBuilder.parentValue().requireText(),
+        childBuilder.parentValue().required(),
     'error message', 'summary message'
 );
 builder.field('fieldname').not(
     (childBuilder)=>
-        childBuilder.parentValue().requireText(),
+        childBuilder.parentValue().required(),
     { 
         errorMessage: 'error message',
         summaryMessage: 'summary message',

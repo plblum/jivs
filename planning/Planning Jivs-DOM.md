@@ -431,7 +431,7 @@ They transform `IssueFound` objects into content that can be used by inline disp
 Within buildErrorMessageHtml(), every generated issue element will include both metadata attributes:
 
 ```html
-<span data-error-code="RequireText" data-severity="error">
+<span data-error-code="Required" data-severity="error">
     The First name requires a value.
 </span>
 ```

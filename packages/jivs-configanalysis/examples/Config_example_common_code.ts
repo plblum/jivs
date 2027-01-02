@@ -18,7 +18,7 @@ import { createMinimalJivsServices } from "./support";
 import {
     DataTypeCheckConditionConfig, DataTypeCheckCondition,
     NotNullConditionConfig, NotNullCondition,
-    RequireTextConditionConfig, RequireTextCondition
+    RequiredConditionConfig, RequiredCondition
 } from "@plblum/jivs-engine/build/Conditions/ConcreteConditions";
 import {
     LessThanConditionConfig, LessThanCondition,
@@ -99,9 +99,9 @@ export function createJivsServices(cultureID: string): IJivsServices {
     services.conditionFactory.register<NotNullConditionConfig>(
         ConditionType.NotNull,
         (config) => new NotNullCondition(config));
-    services.conditionFactory.register<RequireTextConditionConfig>(
-        ConditionType.RequireText,
-        (config) => new RequireTextCondition(config));
+    services.conditionFactory.register<RequiredConditionConfig>(
+        ConditionType.Required,
+        (config) => new RequiredCondition(config));
 
     // We want to use tokens in our error messages so we can provide standardized templates
     let formatterService = services.dataTypeFormatterService as DataTypeFormatterService;

@@ -16,7 +16,7 @@ Introduce `NotUndefinedCondition` as a companion to `NotNullCondition`:
 - Restore `NotNullCondition` to return `NoMatch` for `null` and `Undetermined`
   for `undefined`.
 - Use `.notUndefined().notNull()` when both values should be rejected.
-- Keep `RequireTextCondition` rejecting `undefined`, `null` by default, and
+- Keep `RequiredCondition` rejecting `undefined`, `null` by default, and
   the empty string. Its `nullValueResult` still applies only to `null`.
 
 These are separate validators and may have separate messages. A field must be

@@ -22,7 +22,7 @@ The parameters supplied are great for initial setup in `ValueHostRulesBase.confi
 
 ```ts
 adapter.field('FirstName', null, { label: 'First name' })
-  .requireText('{Label} is required.');
+  .required('{Label} is required.');
 ```
 
 ### I-03
@@ -64,8 +64,8 @@ All of these started in a fluent syntax, but to get their child objects, switch 
 ```ts
 builder.field('Field1').any(
   (children) => children
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3')
+    .required(null, 'Field2')
+    .required(null, 'Field3')
 );
 ```
 
@@ -84,7 +84,7 @@ In child conditions, `FluentConditionBuilderExtensions` is used instead. Sometim
 ```ts
 builder.field('Field1').any(
   (children) => children
-    .requireText({ trim: true }, 'Field2')
+    .required({ trim: true }, 'Field2')
 );
 ```
 
@@ -92,10 +92,10 @@ builder.field('Field1').any(
 
 The names of the conditions need review. They do not have to exactly match the formal condition class names.
 
-Some names are awkward, such as `requireText` instead of `required`, because an empty string is a different idea than `null`, so `notNull` is used for non-string fields that are required.
+Some names are awkward, such as `required` instead of `required`, because an empty string is a different idea than `null`, so `notNull` is used for non-string fields that are required.
 
 ```ts
-builder.field('FirstName').requireText();
+builder.field('FirstName').required();
 builder.field('BirthDate', LookupKey.Date).notNull();
 ```
 
@@ -124,7 +124,7 @@ This creates an uneven API shape around message-related settings.
 
 ```ts
 adapter.field('FirstName')
-  .requireText(null, 'error message', {
+  .required(null, 'error message', {
     errorMessagel10n: 'em1',
     summaryMessage: 'summary message',
     summaryMessagel10n: 'sm1'
@@ -144,8 +144,8 @@ This issue is focused on terminology and readability of the `when(...)` API shap
 ```ts
 builder.field('TextBox1', LookupKey.String)
   .when(
-    (enabler) => enabler.requireText(null, 'CheckBox1'),
-    (child) => child.requireText()
+    (enabler) => enabler.required(null, 'CheckBox1'),
+    (child) => child.required()
   );
 ```
 
@@ -219,7 +219,7 @@ This still directly affects user experience in the IDE:
 * IntelliSense may improve if overload declarations can be surfaced clearly
 * parameter ordering still matters because the visible signature shapes need to teach the user how to call the method
 * natural-language reading still matters because later readers may not benefit from IntelliSense at all
-* methods such as `requireText(...)`, `equalTo(...)`, and child-condition versions of those methods may therefore still need careful signature design even if overloads become viable
+* methods such as `required(...)`, `equalTo(...)`, and child-condition versions of those methods may therefore still need careful signature design even if overloads become viable
 
 This remains a foundational issue behind several other topics, especially:
 
@@ -248,7 +248,7 @@ builder.field('FirstName', LookupKey.String, { label: 'First name' });
 
 ```ts
 builder.field('FirstName')
-  .requireText()
+  .required()
   .stringLength(50);
 ```
 
@@ -256,7 +256,7 @@ builder.field('FirstName')
 
 ```ts
 builder.field('FirstName', LookupKey.String, { label: 'First name' })
-  .requireText()
+  .required()
   .stringLength(50);
 ```
 
@@ -267,7 +267,7 @@ builder.field('FirstName', LookupKey.String, { label: 'First name' })
 * `field()` can stand alone to declare or update the field, and it can also continue into fluent validator chaining.
 * The one-parameter config-object overload is part of the current Builder API shape. The same pattern also exists on `calc()` and `static()`, though current discussion is focused on `field()`.
 * `dataType` feels appropriate here because the business developer is defining the field.
-* `requireText()` is also a good example of implicit `valueHostName` pass-through from `field('FirstName')`, which keeps the fluent validator syntax compact and readable.
+* `required()` is also a good example of implicit `valueHostName` pass-through from `field('FirstName')`, which keeps the fluent validator syntax compact and readable.
 
 **Relevant issues**
 
@@ -310,10 +310,10 @@ adapter.field('FirstName', null, { label: 'First name' });
 
 ```ts
 adapter.field('FirstName', null, { label: 'First name' })
-  .requireText(null, '{Label} is required.');
+  .required(null, '{Label} is required.');
 
 adapter.field('FirstName')
-  .requireText(null, 'error message', {
+  .required(null, 'error message', {
     errorMessagel10n: 'em1',
     summaryMessage: 'summary message',
     summaryMessagel10n: 'sm1',
@@ -325,14 +325,14 @@ adapter.field('FirstName')
 
 ```ts
 adapter.field('FirstName', null, { label: 'First name' })
-  .requireText(null, '{Label} is required.');
+  .required(null, '{Label} is required.');
 ```
 
 **Notes**
 
 * The intent is only to override UI-facing text.
 * The condition fluent method still exposes its full parameter shape, even though this use case is not redefining the condition.
-* On `requireText()`, the first parameter is the optional condition-rules object, so `null` is passed only to reach the error message parameter.
+* On `required()`, the first parameter is the optional condition-rules object, so `null` is passed only to reach the error message parameter.
 * Some message-related settings are split across the signature: `errorMessage` gets a convenience positional parameter, while related properties such as `errorMessagel10n`, `summaryMessage`, and `summaryMessagel10n` remain in the trailing validator-properties object.
 * The syntax therefore reads like validator creation rather than light-touch adaptation.
 * The fluent chaining remains consistent with the Builder model, but the cost of reaching a small override is high.
@@ -350,7 +350,7 @@ adapter.field('FirstName', null, { label: 'First name' })
 
 ```ts
 adapter.field('FirstName')
-  .requireText(null, 'error message', { severity: ValidationSeverity.Warning });
+  .required(null, 'error message', { severity: ValidationSeverity.Warning });
 
 adapter.field('BirthDate')
   .notNull(null, { severity: ValidationSeverity.Warning });
@@ -366,14 +366,14 @@ adapter.field('Amount')
 
 ```ts
 adapter.field('FirstName', null)
-  .requireText(null, null, { severity: ValidationSeverity.Warning });
+  .required(null, null, { severity: ValidationSeverity.Warning });
 ```
 
 **Notes**
 
 * The real change is the validator metadata object.
 * Different condition fluent methods expose different levels of friction here.
-* On `requireText()`, the first `null` skips the optional condition-rules object and the second `null` skips the error message.
+* On `required()`, the first `null` skips the optional condition-rules object and the second `null` skips the error message.
 * By contrast, methods such as `notNull()` and `positive()` do not have that same condition-rules slot, so reaching validator metadata is less awkward.
 * The important change is still visually buried at the end of the call.
 * This highlights the difference between full validator authoring and light-touch validator adaptation.
@@ -391,24 +391,24 @@ adapter.field('FirstName', null)
 ```ts
 builder.field('Field1').any(
   (children) => children
-    .requireText()
-    .requireText(null, 'Field2')
-    .requireText({ trim: true }, 'Field3')
-    .requireText({ trim: true })
+    .required()
+    .required(null, 'Field2')
+    .required({ trim: true }, 'Field3')
+    .required({ trim: true })
 );
 
 builder.field('Field1').all(
   (children) => children
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3')
+    .required(null, 'Field2')
+    .required(null, 'Field3')
 );
 
 builder.field('Field1').countMatches(
   1, 2,
   (children) => children
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3')
-    .requireText(null, 'Field4')
+    .required(null, 'Field2')
+    .required(null, 'Field3')
+    .required(null, 'Field4')
 );
 
 builder.field('Field1').all(
@@ -427,8 +427,8 @@ builder.field('Field1').any(
 ```ts
 builder.field('Field1').any(
   (children) => children
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3')
+    .required(null, 'Field2')
+    .required(null, 'Field3')
 );
 ```
 
@@ -438,8 +438,8 @@ builder.field('Field1').any(
 * The fluent chain switches into a callback that receives a child-condition builder.
 * Child-condition calls can either inherit the current `valueHostName` or target another field explicitly.
 * Different child-condition methods expose different levels of friction.
-* On child-condition calls like `requireText(null, 'Field2')`, the first parameter is the optional condition-rules object, so the explicit `valueHostName` is pushed later in the signature.
-* This becomes even more visible in variants like `requireText({ trim: true }, 'Field3')`, where field targeting follows an entire object.
+* On child-condition calls like `required(null, 'Field2')`, the first parameter is the optional condition-rules object, so the explicit `valueHostName` is pushed later in the signature.
+* This becomes even more visible in variants like `required({ trim: true }, 'Field3')`, where field targeting follows an entire object.
 * By contrast, variants such as `range(1, 10, 'Field2')` show a cleaner nested case where explicit field targeting is still needed, but is not buried after a config object.
 * Comparison variants such as `.lessThan('EndDate', { conversionLookupKey: LookupKey.Date }, 'StartDate')` show the more complex nested case where conversion config and field targeting combine.
 * The child-condition builder may be acceptable; the callback transition from direct fluent chaining is the part under review.
@@ -462,8 +462,8 @@ builder.field('Password').not(
 
 builder.field('TextBox1', LookupKey.String)
   .when(
-    (enabler) => enabler.requireText(null, 'CheckBox1'),
-    (child) => child.requireText()
+    (enabler) => enabler.required(null, 'CheckBox1'),
+    (child) => child.required()
   );
 ```
 
@@ -472,8 +472,8 @@ builder.field('TextBox1', LookupKey.String)
 ```ts
 builder.field('TextBox1', LookupKey.String)
   .when(
-    (enabler) => enabler.requireText(null, 'CheckBox1'),
-    (child) => child.requireText()
+    (enabler) => enabler.required(null, 'CheckBox1'),
+    (child) => child.required()
   );
 ```
 
@@ -621,7 +621,7 @@ Find the existing validator on the named field by `errorCode` and replace its co
 
 ```ts
 adapter.replaceRule('Field1', 'NotNull',
-  (replacementBuilder) => replacementBuilder.requireText()
+  (replacementBuilder) => replacementBuilder.required()
 );
 ```
 
@@ -629,7 +629,7 @@ adapter.replaceRule('Field1', 'NotNull',
 const modifier = vhm.startModifying();
 
 modifier.replaceRule('Field1', 'NotNull',
-  (replacementBuilder) => replacementBuilder.requireText()
+  (replacementBuilder) => replacementBuilder.required()
 );
 
 modifier.apply();

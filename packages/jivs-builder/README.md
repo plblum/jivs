@@ -14,7 +14,7 @@ npm i @plblum/jivs-builder
 It provides the classes referred to as "Builder" and "Builder API", which include the ValueHost rules and syntaxes like this:
 
 ```ts
-builder.field('FirstName', LookupKeys.String).requireText().stringLength(50);
+builder.field('FirstName', LookupKeys.String).required().stringLength(50);
 ```
 [Documentation](../../docs/ValueHostsManager_Configuration_Guide.md)
 

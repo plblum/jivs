@@ -352,7 +352,7 @@ Properties of `SetValueOptions`:
 - `duringEdit` - Set to true for an intermediate edit activity rather than a completed change.
      For example, on the client side this may be used for an HTMLInputElement.oninput event,
      where the user is still editing. In this mode, only validators intended for in-progress
-     edits are used like requireText, notNull, stringLength and regExp.
+     edits are used like required, notNull, stringLength and regExp.
 - `overrideDisabled` - When true, it forces the change to the value even when the `ValueHost` is disabled.
     `ValueHost` is disabled when `isEnabled()` returns false.
     **Use case**: You may want to initialize a `ValueHost` with a value that is disabled. See [Disabling a ValueHost](#disabling-a-valuehost).

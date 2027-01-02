@@ -1600,7 +1600,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             validatorConfigs: [<ValidatorConfig>{
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -1612,7 +1612,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
             validatorConfigs: [<ValidatorConfig>{
                 errorMessage: 'required B',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -1642,7 +1642,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -1655,7 +1655,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required B',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -1687,7 +1687,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required 1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -1699,7 +1699,7 @@ describe('ValueHostsManagerValidationOperation synchronous integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required 2',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });

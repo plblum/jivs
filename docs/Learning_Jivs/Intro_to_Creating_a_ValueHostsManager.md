@@ -55,7 +55,7 @@ export class SearchFormRules extends ValueHostRulesBase {
         options?: ValueHostRulesOptions
     ): void {
         builder.field('SearchText', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(100);
     }
 }
@@ -94,11 +94,11 @@ export class PersonModelRules extends ValueHostRulesBase {
         options?: ValueHostRulesOptions
     ): void {
         builder.field('FirstName', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(50);
 
         builder.field('LastName', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(50);
 
         builder.field('BirthDate', nullable(LookupKey.Date))
@@ -190,7 +190,7 @@ export class SearchFormRules extends ValueHostRulesBase {
         options?: ValueHostRulesOptions
     ): void {
         builder.field('SearchText', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(100);
     }
 }

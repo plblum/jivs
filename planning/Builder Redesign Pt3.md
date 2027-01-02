@@ -670,7 +670,7 @@ builder.field('field1').any((subject: FluentMultiFieldConditionBuilder) => {
 ```ts
 builder.field('field1').when(
     (whenSubject: FluentSingleFieldConditionBuilder) => whenSubject.fieldValue('flag').equalToValue(true),
-    (thenSubject: FluentSingleFieldConditionBuilder) => thenSubject.parentValue().requireText()
+    (thenSubject: FluentSingleFieldConditionBuilder) => thenSubject.parentValue().required()
 );
 ```
 
@@ -980,7 +980,7 @@ This change applies to child-condition methods in:
 
 It is focused on methods such as:
 
-* `requireText(...)`
+* `required(...)`
 * `equalTo(...)`
 * `equalToValue(...)`
 * `range(...)`
@@ -1012,8 +1012,8 @@ This is a direct consequence of **CH-03**.
 #### Condition has no required or optional condition properties
 
 ```ts
-.requireText()
-.requireText(conditionConfig)
+.required()
+.required(conditionConfig)
 ```
 
 #### Condition has required condition properties, but no optional condition properties
@@ -1143,16 +1143,16 @@ The condition-side pattern has one strict lane:
 
 So the implementation should prefer a single signature with optional-parameter syntax.
 
-#### 2a. `requireText(...)`
+#### 2a. `required(...)`
 
 Current shape:
 
 ```ts
-function requireText(
-    conditionConfig?: FluentRequireTextConditionConfig | null,
+function required(
+    conditionConfig?: FluentRequiredConditionConfig | null,
     valueHostName?: ValueHostName): FluentConditionBuilder {
     return finishFluentConditionBuilder(this,
-        ConditionType.RequireText, _genDCRequireText(conditionConfig), valueHostName);
+        ConditionType.Required, _genDCRequired(conditionConfig), valueHostName);
 }
 ```
 
@@ -1162,19 +1162,19 @@ Target direction:
 declare module "./../Builder/Fluent"
 {
     export interface FluentConditionBuilder {
-        requireText(
-            conditionConfig?: FluentRequireTextConditionConfig | null): FluentConditionBuilder;
+        required(
+            conditionConfig?: FluentRequiredConditionConfig | null): FluentConditionBuilder;
     }
 }
 ```
 
 ```ts
-function requireText(
-    conditionConfig?: FluentRequireTextConditionConfig | null): FluentConditionBuilder {
+function required(
+    conditionConfig?: FluentRequiredConditionConfig | null): FluentConditionBuilder {
     return finishFluentConditionBuilder2(
         this,
-        ConditionType.RequireText,
-        _genDCRequireText(conditionConfig)
+        ConditionType.Required,
+        _genDCRequired(conditionConfig)
     );
 }
 ```
@@ -1303,18 +1303,18 @@ test('fieldValue equalToValue writes explicit valueHostName', () => {
 ```
 
 ```ts
-test('requireText supports no-arg and config parameter forms', () => {
+test('required supports no-arg and config parameter forms', () => {
     let testItem1 = createFluent().field('Field1').any(
-        (subject: FluentMultiFieldConditionBuilder) => subject.parentValue().requireText()
+        (subject: FluentMultiFieldConditionBuilder) => subject.parentValue().required()
     );
 
     let testItem2 = createFluent().field('Field1').any(
-        (subject: FluentMultiFieldConditionBuilder) => subject.parentValue().requireText({ trim: true })
+        (subject: FluentMultiFieldConditionBuilder) => subject.parentValue().required({ trim: true })
     );
 
     // expectations:
-    // requireText no-arg works
-    // requireText config parameter works
+    // required no-arg works
+    // required config parameter works
 });
 ```
 
@@ -1326,7 +1326,7 @@ Do the condition-side migration in this order:
 2. update `finishFluentConditionBuilder(...)`
 3. migrate representative condition methods:
 
-   * `requireText`
+   * `required`
    * `equalToValue`
    * `equalTo`
 4. expand to the rest of `FluentConditionBuilderExtensions.ts`

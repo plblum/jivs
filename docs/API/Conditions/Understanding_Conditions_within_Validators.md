@@ -56,7 +56,7 @@ builder.field('field').conditionName(required parameters, { validator parameters
         severity?: ValidationSeverity | ((host) => ValidationSeverity);
         errorCode?: string; 
         enabled?: boolean | ((host) => boolean);
-        // condition properties for RequireText:
+        // condition properties for Required:
         trim?: boolean; 
         nullValueResult?: ConditionEvaluateResult;         
   }

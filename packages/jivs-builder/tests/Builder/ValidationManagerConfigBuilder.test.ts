@@ -1,5 +1,5 @@
 import { BuildersFactoryInstaller } from './../../src/Services/BuildersFactoryInstaller';
-import { RegExpConditionConfig, RequireTextCondition } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
+import { RegExpConditionConfig, RequiredCondition } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { LookupKey } from '@plblum/jivs-engine/build/DataTypes/LookupKeys';
 import { IValidatableValueHost, ValueHostValidationState } from '@plblum/jivs-engine/build/Interfaces/ValidatableValueHostBase';
@@ -155,7 +155,7 @@ describe('complete', () => {
         testItem.static('Field1');
         testItem.publicify_addOverride();
         testItem.static('Field1', LookupKey.String, { label: 'Field 1' });
-        testItem.field('Field2').requireText();
+        testItem.field('Field2').required();
         let result = testItem.complete();
         expect(result.services).toBe(vmConfig.services);
         expect(result.valueHostConfigs).toEqual([{
@@ -170,7 +170,7 @@ describe('complete', () => {
             validatorConfigs: [{
                 validatorType: ValidatorType.Validator,
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         }]);
@@ -182,19 +182,19 @@ describe('Fluent chaining on build(vmConfig).field', () => {
     test('build(vmConfig).field: Add RequireTest condition to FieldValueHostConfig via chaining', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
-        let testItem = builder.field('Field1').requireText('Error');
+        let testItem = builder.field('Field1').required('Error');
         expect(testItem).toBeInstanceOf(ValidatorBuilder);
         let parentConfig = (testItem as ValidatorBuilder).parentConfig;
         expect(parentConfig.validatorConfigs!.length).toBe(1);
         const vc = parentConfig.validatorConfigs![0] as ValidatorConfig;
         expect(vc.conditionConfig).not.toBeNull();
-        expect(vc.conditionConfig!.conditionType).toBe(ConditionType.RequireText);
+        expect(vc.conditionConfig!.conditionType).toBe(ConditionType.Required);
     });
     test('build(vmConfig).field: Add RequireTest and RegExp conditions to FieldValueHostConfig via chaining', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1')
-            .requireText('Error')
+            .required('Error')
             .regExp('\\d', true, 'Error2');
         expect(testItem).toBeInstanceOf(ValidatorBuilder);
         let parentConfig = (testItem as ValidatorBuilder).parentConfig;
@@ -202,7 +202,7 @@ describe('Fluent chaining on build(vmConfig).field', () => {
         const vc0 = parentConfig.validatorConfigs![0] as ValidatorConfig;
         const vc1 = parentConfig.validatorConfigs![1] as ValidatorConfig;
         expect(vc0.conditionConfig).not.toBeNull();
-        expect(vc0.conditionConfig!.conditionType).toBe(ConditionType.RequireText);
+        expect(vc0.conditionConfig!.conditionType).toBe(ConditionType.Required);
         expect(vc1.conditionConfig).not.toBeNull();
         expect(vc1.conditionConfig!.conditionType).toBe(ConditionType.RegExp);
         expect((vc1.conditionConfig! as RegExpConditionConfig).expressionAsString).toBe('\\d');
@@ -213,7 +213,7 @@ describe('customRule', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1').customRule((requester) => {
-                return new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: null });
+                return new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: null });
             },
             'Error',
             'Summary');
@@ -230,7 +230,7 @@ describe('customRule', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1').customRule((requester) => {
-            return new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: null });
+            return new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: null });
         });
         expect(testItem).toBeInstanceOf(ValidatorBuilder);
         let parentConfig = (testItem as ValidatorBuilder).parentConfig;
@@ -246,7 +246,7 @@ describe('customRule', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1').customRule((requester) => {
-            return new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: null });
+            return new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: null });
         },
             'Error',
             null);
@@ -264,7 +264,7 @@ describe('customRule', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1').customRule((requester) => {
-            return new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: null });
+            return new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: null });
         },
             null,
             'Summary');
@@ -282,7 +282,7 @@ describe('customRule', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1').customRule((requester) => {
-            return new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: null });
+            return new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: null });
         },
             {
                 errorMessage: 'Error',
@@ -302,7 +302,7 @@ describe('customRule', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1').customRule((requester) => {
-            return new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: null });
+            return new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: null });
         },
             {
             });
@@ -320,7 +320,7 @@ describe('customRule', () => {
         let vmConfig = createVMConfig();
         let builder = new Publicify_ValueHostsManagerConfigBuilder(vmConfig);
         let testItem = builder.field('Field1').customRule((requester) => {
-            return new RequireTextCondition({ conditionType: ConditionType.RequireText, valueHostName: null });
+            return new RequiredCondition({ conditionType: ConditionType.Required, valueHostName: null });
         },
             null);
         expect(testItem).toBeInstanceOf(ValidatorBuilder);

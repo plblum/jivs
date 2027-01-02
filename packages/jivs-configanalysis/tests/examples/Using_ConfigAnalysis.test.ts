@@ -10,7 +10,7 @@ import
     } from '@plblum/jivs-engine/build/Conditions/ComparisonCondition_classes';
 import
     {
-        RequireTextCondition, RequireTextConditionConfig
+        RequiredCondition, RequiredConditionConfig
     } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { UTCDateOnlyConverter } from '@plblum/jivs-engine/build/DataTypes/DataTypeConverters';
@@ -819,7 +819,7 @@ describe('Demonstrate the results from various use cases', () => {
             super(services);
         }
         protected override configureRules(builder: IValueHostsManagerConfigBuilder, options?: ValueHostRulesOptions | undefined): void {
-            builder.field('Field1', 'Date').requireText({ errorMessagel10n: 'RequiredEM' });
+            builder.field('Field1', 'Date').required({ errorMessagel10n: 'RequiredEM' });
         }
     }
     test('ErrorMessagesService is used for a validator error message', () => {
@@ -830,9 +830,9 @@ describe('Demonstrate the results from various use cases', () => {
         services.cultureService.register({ cultureId: 'en' });
         services.cultureService.register({ cultureId: 'es' });
         // this condition is used for the validator that has the error message we are testing
-        services.conditionFactory.register<RequireTextConditionConfig>(
-            ConditionType.RequireText,
-            (config) => new RequireTextCondition(config));
+        services.conditionFactory.register<RequiredConditionConfig>(
+            ConditionType.Required,
+            (config) => new RequiredCondition(config));
 
         services.errorMessagesService.register('RequiredEM',
             {
@@ -857,7 +857,7 @@ describe('Demonstrate the results from various use cases', () => {
               {
                 "path": {
                   "ValueHost": "Field1",
-                  "Validator": "RequireText",
+                  "Validator": "Required",
                   "l10nProperty": "errorMessagel10n"
                 },
                 "result": {
@@ -892,9 +892,9 @@ describe('Demonstrate the results from various use cases', () => {
         services.cultureService.register({ cultureId: 'en' });
         services.cultureService.register({ cultureId: 'es' });
         // this condition is used for the validator that has the error message we are testing
-        services.conditionFactory.register<RequireTextConditionConfig>(
-            ConditionType.RequireText,
-            (config) => new RequireTextCondition(config));
+        services.conditionFactory.register<RequiredConditionConfig>(
+            ConditionType.Required,
+            (config) => new RequiredCondition(config));
 
         services.errorMessagesService.register('RequiredEM',
             {
@@ -919,7 +919,7 @@ describe('Demonstrate the results from various use cases', () => {
                 {
                     "path": {
                         "ValueHost": "Field1",
-                        "Validator": "RequireText",
+                        "Validator": "Required",
                         "l10nProperty": "errorMessagel10n"
                     },
                     "result": {

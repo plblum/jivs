@@ -15,7 +15,7 @@ import { InputAdapterDefinition } from './InputAdapterDefinition';
  * expose its raw value.
  * So we have supplied FileInputTextValueAdapter which returns either a string
  * of file names selected by the user or an empty string.
- * This allows for validation by RequireText and RegExp but not much else.
+ * This allows for validation by Required and RegExp but not much else.
  * 
  * Supplies:
  * - requires an HTML input type='file' element

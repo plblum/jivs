@@ -1,4 +1,4 @@
-import { DataTypeCheckCondition, RangeConditionConfig, RegExpCondition, RegExpConditionConfig, RequireTextConditionConfig } from "../../src/Conditions/ConcreteConditions";
+import { DataTypeCheckCondition, RangeConditionConfig, RegExpCondition, RegExpConditionConfig, RequiredConditionConfig } from "../../src/Conditions/ConcreteConditions";
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { WhenConditionConfig } from "../../src/Conditions/WhenCondition";
@@ -533,8 +533,8 @@ describe('setTextValue with getTextValue to check result', () => {
             validatorConfigs: [<ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
                 errorMessage: "Required text is missing",
-                conditionConfig: <RequireTextConditionConfig> {
-                    conditionType: ConditionType.RequireText,
+                conditionConfig: <RequiredConditionConfig> {
+                    conditionType: ConditionType.Required,
                 }
             }]
         });
@@ -1265,8 +1265,8 @@ function expectCorrectedFlagSequence(
         validatorConfigs: [<ValidatorConfig>{
             validatorType: ValidatorType.Validator,
             errorMessage: "Required text is missing",
-            conditionConfig: <RequireTextConditionConfig> {
-                conditionType: ConditionType.RequireText,
+            conditionConfig: <RequiredConditionConfig> {
+                conditionType: ConditionType.Required,
             }
         }]
     });
@@ -2764,12 +2764,12 @@ describe('FieldValueHost native-type guard and extensions', () => {
             { errorCode: 'Pattern1', conditionConfig: <RegExpConditionConfig>{
                 conditionType: ConditionType.RegExp, category: ConditionCategory.DataTypeCheck, expression: /a/
             } },
-            { errorCode: 'Required1', conditionConfig: { conditionType: ConditionType.RequireText } },
+            { errorCode: 'Required1', conditionConfig: { conditionType: ConditionType.Required } },
             { errorCode: 'Guard', conditionConfig: { conditionType: ConditionType.DataTypeCheck } },
             { errorCode: 'Pattern2', conditionConfig: <RegExpConditionConfig>{
                 conditionType: ConditionType.RegExp, category: ConditionCategory.DataTypeCheck, expression: /b/
             } },
-            { errorCode: 'Required2', conditionConfig: { conditionType: ConditionType.RequireText } }
+            { errorCode: 'Required2', conditionConfig: { conditionType: ConditionType.Required } }
         ]);
         let validators = configs.map(config => setup.services.validatorFactory.create(field, config));
 
@@ -2786,7 +2786,7 @@ describe('FieldValueHost native-type guard and extensions', () => {
             { errorCode: 'Pattern', conditionConfig: <RegExpConditionConfig>{
                 conditionType: ConditionType.RegExp, category: ConditionCategory.DataTypeCheck, expression: /a/
             } },
-            { errorCode: 'Required', conditionConfig: { conditionType: ConditionType.RequireText } }
+            { errorCode: 'Required', conditionConfig: { conditionType: ConditionType.Required } }
         ]);
         let validators = configs.map(config => setup.services.validatorFactory.create(field, config));
 
@@ -2807,7 +2807,7 @@ describe('FieldValueHost native-type guard and extensions', () => {
                 }
             }, {
                 errorCode: 'Required',
-                conditionConfig: { conditionType: ConditionType.RequireText }
+                conditionConfig: { conditionType: ConditionType.Required }
             }])
         });
         setup.services.dataTypeCheckExtensionService.enabled = false;
@@ -2830,7 +2830,7 @@ describe('FieldValueHost native-type guard and extensions', () => {
     test.each([false, true])('Required remains true with a disabled Require validator and injected error present=%s', injected => {
         let setup = setupFieldValueHost({
             validatorConfigs: finishPartialValidatorConfigs([{
-                conditionConfig: { conditionType: ConditionType.RequireText },
+                conditionConfig: { conditionType: ConditionType.Required },
                 enabled: false
             }])
         });
@@ -2932,7 +2932,7 @@ describe('FieldValueHost native-type guard and extensions', () => {
         let setup = setupFieldValueHost({
             dataType: LookupKey.String,
             validatorConfigs: finishPartialValidatorConfigs([{
-                conditionConfig: { conditionType: ConditionType.RequireText },
+                conditionConfig: { conditionType: ConditionType.Required },
                 errorMessage: 'A value is required'
             }])
         });
@@ -2943,7 +2943,7 @@ describe('FieldValueHost native-type guard and extensions', () => {
 
         field.validate();
         expect(field.publicify_validators().map(validator => validator.errorCode)).toEqual([
-            InjectedErrorValidatorErrorCode, ConditionType.DataTypeCheck, ConditionType.RequireText
+            InjectedErrorValidatorErrorCode, ConditionType.DataTypeCheck, ConditionType.Required
         ]);
         let issues = field.getIssuesFound()!;
         expect(issues).toEqual([expect.objectContaining({
@@ -3206,14 +3206,14 @@ describe('FieldValueHost native-type guard and extensions', () => {
         }];
         if (explicit)
             configs.push({ conditionConfig: { conditionType: ConditionType.DataTypeCheck }, errorCode: 'CustomGuard' });
-        configs.push({ conditionConfig: { conditionType: ConditionType.RequireText } });
+        configs.push({ conditionConfig: { conditionType: ConditionType.Required } });
         let setup = setupFieldValueHost({ validatorConfigs: finishPartialValidatorConfigs(configs) });
         setup.services.dataTypeCheckExtensionService.enabled = false;
         let field = new Publicify_FieldValueHost(setup.valueHostsManager, setup.config, setup.state);
 
         let validators = field.publicify_validators();
         expect(validators.map(validator => validator.conditionType)).toEqual([
-            ConditionType.DataTypeCheck, ConditionType.RequireText, ConditionType.RegExp
+            ConditionType.DataTypeCheck, ConditionType.Required, ConditionType.RegExp
         ]);
         expect(validators.filter(validator => validator.condition instanceof DataTypeCheckCondition)).toHaveLength(1);
         expect(validators[0].errorCode).toBe(explicit ? 'CustomGuard' : ConditionType.DataTypeCheck);
@@ -3462,11 +3462,11 @@ describe('FieldValueHostGenerator members', () => {
     });
 });
 describe('FieldValueHost.required', () => {
-    test('Has a RequireTextCondition. required returns true', () => {
+    test('Has a RequiredCondition. required returns true', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
             {
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }
         ];
@@ -3502,7 +3502,7 @@ describe('FieldValueHost.required', () => {
         let setup = setupFieldValueHostForValidate(ivConfigs, state);
         expect(setup.valueHost.required).toBe(false);
     });
-    test('Has a RequireTextCondition but its last amongst several. required returns true', () => {
+    test('Has a RequiredCondition but its last amongst several. required returns true', () => {
         let ivConfigs: Array<Partial<ValidatorConfig>> = [
             {
                 conditionConfig: {
@@ -3516,7 +3516,7 @@ describe('FieldValueHost.required', () => {
             },
             {
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }
         ];
@@ -3924,7 +3924,7 @@ describe('No mocks!', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'error',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -3939,7 +3939,7 @@ describe('No mocks!', () => {
         expect(onValidateResult).toEqual(<ValueHostValidationState>{
             isValid: false,
             issuesFound: [{
-                errorCode: ConditionType.RequireText,
+                errorCode: ConditionType.Required,
                 valueHostName: 'Field1',
                 severity: ValidationSeverity.Severe,
                 errorMessage: 'error',

@@ -18,16 +18,16 @@ The [`DataTypeCheckCondition`](../Conditions/Conditions_Included_with_Jivs.md#da
 - It takes no action on `undefined`. 
 - If the native value is anything else, its value is validated for the correct type defined in the `FieldValueHost's` data type.
 
-## RequireTextCondition: Require the user to input a value
-The [`RequireTextCondition`](../Conditions/Conditions_Included_with_Jivs.md#requiretext) can handle all 3 special cases:
+## RequiredCondition: Require the user to input a value
+The [`RequiredCondition`](../Conditions/Conditions_Included_with_Jivs.md#required) can handle all 3 special cases:
 - `undefined` is always considered invalid. You want the user to establish a value.
 - `null` is considered invalid by default but can be treated as valid like this:
     ```ts
     builder.field('fieldname', nullable(LookupKey.Integer))
-        .requireText({ nullValueResult: ConditionEvaluateResult.Match });
+        .required({ nullValueResult: ConditionEvaluateResult.Match });
      ```
 - _unassigned value_ is represented within its `unassignedValue` configuration property:
     ```ts
-    builder.field('fieldname', LookupKey.Integer).requireText({ unassignedValue: 0 });
+    builder.field('fieldname', LookupKey.Integer).required({ unassignedValue: 0 });
      ```
-In addition, [RequireTextCondition] considers empty strings as invalid.
+In addition, [RequiredCondition] considers empty strings as invalid.

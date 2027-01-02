@@ -244,7 +244,7 @@ describe('EditorReader initial values and preliminary validation', () =>
         let requiredField = t.vhm.getFieldValueHost('Text_Required')!;
         let rangeField = t.vhm.getFieldValueHost('Number_Range')!;
         expect(requiredField.required).toBe(true);
-        // The native-type guard accepts the empty string even though RequireText is skipped.
+        // The native-type guard accepts the empty string even though Required is skipped.
         expect(requiredField.getValue()).toBe('');
         expect(requiredField.validationStatus).toBe(ValidationStatus.Valid);
         expect(requiredField.currentValidationState.issuesFound).toBeNull();

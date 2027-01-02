@@ -1,11 +1,11 @@
 import
     {
         type RangeConditionConfig,
-        type RequireTextConditionConfig,
+        type RequiredConditionConfig,
         DataTypeCheckCondition,
         DataTypeCheckConditionConfig,
         RangeCondition,
-        RequireTextCondition
+        RequiredCondition
     } from "../../src/Conditions/ConcreteConditions";
 
 import { EqualToCondition, EqualToConditionConfig } from '../../src/Conditions/ComparisonCondition_classes';
@@ -76,7 +76,7 @@ class PublicifiedValidator extends Validator {
  * The returned ValueHostsManager includes two FieldValueHosts with IDs "Field1" and "Field2".
  * @param config - Provide just the properties that you want to test.
  * Any not supplied but are required will be assigned using these rules:
- * ConditionConfig - RequireTextConditiontType, ValueHostName: null
+ * ConditionConfig - RequiredConditiontType, ValueHostName: null
  * errorMessage: 'Local'
  * summaryMessage: 'Summary'
  * @returns An object with all of the parts that were setup including 
@@ -99,8 +99,8 @@ function setupWithField1AndField2(config?: Partial<ValidatorConfig>,
     let vh2 = vhm.addMockFieldValueHost('Field2', LookupKey.String, 'Label2');
     const defaultConfig: ValidatorConfig = {
         validatorType: ValidatorType.Validator,
-        conditionConfig: <RequireTextConditionConfig>
-            { conditionType: ConditionType.RequireText, valueHostName: 'Field1' },
+        conditionConfig: <RequiredConditionConfig>
+            { conditionType: ConditionType.Required, valueHostName: 'Field1' },
         errorMessage: 'Local',
         summaryMessage: 'Summary'
     };
@@ -149,29 +149,29 @@ describe('errorCode', () => {
     test('Value assigned is returned regardless of ConditionType', () => {
         let setup = setupWithField1AndField2({
             errorCode: 'TEST',
-            conditionConfig: { conditionType: ConditionType.RequireText },
+            conditionConfig: { conditionType: ConditionType.Required },
         });
         expect(setup.validator.errorCode).toBe('TEST');
     });
     test('Value assigned with whitespace is returned trimmed regardless of ConditionType', () => {
         let setup = setupWithField1AndField2({
             errorCode: ' TEST ',
-            conditionConfig: { conditionType: ConditionType.RequireText },
+            conditionConfig: { conditionType: ConditionType.Required },
         });
         expect(setup.validator.errorCode).toBe('TEST');
     });    
     test('Value empty string returns ConditionType', () => {
         let setup = setupWithField1AndField2({
             errorCode: '',
-            conditionConfig: { conditionType: ConditionType.RequireText },
+            conditionConfig: { conditionType: ConditionType.Required },
         });
-        expect(setup.validator.errorCode).toBe(ConditionType.RequireText);
+        expect(setup.validator.errorCode).toBe(ConditionType.Required);
     });    
     test('Value undefined returns ConditionType', () => {
         let setup = setupWithField1AndField2({
-            conditionConfig: { conditionType: ConditionType.RequireText },
+            conditionConfig: { conditionType: ConditionType.Required },
         });
-        expect(setup.validator.errorCode).toBe(ConditionType.RequireText);
+        expect(setup.validator.errorCode).toBe(ConditionType.Required);
     });   
     /* Couldn't find a way to set this up as omitted and unknown types both throw exceptions.
     test('Value undefined and same with conditiontype returns"UNKNOWN"', () => {
@@ -184,16 +184,16 @@ describe('errorCode', () => {
     */
 });
 describe('Validator.condition', () => {
-    test('Successful creation of RequireTextCondition using ConditionConfig', () => {
+    test('Successful creation of RequiredCondition using ConditionConfig', () => {
         let setup = setupWithField1AndField2({
-            conditionConfig: <RequireTextConditionConfig>
-                { conditionType: ConditionType.RequireText, valueHostName: null },
+            conditionConfig: <RequiredConditionConfig>
+                { conditionType: ConditionType.Required, valueHostName: null },
         });
 
         let condition: ICondition | null = null;
         expect(() => condition = setup.validator.condition).not.toThrow();
         expect(condition).not.toBeNull();
-        expect(condition).toBeInstanceOf(RequireTextCondition);
+        expect(condition).toBeInstanceOf(RequiredCondition);
     });
     test('Attempt to create Condition with ConditionConfig with invalid type throws', () => {
         let setup = setupWithField1AndField2({
@@ -234,7 +234,7 @@ describe('Validator.condition', () => {
     });
     test('Both Config and Creator setup throws', () => {
         let setup = setupWithField1AndField2({
-            conditionConfig: { conditionType: ConditionType.RequireText },
+            conditionConfig: { conditionType: ConditionType.Required },
             conditionCreator: (requestor) => {
                 return {
                     conditionType: 'TEST',
@@ -277,7 +277,7 @@ describe('Validator.enabler', () => {
                     valueHostName: null
                 },
                 thenConfig: {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
             }            
@@ -297,7 +297,7 @@ describe('Validator.enabler', () => {
                     conditionType: 'UnknownType'
                 },
                 thenConfig: {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
             }            
@@ -443,7 +443,7 @@ describe('Validator.severity', () => {
 
             expect(setup.validator.exposeResolveSeverity(setup.validator.exposeConfig().severity)).toBe(ValidationSeverity.Severe);
         }
-        checkDefaultSeverity(ConditionType.RequireText);
+        checkDefaultSeverity(ConditionType.Required);
         checkDefaultSeverity(ConditionType.DataTypeCheck);
         checkDefaultSeverity(ConditionType.RegExp);
         checkDefaultSeverity(ConditionType.NotNull);
@@ -579,7 +579,7 @@ describe('Validator.getErrorMessageTemplate', () => {
             errorMessage: null,
             errorMessagel10n: null,
         }, 'en');
-        (setup.services.errorMessagesService as ErrorMessagesService).registerErrorMessage(ConditionType.RequireText, null, {
+        (setup.services.errorMessagesService as ErrorMessagesService).registerErrorMessage(ConditionType.Required, null, {
             '*': 'Default Error Message'
         });
         let testItem = setup.validator;
@@ -593,7 +593,7 @@ describe('Validator.getErrorMessageTemplate', () => {
             errorMessagel10n: null,
         }, 'en');
 
-        (setup.services.errorMessagesService as ErrorMessagesService).registerErrorMessage(ConditionType.RequireText, null, {
+        (setup.services.errorMessagesService as ErrorMessagesService).registerErrorMessage(ConditionType.Required, null, {
             '*': 'Default Error Message'
         });
         let testItem = setup.validator;
@@ -658,24 +658,24 @@ describe('Validator.getErrorMessageTemplate with ErrorMessageAsFallbackPrefix', 
     });
     test('A message registered for the errorCode wins over the fallback', () => {
         let setup = setupWithField1AndField2({ errorMessage: fallback });
-        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        registeredMessages(setup).registerErrorMessage(ConditionType.Required, null, { '*': 'Registered' });
         expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Registered');
     });
     test('A message registered for the errorCode and data type wins over one for the errorCode only', () => {
         let setup = setupWithField1AndField2({ errorMessage: fallback });
-        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
-        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, LookupKey.String, { '*': 'Registered for String' });
+        registeredMessages(setup).registerErrorMessage(ConditionType.Required, null, { '*': 'Registered' });
+        registeredMessages(setup).registerErrorMessage(ConditionType.Required, LookupKey.String, { '*': 'Registered for String' });
         expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Registered for String');
     });
     test('A message found by errorMessagel10n wins over the registered message', () => {
         let setup = setupWithField1AndField2({ errorMessage: fallback, errorMessagel10n: 'KEY' }, 'en');
         registeredMessages(setup).register('KEY', { 'en': 'Localized' });
-        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        registeredMessages(setup).registerErrorMessage(ConditionType.Required, null, { '*': 'Registered' });
         expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Localized');
     });
     test('errorMessagel10n not found: the registered message wins over the fallback', () => {
         let setup = setupWithField1AndField2({ errorMessage: fallback, errorMessagel10n: 'UNKNOWN' }, 'en');
-        registeredMessages(setup).registerErrorMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        registeredMessages(setup).registerErrorMessage(ConditionType.Required, null, { '*': 'Registered' });
         expect(setup.validator.exposeGetErrorMessageTemplate()).toBe('Registered');
     });
     test('errorMessagel10n not found and nothing registered: the message is returned without the prefix', () => {
@@ -693,7 +693,7 @@ describe('Validator.getSummaryMessageTemplate with ErrorMessageAsFallbackPrefix'
     });
     test('A registered summary message wins over the fallback', () => {
         let setup = setupWithField1AndField2({ errorMessage: 'Local', summaryMessage: fallback });
-        registeredMessages(setup).registerSummaryMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        registeredMessages(setup).registerSummaryMessage(ConditionType.Required, null, { '*': 'Registered' });
         expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Registered');
     });
     test('Prefixed summary with summaryMessagel10n not found and nothing registered returns the fallback', () => {
@@ -702,7 +702,7 @@ describe('Validator.getSummaryMessageTemplate with ErrorMessageAsFallbackPrefix'
     });
     test('summaryMessagel10n not found and summaryMessage unassigned uses the registered summary message', () => {
         let setup = setupWithField1AndField2({ errorMessage: 'Local', summaryMessage: null, summaryMessagel10n: 'UNKNOWN' }, 'en');
-        registeredMessages(setup).registerSummaryMessage(ConditionType.RequireText, null, { '*': 'Registered' });
+        registeredMessages(setup).registerSummaryMessage(ConditionType.Required, null, { '*': 'Registered' });
         expect(setup.validator.exposeGetSummaryMessageTemplate()).toBe('Registered');
     });
     test('summaryMessagel10n not found, summaryMessage unassigned and nothing registered uses the error message', () => {
@@ -786,7 +786,7 @@ describe('Validator.GetSummaryMessageTemplate', () => {
             summaryMessage: null,
             summaryMessagel10n: null,
         }, 'en');
-        (setup.services.errorMessagesService as ErrorMessagesService).registerSummaryMessage(ConditionType.RequireText, null, {
+        (setup.services.errorMessagesService as ErrorMessagesService).registerSummaryMessage(ConditionType.Required, null, {
             '*': 'Default Error Message'
         });
         let testItem = setup.validator;
@@ -800,7 +800,7 @@ describe('Validator.GetSummaryMessageTemplate', () => {
             summaryMessagel10n: null,
         }, 'en');
 
-        (setup.services.errorMessagesService as ErrorMessagesService).registerSummaryMessage(ConditionType.RequireText, null, {
+        (setup.services.errorMessagesService as ErrorMessagesService).registerSummaryMessage(ConditionType.Required, null, {
             '*': 'Default Error Message'
         });
         let testItem = setup.validator;
@@ -877,12 +877,12 @@ describe('Validator.validate', () => {
         expect(vrResult).not.toBeInstanceOf(Promise);
         vrResult = vrResult as unknown as ValidatorValidateResult;
         expect(vrResult!.issueFound).not.toBeNull();
-        expect(vrResult!.issueFound!.errorCode).toBe(ConditionType.RequireText);
+        expect(vrResult!.issueFound!.errorCode).toBe(ConditionType.Required);
         expect(vrResult!.issueFound!.severity).toBe(severity);
         expect(vrResult!.conditionEvaluateResult).toBe(ConditionEvaluateResult.NoMatch);
         let logger = setup.services.loggingService as TestingLoggingService;
         expect(logger.findMessage('NoMatch', LoggingLevel.Info, LoggingCategory.Result)).toBeTruthy();     
-        expect(logger.findMessage('Validation errorcode "RequireText"', LoggingLevel.Info, LoggingCategory.Result)).toBeTruthy();                
+        expect(logger.findMessage('Validation errorcode "Required"', LoggingLevel.Info, LoggingCategory.Result)).toBeTruthy();                
     }
     test('Warning Issue found. Returns the issue with severity = warning', () => {
         testSeverity(ValidationSeverity.Warning);
@@ -909,7 +909,7 @@ describe('Validator.validate', () => {
         expect(vrResult!.issueFound).not.toBeNull();
 
         let issueFound = vrResult!.issueFound;
-        expect(issueFound!.errorCode).toBe(ConditionType.RequireText);
+        expect(issueFound!.errorCode).toBe(ConditionType.Required);
         expect(issueFound!.errorMessage).toEqual(expectedErrorMessage);
         expect(issueFound!.summaryMessage).toEqual(expectedSummaryMessage);
     }
@@ -951,12 +951,12 @@ describe('Validator.validate', () => {
         testConditionHasIssueButDisabledReturnsNull({
             conditionConfig: <WhenConditionConfig>{
                 conditionType: ConditionType.When,
-                whenToEnableConfig: <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                whenToEnableConfig: <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },
                 thenConfig: {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
             }
@@ -966,12 +966,12 @@ describe('Validator.validate', () => {
         testConditionHasIssueButDisabledReturnsNull({
             conditionConfig: <WhenConditionConfig>{
                 conditionType: ConditionType.When,
-                whenToEnableConfig: <RequireTextConditionConfig>{
+                whenToEnableConfig: <RequiredConditionConfig>{
                     conditionType: IsUndeterminedConditionType,
                     valueHostName: 'Field2'
                 },
                 thenConfig: {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
             }
@@ -1006,13 +1006,13 @@ describe('Validator.validate', () => {
         testConditionHasIssueAndBlockingCheckPermitsValidation({
             conditionConfig: <WhenConditionConfig>{
                 conditionType: ConditionType.When,
-                whenToEnableConfig: <RequireTextConditionConfig>{
+                whenToEnableConfig: <RequiredConditionConfig>{
                 // the text value is 'ABC', which causes this condition to return Match
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },
                 thenConfig: {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
             }            
@@ -1052,7 +1052,7 @@ describe('Validator.validate', () => {
         let setup = setupWithField1AndField2(configChanges);
         let logger = setup.services.loggingService as TestingLoggingService;
         logger.minLevel = LoggingLevel.Debug;  // to confirm logged condition result
-        setup.valueHost1.setTextValue(textValue);   // for RequireTextCondition.evaluateDuringEdit
+        setup.valueHost1.setTextValue(textValue);   // for RequiredCondition.evaluateDuringEdit
         let vrResult: ValidatorValidateResult | Promise<ValidatorValidateResult> | null = null;
         expect(() => vrResult = setup.validator.validate({ duringEdit: true})).not.toThrow();
         expect(vrResult).not.toBeNull();
@@ -1191,10 +1191,10 @@ describe('Validator evaluated issue classification', () => {
 
 // Both the validation condition and its enabler can depend on other ValueHosts.
 describe('Validator.gatherValueHostNames', () => {
-    test('RequireTextCondition supplies its ValueHostName', () => {
+    test('RequiredCondition supplies its ValueHostName', () => {
         let setup = setupWithField1AndField2({
-            conditionConfig: <RequireTextConditionConfig>
-                { conditionType: ConditionType.RequireText, valueHostName: 'Property1' },
+            conditionConfig: <RequiredConditionConfig>
+                { conditionType: ConditionType.Required, valueHostName: 'Property1' },
         });
         let collection = new Set<ValueHostName>();
         expect(() => setup.validator.gatherValueHostNames(collection, setup.vhm)).not.toThrow();
@@ -1212,14 +1212,14 @@ describe('Validator.gatherValueHostNames', () => {
                         valueHostName: 'Field2',
                         secondValue: 'Senior management'
                     },
-                    thenConfig: <RequireTextConditionConfig>{
-                        conditionType: ConditionType.RequireText,
+                    thenConfig: <RequiredConditionConfig>{
+                        conditionType: ConditionType.Required,
                         valueHostName: 'Field1'
                     }
                 }
             });
             if (initializeCondition)
-                expect(setup.validator.condition).toBeInstanceOf(RequireTextCondition);
+                expect(setup.validator.condition).toBeInstanceOf(RequiredCondition);
 
             let collection = new Set<ValueHostName>();
             setup.validator.gatherValueHostNames(collection, setup.vhm);
@@ -1259,8 +1259,8 @@ describe('Validator WhenCondition dependency integration', () => {
                                     valueHostName: 'Role',
                                     secondValue: 'Senior management'
                                 },
-                                thenConfig: <RequireTextConditionConfig>{
-                                    conditionType: ConditionType.RequireText,
+                                thenConfig: <RequiredConditionConfig>{
+                                    conditionType: ConditionType.Required,
                                     valueHostName: 'JobTitle'
                                 }
                             },
@@ -1272,16 +1272,16 @@ describe('Validator WhenCondition dependency integration', () => {
             try {
                 let jobTitle = manager.getFieldValueHost('JobTitle')!;
                 await manager.validate();
-                expect(jobTitle.getIssuesFound()?.some((issue) => issue.errorCode === ConditionType.RequireText) ?? false)
+                expect(jobTitle.getIssuesFound()?.some((issue) => issue.errorCode === ConditionType.Required) ?? false)
                     .toBe(initialIssue);
 
                 manager.getFieldValueHost('Role')!.setValue(nextRole, { validate: true });
-                expect(jobTitle.getIssuesFound()?.some((issue) => issue.errorCode === ConditionType.RequireText) ?? false)
+                expect(jobTitle.getIssuesFound()?.some((issue) => issue.errorCode === ConditionType.Required) ?? false)
                     .toBe(expectedIssue);
                 expect(jobTitle.getValue()).toBe(initialTitle);
-                expect(logger.findMessage('Condition RequireText evaluated as NoMatch',
+                expect(logger.findMessage('Condition Required evaluated as NoMatch',
                     LoggingLevel.Info, LoggingCategory.Result,
-                    { feature: 'Validator', identity: ConditionType.RequireText })).toBeTruthy();
+                    { feature: 'Validator', identity: ConditionType.Required })).toBeTruthy();
                 expect(logger.captured.filter(entry => entry.level >= LoggingLevel.Warn)).toEqual([]);
             }
             finally {
@@ -1292,10 +1292,10 @@ describe('Validator WhenCondition dependency integration', () => {
 });
 
 describe('getValuesForTokens', () => {
-    test('RequireTextCondition returns 3 tokens: Label, Value, and DataType', () => {
+    test('RequiredCondition returns 3 tokens: Label, Value, and DataType', () => {
         let setup = setupWithField1AndField2({
-            conditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            conditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: null
             }
         });
@@ -1378,8 +1378,8 @@ describe('ValidatorFactory.create', () => {
         let vh = vhm.addMockFieldValueHost('Field1', LookupKey.String, 'Label1');
         const config: ValidatorConfig = {
             validatorType: ValidatorType.Validator,
-            conditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            conditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field1'
             },
             errorMessage: 'Local',
@@ -1460,7 +1460,7 @@ describe('dispose', () => {
     test('dispose kills many references including state and config', () => {
         let setup = setupWithField1AndField2({
             errorCode: ' TEST ',
-            conditionConfig: { conditionType: ConditionType.RequireText },
+            conditionConfig: { conditionType: ConditionType.Required },
         });
         setup.validator.dispose();
         expect(() => setup.validator.errorCode).toThrow(TypeError);  // value is from config which is undefined
@@ -1477,7 +1477,7 @@ describe('dispose', () => {
 
         let setup = setupWithField1AndField2({
             errorCode: ' TEST ',
-            conditionConfig: { conditionType: ConditionType.RequireText },
+            conditionConfig: { conditionType: ConditionType.Required },
         });
         let valConfig = setup.config as X;
         valConfig.x = {};

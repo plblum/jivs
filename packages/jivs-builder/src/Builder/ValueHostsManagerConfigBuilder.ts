@@ -47,7 +47,7 @@ export function createConfigBuilder(arg1: IJivsServices | ValueHostsManagerConfi
  * 
  * ```ts
  * let builder = new ValueHostsManagerConfigBuilder(createJivsServices());
- * builder.field('Field1').requireText();
+ * builder.field('Field1').required();
  * let vmConfig = builder.complete();
  * 
  * let vhm = new ValueHostsManager(vmConfig);
@@ -62,7 +62,7 @@ export function createConfigBuilder(arg1: IJivsServices | ValueHostsManagerConfi
  *              name: 'Field1',
  *              validatorConfigs: [
  *                  {
- *                      conditionConfig: { conditionType: ConditionType.RequireText }
+ *                      conditionConfig: { conditionType: ConditionType.Required }
  *                  }
  *              ]
  *          }

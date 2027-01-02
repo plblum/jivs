@@ -569,7 +569,7 @@ describe('whenToEnable', ()=> {
         logger.minLevel = LoggingLevel.Debug;
         let builder = new TestValueHostsManagerConfigBuilderBase(vmConfig);
         builder.field('Field1');
-        let result = builder.whenToEnable('Field1', (builder)=>builder.parentValue().requireText());
+        let result = builder.whenToEnable('Field1', (builder)=>builder.parentValue().required());
         expect(result).toBe(builder);
         // check log for the message about adding the enabler to the valueHost
         expect(logger.findMessage('whenToEnable', LoggingLevel.Debug)).toBeTruthy();
@@ -580,7 +580,7 @@ describe('whenToEnable', ()=> {
         let builder = new TestValueHostsManagerConfigBuilderBase(vmConfig);
         builder.field('Field1');
         builder.publicify_addOverride();
-        let result = builder.whenToEnable('Field1', (builder)=>builder.parentValue().requireText());
+        let result = builder.whenToEnable('Field1', (builder)=>builder.parentValue().required());
         expect(result).toBe(builder);
     });
     test('With an unknown valueHostName, throws', () => {
@@ -589,35 +589,35 @@ describe('whenToEnable', ()=> {
         builder.field('Field1');
         expect(() => builder.whenToEnable('Field2', (builder)=>builder)).toThrow(/not defined/);
     });
-    // build with fluent RequireText condition
-    test('With a known valueHostName and child using parentValue().requireText(), updates enablerConfig', () => {
+    // build with fluent Required condition
+    test('With a known valueHostName and child using parentValue().required(), updates enablerConfig', () => {
         let vmConfig = createVMConfig();
         let builder = new TestValueHostsManagerConfigBuilderBase(vmConfig);
         builder.field('Field1');
         builder.whenToEnable('Field1', 
-            (builder)=>builder.parentValue().requireText());
+            (builder)=>builder.parentValue().required());
         let expectedConfig = {
             valueHostType: ValueHostType.Field,
             name: 'Field1',
             validatorConfigs: [],
             enablerConfig: {
-                conditionType: ConditionType.RequireText
+                conditionType: ConditionType.Required
             }
         };
         expect(vmConfig.valueHostConfigs[0]).toEqual(expectedConfig);   
     });
-    test('With a known valueHostName and child using fieldValue().requireText(), updates enablerConfig', () => {
+    test('With a known valueHostName and child using fieldValue().required(), updates enablerConfig', () => {
         let vmConfig = createVMConfig();
         let builder = new TestValueHostsManagerConfigBuilderBase(vmConfig);
         builder.field('Field1');
         builder.whenToEnable('Field1', 
-            (builder)=>builder.fieldValue('Field2').requireText());
+            (builder)=>builder.fieldValue('Field2').required());
         let expectedConfig = {
             valueHostType: ValueHostType.Field,
             name: 'Field1',
             validatorConfigs: [],
             enablerConfig: {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             }
         };
@@ -630,14 +630,14 @@ describe('whenToEnable', ()=> {
         builder.field('Field1');
         builder.whenToEnable('Field1', 
             (builder)=>builder.conditionConfig({
-                conditionType: ConditionType.RequireText
+                conditionType: ConditionType.Required
             }));
         let expectedConfig = {
             valueHostType: ValueHostType.Field,
             name: 'Field1',
             validatorConfigs: [],
             enablerConfig: {
-                conditionType: ConditionType.RequireText
+                conditionType: ConditionType.Required
             }
         };
         expect(vmConfig.valueHostConfigs[0]).toEqual(expectedConfig);   

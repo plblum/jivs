@@ -66,7 +66,7 @@ useCleanDocument();
 const upperMax5: ITestFieldIdentity['addConfig'] = (builder, name) =>
 {
     builder.field(name, LookupKey.String)
-        .requireText('REQ-MSG')
+        .required('REQ-MSG')
         // RegExp acts as a DataTypeCheck, which defaults to Severe and would stop the validators after it
         .regExp(/^[A-Z]*$/, { errorMessage: 'UPPER-MSG', severity: ValidationSeverity.Error })
         .stringLength(5, 'LEN-MSG');
@@ -76,7 +76,7 @@ const choiceValues = ['red', 'green', 'blue', 'cyan', 'pink'];
 const choice: ITestFieldIdentity['addConfig'] = (builder, name) =>
 {
     builder.field(name, LookupKey.String)
-        .requireText('REQ-MSG')
+        .required('REQ-MSG')
         .regExp(/^(red|green|blue)$/, { errorMessage: 'CHOICE-MSG', severity: ValidationSeverity.Error });
 };
 
@@ -95,7 +95,7 @@ function createRepository()
     });
     repository.registerIdentity({
         name: 'Text_Upper_Max5_Optional',
-        description: 'Text_Upper_Max5 without requireText, so an empty value is allowed',
+        description: 'Text_Upper_Max5 without required, so an empty value is allowed',
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.String)
@@ -181,10 +181,10 @@ function createRepository()
     });
     repository.registerIdentity({
         name: 'Text_Required_Only',
-        description: 'String input whose only validator is requireText',
+        description: 'String input whose only validator is required',
         addConfig: (builder, name) =>
         {
-            builder.field(name, LookupKey.String).requireText('REQ-MSG');
+            builder.field(name, LookupKey.String).required('REQ-MSG');
         },
         addEditor: (page, name, o) =>
         {
@@ -199,7 +199,7 @@ function createRepository()
             builder.field(name, LookupKey.String)
                 .range('A', 'C', 'RANGE-MSG')
                 .stringLength(1, { minimum: 1, errorMessage: 'LEN-MSG' })
-                .requireText('REQ-MSG');
+                .required('REQ-MSG');
         },
         addEditor: (page, name, o) =>
         {
@@ -250,7 +250,7 @@ function createRepository()
     repository.registerIdentity({
         name: 'Checkbox_Required',
         description: 'Checkbox that must be checked',
-        addConfig: (builder, name) => { builder.field(name, LookupKey.String).requireText('REQ-MSG'); },
+        addConfig: (builder, name) => { builder.field(name, LookupKey.String).required('REQ-MSG'); },
         addEditor: (page, name, o) =>
         {
             page.checkboxEditor(name, o.presentationName, o.adapterKey,
@@ -380,12 +380,12 @@ describe('Validators that support duringEdit run on input; all validators run on
         fireInput(editor);
 
         expectElementsMatchValidationState(t, identity, ValidationStatus.Invalid);
-        expectIssueCodes(t, identity, [ConditionType.RequireText]);
+        expectIssueCodes(t, identity, [ConditionType.Required]);
 
         fireChange(editor);
 
         expectElementsMatchValidationState(t, identity, ValidationStatus.Invalid);
-        expectIssueCodes(t, identity, [ConditionType.RequireText]);
+        expectIssueCodes(t, identity, [ConditionType.Required]);
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 });
@@ -452,17 +452,17 @@ describe('validate() baseline', () =>
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 
-    // An empty field: preliminary skips RequireText so nothing is reported; a normal validate() then reports it.
-    test('validate({preliminary:true}) skips RequireText on an empty field; validate() reports it', async () =>
+    // An empty field: preliminary skips Required so nothing is reported; a normal validate() then reports it.
+    test('validate({preliminary:true}) skips Required on an empty field; validate() reports it', async () =>
     {
         let identity = 'Text_Required_Only';
         let t = installField(identity);
-        // An empty editor is text '' (not an unset field), which is what RequireText inspects.
+        // An empty editor is text '' (not an unset field), which is what Required inspects.
         t.vhm.getFieldValueHost(identity)!.setTextValue('', { reset: true });
 
         await t.vhm.validate({ preliminary: true });
 
-        // The native-type guard accepts the empty string while RequireText is skipped.
+        // The native-type guard accepts the empty string while Required is skipped.
         expect(t.vhm.getFieldValueHost(identity)!.getValue()).toBe('');
         expectElementsMatchValidationState(t, identity, ValidationStatus.Valid);
         expectIssueCodes(t, identity, []);
@@ -470,11 +470,11 @@ describe('validate() baseline', () =>
         await t.vhm.validate();
 
         expectElementsMatchValidationState(t, identity, ValidationStatus.Invalid);
-        expectIssueCodes(t, identity, [ConditionType.RequireText]);
+        expectIssueCodes(t, identity, [ConditionType.Required]);
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 
-    // Group validation by the website. Each field's text is empty, so RequireText fails once its group is validated.
+    // Group validation by the website. Each field's text is empty, so Required fails once its group is validated.
     function installTwoGroups(): { t: TestForm, a: string, b: string }
     {
         let a = 'Text_Required_Only';
@@ -502,14 +502,14 @@ describe('validate() baseline', () =>
         await t.vhm.validate({ group: 'GroupA' });
 
         expectElementsMatchValidationState(t, a, ValidationStatus.Invalid);
-        expectIssueCodes(t, a, [ConditionType.RequireText]);
+        expectIssueCodes(t, a, [ConditionType.Required]);
         expectElementsMatchValidationState(t, b, ValidationStatus.NotAttempted);
 
         await t.vhm.validate({ group: 'GroupB' });
 
         expectElementsMatchValidationState(t, a, ValidationStatus.Invalid);
         expectElementsMatchValidationState(t, b, ValidationStatus.Invalid);
-        expectIssueCodes(t, b, [ConditionType.RequireText]);
+        expectIssueCodes(t, b, [ConditionType.Required]);
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 
@@ -527,9 +527,9 @@ describe('validate() baseline', () =>
         await t.vhm.validate(c.options);
 
         expectElementsMatchValidationState(t, a, ValidationStatus.Invalid);
-        expectIssueCodes(t, a, [ConditionType.RequireText]);
+        expectIssueCodes(t, a, [ConditionType.Required]);
         expectElementsMatchValidationState(t, b, ValidationStatus.Invalid);
-        expectIssueCodes(t, b, [ConditionType.RequireText]);
+        expectIssueCodes(t, b, [ConditionType.Required]);
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 
@@ -553,7 +553,7 @@ describe('validate() baseline', () =>
         userEdits(t, '');
         await t.vhm.validate();
         expectElementsMatchValidationState(t, identity, ValidationStatus.Invalid);
-        expectIssueCodes(t, identity, [ConditionType.RequireText]);
+        expectIssueCodes(t, identity, [ConditionType.Required]);
 
         userEdits(t, 'C');
         await t.vhm.validate();

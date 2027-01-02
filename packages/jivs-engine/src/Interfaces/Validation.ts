@@ -177,8 +177,8 @@ export enum ValidationSeverity {
      * Validation process will stop, leaving remaining validators set to 'ValidationStatus.Undetermined'.
      * Its best to put these early in the list of ValidatableValueHost.Validators.
      * It is the default for validators with Category = Require and DataTypeCheck 
-     * (RequireTextCondition and DataTypeCheckCondition).
-     * - RequireTextCondition - If you don't have any data to evaluate, none of the remaining validators serve a purpose.
+     * (RequiredCondition and DataTypeCheckCondition).
+     * - RequiredCondition - If you don't have any data to evaluate, none of the remaining validators serve a purpose.
      * - DataTypeCheckCondition - If the native value is incompatible with its data type,
      * later validators may not be able to evaluate it safely.
      */

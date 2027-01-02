@@ -14,7 +14,7 @@ import { IJivsElement } from '../Interfaces/IJivsElement';
  * Its files property contains the list of selected files.
  * We will return a string containing the names of the selected files, separated by '|'.
  * For example: "invoice.pdf|photo.png|report.docx"
- * RequireText and RegExp validators are best suited for this type of input.
+ * Required and RegExp validators are best suited for this type of input.
  * The actual contents of the files should be handled separately, not through this adapter.
  * 
  * There is no ability to write to its value.

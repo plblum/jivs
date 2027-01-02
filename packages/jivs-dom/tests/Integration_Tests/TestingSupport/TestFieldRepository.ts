@@ -136,7 +136,7 @@ export function createDefaultTestFieldRepository(): TestFieldRepository
     repository.registerIdentity({
         name: 'Text_Required',
         description: 'Text input with a required validator',
-        addConfig: (builder, name) => { builder.field(name, LookupKey.String).requireText(); },
+        addConfig: (builder, name) => { builder.field(name, LookupKey.String).required(); },
         addEditor: (page, name, o) =>
         {
             page.inputEditor(name, 'text', o.presentationName, o.adapterKey, valueAttribute(o));
@@ -163,7 +163,7 @@ export function createDefaultTestFieldRepository(): TestFieldRepository
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.Date, { parserLookupKey: LookupKey.Date })
-                .requireText().dataTypeCheck().lessThan(new Date(2030, 0, 1));
+                .required().dataTypeCheck().lessThan(new Date(2030, 0, 1));
         },
         addEditor: (page, name, o) =>
         {
@@ -185,7 +185,7 @@ export function createDefaultTestFieldRepository(): TestFieldRepository
     repository.registerIdentity({
         name: 'Select_Required',
         description: 'Select with a required validator',
-        addConfig: (builder, name) => { builder.field(name, LookupKey.String).requireText(); },
+        addConfig: (builder, name) => { builder.field(name, LookupKey.String).required(); },
         addEditor: (page, name, o) =>
         {
             page.selectEditor(name, [
@@ -199,7 +199,7 @@ export function createDefaultTestFieldRepository(): TestFieldRepository
     repository.registerIdentity({
         name: 'Radio_Required',
         description: 'Radio buttons with a required validator',
-        addConfig: (builder, name) => { builder.field(name, LookupKey.String).requireText(); },
+        addConfig: (builder, name) => { builder.field(name, LookupKey.String).required(); },
         addEditor: (page, name, o) =>
         {
             page.radioEditor(name, name, ['x', 'y', 'z'], o.presentationName, o.adapterKey,

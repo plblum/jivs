@@ -3337,7 +3337,7 @@ The standard formatter calls `orderIssuesFound()` before generating either HTML 
  It is complete HTML attribute without leading whitespace. Its default attribute name is `data-errorcode`.
 
 ```html
-data-errorcode="RequireText"
+data-errorcode="Required"
 ```
 
 The method uses the `encodeHtml()` function supplied by jivs-engine to encode the attribute value. `jivs-dom` does not duplicate or re-export that function.
@@ -3385,7 +3385,7 @@ The value is html encoded.
 For example:
 
 ```html
-<span data-errorcode="RequireText" data-severity="error">The First name requires a value.</span>
+<span data-errorcode="Required" data-severity="error">The First name requires a value.</span>
 ```
 
 The selected message is inserted as prepared HTML rather than encoded as plain text. This preserves markup produced during message-token resolution, such as:
@@ -3449,7 +3449,7 @@ One issue produces:
 
 ```html
 <span
-    data-errorcode="RequireText"
+    data-errorcode="Required"
     data-severity="error">
     The First name requires a value.
 </span>
@@ -3460,7 +3460,7 @@ Multiple issues produce:
 ```html
 <ul>
     <li
-        data-errorcode="RequireText"
+        data-errorcode="Required"
         data-severity="error">
         The First name requires a value.
     </li>

@@ -223,29 +223,29 @@ class RegistrationModelRules extends ValueHostRulesBase {
 
     protected override configureRules(builder: IValueHostsManagerConfigBuilder): void {
         builder.field('FirstName', LookupKey.String, { propertyName: 'firstName' })
-            .requireText();
+            .required();
         builder.field('LastName', LookupKey.String, { propertyName: 'lastName' })
-            .requireText();
+            .required();
         builder.field('JobTitle', LookupKey.String, { propertyName: 'jobTitle' })
             .when(
                 (when) => when.fieldValue('Role').equalTo('Senior management'),
-                (then) => then.parentValue().requireText()
+                (then) => then.parentValue().required()
             );
         builder.field('HomeCountry', 'Country', { propertyName: 'homeCountry' })
-            .requireText();
+            .required();
         builder.field('HomeState', 'USState', { propertyName: 'homeState' })
             .when(
                 (when) => when.fieldValue('HomeCountry').equalTo('United States'),
-                (then) => then.parentValue().requireText()
+                (then) => then.parentValue().required()
             );
         builder.field('CompanyName', LookupKey.String, { propertyName: 'companyName' })
-            .requireText();
+            .required();
         builder.field('CompanyEmail', EmailAddressLookupKey, { propertyName: 'companyEmail' })
-            .requireText();
+            .required();
         builder.field('BusinessType', LookupKey.String, { propertyName: 'businessType' })
-            .requireText();
+            .required();
         builder.field('Role', LookupKey.String, { propertyName: 'role' })
-            .requireText();
+            .required();
 
         builder.static('DayPrice', LookupKey.Currency, { initialValue: 10 });
         builder.static('TwoDayDiscountRate', LookupKey.Percentage, { initialValue: 0.10 });
@@ -258,7 +258,7 @@ class RegistrationModelRules extends ValueHostRulesBase {
         builder.field('Day2', LookupKey.Boolean, { propertyName: 'day2', initialValue: true });
         builder.field('DiscountFromCode', LookupKey.Currency, { propertyName: 'discountFromCode', initialValue: 0 });
         builder.field('PaymentState', LookupKey.String, { propertyName: 'paymentState', initialValue: null })
-            .requireText('Payment approval is required.', 'Payment approval is required.')
+            .required('Payment approval is required.', 'Payment approval is required.')
             .equalTo('approved', 'Payment approval is required.', 'Payment approval is required.');
         builder.field('TransactionId', LookupKey.String, { propertyName: 'transactionId' })
             .regExp(/^(?:[A-Z]{4}[a-z0-9]{10})?(?![\s\S])/, 'Invalid transaction ID.');
@@ -497,7 +497,7 @@ The payment rules select the registrations and use a `CurrentMonth` StaticValueH
 ```ts
 builder.field('CardNumber', CreditCardLookupKey, {
     propertyName: 'cardNumber'
-}).requireText().stringLength(19, {
+}).required().stringLength(19, {
     minimum: 12,
     supportsDuringEdit: false,
     errorMessage: 'Enter 12 to 19 digits.'
@@ -507,7 +507,7 @@ builder.field('Expiry', ExpiryLookupKey, { propertyName: 'expiry' })
     .notNull('Enter an expiry date.')
     .greaterThanOrEqual(valueHost('CurrentMonth'), 'The card has expired.');
 builder.field('SecurityCode', LookupKey.String, { propertyName: 'securityCode' })
-    .requireText().regExp(/^\d{3,4}$/, 'Enter 3 or 4 digits.');
+    .required().regExp(/^\d{3,4}$/, 'Enter 3 or 4 digits.');
 ```
 
 The automatic credit-card data-type check supplies Luhn validation; it does not replace the required and length rules. The length rule uses `stringLength`, whose category does not suppress automatic data-type checks. A separate `regExp` condition defaults to the DataTypeCheck category and would suppress the automatically generated Luhn validator. `ExpiryConverter` supports the month/year comparison; the dialog refreshes `CurrentMonth` using UTC when opened, when loading an example, and before validation. See also [CreditCardNumberDataType](../jivs-examples/src/CreditCardNumberDataType.ts) and [EmailAddressDataType](../jivs-examples/src/EmailAddressDataType.ts).

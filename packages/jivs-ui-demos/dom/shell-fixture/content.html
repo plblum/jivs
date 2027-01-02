@@ -84,7 +84,7 @@ new EditorReader(manager).read();</code></pre>
         <h1>First name</h1>
         <p>The field's name connects its rules with the SimpleDom elements.</p>
         <pre><code class="language-typescript">builder.field('FirstName', LookupKey.String, { propertyName: 'firstName' })
-    .requireText({ errorMessage: 'Enter your first name.' });</code></pre>
+    .required({ errorMessage: 'Enter your first name.' });</code></pre>
         <pre><code class="language-markup" data-presentation-code>&lt;div class="fixture-field" data-jivs-role="container" data-field="FirstName"&gt;
   &lt;label class="fixture-label" for="fixture-first-name"&gt;First name&lt;/label&gt;
   &lt;input id="fixture-first-name" data-jivs-role="editor" data-field="FirstName"&gt;
@@ -98,7 +98,7 @@ new EditorReader(manager).read();</code></pre>
         <h1>Last name</h1>
         <p>A second field uses the same required-validation feature.</p>
         <pre><code class="language-typescript">builder.field('LastName', LookupKey.String, { propertyName: 'lastName' })
-    .requireText({ errorMessage: 'Enter your last name.' });</code></pre>
+    .required({ errorMessage: 'Enter your last name.' });</code></pre>
         <pre><code class="language-markup" data-presentation-code>&lt;div class="fixture-field" data-jivs-role="container" data-field="LastName"&gt;
   &lt;label class="fixture-label" for="fixture-last-name"&gt;Last name&lt;/label&gt;
   &lt;input id="fixture-last-name" data-jivs-role="editor" data-field="LastName"&gt;
@@ -110,7 +110,7 @@ new EditorReader(manager).read();</code></pre>
     </article>
     <article data-demo-topic="required">
         <h1>Required validation</h1>
-        <p><code>requireText()</code> reports an issue when a field needs a value.
+        <p><code>required()</code> reports an issue when a field needs a value.
             Both name fields reuse this topic.</p>
     </article>
 </section>

@@ -1,6 +1,6 @@
 import { BuildersFactoryInstaller } from './../../src/Services/BuildersFactoryInstaller';
 import {
-    RangeConditionConfig, RequireTextConditionConfig
+    RangeConditionConfig, RequiredConditionConfig
 } from "@plblum/jivs-engine/build/Conditions/ConcreteConditions";
 import {
     EqualToConditionConfig
@@ -62,7 +62,7 @@ describe('StartConditionBuilder', () => {
             let startBuilder = new StartConditionBuilder(services, parentBuilder);
             let conditionBuilder = startBuilder.parentValue();
             let childConfig = {
-                conditionType: ConditionType.RequireText
+                conditionType: ConditionType.Required
             };
             conditionBuilder.setConfig(childConfig);
             // by design parent must retrieve the child config from the parentBuilder, so we can check that it is correct
@@ -70,7 +70,7 @@ describe('StartConditionBuilder', () => {
 
             let parentConfig = parentBuilder.getConfig();
             const expectedParentConfig = {
-                conditionType: ConditionType.RequireText
+                conditionType: ConditionType.Required
             };
             expect(conditionBuilder.getConfig()).toEqual(childConfig);
             expect(startBuilder.getConfig()).toEqual(expectedParentConfig);
@@ -85,7 +85,7 @@ describe('StartConditionBuilder', () => {
             let startBuilder = new StartConditionBuilder(services, parentBuilder);
             let conditionBuilder = startBuilder.parentValue();
             let childConfig = {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: 'myField'
             };
             conditionBuilder.setConfig(childConfig);
@@ -94,7 +94,7 @@ describe('StartConditionBuilder', () => {
 
             let parentConfig = parentBuilder.getConfig();
             const expectedParentConfig = {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: 'myField'
             };
             expect(conditionBuilder.getConfig()).toEqual(childConfig);
@@ -111,7 +111,7 @@ describe('StartConditionBuilder', () => {
             let startBuilder = new StartConditionBuilder(services, parentBuilder);
             let conditionBuilder = startBuilder.fieldValue('myField');
             let childConfig = {
-                conditionType: ConditionType.RequireText
+                conditionType: ConditionType.Required
             };
             conditionBuilder.setConfig(childConfig);
             // by design parent must retrieve the child config from the parentBuilder, so we can check that it is correct
@@ -119,7 +119,7 @@ describe('StartConditionBuilder', () => {
 
             let parentConfig = parentBuilder.getConfig();
             const expectedParentConfig = {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: 'myField'
             };
             expect(conditionBuilder.getConfig()).toEqual(childConfig);
@@ -134,7 +134,7 @@ describe('StartConditionBuilder', () => {
             let startBuilder = new StartConditionBuilder(services, parentBuilder);
             let conditionBuilder = startBuilder.fieldValue('myField');
             let childConfig = {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: 'childField'
             };
             conditionBuilder.setConfig(childConfig);
@@ -143,7 +143,7 @@ describe('StartConditionBuilder', () => {
 
             let parentConfig = parentBuilder.getConfig();
             const expectedParentConfig = {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: 'childField'
             };
             expect(conditionBuilder.getConfig()).toEqual(childConfig);
@@ -159,7 +159,7 @@ describe('StartConditionBuilder', () => {
             let startBuilder = new StartConditionBuilder(services, parentBuilder);
             let conditionBuilder = startBuilder.fieldValue('myField');
             let childConfig = {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: null
             };
             conditionBuilder.setConfig(childConfig);
@@ -167,7 +167,7 @@ describe('StartConditionBuilder', () => {
             startBuilder.setConfig(conditionBuilder.getConfig()!);  // start builder's setConfig bubbles up
             let parentConfig = parentBuilder.getConfig();
             const expectedParentConfig = {
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 valueHostName: 'myField'
             };
             expect(conditionBuilder.getConfig()).toEqual(childConfig);
@@ -205,8 +205,8 @@ describe('when()', () => {
                     secondValue: 5
                 }),
             (thenBuilder) =>
-                thenBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText
+                thenBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required
                 }));
         let startBuilderConfig = startBuilder.getConfig();
         const expectedParentConfig: WhenConditionConfig = {
@@ -215,8 +215,8 @@ describe('when()', () => {
                 conditionType: ConditionType.EqualTo,
                 secondValue: 5,
             },
-            thenConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            thenConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }
         };
         expect(startBuilderConfig).toEqual(expectedParentConfig);
@@ -232,8 +232,8 @@ describe('when()', () => {
         expect(() => {
             startBuilder.when(
                 null!,
-                (thenBuilder) => thenBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText
+                (thenBuilder) => thenBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required
                 }));
         }).toThrow('whenToEnableCallback required');
     });
@@ -257,8 +257,8 @@ describe('when()', () => {
         expect(() => {
             startBuilder.when(
                 (whenBuilder) => null!,
-                (thenBuilder) => thenBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText
+                (thenBuilder) => thenBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required
                 }));
         }).toThrow('whenToEnableConfig required');
     });
@@ -285,8 +285,8 @@ describe('when()', () => {
                 conditionType: ConditionType.EqualTo,
                 secondValue: 5
             }),
-            (thenBuilder) => thenBuilder.conditionConfig(<RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            (thenBuilder) => thenBuilder.conditionConfig(<RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }));
 
         // because we didn't use a function to create the child configs and use setConfig,
@@ -302,8 +302,8 @@ describe('when()', () => {
                 conditionType: ConditionType.EqualTo,
                 secondValue: 5,
             },
-            thenConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            thenConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }
         };
         expect(conditionConfig).toEqual(expectedParentConfig);
@@ -324,8 +324,8 @@ describe('when()', () => {
                 secondValue: 5
                 // will inherit valuehostName='myField'
             }),
-            (thenBuilder) => thenBuilder.conditionConfig(<RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            (thenBuilder) => thenBuilder.conditionConfig(<RequiredConditionConfig>{
+                conditionType: ConditionType.Required
                 // will inherit valuehostName='myField'
             }));
 
@@ -344,8 +344,8 @@ describe('when()', () => {
                 secondValue: 5,
                 valueHostName: 'myField'
             },
-            thenConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            thenConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'myField'
             }
         };
@@ -363,15 +363,15 @@ describe('not()', () => {
         let parentBuilder = new TestParentBuilder();
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.not(
-            (notBuilder) => notBuilder.conditionConfig(<RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            (notBuilder) => notBuilder.conditionConfig(<RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }));
 
         let startBuilderConfig = startBuilder.getConfig();
         const expectedParentConfig: NotConditionConfig = {
             conditionType: ConditionType.Not,
-            childConditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            childConditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }
         };
         expect(startBuilderConfig).toEqual(expectedParentConfig);
@@ -385,16 +385,16 @@ describe('not()', () => {
         let parentBuilder = new TestParentBuilder();
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.not(
-            (notBuilder) => notBuilder.conditionConfig(<RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            (notBuilder) => notBuilder.conditionConfig(<RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'childField'
             }));
 
         let startBuilderConfig = startBuilder.getConfig();
         const expectedParentConfig: NotConditionConfig = {
             conditionType: ConditionType.Not,
-            childConditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            childConditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'childField'
             }
         };
@@ -409,15 +409,15 @@ describe('not()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         let conditionBuilder = startBuilder.parentValue();
         conditionBuilder.not(
-            (notBuilder) => notBuilder.conditionConfig(<RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            (notBuilder) => notBuilder.conditionConfig(<RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }));
 
         let startBuilderConfig = startBuilder.getConfig();
         const expectedParentConfig: NotConditionConfig = {
             conditionType: ConditionType.Not,
-            childConditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            childConditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }
         };
         expect(startBuilderConfig).toEqual(expectedParentConfig);
@@ -430,16 +430,16 @@ describe('not()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         let conditionBuilder = startBuilder.fieldValue('myField');
         conditionBuilder.not(
-            (notBuilder) => notBuilder.conditionConfig(<RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText
+            (notBuilder) => notBuilder.conditionConfig(<RequiredConditionConfig>{
+                conditionType: ConditionType.Required
             }));
 
         let startBuilderConfig = startBuilder.getConfig();
         const expectedParentConfig = {
             conditionType: ConditionType.Not,
             valueHostName: 'myField',   // even though it does not exist as a property on the NotConditionConfig
-            childConditionConfig: <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            childConditionConfig: <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'myField' // startConditionBuilder is supplied the child too
             }
         };
@@ -457,8 +457,8 @@ describe('all()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.all(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             });
@@ -468,7 +468,7 @@ describe('all()', () => {
             conditionType: ConditionType.All,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]
@@ -484,8 +484,8 @@ describe('all()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.all(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
                 allBuilder.conditionConfig(<EqualToConditionConfig>{
@@ -504,7 +504,7 @@ describe('all()', () => {
             conditionType: ConditionType.All,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
@@ -529,8 +529,8 @@ describe('all()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.all(
             (allBuilder) => {
-                allBuilder.fieldValue('NotUsed').conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.fieldValue('NotUsed').conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
                 allBuilder.fieldValue('Field2').conditionConfig(<EqualToConditionConfig>{
@@ -543,7 +543,7 @@ describe('all()', () => {
             conditionType: ConditionType.All,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
@@ -590,8 +590,8 @@ describe('all()', () => {
         let conditionBuilder = startBuilder.parentValue();
         conditionBuilder.all(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             }
@@ -602,7 +602,7 @@ describe('all()', () => {
             conditionType: ConditionType.All,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]
@@ -619,12 +619,12 @@ describe('all()', () => {
         let conditionBuilder = startBuilder.fieldValue('myField');
         conditionBuilder.all(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required
                     // will inherit myField
                 });
             }
@@ -636,11 +636,11 @@ describe('all()', () => {
             valueHostName: 'myField',   // even though it does not exist as a property on the AllConditionConfig
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'myField'
                 }
             ]
@@ -659,8 +659,8 @@ describe('any()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.any(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             });
@@ -670,7 +670,7 @@ describe('any()', () => {
             conditionType: ConditionType.Any,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]
@@ -686,8 +686,8 @@ describe('any()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.any(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
                 allBuilder.conditionConfig(<EqualToConditionConfig>{
@@ -706,7 +706,7 @@ describe('any()', () => {
             conditionType: ConditionType.Any,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
@@ -731,8 +731,8 @@ describe('any()', () => {
         let startBuilder = new StartConditionBuilder(services, parentBuilder);
         startBuilder.any(
             (allBuilder) => {
-                allBuilder.fieldValue('NotUsed').conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.fieldValue('NotUsed').conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
                 allBuilder.fieldValue('Field2').conditionConfig(<EqualToConditionConfig>{
@@ -745,7 +745,7 @@ describe('any()', () => {
             conditionType: ConditionType.Any,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
@@ -792,8 +792,8 @@ describe('any()', () => {
         let conditionBuilder = startBuilder.parentValue();
         conditionBuilder.any(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             }
@@ -804,7 +804,7 @@ describe('any()', () => {
             conditionType: ConditionType.Any,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]
@@ -821,12 +821,12 @@ describe('any()', () => {
         let conditionBuilder = startBuilder.fieldValue('myField');
         conditionBuilder.any(
             (allBuilder) => {
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
-                allBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText
+                allBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required
                     // will inherit myField
                 });
             }
@@ -838,11 +838,11 @@ describe('any()', () => {
             valueHostName: 'myField',   // even though it does not exist as a property on the AnyConditionConfig
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'myField'
                 }
             ]
@@ -864,8 +864,8 @@ describe('countMatches()', () => {
         startBuilder.countMatches(
             1, 3,
             (countMatchesBuilder) => {
-                countMatchesBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                countMatchesBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             });
@@ -877,7 +877,7 @@ describe('countMatches()', () => {
             maximum: 3,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]
@@ -894,8 +894,8 @@ describe('countMatches()', () => {
         startBuilder.countMatches(
             1, 3,
             (countMatchesBuilder) => {
-                countMatchesBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                countMatchesBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
                 countMatchesBuilder.conditionConfig(<EqualToConditionConfig>{
@@ -916,7 +916,7 @@ describe('countMatches()', () => {
             maximum: 3,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
@@ -942,8 +942,8 @@ describe('countMatches()', () => {
         startBuilder.countMatches(
             1, 3,
             (countMatchesBuilder) => {
-                countMatchesBuilder.fieldValue('NotUsed').conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                countMatchesBuilder.fieldValue('NotUsed').conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
                 countMatchesBuilder.fieldValue('Field2').conditionConfig(<EqualToConditionConfig>{
@@ -958,7 +958,7 @@ describe('countMatches()', () => {
             maximum: 3,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
@@ -1009,8 +1009,8 @@ describe('countMatches()', () => {
         conditionBuilder.countMatches(
             1, 3,
             (countMatchesBuilder) => {
-                countMatchesBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                countMatchesBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             }
@@ -1023,7 +1023,7 @@ describe('countMatches()', () => {
             maximum: 3,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]
@@ -1041,12 +1041,12 @@ describe('countMatches()', () => {
         conditionBuilder.countMatches(
             1, 3,
             (countMatchesBuilder) => {
-                countMatchesBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                countMatchesBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
-                countMatchesBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText
+                countMatchesBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required
                     // will inherit myField
                 });
             }
@@ -1060,11 +1060,11 @@ describe('countMatches()', () => {
             valueHostName: 'myField',   // even though it does not exist as a property on the CountMatchesConditionConfig
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 },
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'myField'
                 }
             ]
@@ -1081,8 +1081,8 @@ describe('countMatches()', () => {
         startBuilder.countMatches(
             null, 3,
             (countMatchesBuilder) => {
-                countMatchesBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                countMatchesBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             }
@@ -1094,7 +1094,7 @@ describe('countMatches()', () => {
             maximum: 3,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]
@@ -1111,8 +1111,8 @@ describe('countMatches()', () => {
         startBuilder.countMatches(
             1, null,
             (countMatchesBuilder) => {
-                countMatchesBuilder.conditionConfig(<RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                countMatchesBuilder.conditionConfig(<RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 });
             }
@@ -1124,7 +1124,7 @@ describe('countMatches()', () => {
             minimum: 1,
             conditionConfigs: [
                 {
-                    conditionType: ConditionType.RequireText,
+                    conditionType: ConditionType.Required,
                     valueHostName: 'F1'
                 }
             ]

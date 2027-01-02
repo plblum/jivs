@@ -2791,12 +2791,12 @@ export class JivsConfigHost implements IJivsConfigHost {
      *   
      *   // Define validation for the username field
      *   builder.input('username', LookupKey.String)
-     *     .requireText() // Requires the field to be non-empty
+     *     .required() // Requires the field to be non-empty
      *     .regExp(/^[\w\.\-]*$/, null, { errorMessage: 'Invalid format for username' });
      *   
      *   // Define validation for the email field
      *   builder.input('email', 'EmailAddress')
-     *     .requireText(); // Requires non-empty text for email
+     *     .required(); // Requires non-empty text for email
      *   
      *   // Complete the configuration and return it
      *   return builder.complete();

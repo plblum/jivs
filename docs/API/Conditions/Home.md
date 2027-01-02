@@ -10,7 +10,7 @@ The `Condition` is the rule that evaluates the data, providing one of these answ
     - `CountMatchesCondition`
 
 Here are the Conditions included with Jivs:
-- [RequireText](./Conditions_Included_with_Jivs.md#requiretext)
+- [Required](./Conditions_Included_with_Jivs.md#required)
 - [NotNull](./Conditions_Included_with_Jivs.md#notnull)
 - [RegExp](./Conditions_Included_with_Jivs.md#regexp)
 - [Range](./Conditions_Included_with_Jivs.md#range)

@@ -48,7 +48,7 @@ export abstract class ConditionBase<TConditionConfig extends ConditionConfig>
     private _logger: LoggingFacade | null = null;
     
     /**
-     * A unique identifier for the specific implementation, like "RequireText" or "Range".
+     * A unique identifier for the specific implementation, like "Required" or "Range".
      * Its value appears in the IssueFound that comes from Validation, and in 
      * IssueFound that comes from retrieving a list of errors to display.
      * It allows the consumer of both to correlate those instances with the specific condition.

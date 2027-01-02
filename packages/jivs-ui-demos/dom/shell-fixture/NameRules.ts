@@ -13,9 +13,9 @@ export class NameRules extends ValueHostRulesBase
     protected override configureRules(builder: IValueHostsManagerConfigBuilder): void
     {
         builder.field('FirstName', LookupKey.String, { propertyName: 'firstName' })
-            .requireText({ errorMessage: 'Enter your first name.' });
+            .required({ errorMessage: 'Enter your first name.' });
         builder.field('LastName', LookupKey.String, { propertyName: 'lastName' })
-            .requireText({ errorMessage: 'Enter your last name.' });
+            .required({ errorMessage: 'Enter your last name.' });
         builder.containerIdentifier = '#shell-fixture-form';
     }
 }

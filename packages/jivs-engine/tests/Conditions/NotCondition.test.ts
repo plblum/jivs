@@ -1,4 +1,4 @@
-import { RequireTextConditionConfig } from "../../src/Conditions/ConcreteConditions";
+import { RequiredConditionConfig } from "../../src/Conditions/ConcreteConditions";
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { NotCondition, NotConditionConfig } from "../../src/Conditions/NotCondition";
@@ -128,8 +128,8 @@ describe('NotCondition', () => {
         let config: NotConditionConfig = {
             conditionType: ConditionType.Not,
             childConditionConfig: 
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
         };

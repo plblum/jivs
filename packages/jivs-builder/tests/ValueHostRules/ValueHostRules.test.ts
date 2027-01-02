@@ -21,8 +21,8 @@ class PersonModelRules extends ValueHostRulesBase {
         super(services);
     }
     protected configureRules(builder: IValueHostsManagerConfigBuilder, options?: ValueHostRulesOptions): void {
-        builder.field('firstName', LookupKey.String).requireText();
-        builder.field('lastName', LookupKey.String).requireText();
+        builder.field('firstName', LookupKey.String).required();
+        builder.field('lastName', LookupKey.String).required();
         if (options?.variantName === 'variant1') {
             builder.field('age', LookupKey.Integer);
         }
@@ -51,7 +51,7 @@ describe('ValueHostRulesBase subclass for a single Model and no form involvement
             expect(validators!.length).toBe(1);
             let validator = validators![0] as ValidatorConfig; 
             expect(validator.conditionConfig).not.toBeNull();
-            expect(validator.conditionConfig!.conditionType).toBe(ConditionType.RequireText);
+            expect(validator.conditionConfig!.conditionType).toBe(ConditionType.Required);
         });
         // check the cachingService to see if the config was cached
         let cachedConfig = services.cachingService.get<ValueHostsManagerConfigBuilder>(rules.exposeCacheKey());
@@ -145,7 +145,7 @@ describe('ValueHostRulesBase subclass for a single Model and a Form that adapts 
             expect(validators!.length).toBe(1);
             let validator = validators![0] as ValidatorConfig;
             expect(validator.conditionConfig).not.toBeNull();
-            expect(validator.conditionConfig!.conditionType).toBe(ConditionType.RequireText);
+            expect(validator.conditionConfig!.conditionType).toBe(ConditionType.Required);
         });
         // check the cachingService to see if the config was cached
         let cachedConfig = services.cachingService.get<ValueHostsManagerConfigBuilder>(rules.exposeCacheKey());

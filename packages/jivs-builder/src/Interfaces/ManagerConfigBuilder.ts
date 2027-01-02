@@ -376,7 +376,7 @@ export interface IModifyValidatorBuilder extends IBuilderConfigHost<ValidatorCon
      * together with one you supply.
      * While it uses the AllMatchesconditon, its syntax uses 'and' to be more intuitive.
      * ```ts
-     * builder.validator(ConditionType.RequireText).and('customErrorCode', 
+     * builder.validator(ConditionType.Required).and('customErrorCode', 
      *  (newCondBuilder)=>
      *      newCondBuilder.fieldValue('Field2').equalTo('YES'));
      * ```
@@ -393,7 +393,7 @@ export interface IModifyValidatorBuilder extends IBuilderConfigHost<ValidatorCon
      * together with one you supply.
      * While it uses the AnyMatchesconditon, its syntax uses 'or' to be more intuitive.
      * ```ts
-     * builder.validator(ConditionType.RequireText).or('customErrorCode', 
+     * builder.validator(ConditionType.Required).or('customErrorCode', 
      *  (newCondBuilder)=>
      *      newCondBuilder.fieldValue('Field2').equalTo('YES'));
      * ```

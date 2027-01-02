@@ -21,7 +21,7 @@ let vmConfig = <ValueHostsManagerConfig>{
         label: 'First name',
         validatorConfigs: [
             {
-                conditionConfig: { conditionType: ConditionType.RequireText },
+                conditionConfig: { conditionType: ConditionType.Required },
                 errorMessage: 'Requires a value'
             },
             {
@@ -38,7 +38,7 @@ let vmConfig = <ValueHostsManagerConfig>{
         label: 'Last name',
         validatorConfigs: [
             {
-                conditionConfig: { conditionType: ConditionType.RequireText },
+                conditionConfig: { conditionType: ConditionType.Required },
                 errorMessage: 'Requires a value'
             },
             {
@@ -69,11 +69,11 @@ class PersonModelRules extends ValueHostRulesBase {
         options?: ValueHostRulesOptions
     ): void {
         builder.field('FirstName', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(50);
 
         builder.field('LastName', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(50);
     }
 }
@@ -112,11 +112,11 @@ class PersonModelRules extends ValueHostRulesBase {
         options?: ValueHostRulesOptions
     ): void {
         builder.field('FirstName', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(50);
 
         builder.field('LastName', LookupKey.String)
-            .requireText()
+            .required()
             .stringLength(50);
 
         builder.field('BirthDate', nullable(LookupKey.Date))
@@ -325,10 +325,10 @@ class ValueHostsManagerConfigBuilder {
 ```
 - `complete()` - Call upon completion of your work to retrieve the `ValueHostsManagerConfig object tree`. Then pass it to the constructor of `ValueHostsManager`.
 ### ValueHosts
-- `field()` – Adds or modifies an `FieldValueHost` configuration. You can chain validator functions like `requireText()` and `regExp()` to it. See [Configuring ValueHosts](./API/ValueHosts/Configuring_ValueHosts.md#configuring-fieldvaluehost).
+- `field()` – Adds or modifies an `FieldValueHost` configuration. You can chain validator functions like `required()` and `regExp()` to it. See [Configuring ValueHosts](./API/ValueHosts/Configuring_ValueHosts.md#configuring-fieldvaluehost).
     ```ts
     builder.field('Field1', LookupKey.Number, { label: 'Label'});
-    builder.field('Field2', LookupKey.Date).requireText();  // attaches a validator
+    builder.field('Field2', LookupKey.Date).required();  // attaches a validator
     ```
     See [Exploring Native Values](./API/ValueHosts/Naming_ValueHosts.md) to learn about some key validator choices. See also [Conditions included with Jivs](./API/Conditions/Conditions_Included_with_Jivs.md).
 - `static()` – Adds or modifies a `StaticValueHost` configuration. See [Configuring ValueHosts](./API/ValueHosts/Configuring_ValueHosts.md#configuring-staticvaluehost).
@@ -351,15 +351,15 @@ class ValueHostsManagerConfigBuilder {
 ### Chaining Validators using the Builder API
 The `builder.field()` function allows appending validators. Just use the name of the validator without the "Condition" suffix, and in camelCase.
 ```ts
-builder.field('StartDate').requireText().regExp(/expression/);
+builder.field('StartDate').required().regExp(/expression/);
 ```
 > The same chaining applies to the `Form Configuration Adapter`.
 
 With the Builder API, validators have two patterns, one that accepts only error message and summary message, or one with the _validator parameters_ object, containing messages and much more.
 ```ts
-builder.field('StartDate').requireText(errorMessage, summaryMessage);
+builder.field('StartDate').required(errorMessage, summaryMessage);
 // or
-builder.field('StartDate').requireText({validator parameters});
+builder.field('StartDate').required({validator parameters});
 
 builder.field('StartDate').regExp(expression, ignoreCase, errorMessage, summaryMessage);
 // or
@@ -367,7 +367,7 @@ builder.field('StartDate').regExp(expression, ignoreCase, {validator parameters}
 ```
 Error messages can be kept separately in the global configuration by using [ErrorMessagesService](./API/JivsServices/ErrorMessagesService.md). When done this way, omit the errorMessage and summaryMessage, or use them to override the global configuration.
 ```ts
-builder.field('StartDate').requireText();
+builder.field('StartDate').required();
 ```
 For details on all validators using the Builder API, see [All condition configurations](./API/Conditions/Conditions_Included_with_Jivs.md).
 
@@ -449,14 +449,14 @@ that includes label, group, enabling tools, parsers, formatters, and more.
         validator(conditionType: string): IModifyValidatorBuilder;
         validator(conditionType: string, adjustments: FluentValidatorConfig): IModifyValidatorBuilder;
         ```
-        > The _conditionType_ parameter takes either a standard conditionType identifier (`ConditionType.RequireText`, for example) or an error code. Use the error code when the existing validator uses the error code.
+        > The _conditionType_ parameter takes either a standard conditionType identifier (`ConditionType.Required`, for example) or an error code. Use the error code when the existing validator uses the error code.
         ```ts
         // from the business rules
-        builder.field('Field1').requireText();
-        builder.field('Field2').requireText();
+        builder.field('Field1').required();
+        builder.field('Field2').required();
         // adapt
-        adapter.modify('Field1').validator(ConditionType.RequireText, 'error message', 'summary message');
-        adapter.modify('Field2').validator(ConditionType.RequireText, {
+        adapter.modify('Field1').validator(ConditionType.Required, 'error message', 'summary message');
+        adapter.modify('Field2').validator(ConditionType.Required, {
             errorMessage: 'error message',
             summaryMessage: 'summary message',
             severity: ValidationSeverity.Severe
@@ -467,25 +467,25 @@ that includes label, group, enabling tools, parsers, formatters, and more.
         + `and()` - combine a condition with an existing validator's condition using an AND operator.
             ```ts
             // from the business rules
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             // adapt
-            adapter.modify('Field1').validator(ConditionType.RequireText).and(
+            adapter.modify('Field1').validator(ConditionType.Required).and(
                 (childBuilder)=> childBuilder.fieldValue('Field2').equalTo(true));
             ```
         + `or()` - combine a condition with an existing validator's condition using an OR operator.
             ```ts
             // from the business rules
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             // adapt
-            adapter.modify('Field1').validator(ConditionType.RequireText).or(
+            adapter.modify('Field1').validator(ConditionType.Required).or(
                 (childBuilder)=> childBuilder.fieldValue('Field2').equalTo(true));
             ```
         + `whenToEnable() `- provide a condition that determines when the validator is enabled.
             ```ts
             // from the business rules
-            builder.field('Field1').requireText();
+            builder.field('Field1').required();
             // adapt
-            adapter.modify('Field1').validator(ConditionType.RequireText).whenToEnable(
+            adapter.modify('Field1').validator(ConditionType.Required).whenToEnable(
                 (childBuilder)=> childBuilder.fieldValue('Field2').equalTo(true));
             ```
         > While `and()` and `whenToEnable()` logically appear the same, `and()` evaluates as NoMatch
@@ -495,7 +495,7 @@ that includes label, group, enabling tools, parsers, formatters, and more.
         // from the business rules
         builder.field('Field1');
         // adapt
-        adapter.modify('Field1').addValidator().requireText();
+        adapter.modify('Field1').addValidator().required();
         ```
     + `whenToEnable()` - Establishes the condition that must be met for the ValueHost to be enabled. When disabled, its validators do nothing.
         ```ts

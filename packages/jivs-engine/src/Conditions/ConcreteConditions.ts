@@ -137,9 +137,9 @@ export class DataTypeCheckCondition extends OneValueConditionBase<DataTypeCheckC
 }
 
 /**
- * ConditionConfig for {@link RequireTextCondition}
+ * ConditionConfig for {@link RequiredCondition}
  */
-export interface RequireTextConditionConfig extends OneValueConditionBaseConfig {
+export interface RequiredConditionConfig extends OneValueConditionBaseConfig {
     /**
      * Removes leading and trailing whitespace before evaluating the string.
      */
@@ -202,10 +202,10 @@ export interface RequireTextConditionConfig extends OneValueConditionBaseConfig 
  * editing the input. It is invoked by FieldValueHost.setTextValue(option.DuringEdit = true)
  * and supports the trim property.
  */
-export class RequireTextCondition extends OneValueConditionBase<RequireTextConditionConfig>
+export class RequiredCondition extends OneValueConditionBase<RequiredConditionConfig>
     implements IEvaluateConditionDuringEdits
 {
-    public static get DefaultConditionType(): ConditionType { return ConditionType.RequireText; }    
+    public static get DefaultConditionType(): ConditionType { return ConditionType.Required; }    
 
     public evaluate(valueHost: IValueHost | null, valueHostsManager: IValueHostsManager): ConditionEvaluateResult {
         valueHost = this.ensurePrimaryValueHost(valueHost, valueHostsManager);
@@ -253,7 +253,7 @@ export interface NotNullConditionConfig extends OneValueConditionBaseConfig {
  * and null is not valid in this case.
  * Reports NoMatch when the value is null.
 
- * See also RequireTextCondition which includes checking for null in addition to the empty string.
+ * See also RequiredCondition which includes checking for null in addition to the empty string.
  */
 export class NotNullCondition extends OneValueConditionBase<NotNullConditionConfig>
 {

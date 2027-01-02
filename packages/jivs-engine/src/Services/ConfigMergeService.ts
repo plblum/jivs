@@ -55,7 +55,7 @@ import { LoggingLevel } from '../Interfaces/LoggingService';
  * 
  * Here is the Phase 2 continuation of the above:
  * ```ts
- * builder.field('Field1', LookupKey.Integer, { label: 'Name', labell10n: 'ProductNameLabel', parserLookupKey: LookupKey.Number }).requireText()
+ * builder.field('Field1', LookupKey.Integer, { label: 'Name', labell10n: 'ProductNameLabel', parserLookupKey: LookupKey.Number }).required()
  * ```
  * The resulting valueHostConfig will be (* where changes where made)
  * ```ts
@@ -68,7 +68,7 @@ import { LoggingLevel } from '../Interfaces/LoggingService';
  *   parserLookupKey: 'Number' //*
  *   validatorConfigs: [
  *     {
- *       conditionConfig: { conditionType: 'RequireText' } //* upscaled from NotNull
+ *       conditionConfig: { conditionType: 'Required' } //* upscaled from NotNull
  *     },
  *     {
  *       conditionConfig: { conditionType: 'GreaterThan', value: 10 }

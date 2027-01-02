@@ -30,7 +30,7 @@ function installLocalizedForm(): TestForm
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.String, { label: 'Email address', labell10n: 'Field.Email' })
-                .requireText();   // message comes from the ErrorMessagesService
+                .required();   // message comes from the ErrorMessagesService
         },
         addEditor: (page, name) => { page.inputEditor(name, 'text'); }
     });
@@ -40,7 +40,7 @@ function installLocalizedForm(): TestForm
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.String, { label: 'Phone number', labell10n: 'Field.Phone' })
-                .requireText({ errorMessage: 'INLINE Phone required in English', errorMessagel10n: 'Phone.Required' });
+                .required({ errorMessage: 'INLINE Phone required in English', errorMessagel10n: 'Phone.Required' });
         },
         addEditor: (page, name) => { page.inputEditor(name, 'text'); }
     });
@@ -72,7 +72,7 @@ function installLocalizedForm(): TestForm
             services.errorMessagesService.register('Field.Phone', { en: 'Phone number', fr: 'Numero de telephone' });
             services.errorMessagesService.register('Phone.Required', { en: 'Phone required in English', fr: 'Telephone requis' });
             services.errorMessagesService.register('Page.Title', { en: 'Sign up', fr: 'Inscription' });
-            services.errorMessagesService.registerErrorMessage(ConditionType.RequireText, null, { en: 'Required in English', fr: 'Requis en francais' });
+            services.errorMessagesService.registerErrorMessage(ConditionType.Required, null, { en: 'Required in English', fr: 'Requis en francais' });
         }
     });
     t.page.assign();

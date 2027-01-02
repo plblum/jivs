@@ -141,7 +141,7 @@ The generated HTML uses different elements depending on whether there is one iss
 When there is one issue, it generates a containing `<span>`:
 
 ```html
-<span data-error-code="RequireText">
+<span data-error-code="Required">
     The First name requires a value.
 </span>
 ```
@@ -150,7 +150,7 @@ When there are multiple issues, it generates a list:
 
 ```html
 <ul>
-    <li data-error-code="RequireText">
+    <li data-error-code="Required">
         The First name requires a value.
     </li>
     <li

@@ -53,7 +53,7 @@ builder.enabler('field1', (enablerBuilder)=>
 
 _Example:_
 ```ts
-builder.field('field1', LookupKey.String).requireText();
+builder.field('field1', LookupKey.String).required();
 builder.field('field2', LookupKey.Boolean);   // suppose its attached to a checkbox
 builder.enabler('field1', (enablerBuilder)=> 
     enablerBuilder.fieldValue('field2').equalTo(true));

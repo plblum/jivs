@@ -49,8 +49,8 @@ import { ValueHostConfigBuilder } from './ValueHostConfigBuilder';
  * ```ts
  * export class PersonModelRules extends ValueHostRulesBase {
  *  protected configureRules(builder: IValueHostsManagerConfigBuilder, options?: ValueHostRulesOptions): void {
- *      builder.field('firstname', LookupKey.String).requireText({ errorMessage: 'Requires a value'});
- *      builder.field('lastname', LookupKey.String).requireText({ errorMessage: 'Requires a value'});
+ *      builder.field('firstname', LookupKey.String).required({ errorMessage: 'Requires a value'});
+ *      builder.field('lastname', LookupKey.String).required({ errorMessage: 'Requires a value'});
  *      builder.field('birthdate', LookupKey.Date);
  *   }
  * }
@@ -72,8 +72,8 @@ import { ValueHostConfigBuilder } from './ValueHostConfigBuilder';
  * ```ts
  * let services = createValidatorServices();
  * let builder = build(services);
- * builder.field('firstname', LookupKey.String).requireText({ errorMessage: 'Requires a value'});
- * builder.field('lastname', LookupKey.String).requireText({ errorMessage: 'Requires a value'});
+ * builder.field('firstname', LookupKey.String).required({ errorMessage: 'Requires a value'});
+ * builder.field('lastname', LookupKey.String).required({ errorMessage: 'Requires a value'});
  * builder.field('birthdate', LookupKey.Date, { label: 'Birth date' })
  *        .lessThan(valueHost('today'));
  * builder.static('today', LookupKey.Date, { initialValue: new Date() });

@@ -107,7 +107,7 @@ Keep existing `ConditionCategory` numeric values and preserve relative ordering
 within categories.
 
 With the guard's normal Severe severity, a non-nullable `null` now produces an
-illegal-input issue before `NotNullCondition` or `RequireTextCondition` can
+illegal-input issue before `NotNullCondition` or `RequiredCondition` can
 report a required issue. A nullable `null` passes the guard, allowing a
 configured Require validator to report an ordinary validation issue. An
 explicitly configured non-Severe guard retains its existing severity semantics

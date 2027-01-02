@@ -33,7 +33,7 @@
  * ```ts
  * let builder = new ValueHostsManagerConfigBuilder(services);
  * builder.static('productVisible', LookupKey.Boolean);
- * builder.field('productName', LookupKey.String, { label: 'Name' }).requireText().regExp('^\w[\s\w]*$')`;
+ * builder.field('productName', LookupKey.String, { label: 'Name' }).required().regExp('^\w[\s\w]*$')`;
  * builder.field('price', LookupKey.Currency, { label: 'Price' }).greaterThanOrEqual(0.0)`;
  * builder.calc('maxPrice', LookupKey.Currency, calcMaxPrice); // calcMaxPrice is a function declared elsewhere
  * let vhm = new ValueHostsManager(builder.complete());
@@ -41,7 +41,7 @@
  * 
  * ## How this system works
  * 
- * Each condition class will define its fluent method based on its ConditionType name ("requireText", "regExp", etc).
+ * Each condition class will define its fluent method based on its ConditionType name ("required", "regExp", etc).
  * They will use some TypeScript Declaration Merging magic to make their
  * class appear to be part of ValidatorBuilder and FluentConditionBuilder, classes that connect
  * the conditions to the FieldValueHostConfig or EvaluateChildConditionResultsConfig.
@@ -50,7 +50,7 @@
  *   StaticValueHost (static()), CalcValueHost (calc()) and a collection of Conditions (conditions()).
  *   ```ts
  *   let builder = new ValueHostConfigBuilder(services);
- *   builder.field('Field1').requireText().regExp('pattern').greaterThanOrEqual(0);
+ *   builder.field('Field1').required().regExp('pattern').greaterThanOrEqual(0);
  *   builder.calc('Field2', LookupKey.Number, calcFn);
  *   builder.static('Field3');
  *   ```
@@ -60,9 +60,9 @@
  *   ```ts
  *   builder.field(field name) -> ValidatorBuilder
  *   ```
- *   It exposes functions specific to each Condition class, like requireText(), regExp(), greaterThanOrEqual(), etc.
+ *   It exposes functions specific to each Condition class, like required(), regExp(), greaterThanOrEqual(), etc.
  *   ```ts
- *   builder.field('Field1').requireText(), regExp(), etc
+ *   builder.field('Field1').required(), regExp(), etc
  *   ```
  *   Then the individual condition takes over the fluent chain, returning a ValidatorBuilder 
  *   for the next condition.
@@ -87,23 +87,23 @@
  *   ```ts
  *   builder.field('Field1').all(
  *     (allBuilder : StartConditionWithChildrenBuilder) => [
- *         allBuilder.fieldValue('Field2').requireText(),
- *         allBuilder.fieldValue('Field3').requireText()
+ *         allBuilder.fieldValue('Field2').required(),
+ *         allBuilder.fieldValue('Field3').required()
  *      ]);
  *   builder.field('Field1').when(
  *      (whenBuilder : StartConditionWithOneChildBuilder) => 
  *          whenBuilder.fieldValue('Field2').regExp('pattern'),
  *     (thenBuilder : StartConditionWithOneChildBuilder) =>
- *        thenBuilder.fieldValue('Field3').requireText());
+ *        thenBuilder.fieldValue('Field3').required());
  *   );
  *   ```
  * 
  * - ConditionBuilder - Returned by StartConditionBuilder.parentValue() and fieldValue().
  *   Specifies the condition to apply to the parentValue/fieldValue.
- *   It has all available conditions as functions, like requireText(), regExp(), greaterThanOrEqual(), etc.
+ *   It has all available conditions as functions, like required(), regExp(), greaterThanOrEqual(), etc.
  *   The ultimate result is the syntax reading left to right.
  *     ```ts
- *     builder.fieldValue('Field1').requireText()
+ *     builder.fieldValue('Field1').required()
  *     builder.parentValue().lessThan(100)
  *     ```
  * #Extending the Fluent System to support your conditions

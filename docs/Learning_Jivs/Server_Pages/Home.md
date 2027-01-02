@@ -121,12 +121,12 @@ export class PersonFormRules extends ValueHostRulesBase {
         builder.field('FirstName', LookupKey.String, {
             label: 'First name',
             elementIdentifier: 'first-name'
-        }).requireText();
+        }).required();
 
         builder.field('LastName', LookupKey.String, {
             label: 'Last name',
             elementIdentifier: 'last-name'
-        }).requireText();
+        }).required();
 
         builder.field('BirthDate', LookupKey.Date, {
             elementIdentifier: 'birth-date'

@@ -10,10 +10,10 @@ export class PersonModelRules extends ValueHostRulesBase {
     protected configureRules(builder: IValueHostsManagerConfigBuilder, options?: ValueHostRulesOptions): void {
         // create the First Name ValueHost and its validators
         builder.field('FirstName', LookupKey.String, { label: 'First name'} )
-            .requireText();
+            .required();
         // create the Last Name ValueHost
         builder.field('LastName', LookupKey.String, { label: 'Last name'} )
-            .requireText();
+            .required();
     }
 }
 ```

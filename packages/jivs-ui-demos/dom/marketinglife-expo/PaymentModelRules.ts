@@ -39,7 +39,7 @@ export class PaymentModelRules extends ValueHostRulesBase
             propertyName: 'cardNumber',
             nullable: true,
             initialValue: null
-        }).requireText().stringLength(19, {
+        }).required().stringLength(19, {
             minimum: 12,
             supportsDuringEdit: false,
             errorMessage: 'Enter 12 to 19 digits.'
@@ -60,7 +60,7 @@ export class PaymentModelRules extends ValueHostRulesBase
             propertyName: 'securityCode',
             nullable: true,
             initialValue: null
-        }).requireText().regExp(/^\d{3,4}$/, {
+        }).required().regExp(/^\d{3,4}$/, {
             errorMessage: 'Enter 3 or 4 digits.'
         });
     }

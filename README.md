@@ -53,8 +53,8 @@ A validation rule is a single _condition_ that evaluates the incoming data and d
     ```ts
     export class PersonModelRules extends ValueHostRulesBase {
       protected configureRules(builder: IValueHostsManagerConfigBuilder, options?: ValueHostRulesOptions): void {
-        builder.field('firstName').requireText().regExp('^[\\w\\s''\\-']*$');
-        builder.field('lastName').requireText().regExp('^[\\w\\s''\\-]*$');
+        builder.field('firstName').required().regExp('^[\\w\\s''\\-']*$');
+        builder.field('lastName').required().regExp('^[\\w\\s''\\-]*$');
       }
     }
     ```
@@ -65,7 +65,7 @@ A validation rule is a single _condition_ that evaluates the incoming data and d
         implements IAdaptModelRulesToForm {
         protected adaptToForm(adapter: IFormConfigAdapter, options?: ValueHostRulesOptions): void {
           // apply some properties to the fields and validators
-          adapter.modify('firstName', {label: 'First Name'}).validator(ConditionType.RequireText, '{Label} is required.');
+          adapter.modify('firstName', {label: 'First Name'}).validator(ConditionType.Required, '{Label} is required.');
           adapter.modify('lastName', {label: 'Last Name'}).whenToEnable((whenBuilder) =>
             whenBuilder.fieldValue('checkbox1').equalTo(true));
           // the UI adds its own field that is used in the previous line.

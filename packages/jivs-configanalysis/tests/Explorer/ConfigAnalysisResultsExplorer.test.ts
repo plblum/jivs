@@ -4,8 +4,8 @@ import { LookupKey } from "@plblum/jivs-engine/build/DataTypes/LookupKeys";
 
 import { ValueHostsManagerConfigBuilder } from '@plblum/jivs-builder/build/Builder/ValueHostsManagerConfigBuilder';
 import {
-    RequireTextCondition,
-    RequireTextConditionConfig
+    RequiredCondition,
+    RequiredConditionConfig
 } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import {
     LessThanOrEqualCondition,
@@ -2758,7 +2758,7 @@ describe('ConfigAnalysisResultExplorer class', () => {
     const requiredTextCondResultPath: CAResultPath = {
         [CAFeature.valueHost]: 'ValueHost2',
         [CAFeature.validator]: 'Error1',
-        [CAFeature.condition]: 'RequireText'
+        [CAFeature.condition]: 'Required'
     };
     const dataTypeCheckCondResultPath: CAResultPath = {
         [CAFeature.valueHost]: 'ValueHost2',
@@ -3345,15 +3345,15 @@ describe('ConfigAnalysisResultExplorer class', () => {
         test('All with conditionType=RequiredText, which should be 2 items', () => {
             let results = createExtensiveConfigAnalysisResults();
             let explorer = new ConfigAnalysisResultsExplorer(results, factory, services);
-            let collected = explorer.queryValueHostResults({ conditionTypes: ['RequireText'] });
+            let collected = explorer.queryValueHostResults({ conditionTypes: ['Required'] });
             let expectedPaths: Array<CAResultPath> = [requiredTextCondResultPath];
             testHasCorrectCAPathResults(explorer, collected, expectedPaths);
         });
-        // conditionType=RequireText, errorCode=RequireText. Should return requiredTextCondResultPath and requiredTextValResultPath
-        test('All with conditionType=RequireText, errorCode=Error1, which should be 2 items', () => {
+        // conditionType=Required, errorCode=Required. Should return requiredTextCondResultPath and requiredTextValResultPath
+        test('All with conditionType=Required, errorCode=Error1, which should be 2 items', () => {
             let results = createExtensiveConfigAnalysisResults();
             let explorer = new ConfigAnalysisResultsExplorer(results, factory, services);
-            let collected = explorer.queryValueHostResults({ conditionTypes: ['RequireText'], errorCodes: ['Error1'] });
+            let collected = explorer.queryValueHostResults({ conditionTypes: ['Required'], errorCodes: ['Error1'] });
             let expectedPaths: Array<CAResultPath> = [requiredTextCondResultPath, requiredTextValResultPath];
             testHasCorrectCAPathResults(explorer, collected, expectedPaths);
         });
@@ -4098,18 +4098,18 @@ describe('ConfigAnalysisResultExplorer class', () => {
             expect(() => explorer.throwOnErrors(false, new JsonConsoleConfigAnalysisOutputter())).toThrow(CodingError);
 
         });        
-        // FieldValueHost with a RequireTextValidator, using ErrorMessagesService to get
+        // FieldValueHost with a RequiredValidator, using ErrorMessagesService to get
         // errorMessagel10n value for 'en' and 'es', but only 'en' is registered.
         // Should report error for 'es' not found.
-        test('Build an FieldValueHost with a RequireTextValidator, using ErrorMessagesService to get errorMessagel10n value for "en" and "es", but only "en" is registered. Error thrown', () => {
+        test('Build an FieldValueHost with a RequiredValidator, using ErrorMessagesService to get errorMessagel10n value for "en" and "es", but only "en" is registered. Error thrown', () => {
             let services = new JivsServices();
             services.dataTypeIdentifierService = new DataTypeIdentifierService();
             services.dataTypeParserService = new DataTypeParserService();
             services.cultureService.register({ cultureId: 'en' });
             services.cultureService.register({ cultureId: 'es' });
             services.conditionFactory = new ConditionFactory();
-            services.conditionFactory.register<RequireTextConditionConfig>(
-                ConditionType.RequireText, (config)=> new RequireTextCondition(config));
+            services.conditionFactory.register<RequiredConditionConfig>(
+                ConditionType.Required, (config)=> new RequiredCondition(config));
             
             services.errorMessagesService.register('RequireEM', {
                 'en': 'This is required'
@@ -4118,7 +4118,7 @@ describe('ConfigAnalysisResultExplorer class', () => {
 
             let builder = services.buildersFactory.createManagerConfigBuilder(null) as ValueHostsManagerConfigBuilder;
 
-            builder.field('NewField').requireText({ errorMessagel10n: 'RequireEM' });
+            builder.field('NewField').required({ errorMessagel10n: 'RequireEM' });
             let configAnalysisService = new ConfigAnalysisService(services);
             let explorer = configAnalysisService.analyze(builder);
             explorer.reportToConsole({ severities: [CAIssueSeverity.error, null], features: [CAFeature.l10nProperty], skipChildrenIfParentMismatch: false }, false, true, 2);
@@ -4126,15 +4126,15 @@ describe('ConfigAnalysisResultExplorer class', () => {
         });
         // same but both 'en' and 'es' are entries in ErrorMessagesService.
         // Should not throw
-        test('Build an FieldValueHost with a RequireTextValidator, with errorMessagel10n setup for two cultures. No error thrown', () => {
+        test('Build an FieldValueHost with a RequiredValidator, with errorMessagel10n setup for two cultures. No error thrown', () => {
             let services = new JivsServices();
             services.dataTypeIdentifierService = new DataTypeIdentifierService();
             services.dataTypeParserService = new DataTypeParserService();
             services.cultureService.register({ cultureId: 'en' });
             services.cultureService.register({ cultureId: 'es' });
             services.conditionFactory = new ConditionFactory();
-            services.conditionFactory.register<RequireTextConditionConfig>(
-                ConditionType.RequireText, (config)=> new RequireTextCondition(config));
+            services.conditionFactory.register<RequiredConditionConfig>(
+                ConditionType.Required, (config)=> new RequiredCondition(config));
             
             services.errorMessagesService.register('RequireEM', {
                 'en': 'This is required',
@@ -4143,7 +4143,7 @@ describe('ConfigAnalysisResultExplorer class', () => {
 
             let builder = services.buildersFactory.createManagerConfigBuilder(null) as ValueHostsManagerConfigBuilder;
 
-            builder.field('NewField').requireText({ errorMessagel10n: 'RequireEM' });
+            builder.field('NewField').required({ errorMessagel10n: 'RequireEM' });
             let configAnalysisService = new ConfigAnalysisService(services);
             let explorer = configAnalysisService.analyze(builder);
             expect(() => explorer.throwOnErrors(false, new JsonConsoleConfigAnalysisOutputter())).not.toThrow();

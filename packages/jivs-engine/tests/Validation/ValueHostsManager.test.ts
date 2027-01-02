@@ -706,7 +706,7 @@ describe('addToValueHosts with FieldValueHosts', () => {
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText,
+                        conditionType: ConditionType.Required,
                     },
                     errorMessage: 'msg'
                 }
@@ -738,7 +738,7 @@ describe('addToValueHosts with FieldValueHosts', () => {
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText,
+                        conditionType: ConditionType.Required,
                     },
                     errorMessage: 'msg'
                 }
@@ -758,7 +758,7 @@ describe('addToValueHosts with FieldValueHosts', () => {
             issuesFound: [{
                 errorMessage: 'msg',
                 valueHostName: 'Field1',
-                errorCode: ConditionType.RequireText,
+                errorCode: ConditionType.Required,
                 severity: ValidationSeverity.Error
             }]
         };
@@ -775,7 +775,7 @@ describe('addToValueHosts with FieldValueHosts', () => {
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText,
+                        conditionType: ConditionType.Required,
                     },
                     errorMessage: 'msg'
                 }
@@ -795,7 +795,7 @@ describe('addToValueHosts with FieldValueHosts', () => {
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText,
+                        conditionType: ConditionType.Required,
                     },
                     errorMessage: 'msg'
                 }
@@ -820,7 +820,7 @@ describe('addToValueHosts with FieldValueHosts', () => {
             issuesFound: [{
                 errorMessage: 'msg',
                 valueHostName: 'Field1',
-                errorCode: ConditionType.RequireText,
+                errorCode: ConditionType.Required,
                 severity: ValidationSeverity.Error
             }]
         };
@@ -851,7 +851,7 @@ describe('addToValueHosts with FieldValueHosts', () => {
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText,
+                        conditionType: ConditionType.Required,
                     },
                     errorMessage: 'msg'
                 }
@@ -1453,7 +1453,7 @@ describe('ValueHostsManager.addOrMergeValueHost', () => {
                     validatorType: ValidatorType.Validator,
                     errorCode: 'R',
                     errorMessage: 'Required',
-                    conditionConfig: { conditionType: ConditionType.RequireText }
+                    conditionConfig: { conditionType: ConditionType.Required }
                 }
             ]
         };
@@ -1466,7 +1466,7 @@ describe('ValueHostsManager.addOrMergeValueHost', () => {
                 validatorType: ValidatorType.Validator,
                 errorCode: 'R',
                 errorMessage: 'Changed',
-                conditionConfig: { conditionType: ConditionType.RequireText }
+                conditionConfig: { conditionType: ConditionType.Required }
             },
             <ValidatorConfig>{
                 validatorType: ValidatorType.Validator,
@@ -1492,7 +1492,7 @@ describe('ValueHostsManager.addOrMergeValueHost', () => {
                     validatorType: ValidatorType.Validator,
                     errorCode: 'R',
                     errorMessage: 'Changed',
-                    conditionConfig: { conditionType: ConditionType.RequireText }
+                    conditionConfig: { conditionType: ConditionType.Required }
                 },
                 <ValidatorConfig>{
                     validatorType: ValidatorType.Validator,
@@ -2063,7 +2063,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -2093,7 +2093,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorConfigs: [{
                     errorMessage: 'required',
                     conditionConfig: {
-                        conditionType: ConditionType.RequireText        
+                        conditionType: ConditionType.Required        
                     }
                 }]
             }],
@@ -2125,7 +2125,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -2156,7 +2156,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -2186,7 +2186,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -2216,7 +2216,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -2245,7 +2245,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -2274,7 +2274,7 @@ describe('ValueHostsManager validation state and validate integration', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required A',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -3854,7 +3854,7 @@ describe('Round trip caching of Config and State', () => {
                         <ValidatorConfig>{
                             validatorType: ValidatorType.Validator,
                             conditionConfig: {
-                                conditionType: ConditionType.RequireText
+                                conditionType: ConditionType.Required
                             }
                         }
                     ]
@@ -4583,13 +4583,13 @@ describe('toValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
         // let vmConfig = { services: services, valueHostConfigs: [] };
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
 
         let testItem = new ValueHostsManager(vmConfig);
         testItem.getFieldValueHost('Field1')!.setValues('', '');
@@ -4618,12 +4618,12 @@ describe('toValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
 
         let testItem = new ValueHostsManager(vmConfig);
         testItem.getFieldValueHost('Field1')!.setValues('', '');
@@ -4655,12 +4655,12 @@ describe('toValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
 
         let testItem = new ValueHostsManager(vmConfig);
         testItem.getFieldValueHost('Field1')!.setValues('', '');
@@ -4830,12 +4830,12 @@ describe('fromValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
         // let valConfig = builder.complete();
 
         let target = new ValueHostsManager(vmConfig);
@@ -4872,12 +4872,12 @@ describe('fromValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
         // let valConfig = builder.complete();
 
         let source = new ValueHostsManager(vmConfig);
@@ -4933,7 +4933,7 @@ describe('fromValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required 1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
@@ -4945,15 +4945,15 @@ describe('fromValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required 2',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
 
         // let serverBuilder = createConfigBuilder(serverServices);
-        // serverBuilder.field('Field1', LookupKey.String).requireText('required 1');
-        // serverBuilder.field('Field2', LookupKey.String).requireText('required 2');
+        // serverBuilder.field('Field1', LookupKey.String).required('required 1');
+        // serverBuilder.field('Field2', LookupKey.String).required('required 2');
         // let serverConfig = serverBuilder.complete();
 
         let source = new ValueHostsManager(serverConfig);
@@ -4973,14 +4973,14 @@ describe('fromValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required 1',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
 
         // let clientBuilder = createConfigBuilder(clientServices);
-        // clientBuilder.field('Field1', LookupKey.String).requireText('required 1');
+        // clientBuilder.field('Field1', LookupKey.String).required('required 1');
         // let clientConfig = clientBuilder.complete();
 
         let target = new ValueHostsManager(clientConfig);
@@ -5012,13 +5012,13 @@ describe('fromValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
         // let serverBuilder = createConfigBuilder(serverServices);
-        // serverBuilder.field('Field1', LookupKey.String).requireText('required');
+        // serverBuilder.field('Field1', LookupKey.String).required('required');
         // let serverConfig = serverBuilder.complete();
 
         let source = new ValueHostsManager(serverConfig);
@@ -5181,13 +5181,13 @@ describe('fromValidationPayload()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
         // let vmConfig = { services: services, valueHostConfigs: [] };
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
         // let valConfig = builder.complete();
         let source = new ValueHostsManager(vmConfig);
         source.getFieldValueHost('Field1')!.setValues('', '');
@@ -5335,13 +5335,13 @@ describe('clearExternalIssuesFound()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
         // let vmConfig = { services: services, valueHostConfigs: [] };
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
         // let valConfig = builder.complete();
 
         let testItem = new ValueHostsManager(vmConfig);
@@ -5366,13 +5366,13 @@ describe('clearExternalIssuesFound()', () => {
                 validatorType: ValidatorType.Validator,
                 errorMessage: 'required',
                 conditionConfig: {
-                    conditionType: ConditionType.RequireText
+                    conditionType: ConditionType.Required
                 }
             }]
         });
 
         // let vmConfig = { services: services, valueHostConfigs: [] };
-        // builder.field('Field1', LookupKey.String).requireText('required');
+        // builder.field('Field1', LookupKey.String).required('required');
         // let valConfig = builder.complete();
 
         let testItem = new ValueHostsManager(vmConfig);

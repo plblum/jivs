@@ -39,12 +39,12 @@ export interface WhenConditionConfig extends ConditionConfig {
  * - If the "When To Enable" condition evaluates as ConditionEvaluationResult.NoMatch or Undetermined,
  *  then the "then" condition is not evaluated and ConditionEvaluationResult.Undetermined is returned.
  * 
- * Example: Only use requireText when the regular expression pattern is matched
+ * Example: Only use required when the regular expression pattern is matched
  * against another valuehost
  * ```ts
  * builder.field('fieldname')
  *    .when((whenBuilder)=>whenBuilder.fieldValue('anotherValueHost').regExp('pattern'),
- *          (thenBuilder)=>thenBuilder.parentValue().requireText());
+ *          (thenBuilder)=>thenBuilder.parentValue().required());
  * ```
  * This example uses fieldValue() for the whenBuilder. That's a typical use case
  * as the source of the value is mostly a different valuehost than the one being validated.

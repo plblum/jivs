@@ -50,7 +50,7 @@ range(minimum, maximum,
 Now let’s add validators to our previous example using a Model with FirstName and LastName.
 ```ts
 builder.field('FirstName', LookupKey.String, { label: 'First name'} )
-   .requireText('This field requires a value', '{Label} requires a value.')
+   .required('This field requires a value', '{Label} requires a value.')
    .notEqualTo('LastName', {
         errorCode: 'SameNameWarning',
         errorMessage: 'Are you sure that your first and last names are the same?',
@@ -58,7 +58,7 @@ builder.field('FirstName', LookupKey.String, { label: 'First name'} )
         severity: 'Warning'   
    });
 builder.field('LastName', LookupKey.String, { label: 'Last name' })
-   .requireText('This field requires a value', '{Label} requires a value.');
+   .required('This field requires a value', '{Label} requires a value.');
 ```
 
 ## Async validators and application context

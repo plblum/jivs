@@ -330,7 +330,7 @@ For example:
 
 ```ts
 builder.field('UserName', LookupKey.String, { label: 'User name' })
-    .requireText('Enter a user name.')
+    .required('Enter a user name.')
     .asyncValidator('AvailabilityCheck', createAvailabilityHandler(availabilityApi), {
         dependencyValueHostNames: ['level'],
         failedToResolveErrorCode: 'AvailabilityCheckUnavailable',

@@ -13,14 +13,14 @@ These APIs begin in fluent chaining but switch into callbacks to introduce child
 ```ts
 builder.field('Field1').any(
   (children) => children
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3')
+    .required(null, 'Field2')
+    .required(null, 'Field3')
 );
 
 builder.field('TextBox1', LookupKey.String)
   .when(
-    (enabler) => enabler.requireText(null, 'CheckBox1'),
-    (child) => child.requireText()
+    (enabler) => enabler.required(null, 'CheckBox1'),
+    (child) => child.required()
   );
 ```
 
@@ -29,23 +29,23 @@ builder.field('TextBox1', LookupKey.String)
 ```ts
 builder.field('Field1')
   .any()
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3');
+    .required(null, 'Field2')
+    .required(null, 'Field3');
 
 builder.field('Field1')
   .all()
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3')
+    .required(null, 'Field2')
+    .required(null, 'Field3')
   .next()
   .stringLength(50);
 
 builder.field('TextBox1')
   .when()
     .enabler()
-      .requireText(null, 'CheckBox1')
+      .required(null, 'CheckBox1')
     .next()
     .then()
-      .requireText();
+      .required();
 ```
 
 **Pros**
@@ -66,8 +66,8 @@ builder.field('TextBox1')
 ```ts
 builder.field('Field1').any(
   (children) => children
-    .requireText(null, 'Field2')
-    .requireText(null, 'Field3')
+    .required(null, 'Field2')
+    .required(null, 'Field3')
 );
 ```
 
@@ -109,7 +109,7 @@ At the top-level validator fluent, `valueHostName` is inherited from `field('...
 ```ts
 builder.field('Field1').any(
   (children) => children
-    .requireText({ trim: true }, 'Field2')
+    .required({ trim: true }, 'Field2')
     .lessThan('EndDate', { conversionLookupKey: LookupKey.Date }, 'StartDate')
 );
 ```
@@ -159,7 +159,7 @@ Possible directions discussed:
 * The callback review suggested that callback entry may already be close to the least-bad solution.
 * The remaining readability pain is more concentrated inside child-condition method signatures than in the callback mechanism itself.
 * Methods such as `range(1, 10, 'Field2')` show that explicit targeting can still read reasonably when it is not buried behind a config object.
-* Methods such as `requireText({ trim: true }, 'Field2')` and `.lessThan('EndDate', { conversionLookupKey: LookupKey.Date }, 'StartDate')` highlight the cases that need the most attention.
+* Methods such as `required({ trim: true }, 'Field2')` and `.lessThan('EndDate', { conversionLookupKey: LookupKey.Date }, 'StartDate')` highlight the cases that need the most attention.
 
 ### KD-03 Overload-style IntelliSense for fluent extension methods (I-12)
 

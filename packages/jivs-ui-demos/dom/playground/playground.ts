@@ -103,7 +103,7 @@ class PlaygroundFormRules extends ValueHostRulesBase
         if (this._settings.secondField)
         {
             const postalCode = builder.field(secondFieldName, LookupKey.String, { label: 'Postal code' });
-            postalCode.requireText({ errorMessage: 'Enter a postal code.' });
+            postalCode.required({ errorMessage: 'Enter a postal code.' });
             postalCode.regExp(/^\d{5}$/, {
                 errorMessage: 'Enter a five-digit postal code.',
                 errorCode: 'PostalCodeFormat',
@@ -113,7 +113,7 @@ class PlaygroundFormRules extends ValueHostRulesBase
         if (this._settings.editor === 'checkbox')
         {
             // A checkbox holds a Boolean, so the rule compares it to true.
-            field.requireText('You must accept the terms.');
+            field.required('You must accept the terms.');
             if (this._settings.allMessages)
                 field.equalTo(true, { errorMessage: 'Acceptance is required before continuing.', errorCode: 'AcceptRequired' });
             return;
@@ -124,13 +124,13 @@ class PlaygroundFormRules extends ValueHostRulesBase
         {      
             case 'text':
             case 'textarea':
-                field.requireText();
+                field.required();
                 break;
             case 'radio':
-                field.requireText({ errorMessage: 'Choose a contact method.' });
+                field.required({ errorMessage: 'Choose a contact method.' });
                 break;
             case 'select':
-                field.requireText({ errorMessage: 'Choose a country.' });
+                field.required({ errorMessage: 'Choose a country.' });
                 break;
 
         }

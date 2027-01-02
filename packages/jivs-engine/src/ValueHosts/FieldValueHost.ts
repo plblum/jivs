@@ -40,7 +40,7 @@ import { ConditionType } from '../Conditions/ConditionTypes';
  * - typed value - the value in its native application form
  *
  * The text value may fail to resolve to the typed value. Conditions that inspect text,
- * such as RequireTextCondition and RegExpCondition, can evaluate text during editing.
+ * such as RequiredCondition and RegExpCondition, can evaluate text during editing.
  * DataTypeCheckCondition and most other Conditions evaluate the typed value.
  *
  * When configuring the ValueHostsManager for a FieldValueHost, use the builder's field() method.
@@ -48,7 +48,7 @@ import { ConditionType } from '../Conditions/ConditionTypes';
  * builder.field("firstName", LookupKey.String);
  * builder.field("birthDate", LookupKey.Date, { label: 'Birth Date' });
  * builder.field("Badge number", LookupKey.String)
- *      .requireText()
+ *      .required()
  *      .regExp(/^\d{3}\-\d{2}-[A-D]{4}$/);
  * ```
  * 

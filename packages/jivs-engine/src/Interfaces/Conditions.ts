@@ -41,7 +41,7 @@ import type { IssueType } from './Validation';
  */
 export interface ICondition {
     /**
-     * A unique identifier for the specific implementation, like "RequireText" or "Range".
+     * A unique identifier for the specific implementation, like "Required" or "Range".
      * Its value appears in the IssueFound.errorCode property unless overridden in ValidatorConfig.errorCode.
      * It allows the consumer of both to correlate those instances with the specific condition.
      * When defining conditions through a ConditionConfig, the conditionType property must 
@@ -113,8 +113,8 @@ export interface ICondition {
  * for the purpose of logging and blocking.)
  * Examples: 
  * 
- * RequireTextCondition implements IConditionCore<RequireTextConditionConfig> which usually looks like:
- *  `{ conditionType: 'RequireText' }`
+ * RequiredCondition implements IConditionCore<RequiredConditionConfig> which usually looks like:
+ *  `{ conditionType: 'Required' }`
  * 
  * RangeCondition implements IConditionCore<RangeConditionConfig> which usually looks like:  
  *  `{ conditionType: 'Range', minimum: any, maximum: any }`
@@ -185,7 +185,7 @@ export enum ConditionEvaluateResult {
  */
 export enum ConditionCategory {
     /**
-     * Use when the data is required: RequireTextCondition, NotNullCondition.
+     * Use when the data is required: RequiredCondition, NotNullCondition.
      * These are evaluated before other categories except the FieldValueHost native-value guard,
      * and will stop further evaluation
      * if evaluation is NoMatch (unless user explicitly sets ValidatorConfig.severity to Error or Warning.)
@@ -268,11 +268,11 @@ export interface SupportsDataTypeConverter extends ConditionConfig
  * like comparing two values. This validation should be limitd to rules
  * that are limited to a string that is likely not in good enough shape
  * to be converted to native. Examples:
- * - RequireText: does the string have any non-whitespace text?
+ * - Required: does the string have any non-whitespace text?
  * - Reg exp to check for invalid characters, such as entering a password.
  *   This allows you to report immediate problems as the user types.
  * - String length: if the user has exceeded the maximum, they know immediately.
- * In fact, the provided RequireTextCondition, RegExpCondition, and StringLengthCondition
+ * In fact, the provided RequiredCondition, RegExpCondition, and StringLengthCondition
  * have already been setup for this, although their ConditionConfigs let you disable
  * this feature.
  */

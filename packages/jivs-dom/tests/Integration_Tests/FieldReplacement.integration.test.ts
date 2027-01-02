@@ -36,7 +36,7 @@ function createFieldReplacementRepository()
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.String)
-                .requireText('ADDED-REQUIRED')
+                .required('ADDED-REQUIRED')
                 .regExp(/^[A-Z]*$/, { errorMessage: 'ADDED-UPPER', severity: ValidationSeverity.Error });
         },
         addEditor: (page, name, options) =>
@@ -50,7 +50,7 @@ function createFieldReplacementRepository()
         addConfig: (builder, name) =>
         {
             builder.field(name, LookupKey.String)
-                .requireText('INJECTED-REQUIRED')
+                .required('INJECTED-REQUIRED')
                 .regExp(/^[A-Z]*$/, { errorMessage: 'INJECTED-UPPER', severity: ValidationSeverity.Error })
                 .stringLength(5, 'INJECTED-LEN');
         },
@@ -179,16 +179,16 @@ describe('FieldReplacement: injecting values into a user-edited form, then valid
         expect(t.services.loggingService.entryCount).toBe(0);
     });
 
-    test('A required field reset to empty passes the native-type guard while RequireText is skipped', async () =>
+    test('A required field reset to empty passes the native-type guard while Required is skipped', async () =>
     {
         const t = installWithUserEditedInvalidFields();
         const summary = t.element('summary');
 
-        // An empty editor is text '' (not an unset field), which is what RequireText inspects.
+        // An empty editor is text '' (not an unset field), which is what Required inspects.
         t.vhm.getFieldValueHost(injectedField)!.setTextValue('', { reset: true });
         await t.vhm.validate({ preliminary: true });
 
-        // The native-type guard accepts the empty string while RequireText is skipped.
+        // The native-type guard accepts the empty string while Required is skipped.
         expect(t.vhm.getFieldValueHost(injectedField)!.getValue()).toBe('');
         expectElementsMatchValidationState(t, injectedField, ValidationStatus.Valid);
         expectIssueCodes(t, injectedField, []);
@@ -265,13 +265,13 @@ describe('FieldReplacement: injecting values into a user-edited form, then valid
         expectElementsMatchValidationState(t, injectedField, ValidationStatus.Valid);
         expect(summary.textContent).not.toContain('INJECTED-REQUIRED');
 
-        // The user touches the empty field. The change event runs a normal validation, which includes RequireText.
+        // The user touches the empty field. The change event runs a normal validation, which includes Required.
         // The text is already '', so retyping '' is no change (and browsers would not fire change). The user types, then clears.
         userEdits(t, injectedField, 'ABC');
         userEdits(t, injectedField, '');
 
         expectElementsMatchValidationState(t, injectedField, ValidationStatus.Invalid);
-        expectIssueCodes(t, injectedField, [ConditionType.RequireText]);
+        expectIssueCodes(t, injectedField, [ConditionType.Required]);
         expect(summary.textContent).toContain('INJECTED-REQUIRED');
         expect(summary.textContent).toContain('EXISTING-UPPER');
 

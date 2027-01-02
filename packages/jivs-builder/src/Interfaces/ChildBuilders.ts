@@ -24,7 +24,7 @@ import
 import
     {
         RegExpConditionConfig,
-        RequireTextConditionConfig,
+        RequiredConditionConfig,
         StringLengthConditionConfig
     } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { ValueHostName } from '@plblum/jivs-engine/build/DataTypes/BasicTypes';
@@ -248,8 +248,8 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
         validatorParameters: FluentDataTypeCheckValidatorConfig): IValidatorBuilder;
 
     /**
-      * Adds a RequireText condition to the validator builder.
-      * RequireText ensures that the value being validated is not empty.
+      * Adds a Required condition to the validator builder.
+      * Required ensures that the value being validated is not empty.
       * The value must be a string, null, or undefined or it evaluates as Undetermined.
       * When evaluating against null, set its nullValueResult parameter to determine
       * whether the condition should evaluate as NoMatch, Match, or Undetermined.
@@ -265,25 +265,25 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
       * Additional ways to customize the Validator, including localized error messages,
       * severity, and the enabler.
       * ```ts
-      * requireText();
-      * requireText('Error message');
-      * requireText('Error message', 'Summary message');
-      * requireText(null, 'Summary message');
-      * requireText({ errorMessage: 'Error message'});
+      * required();
+      * required('Error message');
+      * required('Error message', 'Summary message');
+      * required(null, 'Summary message');
+      * required({ errorMessage: 'Error message'});
       * ```
       */
-    requireText(
+    required(
         errorMessage?: string | null,
         summaryMessage?: string | null): IValidatorBuilder;
-    requireText(
-        validatorParameters: FluentRequireTextValidatorConfig): IValidatorBuilder;
+    required(
+        validatorParameters: FluentRequiredValidatorConfig): IValidatorBuilder;
     /**
      * Adds a NotNull condition to the validator builder.
      * NotNull ensures that the value being validated is not null.
      * The value can be of any type.
      * This condition is useful for ensuring that required fields are not left null.
      * If the value is a string and you want to ensure both not null and a non-empty string,
-     * use requireText instead.
+     * use required instead.
      * 
      * Example usage:
      * ```ts
@@ -833,7 +833,7 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
      * ```ts
      * builder.field('fieldname').not(
      *     (childBuilder) =>
-     *         childBuilder.parentValue().requireText()
+     *         childBuilder.parentValue().required()
      * )
      * ```
      * 
@@ -876,7 +876,7 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
      *      (whenToEnableBuilder) => 
      *          whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *      (thenBuilder) =>
-     *          thenBuilder.parentValue().requireText()
+     *          thenBuilder.parentValue().required()
      *  )
      * ```
      * 
@@ -885,20 +885,20 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText()
+     *         thenBuilder.parentValue().required()
      * );
      * when(
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText(),
+     *         thenBuilder.parentValue().required(),
      *     'error message', 'summary message'
      * );
      * when(
      *     (whenToEnableBuilder) => 
      *         whenToEnableBuilder.fieldValue('checkbox1').equals(true),
      *     (thenBuilder) =>
-     *         thenBuilder.parentValue().requireText(),
+     *         thenBuilder.parentValue().required(),
      *     { 
      *         errorMessage: 'error message',
      *         summaryMessage: 'summary message',
@@ -934,13 +934,13 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
      * @example
      * ```ts
      * builder.field('fieldname').all((childBuilder)=>{
-     *     childBuilder.parentValue().requireText();
-     *     childBuilder.fieldValue('fieldname2').requireText(parameters);
+     *     childBuilder.parentValue().required();
+     *     childBuilder.fieldValue('fieldname2').required(parameters);
      *     childBuilder.fieldValue('fieldname2').regExp('^[A-D]');
      *     childBuilder.fieldValue('fieldname3').equalTo(valueHost('fieldname4'));
      *     childBuilder.any((grandchildBuilder)=> {
-     *         grandchildBuilder.fieldValue('fieldname10').requireText();
-     *         grandchildBuilder.fieldValue('fieldname11').requireText();
+     *         grandchildBuilder.fieldValue('fieldname10').required();
+     *         grandchildBuilder.fieldValue('fieldname11').required();
      *     })
      * });
      * ```
@@ -991,8 +991,8 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
      * @example
      * ```ts
      * builder.field('fieldname').any((childBuilder)=>{
-     *    childBuilder.fieldValue('fieldname3').requireText();
-     *    childBuilder.fieldValue('fieldname4').requireText();
+     *    childBuilder.fieldValue('fieldname3').required();
+     *    childBuilder.fieldValue('fieldname4').required();
      * });
      * ```
      * 
@@ -1045,12 +1045,12 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
      * ```ts
      * builder.field('fieldname').countMatches(2, 4,
      * (childBuilder)=>{
-     *    childBuilder.fieldValue('fieldname1').requireText();
-     *    childBuilder.fieldValue('fieldname2').requireText();
-     *    childBuilder.fieldValue('fieldname3').requireText();
-     *    childBuilder.fieldValue('fieldname4').requireText();
-     *    childBuilder.fieldValue('fieldname5').requireText();
-     *    childBuilder.fieldValue('fieldname6').requireText();
+     *    childBuilder.fieldValue('fieldname1').required();
+     *    childBuilder.fieldValue('fieldname2').required();
+     *    childBuilder.fieldValue('fieldname3').required();
+     *    childBuilder.fieldValue('fieldname4').required();
+     *    childBuilder.fieldValue('fieldname5').required();
+     *    childBuilder.fieldValue('fieldname6').required();
      * });
      * ```
      * 
@@ -1099,7 +1099,7 @@ export interface IValidatorBuilder extends IBuilderConfigHost<object>
         validatorParameters: FluentCountMatchesValidatorConfig): IValidatorBuilder;    
 }
 
-export type OptionalRequireTextConditionParams = Partial<Omit<RequireTextConditionConfig,
+export type OptionalRequiredConditionParams = Partial<Omit<RequiredConditionConfig,
     'conditionType' | 'valueHostName' | 'category'>>;
 export type OptionalRegExpConditionParams = Partial<Omit<RegExpConditionConfig,
     'conditionType' | 'valueHostName' | 'category' | 'expressionAsString' | 'expression' | 'ignoreCase'>>;
@@ -1147,7 +1147,7 @@ export type OptionalStringLengthConditionParams = Partial<Omit<StringLengthCondi
     'conditionType' | 'valueHostName' | 'category' | 'maximum'>>;
 
 export type FluentDataTypeCheckValidatorConfig = FluentValidatorConfig;
-export type FluentRequireTextValidatorConfig = FluentValidatorConfig & OptionalRequireTextConditionParams;
+export type FluentRequiredValidatorConfig = FluentValidatorConfig & OptionalRequiredConditionParams;
 export type FluentNotNullValidatorConfig = FluentValidatorConfig;
 export type FluentRegExpValidatorConfig = FluentValidatorConfig & OptionalRegExpConditionParams;
 export type FluentRangeValidatorConfig = FluentValidatorConfig;
@@ -1249,10 +1249,10 @@ export interface IConditionBuilder<TConfig extends ConditionConfig = ConditionCo
     dataTypeCheck(): void;
 
     /**
-     * Creates a configuration for the RequireTextCondition.
-     * @param conditionConfig - Optional configuration parameters for the RequireText condition.
+     * Creates a configuration for the RequiredCondition.
+     * @param conditionConfig - Optional configuration parameters for the Required condition.
      */
-    requireText(conditionConfig?: OptionalRequireTextConditionParams): void;
+    required(conditionConfig?: OptionalRequiredConditionParams): void;
 
     /**
      * Creates a configuration for the NotNullCondition.

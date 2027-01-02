@@ -31,13 +31,13 @@ import { htmlToText } from '../Utilities/Helpers';
  *          This is useful for CSS variations based on the severity of the error.
  *          Example usage in HTML:
  *          ```html
- *          <span data-errorcode="RequireText" data-identifier="username" data-severity="error">
+ *          <span data-errorcode="Required" data-identifier="username" data-severity="error">
  *               Username is required.
  *          </span>
  *          ```
  *          ```html
  *          <ul>
- *              <li data-errorcode="RequireText" data-identifier="username" data-severity="severe">
+ *              <li data-errorcode="Required" data-identifier="username" data-severity="severe">
  *                   Username is required.
  *              </li>
  *              <li data-errorcode="DataTypeCheck" data-identifier="email" data-severity="error">

@@ -1,4 +1,4 @@
-import { RequireTextConditionConfig } from "../../src/Conditions/ConcreteConditions";
+import { RequiredConditionConfig } from "../../src/Conditions/ConcreteConditions";
 import { ConditionFactory } from "../../src/Conditions/ConditionFactory";
 import { ConditionType } from "../../src/Conditions/ConditionTypes";
 import { ValueHostName } from "../../src/DataTypes/BasicTypes";
@@ -197,13 +197,13 @@ describe('WhenCondition', () => {
 
         let config: WhenConditionConfig = {
             conditionType: ConditionType.When,
-            whenToEnableConfig:   <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            whenToEnableConfig:   <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field2'
             },
             thenConfig: 
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
         };
@@ -220,13 +220,13 @@ describe('WhenCondition', () => {
 
         let config: WhenConditionConfig = {
             conditionType: ConditionType.When,
-            whenToEnableConfig:   <RequireTextConditionConfig>{
-                conditionType: ConditionType.RequireText,
+            whenToEnableConfig:   <RequiredConditionConfig>{
+                conditionType: ConditionType.Required,
                 valueHostName: 'Field1'
             },
             thenConfig: 
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
         };
@@ -245,8 +245,8 @@ describe('WhenCondition', () => {
             conditionType: ConditionType.When,
             whenToEnableConfig:   { conditionType: AlwaysMatchesConditionType },
             thenConfig: 
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 }
         };

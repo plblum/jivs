@@ -9,14 +9,14 @@ For example, the Message Library allows this:
 
 ```ts
 builder.field('FirstName', LookupKey.String)
-    .requireText();
+    .required();
 ```
 
 Instead of:
 
 ```ts
 builder.field('FirstName', LookupKey.String)
-    .requireText('This value is required.', '{Label} is required.');
+    .required('This value is required.', '{Label} is required.');
 ```
 
 The service can also localize text supplied by other parts of Jivs:
@@ -37,9 +37,9 @@ See [How Validators resolve error messages](../Validators/Error_Messages.md#how-
 
 ### Using the configuration properties
 ```ts
-builder.field('AccountName', LookupKey.String).requireText('An account name is required.','{Label} requires an account name.');
+builder.field('AccountName', LookupKey.String).required('An account name is required.','{Label} requires an account name.');
 // or when you use other optional properties
-builder.field('AccountName', LookupKey.String).requireText({
+builder.field('AccountName', LookupKey.String).required({
     errorMessage: 'An account name is required.',
     summaryMessage: '{Label} requires an account name.',
     errorCode: 'AccountRequired'
@@ -51,9 +51,9 @@ builder.field('AccountName', LookupKey.String).requireText({
 
 ```ts
 // will use the library for both because neither are declared here
-builder.field('AccountName', LookupKey.String).requireText();
+builder.field('AccountName', LookupKey.String).required();
 // will use the library for summary, falling back to errormessage if not in the library
-builder.field('AccountName', LookupKey.String).requireText('An account name is required.');
+builder.field('AccountName', LookupKey.String).required('An account name is required.');
 ```
 
 Use the `createErrorMessagesService()` function of your `create_JivsServices.ts` file to review and expand these registrations to support the `Validators`, data types, and cultures used by your application.
@@ -101,7 +101,7 @@ The following examples use the `DataTypeCheck` error code. Each row has its own 
 ### Combining the Message Library and configuration properties
 Suppose that you want to supply an `errorMessage` directly in the Validator, but only use it if the Message Library cannot supply it. Add your messages prefixed by `~~` like this:
 ```ts
-builder.field('AccountName', LookupKey.String).requireText({
+builder.field('AccountName', LookupKey.String).required({
     errorMessage: '~~An account name is required.',
     summaryMessage: '~~{Label} requires an account name.',
 });
@@ -127,7 +127,7 @@ service.register('AccountNameRequiredSummary', {
 Then assign those localization keys to the `Validator`:
 
 ```ts
-builder.field('AccountName', LookupKey.String).requireText({
+builder.field('AccountName', LookupKey.String).required({
     errorMessagel10n: 'AccountNameRequired',
     summaryMessagel10n: 'AccountNameRequiredSummary'
 });
@@ -135,7 +135,7 @@ builder.field('AccountName', LookupKey.String).requireText({
 
 The `errorMessage` and `summaryMessage` properties will provide fallback strings, when the localization key has no matching string. 
 ```ts
-builder.field('AccountName', LookupKey.String).requireText({
+builder.field('AccountName', LookupKey.String).required({
     errorMessage: 'An account name is required.',
     errorMessagel10n: 'AccountNameRequired',
     summaryMessage: '{Label} requires an account name.',

@@ -17,7 +17,7 @@ import
         IntegerConditionConfig,
         MaxDecimalsConditionConfig,
         NotNullConditionConfig, PositiveConditionConfig, RangeConditionConfig,
-        RegExpConditionConfig, RequireTextConditionConfig, StringLengthConditionConfig
+        RegExpConditionConfig, RequiredConditionConfig, StringLengthConditionConfig
     } from '@plblum/jivs-engine/build/Conditions/ConcreteConditions';
 import { ConditionType } from '@plblum/jivs-engine/build/Conditions/ConditionTypes';
 import { ConditionConfig } from '@plblum/jivs-engine/build/Interfaces/Conditions';
@@ -33,7 +33,7 @@ import
         OptionalLessThanOrEqualConditionParams,
         OptionalLessThanConditionParams,
         OptionalNotEqualToConditionParams, OptionalRegExpConditionParams,
-        OptionalRequireTextConditionParams, OptionalStringLengthConditionParams,
+        OptionalRequiredConditionParams, OptionalStringLengthConditionParams,
         SetConfigOptions
     } from '../Interfaces/ChildBuilders';
 import { ConditionBuilderBase } from './ConditionBuilderBase';
@@ -56,7 +56,7 @@ import { ResolveValueHost } from './ValidatorBuilder';
  * Together they look like this:
  * ```ts
  * let builder = new StartConditionBuilder(parentBuilder);
- * builder.fieldValue('fieldName').requireText();
+ * builder.fieldValue('fieldName').required();
  * builder.parentValue().regExp('pattern');
  * ```
  *
@@ -96,13 +96,13 @@ export class ConditionBuilder<TConfig extends ConditionConfig = ConditionConfig,
     }
 
     /**
-     * Creates a configuration for the RequireTextCondition.
-     * @param conditionConfig - Optional configuration parameters for the RequireText condition.
+     * Creates a configuration for the RequiredCondition.
+     * @param conditionConfig - Optional configuration parameters for the Required condition.
      */
-    public requireText(conditionConfig?: OptionalRequireTextConditionParams): void {
-        const config = (conditionConfig ? { ...conditionConfig } : {}) as RequireTextConditionConfig;
+    public required(conditionConfig?: OptionalRequiredConditionParams): void {
+        const config = (conditionConfig ? { ...conditionConfig } : {}) as RequiredConditionConfig;
         if (!config.conditionType)
-            config.conditionType = ConditionType.RequireText;
+            config.conditionType = ConditionType.Required;
 
         this.setConfig(config as any);
     }

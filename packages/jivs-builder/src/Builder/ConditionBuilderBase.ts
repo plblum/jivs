@@ -50,7 +50,7 @@
  * ```ts
  * const valBuilder = new ValidatorBuilder(services, parentConfig);
  * valBuilder.field("Field1")
- *       .requireText()
+ *       .required()
  *       .any((childBuilder)=>{  // here's the child builder
  *           childBuilder.fieldValue('Field2').equalTo("Value1");
  *           childBuilder.fieldValue('Field3').equalTo("Value2");

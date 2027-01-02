@@ -46,7 +46,7 @@ describe('Create from ValueHostsManagerConfig object', () => {
         const services = createServices();
         installConfigAnalysisService(services);
         const builder = new ValueHostsManagerConfigBuilder(services);
-        builder.field('Field1').requireText();
+        builder.field('Field1').required();
         let cas = getConfigAnalysisService(services);
 
         const options: ConfigAnalysisOptions = {};
@@ -65,7 +65,7 @@ describe('Create from ValueHostsManagerConfig object', () => {
                     validatorConfigs: [
                         <ValidatorConfig>{
                             validatorType: ValidatorType.Validator,
-                            conditionConfig: { conditionType: ConditionType.RequireText }
+                            conditionConfig: { conditionType: ConditionType.Required }
                         }
                     ]
                 }

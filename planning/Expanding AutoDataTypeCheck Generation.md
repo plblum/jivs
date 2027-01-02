@@ -148,8 +148,8 @@ outside the parser can likewise supply an injected error when assigning the
 value.
 
 `Undetermined` does not itself produce an issue or establish that a value is
-valid. `RequireTextCondition` and `NotNullCondition` also return `Undetermined`
-for undefined; they continue to evaluate null and, for RequireText, the empty
+valid. `RequiredCondition` and `NotNullCondition` also return `Undetermined`
+for undefined; they continue to evaluate null and, for Required, the empty
 string according to their existing rules. If no other issue or blocking state
 exists, an undefined field can therefore leave `doNotSave` false, even when a
 Require validator is configured. To reject absence through validation, use a

@@ -58,13 +58,13 @@ export class RegistrationModelRules extends ValueHostRulesBase
         builder.field('FirstName', nullable(LookupKey.String), {
             propertyName: 'firstName'
         })
-            .requireText();
+            .required();
         //ENDCAPTURE
         //CAPTURE:field-last-name
         builder.field('LastName', nullable(LookupKey.String), {
             propertyName: 'lastName'
         })
-            .requireText();
+            .required();
         //ENDCAPTURE
         //CAPTURE:field-job-title
         builder.field('JobTitle', nullable(LookupKey.String), {
@@ -72,14 +72,14 @@ export class RegistrationModelRules extends ValueHostRulesBase
         })
             .when(
                 (when) => when.fieldValue('Role').equalTo('Senior management'),
-                (then) => then.parentValue().requireText()
+                (then) => then.parentValue().required()
             );
         //ENDCAPTURE
         //CAPTURE:field-home-country
         builder.field('HomeCountry', nullable('Country'), {
             propertyName: 'homeCountry'
         })
-            .requireText();
+            .required();
         //ENDCAPTURE
         //CAPTURE:field-home-state
         builder.field('HomeState', nullable('USState'), {
@@ -87,32 +87,32 @@ export class RegistrationModelRules extends ValueHostRulesBase
         })
             .when(
                 (when) => when.fieldValue('HomeCountry').equalTo('United States'),
-                (then) => then.parentValue().requireText()
+                (then) => then.parentValue().required()
             );
         //ENDCAPTURE
         //CAPTURE:field-company-name
         builder.field('CompanyName', nullable(LookupKey.String), {
             propertyName: 'companyName'
         })
-            .requireText();
+            .required();
         //ENDCAPTURE
         //CAPTURE:field-company-email
         builder.field('CompanyEmail', nullable(EmailAddressLookupKey), {
             propertyName: 'companyEmail'
         })
-            .requireText();
+            .required();
         //ENDCAPTURE
         //CAPTURE:field-business-type
         builder.field('BusinessType', nullable(LookupKey.String), {
             propertyName: 'businessType'
         })
-            .requireText();
+            .required();
         //ENDCAPTURE
         //CAPTURE:field-role
         builder.field('Role', nullable(LookupKey.String), {
             propertyName: 'role'
         })
-            .requireText();
+            .required();
         //ENDCAPTURE
 
         //CAPTURE:field-order-amount
@@ -154,7 +154,7 @@ export class RegistrationModelRules extends ValueHostRulesBase
         builder.field('PaymentState', nullable(LookupKey.String), {
             propertyName: 'paymentState'
         })
-            .requireText()
+            .required()
             .equalTo('approved', {
                 errorMessage: 'Payment approval is required.'
             });

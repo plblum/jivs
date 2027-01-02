@@ -20,8 +20,8 @@ import
         type RangeConditionConfig,
         RegExpCondition,
         RegExpConditionConfig,
-        RequireTextCondition,
-        type RequireTextConditionConfig,
+        RequiredCondition,
+        type RequiredConditionConfig,
         StringLengthCondition,
         StringLengthConditionConfig
     } from "../../src/Conditions/ConcreteConditions";
@@ -1039,20 +1039,20 @@ describe('class DataTypeCheckCondition', () => {
     });
 });
 // Verify required values in native and edit forms, including configurable exceptions.
-describe('class RequireTextCondition', () => {
+describe('class RequiredCondition', () => {
     test('DefaultConditionType', () => {
-        expect(RequireTextCondition.DefaultConditionType).toBe(ConditionType.RequireText);
+        expect(RequiredCondition.DefaultConditionType).toBe(ConditionType.Required);
     });
     test('evaluate returns Match for non-empty strings', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1'
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         vh.setValue('A');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
         vh.setValue(' A');
@@ -1064,11 +1064,11 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1'
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         vh.setValue('');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
         vh.setValue(' ');
@@ -1083,12 +1083,12 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             emptyStringResult: result
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         vh.setValue('');
         expect(testItem.evaluate(vh, vhm)).toBe(result);
         vh.setValue(' ');
@@ -1099,11 +1099,11 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1'
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         vh.setValue(null);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
@@ -1112,12 +1112,12 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let noTrimConfig: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let noTrimConfig: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             trim: false,
         };
-        let testItem = new RequireTextCondition(noTrimConfig);
+        let testItem = new RequiredCondition(noTrimConfig);
         vh.setValue('A');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
         vh.setValue(' A');
@@ -1127,12 +1127,12 @@ describe('class RequireTextCondition', () => {
         vh.setValue(' ');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
 
-        let trimConfig: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let trimConfig: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             trim: true,
         };
-        let trimTestItem = new RequireTextCondition(trimConfig);
+        let trimTestItem = new RequiredCondition(trimConfig);
         vh.setValue(' ');
         expect(trimTestItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
@@ -1142,12 +1142,12 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             nullValueResult: nullValueResult
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         vh.setValue(null);
         expect(testItem.evaluate(vh, vhm)).toBe(nullValueResult);
 
@@ -1166,12 +1166,12 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             trim: true
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         vh.setValue(undefined);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
     });
@@ -1182,12 +1182,12 @@ describe('class RequireTextCondition', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             nullValueResult: result
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
 
         vh.setValue(null);
         expect(testItem.evaluate(vh, vhm)).toBe(result);
@@ -1200,12 +1200,12 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             trim: true
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         vh.setValue(10);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
         vh.setValue(false);
@@ -1219,12 +1219,12 @@ describe('class RequireTextCondition', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             unassignedValue
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
 
         vh.setValue(unassignedValue);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
@@ -1237,13 +1237,13 @@ describe('class RequireTextCondition', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             unassignedValue: '',
             emptyStringResult: ConditionEvaluateResult.Match
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
 
         vh.setValue('');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
@@ -1254,13 +1254,13 @@ describe('class RequireTextCondition', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             unassignedValue: null,
             nullValueResult: ConditionEvaluateResult.Match
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
 
         vh.setValue(null);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
@@ -1269,12 +1269,12 @@ describe('class RequireTextCondition', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             unassignedValue: 'none'
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
 
         vh.setValue('none');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
@@ -1286,12 +1286,12 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             trim: true
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         expect(testItem.evaluateDuringEdits('A', vh, services)).toBe(ConditionEvaluateResult.Match);
         expect(testItem.evaluateDuringEdits(' A', vh, services)).toBe(ConditionEvaluateResult.Match);
     });
@@ -1304,13 +1304,13 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             trim: true,
             emptyStringResult: result
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         expect(testItem.evaluateDuringEdits('', vh, services)).toBe(result);
         expect(testItem.evaluateDuringEdits(' ', vh, services)).toBe(result);
     });
@@ -1320,11 +1320,11 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         expect(testItem.evaluateDuringEdits('A', vh, services)).toBe(ConditionEvaluateResult.Match);
         expect(testItem.evaluateDuringEdits(' A', vh, services)).toBe(ConditionEvaluateResult.Match);
     });
@@ -1334,12 +1334,12 @@ describe('class RequireTextCondition', () => {
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
             'Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             trim: false
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         expect(testItem.evaluateDuringEdits(' ', vh, services)).toBe(ConditionEvaluateResult.Match);
         expect(testItem.evaluateDuringEdits('', vh, services)).toBe(ConditionEvaluateResult.NoMatch);
     });
@@ -1348,56 +1348,56 @@ describe('class RequireTextCondition', () => {
         let services = new MockJivsServices(false, false);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost('Property1', LookupKey.String, 'Label');
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             unassignedValue: '',
             emptyStringResult: ConditionEvaluateResult.Match
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
 
         vh.setValue('');
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
         expect(testItem.evaluateDuringEdits('', vh, services)).toBe(ConditionEvaluateResult.Match);
         expect(testItem.evaluateDuringEdits('text', vh, services)).toBe(ConditionEvaluateResult.Match);
 
-        let stringConfig: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let stringConfig: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             unassignedValue: 'none'
         };
-        let stringTestItem = new RequireTextCondition(stringConfig);
+        let stringTestItem = new RequiredCondition(stringConfig);
         vh.setValue('none');
         expect(stringTestItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.NoMatch);
         expect(stringTestItem.evaluateDuringEdits('none', vh, services)).toBe(ConditionEvaluateResult.Match);
     });
 
     test('category is Require', () => {
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         expect(testItem.category).toBe(ConditionCategory.Require);
     });
     test('category is overridden', () => {
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
             category: ConditionCategory.Contents
         };
-        let testItem = new RequireTextCondition(config);
+        let testItem = new RequiredCondition(config);
         expect(testItem.category).toBe(ConditionCategory.Contents);
     });
     test('gatherValueHostNames when all are assigned', () => {
         let services = new MockJivsServices(false, true);
         let vhm = new MockValueHostsManager(services);
 
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: 'Property1',
         };
-        let condition = new RequireTextCondition(config);
+        let condition = new RequiredCondition(config);
         let testItem = new Set<ValueHostName>();
         expect(() => condition.gatherValueHostNames(testItem, vhm)).not.toThrow();
         expect(testItem.size).toBe(1);
@@ -1407,11 +1407,11 @@ describe('class RequireTextCondition', () => {
         let services = new MockJivsServices(false, true);
         let vhm = new MockValueHostsManager(services);
 
-        let config: RequireTextConditionConfig = {
-            conditionType: ConditionType.RequireText,
+        let config: RequiredConditionConfig = {
+            conditionType: ConditionType.Required,
             valueHostName: null,
         };
-        let condition = new RequireTextCondition(config);
+        let condition = new RequiredCondition(config);
         let testItem = new Set<ValueHostName>();
         expect(() => condition.gatherValueHostNames(testItem, vhm)).not.toThrow();
         expect(testItem.size).toBe(0);
@@ -2633,7 +2633,7 @@ describe('class AllMatchCondition', () => {
         let testItem = new AllMatchCondition(config);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
     });
-    test('Parent ValueHost used by child RequireTextCondition', () => {
+    test('Parent ValueHost used by child RequiredCondition', () => {
         let services = new MockJivsServices(true, true);
         let vhm = new MockValueHostsManager(services);
         let vh = vhm.addMockFieldValueHost(
@@ -2641,7 +2641,7 @@ describe('class AllMatchCondition', () => {
         let config: AllMatchConditionConfig = {
             conditionType: ConditionType.All,
             conditionConfigs: [{
-                conditionType: ConditionType.RequireText,
+                conditionType: ConditionType.Required,
                 // valueHostName omitted meaning it must use parent ValueHost
             },
             {
@@ -2653,7 +2653,7 @@ describe('class AllMatchCondition', () => {
                 expressionAsString: 'ABC'
             }            ],
         };
-        vh.setValue('ABC');    // for RequireTextCondition and RegExpCondition to match
+        vh.setValue('ABC');    // for RequiredCondition and RegExpCondition to match
         let testItem = new AllMatchCondition(config);
         expect(testItem.evaluate(vh, vhm)).toBe(ConditionEvaluateResult.Match);
     });    
@@ -2711,16 +2711,16 @@ describe('class AllMatchCondition', () => {
         let config: AllMatchConditionConfig = {
             conditionType: ConditionType.All,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field3'
                 },                
             ]
@@ -2740,16 +2740,16 @@ describe('class AllMatchCondition', () => {
         let config: AllMatchConditionConfig = {
             conditionType: ConditionType.All,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },                
             ]
@@ -2768,16 +2768,16 @@ describe('class AllMatchCondition', () => {
         let config: AllMatchConditionConfig = {
             conditionType: ConditionType.All,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: null
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field3'
                 },                
             ]
@@ -3115,16 +3115,16 @@ describe('class AnyMatchCondition', () => {
         let config: AnyMatchConditionConfig = {
             conditionType: ConditionType.Any,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field3'
                 },                
             ]
@@ -3144,16 +3144,16 @@ describe('class AnyMatchCondition', () => {
         let config: AnyMatchConditionConfig = {
             conditionType: ConditionType.Any,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },                
             ]
@@ -3172,16 +3172,16 @@ describe('class AnyMatchCondition', () => {
         let config: AnyMatchConditionConfig = {
             conditionType: ConditionType.Any,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: null
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field3'
                 },                
             ]
@@ -3321,16 +3321,16 @@ describe('class CountMatchesCondition', () => {
         let config: CountMatchesConditionConfig = {
             conditionType: ConditionType.CountMatches,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field3'
                 },                
             ]
@@ -3350,16 +3350,16 @@ describe('class CountMatchesCondition', () => {
         let config: CountMatchesConditionConfig = {
             conditionType: ConditionType.CountMatches,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field2'
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },                
             ]
@@ -3378,16 +3378,16 @@ describe('class CountMatchesCondition', () => {
         let config: CountMatchesConditionConfig = {
             conditionType: ConditionType.CountMatches,
             conditionConfigs: [
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field1'
                 },
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: null
                 },             
-                <RequireTextConditionConfig>{
-                    conditionType: ConditionType.RequireText,
+                <RequiredConditionConfig>{
+                    conditionType: ConditionType.Required,
                     valueHostName: 'Field3'
                 },                
             ]
