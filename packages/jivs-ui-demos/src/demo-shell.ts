@@ -203,6 +203,11 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
             throw new Error(`Demo topic "${ name }" was not found.`);
         return topic;
     });
+    const findTopicAnchor = (element: HTMLElement, topic: HTMLElement): HTMLElement | null =>
+    {
+        const anchor = element.dataset.demoTopicAnchor;
+        return anchor ? topic.querySelector<HTMLElement>(`[id="${ CSS.escape(anchor) }"]`) : null;
+    };
     for (const button of standardButtons)
     {
         const names = topicNames(button, 'data-demo-show-topic');
@@ -218,7 +223,11 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
         findTopics(names);
     }
     for (const icon of formArea.querySelectorAll<DemoHint>('jivs-demo-hint'))
-        findTopics(topicNames(icon, 'topic'));
+    {
+        const topic = findTopics(topicNames(icon, 'topic'))[0];
+        if (icon.hasAttribute('data-demo-topic-anchor') && !findTopicAnchor(icon, topic))
+            throw new Error(`Demo topic anchor "${ icon.dataset.demoTopicAnchor }" was not found in "${ topic.dataset.demoTopic }".`);
+    }
     if (!standardButtons.some((button) => button.getAttribute('data-demo-show-topic') === 'intro'))
         throw new Error('Demo content must provide an Intro button.');
 
@@ -432,7 +441,10 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
 
     for (const icon of formArea.querySelectorAll<DemoHint>('jivs-demo-hint'))
     {
-        const labels = findTopics(topicNames(icon, 'topic')).map((topic) =>
+        const iconTopics = findTopics(topicNames(icon, 'topic'));
+        const anchor = findTopicAnchor(icon, iconTopics[0]);
+        const labels = iconTopics.map((topic, index) =>
+            (index === 0 ? anchor?.textContent?.trim() : null) ||
             topic.querySelector('h1')?.textContent?.trim() || topic.getAttribute('data-demo-topic'));
         icon.setAccessibleName(`Show documentation: ${ labels.join(', ') }`);
     }
@@ -500,9 +512,9 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
 
     scrollTopButton.addEventListener('click', scrollExplorerToTop);
 
-    function scrollToTopic(topic: HTMLElement): void
+    function scrollToTopic(topic: HTMLElement, section?: HTMLElement): void
     {
-        const heading = topic.querySelector<HTMLElement>('h1') ?? topic;
+        const heading = section ?? topic.querySelector<HTMLElement>('h1') ?? topic;
         let bounds = heading.getBoundingClientRect();
         const documentationBounds = documentation.getBoundingClientRect();
         if (bounds.bottom > documentationBounds.bottom)
@@ -674,6 +686,12 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
             updateTopicUrl(activeButton);
     }
 
+    function scrollToTopicAnchor(section: HTMLElement): void
+    {
+        documentation.scrollTop += section.getBoundingClientRect().top -
+            documentation.getBoundingClientRect().top - documentation.clientTop;
+    }
+
     for (const button of standardButtons)
         button.addEventListener('click', () =>
         {
@@ -692,8 +710,7 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
             topicNames(item, 'data-demo-show-topic')[0] === names[0]) ?? null;
         showTopics(names, button);
         // Optionally jump to a subsection of the topic, identified by its id.
-        const anchor = link.dataset.demoTopicAnchor;
-        const section = anchor ? target.querySelector<HTMLElement>(`[id="${ anchor }"]`) : null;
+        const section = findTopicAnchor(link, target);
         const heading = section ?? target.querySelector<HTMLElement>('h1') ?? target;
         if (!heading.hasAttribute('tabindex'))
             heading.tabIndex = -1;
@@ -704,7 +721,12 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
     {
         showTopics(selectedTopics, selectedButton);
         if (selectedIcon)
+        {
+            const section = findTopicAnchor(selectedIcon, findTopics(selectedTopics)[0]);
+            if (section)
+                scrollToTopicAnchor(section);
             scrollToIcon(selectedIcon);
+        }
     });
     formArea.addEventListener('click', (event) =>
     {
@@ -714,14 +736,17 @@ export async function loadDemoShell(root: HTMLElement, contentUrl: URL): Promise
         if (!icon || !formArea.contains(icon))
             return;
         const names = topicNames(icon, 'topic');
-        findTopics(names);
+        const topic = findTopics(names)[0];
         selectedIcon?.setSelected(false);
         selectedIcon = icon;
         selectedTopics = names;
         selectedButton.hidden = false;
         showTopics(names, selectedButton);
-        if (stackedLayout.matches)
-            scrollToTopic(findTopics(names)[0]);
+        const section = findTopicAnchor(icon, topic);
+        if (section)
+            scrollToTopicAnchor(section);
+        if (section || stackedLayout.matches)
+            scrollToTopic(topic, section ?? undefined);
     });
 
     Prism.highlightAllUnder(topicList);

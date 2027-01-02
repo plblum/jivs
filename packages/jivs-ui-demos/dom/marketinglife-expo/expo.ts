@@ -171,25 +171,21 @@ async function start(): Promise<void>
         const registration = formArea.querySelector<HTMLElement>('[data-expo-panel="registration"]');
         const stateRow = registration?.querySelector<HTMLElement>('[data-jivs-role="container"][data-field="HomeState"]');
         const quickFill = formArea.querySelector<HTMLSelectElement>('[data-expo-registration-example]');
-        const attendeeHtml = root.querySelector<HTMLElement>('[data-expo-registration-html]');
         const summary = formArea.querySelector<HTMLElement>('#expo-form [data-jivs-role="summary"]');
         const formElementsSummaryHtml = root.querySelector<HTMLElement>('[data-expo-form-elements-summary-html]');
-        const summaryHtml = root.querySelector<HTMLElement>('[data-expo-registration-summary-html]');
         const orderSummaryHtml = root.querySelector<HTMLElement>('[data-expo-order-summary-html]');
         const order = formArea.querySelector<HTMLElement>('[data-expo-panel="order"]');
         const orderHtml = root.querySelector<HTMLElement>('[data-expo-order-html]');
-        if (!registration || !stateRow || !quickFill || !attendeeHtml || !summary || !formElementsSummaryHtml ||
-            !summaryHtml || !orderSummaryHtml || !order || !orderHtml)
+        if (!registration || !stateRow || !quickFill || !summary || !formElementsSummaryHtml ||
+            !orderSummaryHtml || !order || !orderHtml)
             throw new Error('The Expo registration markup or documentation is missing.');
-        for (const target of [formElementsSummaryHtml, summaryHtml, orderSummaryHtml])
+        for (const target of [formElementsSummaryHtml, orderSummaryHtml])
         {
             target.textContent = html_beautify(summary.outerHTML, { indent_size: 2, wrap_line_length: 100 });
             Prism.highlightElement(target);
         }
         const example = registration.cloneNode(true) as HTMLElement;
         example.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
-        attendeeHtml.textContent = html_beautify(example.outerHTML, { indent_size: 2, wrap_line_length: 100 });
-        Prism.highlightElement(attendeeHtml);
         const orderExample = order.cloneNode(true) as HTMLElement;
         orderExample.querySelectorAll('jivs-demo-hint').forEach((hint) => hint.remove());
         orderExample.removeAttribute('hidden');

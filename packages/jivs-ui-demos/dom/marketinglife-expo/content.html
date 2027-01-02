@@ -39,6 +39,7 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <div class="expo-summary-row">
             <div data-jivs-role="summary" data-jivs-group="*"></div>
             <jivs-demo-hint class="expo-summary-info" topic="form-elements"
+                data-demo-topic-anchor="form-elements-summary"
                 data-jivs-role="submit" data-jivs-presentation="ExpoSummaryInfo" data-jivs-group="*"></jivs-demo-hint>
         </div>
 
@@ -769,17 +770,16 @@ Key features: keeps user-facing form and documentation markup separate from the 
         <p>Use the <b>Fill fields with</b> dropdown in the header to quickly populate the form.</p>
         <h2>Jivs features</h2>
         <ul>
-            <li><a href="#registration-form-rules">Model rules and form adaptation:</a> Connect
-                Jivs to the model's business rules and tailor them for the form.</li>
+            <li><button type="button" data-demo-topic-link="rules">Model rules and form adaptation</button>:
+                Connect Jivs to the model's business rules and tailor them for the form.</li>
             <li><a href="#registration-form-group">Validation group:</a> The <code>Contact</code>
                 group lets the form validate Registration separately from Order.</li>
-            <li>Presentations: See <button type="button" data-demo-topic-link="field-elements" data-demo-topic-anchor="field-elements-presentations">Field Elements</button>
-                for field errors and <button type="button" data-demo-topic-link="form-elements" data-demo-topic-anchor="form-elements-presentation">Form Elements</button>
-                for the shared Validation Summary.</li>
-            <li><a href="#registration-form-html">SimpleDom:</a> Connect each field's HTML elements
-                to its ValueHost.</li>
-            <li><a href="#registration-form-quick-fill">ModelReader:</a> Load example model values
-                into Registration without replacing Order values.</li>
+            <li><button type="button" data-demo-topic-link="field-elements">Field Elements</button>:
+                Connect each field's HTML elements to its ValueHost and show field errors.</li>
+            <li><button type="button" data-demo-topic-link="form-elements" data-demo-topic-anchor="form-elements-summary">Validation Summary</button>:
+                Show issues from either tab in one place.</li>
+            <li><button type="button" data-demo-topic-link="registration-quick-fill">ModelReader</button>:
+                Load example model values into Registration without replacing Order values.</li>
         </ul>
         <h2>Try this</h2>
         <ol>
@@ -787,34 +787,13 @@ Key features: keeps user-facing form and documentation markup separate from the 
                 reports the missing fields in the Validation Summary.</li>
             <li>Hover over a field's error indicator <span style="color:red;">⚠</span> to see its message.</li>
         </ol>
-        <h2 id="registration-form-rules">Providing Jivs with your model's rules</h2>
-        <p>This demo connects Jivs to the <button type="button" data-demo-topic-link="rules"><code>RegistrationData</code></button>
-            model through a <code>ValueHostRulesBase</code> subclass. It then extends those rules for
-            the form, which has its own labels and configuration:</p>
-        <ul>
-            <li><b>RegistrationModelRules:</b> Defines the model's business rules independently of the form.</li>
-            <li><b>ExpoFormRules:</b> Extends those rules with form-specific labels, validation
-                messages, and the discount-code field.</li>
-        </ul>
         <h2 id="registration-form-group">Validation group</h2>
-        <p>Registration's validatable <code>ValueHosts</code> belong to the <i>Contact</i> group. The form
-            validates that group before switching to Order, without requiring the Order fields to
-            be valid first. We've wired up the tab to only switch when the Contact group is valid.</p>
-        <h2 id="registration-form-html">Simple HTML</h2>
-        <p>The shared Validation Summary sits above both tabs and uses the default presentation. See
-            <button type="button" data-demo-topic-link="form-elements" data-demo-topic-anchor="form-elements-html">Form Elements</button>
-            for more about the summary.</p>
-        <pre><code class="language-markup" data-expo-registration-summary-html></code></pre>
-        <p>Each field's <code>data-jivs-role</code> and <code>data-field</code> connect its label,
-            editor, required indicator, and error presentation to the ValueHost. The error elements
-            select <code>PopupErrorBeside</code>. The example omits demo-only Info icons and the
-            quick-fill control.</p>
-        <pre><code class="language-markup" data-expo-registration-html></code></pre>
-        <h2 id="registration-form-quick-fill">Loading example data</h2>
-        <p>The demo-only dropdown uses <code>ModelReader</code> to load native model values into
-            Registration's ValueHosts, leaving Order values unchanged. The
-            <button type="button" data-demo-topic-link="registration-quick-fill">ModelReader topic</button>
-            shows the examples and reader.</p>
+        <p>Registration's validatable <code>ValueHosts</code> belong to the <i>Contact</i> group.
+            Selecting Order validates that group first. If validation prevents the switch, Registration
+            stays open and the <button type="button" data-demo-topic-link="form-elements" data-demo-topic-anchor="form-elements-summary">Validation Summary</button>
+            shows its issues. The same summary also serves Order.</p>
+        <p>See <button type="button" data-demo-topic-link="tab-groups">Validation groups and tab switching</button>
+            for how the tabs use validation groups.</p>
     </article>
     <article data-demo-topic="tab-registration">
         <h1>Registration tab</h1>
